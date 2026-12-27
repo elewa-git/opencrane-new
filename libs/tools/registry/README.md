@@ -1,13 +1,22 @@
 # Public tool listings
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Public tool listings
+
+**Adding a tool service**
+
+Administrator searches for a service → **Check the public listings** → Administrator reviews an address
+
 ## What this is
 
-Check public tool listings before offering addresses to an administrator.
-When an administrator searches for a service, a reply can contain several
-versions of the same product. This package finds distinct addresses in
-the latest active listings.
+An administrator looking for a new service can search a public directory of tools. The reply
+may list several versions of the same product or include unsuitable entries. This step picks
+out the distinct addresses from the latest active listings so the administrator has a clear
+set to review.
 
 ## Where it fits
+
+Server checks the caller and search term, fetches the directory's reply and passes it here,
+then returns the selected addresses to the administrator.
 
 The [Server route](../../../apps/server/src/integrations/registry-search.ts)
 checks the caller and the search term before contacting the public Model
@@ -23,6 +32,21 @@ flowchart LR
   reader -->|check HTTPS address| rules["Isolation"]
   reader -->|addresses for review| route
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Suitable new address?"} -->|Yes| yesPath["Show for review"]
+  decision -->|No| noPath["Leave out"]
+```
+
+- Oversized replies are rejected and unsuitable entries are ignored, while the remaining
+  addresses keep their original order.
+- When two entries share an address, only the first is shown.
+- Searching changes no permissions, records no event and never connects to a listed service.
+- The administrator can edit an address before registering it, and registration checks the
+  network destination again before the service can be used.
 
 ## What it is responsible for
 

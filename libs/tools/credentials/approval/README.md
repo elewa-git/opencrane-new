@@ -1,11 +1,21 @@
 # Personal key approval
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal key approval
+
+**Confirming permission for an account check**
+
+Send a new key for checking → **Confirm the member's permission** → Look up the account identity
+
 ## What this is
 
-Keep a member's permission check open while Agent Gateway looks up the
-registered tool. Approver needs the saved reference and never sees the key.
+When a member connects a personal account, the gateway must contact the tool to see whose
+account it is. Permission could change during that short wait. This exchange keeps the check
+open until the lookup is ready, while the key stays hidden from Approver.
 
 ## Where it fits
+
+Agent Gateway sends a saved reference to Approver and uses the confirmed permission for that
+one request.
 
 [Server](../../../../apps/server/README.md) sends the candidate only to
 [Agent Gateway](../../../../apps/agent-gateway/README.md) using the separate
@@ -20,6 +30,22 @@ flowchart LR
   approver -->|Review digest and challenge| channel
   channel -->|Permission for this request| gateway
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the confirmation valid and on time?"} -->|Yes| yesPath["Allow this one request"]
+  decision -->|No| noPath["Close and require a fresh review"]
+```
+
+- Both services must prove their identity with certificates made for this installation.
+- The review and its confirmation must use the same connection and fresh random values.
+- The connection closes if a message is late or malformed, or if either service leaves.
+- After a disconnect, the caller needs a fresh review, which any running copy of the service
+  can handle.
+- The packaged launcher uses this separate connection, while Owner and Compose installations
+  keep their local check.
 
 ## What it is responsible for
 

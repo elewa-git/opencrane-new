@@ -1,6 +1,14 @@
 # Approval requests and waiting calls
 
-A member needs to see requests in their chat and know what happened after approving one.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool approvals](../README.md) › Approval requests and waiting calls
+
+**Approving a tool action in chat**
+
+Server checks chat access → **Find requests and check waiting calls** → Show status in the chat
+
+After approving a tool call, a member needs to know whether it ran. This code finds the
+requests in their visible chat history and compares the last attempt with the saved decision
+and the computer that made the call. It can then report whether a retry is still possible.
 
 ## What it is responsible for
 
@@ -20,9 +28,18 @@ reached the service and whether the same call can still be retried.
 
 ## How it connects
 
+Server checks access before showing the result, and Models reads the approval and decides
+any request to try again.
+
 [Server](../../../../apps/server/src/chat/approvals/approvals.ts) checks access before
 showing a saved result. [Models](../../../models/main/src/approvals.ts)
 reads the approval and decides any request to try again.
+
+### Business logic
+
+- Listings check the audit index against saved events and include newer requests.
+- A possible retry needs proof that the tool was refused before it ran, plus a matching call
+  that is still waiting.
 
 ## How to run or test it
 

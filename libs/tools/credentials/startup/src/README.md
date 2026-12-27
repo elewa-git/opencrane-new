@@ -1,6 +1,13 @@
 # Startup checks
 
-A hosted tool can request a credential during installation or for each call.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool credentials](../../README.md) › [Startup credentials for hosted tools](../README.md) › Startup checks
+
+**Installing a hosted tool**
+
+Receive the saved registration → **Check its credential declaration** → Save a refusal if needed
+
+A hosted tool may ask for a credential when it is installed or each time it is called. This
+code tells the installer why a saved request for credentials cannot be accepted.
 
 ## What it is responsible for
 
@@ -14,10 +21,25 @@ a refusal from applying to a later registration.
 
 ## How it connects
 
+The installer passes in a registration event and may save a refusal, while the catalogue
+status reader runs the same check without writing anything.
+
 The [installer](../../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 supplies an event from [NATS JetStream](../../../../event-store/main/README.md).
 The [status reader](../../../catalogue/src/registration.ts) uses the same
 declaration check without asking the installer to write anything.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the declaration be accepted?"} -->|Yes| yesPath["No refusal is saved"]
+  decision -->|No| noPath["Save a refusal for this registration"]
+```
+
+- The declaration and the image fingerprint are both checked.
+- A refusal applies only to the registration it was made for, so it cannot block a later
+  one.
 
 ## How to run or test it
 

@@ -1,12 +1,21 @@
 # Hosted tool instances
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool instances](../README.md) › Main
+
+**Managing a running hosted tool**
+
+Identify the signed-in member → **Check and save the request** → Stop the matching tool run
+
 ## What this is
 
-Check who can inspect or stop a hosted tool and which worker may report on its current run.
-A member can check an earlier request without repeating a stop or learning about
-another member’s account.
+A member may want to stop a tool that is running for their account, or check whether an
+earlier stop worked. This guide covers who may do that and which worker may report on the
+run. The checks also keep one member's account hidden from another.
 
 ## Where it fits
+
+Server passes in the signed-in member and installation, then Ops picks up the saved request
+and asks Isolation to stop the matching workload.
 
 [Server](../../../../apps/server/src/integrations/README.md) supplies the signed-in
 member and installation. A command checks access and appends one request to the
@@ -23,6 +32,18 @@ flowchart LR
   stop -->|Match the Pod| isolation["Isolation"]
   stop -->|Record absence| log
 ```
+
+### Business logic
+
+- A request is accepted only after the silo, profile, worker and saved run have been checked
+  together.
+- A stop applies to the requested revision, and Ops confirms that it still names the same
+  Pod before stopping anything.
+- A worker's report must match its temporary pass and the current run, so late reports from
+  a replaced worker are ignored.
+- If a reply is lost, the member can look up the result with the original change reference
+  without sending another stop.
+- Refusals are reported without revealing another person's run.
 
 ## What it is responsible for
 

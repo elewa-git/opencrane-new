@@ -1,11 +1,21 @@
 # Personal tool account consent
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal tool account consent
+
+**Using a personal account with an assistant**
+
+Connect a personal account → **Choose which assistants may use it** → Recheck consent before a tool call
+
 ## What this is
 
-Check which assistants a member lets use a personal tool account.
-A member can connect an account and still withhold it from every assistant.
+Connecting an account does not have to give every assistant access to it. A member might let
+one assistant read their calendar and keep the others out. This package checks that choice
+whenever a tool is offered or a credential is about to be released.
 
 ## Where it fits
+
+Server shows the saved choice to its owner, while Tool offers and Models use the answer to
+include or withhold the account.
 
 [Server](../../../../apps/server/src/integrations/personal/README.md) shows the saved
 choice to its owner. [Tool offers](../../offers/README.md) checks that choice when
@@ -19,6 +29,23 @@ flowchart LR
   release["Credential release"] -->|may this assistant still use it?| consent
   consent -->|first creation for an older choice| store["Event Store"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the saved choice cover this assistant?"} -->|Yes| yesPath["Continue with the other checks"]
+  decision -->|No| noPath["Withhold the account"]
+```
+
+- When a member has saved a list, only the exact assistants on it may use the account.
+- An empty list blocks every assistant, and the next offer and final release both respect
+  it.
+- An older choice without a list covers only the personal assistant that the member owned
+  when it was created.
+- Missing or invalid creation records cannot prove ownership, so access is refused.
+- Membership, grants, the tool review and the account revision still need separate checks by
+  the caller.
 
 ## What it is responsible for
 

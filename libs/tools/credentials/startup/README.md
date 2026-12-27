@@ -1,12 +1,21 @@
 # Startup credentials for hosted tools
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Startup credentials for hosted tools
+
+**Installing a hosted tool**
+
+Admin reviews the tool image → **Check its startup credentials** → Continue installation or record refusal
+
 ## What this is
 
-Check the credentials a hosted tool needs before it can start.
-For example, a tool that requires a permanent key must be refused even
-if its image has already passed inspection.
+Some hosted tools ask for a credential before they can start. That request must be
+acceptable before installation continues. A tool that needs a permanent key is refused, even
+when its image has already passed inspection.
 
 ## Where it fits
+
+The installation worker in Agent Gateway uses the result to continue or save a refusal, and
+the catalogue uses the same check to explain the outcome to an administrator.
 
 The [installation worker](../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 in Agent Gateway supplies the original registration. The
@@ -20,6 +29,22 @@ flowchart LR
   status["Catalogue status reader"] -->|declared requirements| check
   review -->|refusal for that registration| log["Silo event log"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the startup credential acceptable?"} -->|Yes| yesPath["Installation can continue"]
+  decision -->|No| noPath["Refuse this registration"]
+```
+
+- When a tool asks for a credential with each call, delivery is handled at the time of the
+  call.
+- A startup credential must be matched to the exact image the administrator reviewed.
+- A lasting secret, an incomplete declaration or a different image leads to a refusal.
+- Only the installation worker can save a refusal, and only while the original registration
+  is current.
+- The check reads no secrets and starts no processes, and the image is inspected separately.
 
 ## What it is responsible for
 

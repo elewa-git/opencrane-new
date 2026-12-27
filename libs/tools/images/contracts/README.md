@@ -1,11 +1,21 @@
 # Hosted image scan contract
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool images](../README.md) › Hosted image scan contract
+
+**Publishing a hosted tool**
+
+Queue an image check → **Agree what the worker needs** → Scan and record the result
+
 ## What this is
 
-Define how a worker checks the image for a hosted tool. Each request names
-a saved attempt so that a retry can replace an earlier request.
+Several services cooperate to check one hosted tool image. This contract gives them a shared
+description of the request, the files and settings needed, and the reasons a check may be
+refused. Each request names a saved attempt, so a retry can replace an earlier request.
 
 ## Where it fits
+
+The queue handler and image worker both follow this contract, while the contract itself
+opens no connections.
 
 The [Ops dispatcher](../../../../apps/ops/src/worker.ts) gives the
 [Catalogue handler](../../catalogue/src/hosted/hosted-image-check.ts) a
@@ -25,6 +35,17 @@ flowchart LR
   reader["Image reader"] -->|bounds the local files| contract
   verifier["Publisher verification"] -->|checks the same limits| contract
 ```
+
+### Business logic
+
+- The handler checks the saved registration or retry before passing the silo, server and
+  attempt to the worker.
+- The worker reads the current attempt, asks Ops for the matching files and decides whether
+  the result can be saved.
+- The handler decides whether the job has finished, and cancellation can interrupt an
+  attempt.
+- Settings must use the same platforms as registration, with shared file limits and refusal
+  reasons across the checks.
 
 ## What it is responsible for
 

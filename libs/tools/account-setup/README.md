@@ -1,12 +1,22 @@
 # Personal account setup
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Personal account setup
+
+**Connecting a personal account**
+
+Server starts up → **Open the private credential store** → Member submits a key or signs in
+
 ## What this is
 
-Open the connection store for personal sign-in and renewal without giving
-[Server](../../../apps/server/README.md) a credential reader. The key form can
-save a verified key. The OAuth form can finish a sign-in attempt.
+Members connect their own accounts to tools, and those keys and sign-ins need a private
+home. As Server starts, account setup opens that store and hands each form only the
+operations it needs. One form can save a verified key and the other can finish a sign-in
+attempt.
 
 ## Where it fits
+
+Server uses the returned operations to register the two forms, and the accounts package uses
+the renewal operation when a trusted chat turn needs an existing sign-in refreshed.
 
 This [Tools](../README.md) library runs during Server startup. It opens the
 configured [credential store](../../secrets/README.md) privately and selects
@@ -27,6 +37,32 @@ flowchart LR
 for approved tool calls. The setup library starts no listeners. It limits
 which operations Server gets in code. It runs in the same process and does
 not isolate files or change which secrets that process can open.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the settings file present?"} -->|Yes| yesPath["Valid settings open the store"]
+  decision -->|No| noPath["Account setup stays disabled"]
+```
+
+- If the optional settings file is missing, account setup stays disabled and the form is
+  unavailable. Invalid settings stop startup.
+- A submitted key can be staged only after Server has checked membership and authorisation
+  and its private Gateway client has verified the key.
+- When OAuth sign-in is configured, Server gives the renewal worker its profile lock and
+  event operations. The worker can still read the saved version needed for recovery.
+- The limits apply to the operations Server receives in code. Everything runs in one
+  process, so files and the secrets that process can open are not isolated.
+
+<details>
+<summary>Technical details</summary>
+
+Open the connection store for personal sign-in and renewal without giving
+[Server](../../../apps/server/README.md) a credential reader. The key form can
+save a verified key. The OAuth form can finish a sign-in attempt.
+
+</details>
 
 ## What it is responsible for
 

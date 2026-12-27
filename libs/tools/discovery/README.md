@@ -1,13 +1,21 @@
 # Tool discovery
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool discovery
+
+**Choosing tools for an assistant**
+
+Register a tool service → **Read and check its tool list** → Review the usable tools
+
 ## What this is
 
-Validate MCP discovery replies and tool definitions, and send approved requests over HTTPS.
-An administrator needs the whole list before deciding what an assistant may use.
-A tool that fails a check stays out of the usable list. Its recorded revision
-lets a reviewer identify the exact definition that failed.
+An administrator needs the whole list of tools before deciding what an assistant may use.
+Discovery asks a service to describe itself and its tools, then checks every reply. A tool
+with a faulty definition stays out of the usable list.
 
 ## Where it fits
+
+The installation worker and the catalogue monitor supply a registered address and use the
+checked replies. Discovery leaves saving the finished list to its caller.
 
 Within [Tools](../README.md), this package checks replies in memory.
 The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
@@ -29,6 +37,18 @@ flowchart LR
   checks -.-> events["Events<br/>catalogue rules and HTTPS refusals"]
   checks -.-> ajv["Ajv<br/>JSON Schema checks"]
 ```
+
+### Business logic
+
+- Requests for server details and tool definitions never carry a member's credentials.
+- Each reply must match the expected result type, server identity and version, and an
+  incomplete reply is refused.
+- A tool that fails its checks is left out, and its recorded revision lets a reviewer
+  identify the exact definition that failed.
+- Long lists arrive in pages, and a request with an invalid page marker is refused before it
+  is sent.
+- Declared costs keep the exact numbers submitted, and discovery cannot run a tool or grant
+  an assistant access.
 
 ## What it is responsible for
 

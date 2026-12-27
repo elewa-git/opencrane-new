@@ -1,6 +1,14 @@
 # Check saved OAuth accounts
 
-Keep the settings and history checks independent of the caller that handles tokens.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool credentials](../../README.md) › [OAuth checks for tool accounts](../README.md) › Check saved OAuth accounts
+
+**Checking a saved sign-in**
+
+Validate the sign-in settings → **Match a renewal to its account** → Use the confirmed account state
+
+A renewed sign-in should continue the account a member already approved. The operator's
+settings are checked before sign-in. When saved events are replayed, any recorded
+replacement is compared with the saved account and renewal attempt.
 
 ## What it is responsible for
 
@@ -17,10 +25,18 @@ account can accept the recorded replacement.
 
 ## How it connects
 
+The account worker contacts the provider and handles tokens, while these separate checks
+tell callers whether the saved records agree.
+
 [Connection events](../../../../events/connections/main/README.md) describe attempts
 and claims. The [review check](../../../../projections/main/src/tool-policy.ts)
 decides whether a recovered catalogue is current. The
 [account worker](../../../accounts/src/oauth/README.md) performs the external operation.
+
+### Business logic
+
+- Settings must pass their checks before sign-in begins.
+- A replacement is accepted only when it matches the saved account, attempt and claim.
 
 ## How to run or test it
 

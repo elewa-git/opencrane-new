@@ -1,12 +1,22 @@
 # Local MCP calls
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Local MCP calls
+
+**Using a tool in chat**
+
+Gateway checks permission → **Send request to installed tool** → Agent reads the reply
+
 ## What this is
 
-Send one approved request to a tool installed in the silo.
-The tool must still be running the version the agent was allowed to use.
-The sender passes both version checks to the tool along with the original request.
+An assistant sometimes needs a tool installed in its own silo, such as Memory when it looks
+up a fact. An operator may replace that tool after a request is approved. The sender
+therefore delivers the request with version details, so the tool can refuse work approved
+for its predecessor.
 
 ## Where it fits
+
+The dispatcher in Agent Gateway checks access and uses up the permit, then calls this sender
+and passes the streamed reply back to the agent.
 
 This [Tools](../README.md) library handles the local HTTP connection for
 [Agent Gateway](../../../apps/agent-gateway/README.md). The [dispatcher](../../models/main/src/mcp-dispatch.ts)
@@ -21,6 +31,16 @@ flowchart LR
   sender -.-> protocol["Protocol<br/>MCP request fields"]
   sender -->|send one request| receiver["Local MCP<br/>installed tool"]
 ```
+
+### Business logic
+
+- Each approved request is sent once, with its original bytes and a signed Memory pass when
+  the caller supplies one.
+- If an operator has replaced the tool, the new one must refuse the old request, and the
+  sender returns that refusal without trying again.
+- A stalled connection is closed without a repeat, because the operation may already have
+  succeeded.
+- Any decision header added by the tool is removed before the reply goes back.
 
 ## What it is responsible for
 

@@ -1,12 +1,22 @@
 # OAuth checks for tool accounts
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › OAuth checks for tool accounts
+
+**Checking a tool account's sign-in**
+
+Check the operator's sign-in settings → **Match the account to its approval** → Check any recorded renewal
+
 ## What this is
 
-Check operator settings, published permissions and token renewals for tool accounts.
-A member who signs in to a tool expects the assistant to use the same service
-and account that the member approved.
+When a member signs in to a tool, they expect the assistant to keep using the service and
+account they approved. Settings can change and access tokens need renewing. These checks
+establish whether the saved account still fits the published review and whether a recorded
+renewal belongs to it.
 
 ## Where it fits
+
+Accounts, Models and Server supply saved records and use the answers during sign-in,
+renewal, tool calls and disconnection.
 
 [Accounts](../../accounts/README.md) handles browser sign-in, contact with the
 provider and changes to the secret store. [Models](../../../models/main/README.md)
@@ -25,6 +35,21 @@ flowchart LR
   oauth -->|matches account changes| events["Connection events"]
   oauth -->|checks tool names| requests["Tool request contract"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the current review cover this account?"} -->|Yes| yesPath["Keep the existing consent"]
+  decision -->|No| noPath["Refuse the saved approval"]
+```
+
+- A personal account can keep its consent after an outage if the original publication is
+  still current.
+- When there is a new review, the personal account's settings must match it.
+- A recorded token replacement must match the previous account and its original attempt,
+  claim and result.
+- These checks never contact the provider, handle tokens or write events.
 
 ## What it is responsible for
 

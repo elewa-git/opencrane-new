@@ -1,6 +1,14 @@
 # Image worker callback
 
-The [scan type](scan.types.ts) describes one check of a tool image.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Hosted tool images](../../README.md) › [Hosted image scan contract](../README.md) › Image worker callback
+
+**Publishing a hosted tool**
+
+Load the saved attempt → **Validate the scan settings** → Run the image checks
+
+The queue handler and image worker must describe a scan in the same way. They share one
+definition of the saved attempt, the result and the settings. The same definition sets the
+limits used when reading an image or checking its signature.
 
 ## What it is responsible for
 
@@ -20,12 +28,33 @@ a [Syft](../../licences/README.md) version and process limits here.
 
 ## How it connects
 
+The catalogue handler gives the worker an event store, and the local readers use the same
+limits and refusal reasons.
+
 The [Catalogue handler](../../../catalogue/src/hosted/hosted-image-check.ts)
 passes an [event store](../../../../event-store/main/src/jetstream.ts) to
 the [worker](../../../../../infra/clamav/image-worker.d.mts). The settings
 validator accepts only the [platforms](../../../../events/tools/registration/src/platform.ts)
 supported by tool registration. See the
 [package guide](../README.md) for the call sequence.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the scanner address valid?"} -->|Yes| yesPath["Continue to the credentials"]
+  decision -->|No| noPath["Refuse the settings"]
+```
+
+- Only platforms supported by tool registration are accepted.
+- The private scanner's address is checked before any credentials are read.
+
+<details>
+<summary>Technical details</summary>
+
+The [scan type](scan.types.ts) describes one check of a tool image.
+
+</details>
 
 ## How to run or test it
 

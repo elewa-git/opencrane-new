@@ -1,14 +1,23 @@
 # Review and publish tools
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Review and publish tools
+
+**Choosing tools for assistants**
+
+Administrator reviews a tool → **Save and prepare the choice** → Delivery worker checks installation
+
 ## What this is
 
-Check administrative tool choices and prepare the reviewed catalogue for Agent Gateway.
-
-An administrator chooses which tools an assistant may offer. A choice applies
-to the description and revision the administrator saw. When a service changes
-a tool, the old choice cannot silently grant access to the replacement.
+Administrators decide which tools assistants may offer. A service can later change a tool,
+so each choice applies only to the description and revision the administrator saw. This step
+checks and records those choices, then prepares the list that can appear in Agent Gateway's
+settings.
 
 ## Where it fits
+
+Server submits the administrator's request, Catalogue shares the same checks for hosted
+services and image scans, and Gateway configuration uses the reviewed list to prepare
+routes.
 
 [Server](../../../apps/server/src/integrations/README.md) accepts the administrator's
 request. This package checks their access and records one change in the event log.
@@ -26,6 +35,35 @@ flowchart LR
   policy -->|reads saved choices| log
   config["Gateway configuration"] -->|checks the reviewed list| policy
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Access valid and review current?"} -->|Yes| yesPath["Record the choice"]
+  decision -->|No| noPath["Refuse the change"]
+```
+
+- A review must match the installed server, connection and tool revisions, so an old choice
+  cannot approve a changed tool.
+- Published tools become ready only after the delivery worker checks the result of
+  installing the settings.
+- If a reply is lost, the same author can repeat the same request to recover its original
+  result.
+- A recovered result describes the earlier request, while current policy decides whether the
+  tool is still available.
+- Agents still need permission for each call through Agent Gateway.
+
+<details>
+<summary>Technical details</summary>
+
+Check administrative tool choices and prepare the reviewed catalogue for Agent Gateway.
+
+An administrator chooses which tools an assistant may offer. A choice applies
+to the description and revision the administrator saw. When a service changes
+a tool, the old choice cannot silently grant access to the replacement.
+
+</details>
 
 ## What it is responsible for
 

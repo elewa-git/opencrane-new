@@ -1,13 +1,21 @@
 # Requests for new tools
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Requests for new tools
+
+**Requesting a new tool**
+
+Member describes the missing service → **Record the request and decision** → Lists show the answer
+
 ## What this is
 
-Record requests for new tools and the administrator’s decisions.
-A member can describe a missing service and say why they need it.
-An administrator can name a reviewed tool that meets the need or explain
-why the organisation has declined the request.
+A member may need a calendar tool that the organisation does not yet offer. This package
+records what they need and why, then records the administrator's answer. The administrator
+can choose a reviewed tool that meets the need or explain why the request was declined.
 
 ## Where it fits
+
+Server identifies the caller from their session and passes the request or decision here,
+where the caller's current role is checked before anything is saved.
 
 The [Server routes](../../../apps/server/src/integrations/requests/addon-requests.ts)
 identify the caller from the session. This package runs in Server. It checks
@@ -23,6 +31,16 @@ flowchart LR
   commands -->|one change| log["NATS JetStream"]
   log -->|replay| list["PostgreSQL request list"]
 ```
+
+### Business logic
+
+- Every request stays tied to its author, and a decision is accepted only while the request
+  is open.
+- Declining a request requires a reason.
+- Accepting requires an existing reviewed service whose review still matches what the
+  administrator saw. If the tool changes first, the request stays open for another check.
+- A request alone gives nobody access. Registration and publication belong to the catalogue.
+- The request list can be rebuilt from the event log if its PostgreSQL table is lost.
 
 ## What it is responsible for
 

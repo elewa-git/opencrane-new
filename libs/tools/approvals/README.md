@@ -1,14 +1,53 @@
 # Tool approvals
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool approvals
+
+**Approving a tool action in chat**
+
+Member approves a tool call → **Check what happened to the call** → Show the result or possible retry
+
 ## What this is
 
-Check the outcome of a tool call and whether the original call is still waiting.
-Find requests in the part of the chat a member may see.
-If a member approved a booking but the assistant never received an answer,
-repeating it could book two appointments. This package checks the evidence
-from the first attempt before the member can try again.
+Suppose a member approves a booking and the connection drops before the assistant hears
+back. Repeating the call could book two appointments. This package finds the approval
+requests a member may see and checks evidence from the first attempt before a retry is
+possible.
 
 ## Where it fits
+
+Server uses the results to show approval cards and call status in the chat, after checking
+who may see them.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat and computer connection"] -.-> approvals["libs/tools/approvals<br/>saved and waiting calls"]
+  approvals -.-> contracts["Events and Protocol<br/>dispatch and reply fields"]
+  approvals -.-> models["libs/models<br/>approval and turn state"]
+  approvals -.-> store["libs/event-store<br/>saved attempts"]
+  approvals -.-> projections["libs/projections<br/>events after indexing"]
+  approvals -->|looks up request positions| db["PostgreSQL<br/>audit index"]
+  server -->|checks whether the call still waits| computer["Computer<br/>original agent runtime"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the call proved unsent?"} -->|Yes| yesPath["Check whether it still waits"]
+  decision -->|No| noPath["No retry from this result"]
+```
+
+- Requests are listed only from the part of the chat the member may read. New requests can
+  appear before they reach the audit index.
+- An index entry that points to the wrong event makes the listing fail before any cards are
+  shown.
+- A retry is possible only if the first attempt never reached the tool, the approved turn is
+  active and the original computer still holds the call.
+- Unclear records rule out a retry from that result, and an expired approval ends the wait.
+- Trying again still needs a separate decision.
+
+<details>
+<summary>Technical details</summary>
 
 This library runs inside [Server](../../../apps/server/README.md).
 The [chat route](../../../apps/server/src/chat/approvals/approvals.ts) reads saved
@@ -26,16 +65,7 @@ reads the saved attempts from NATS JetStream.
 [Call status](../../protocol/tools/call-status/README.md) describes the attempt
 dates and retry result that can appear in the participant's reply.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>chat and computer connection"] -.-> approvals["libs/tools/approvals<br/>saved and waiting calls"]
-  approvals -.-> contracts["Events and Protocol<br/>dispatch and reply fields"]
-  approvals -.-> models["libs/models<br/>approval and turn state"]
-  approvals -.-> store["libs/event-store<br/>saved attempts"]
-  approvals -.-> projections["libs/projections<br/>events after indexing"]
-  approvals -->|looks up request positions| db["PostgreSQL<br/>audit index"]
-  server -->|checks whether the call still waits| computer["Computer<br/>original agent runtime"]
-```
+</details>
 
 ## What it is responsible for
 

@@ -1,16 +1,21 @@
 # Private service certificates
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Secrets](../README.md) › Private service certificates
+
+**Setting up private services**
+
+Choose a private directory → **Sign each service certificate** → Check callers on connection
+
 ## What this is
 
-Issue service certificates in the private directory chosen by the installer. The
-certificate lets two services check who is at the other end of a connection.
-[Budget](../../budgets/commands/README.md) and
-[website permissions](../../computers/website-permissions/README.md) use these
-checks to confirm the caller's role and the validity of each certificate.
-The website tests also load one read-only Secret per role. Each contains
-the expected peer's public certificate and only the local private key.
+Private services need to know who is at the other end of a connection. During installation,
+each service role receives a certificate that the other side can check. Budget and website
+permissions later use those checks to confirm a caller's role.
 
 ## Where it fits
+
+The NATS and Gateway installers call the issuer, then give each service only the files for
+its own role.
 
 [Secrets](../README.md) owns the shared signing request.
 [Approver](../../tools/credentials/approval/README.md) uses the same
@@ -30,6 +35,34 @@ flowchart LR
   peers["Private services"] -->|peer name and role| checks["Certificate checks"]
   apps["Admin API and Approver"] -->|listener IP| address["Address check"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Certificate valid for this role?"} -->|Yes| yesPath["Caller's role confirmed"]
+  decision -->|No| noPath["Identity check fails"]
+```
+
+- The installer creates the private directory and signing authority, chooses the certificate
+  lifetime and distributes the files.
+- For personal key checks, only Server receives the client identity and only Gateway
+  receives the listener identity.
+- The personal key checks between Server and Agent Gateway use a separate signing authority.
+- A certificate proves identity, and permission to use a tool is decided elsewhere.
+
+<details>
+<summary>Technical details</summary>
+
+Issue service certificates in the private directory chosen by the installer. The
+certificate lets two services check who is at the other end of a connection.
+[Budget](../../budgets/commands/README.md) and
+[website permissions](../../computers/website-permissions/README.md) use these
+checks to confirm the caller's role and the validity of each certificate.
+The website tests also load one read-only Secret per role. Each contains
+the expected peer's public certificate and only the local private key.
+
+</details>
 
 ## What it is responsible for
 

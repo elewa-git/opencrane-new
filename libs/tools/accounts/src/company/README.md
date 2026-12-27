@@ -1,6 +1,15 @@
 # Company accounts
 
-A routine can use a company account only while the verified credential still matches.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool accounts](../../README.md) › [Source](../README.md) › Company accounts
+
+**Running a routine with a company account**
+
+Administrator allows company accounts → **Check the saved profile and credential** → Continue to the other checks
+
+A routine may need an account that belongs to the organisation, and its credential could
+change after it was verified. This code records an administrator's choice for this
+installation and checks that the saved profile still matches the credential. Automatic
+scheduling is still disabled.
 
 ## What it is responsible for
 
@@ -22,6 +31,20 @@ which choice applies after a service is reinstalled.
 [Server](../../../../../apps/server/src/routines/restrictions/routine-company-preflight.ts) supplies the
 credential reader from [Secrets](../../../../secrets/README.md).
 [Models](../../../../models/main/src/company-bearer.ts) reads the account history.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the credential still match?"} -->|Yes| yesPath["Continue to the routine's other checks"]
+  decision -->|No| noPath["Refuse the profile"]
+```
+
+- The administrator's current access is checked before a choice is saved for an
+  installation.
+- A missing or changed credential stops the routine from using the account.
+- Company sign-in preparation runs only in the custody tests and does not connect or
+  activate an account.
 
 ## How to run or test it
 

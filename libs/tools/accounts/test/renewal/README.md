@@ -1,6 +1,15 @@
 # Personal account renewal tests
 
-Check when a member’s tool can renew its own sign-in.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool accounts](../../README.md) › [Tool account test helpers](../README.md) › Personal account renewal tests
+
+**Checking account connections**
+
+Prepare a saved account → **Interrupt or complete its renewal** → Compare the account with its events
+
+A renewal can stop halfway, for example after the provider has replied but before the new
+sign-in is saved. These tests interrupt each step and change a member's access along the
+way. A failure could mean that a second worker can send the same token again, or that the
+saved account no longer agrees with the events that created it.
 
 ## What it is responsible for
 
@@ -15,6 +24,9 @@ that starts later can recover a recorded response. It cannot send the token agai
   local provider and save the replacement. Revocation tests use these same steps.
 
 ## How it connects
+
+The revocation tests reuse these renewal steps, which run against a local tool provider with
+real event and permission checks.
 
 The [credential fixtures](../../../../../tests/fixtures/credentials/README.md)
 run a local tool provider and a private copy store. The

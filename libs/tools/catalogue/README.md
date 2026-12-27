@@ -1,13 +1,58 @@
 # Tool catalogue
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool catalogue
+
+**Giving assistants access to tools**
+
+Register a tool service → **Review and publish its tools** → Offer them in a member's chat
+
 ## What this is
 
-Check a tool catalogue, prepare settings for a published version and stop a tool run.
-An administrator needs to know what a service offers before deciding which
-tools an assistant may use. The published list must match what the administrator
-reviewed, even if several workers receive the same notification.
+Before an assistant can use a service such as a company calendar, an administrator needs to
+see what that service offers. The catalogue checks those tools, prepares the published list
+for the gateway and handles requests to stop a run.
 
 ## Where it fits
+
+Server, Ops and the models process call the catalogue, then use its results to show reviews,
+publish settings and decide which tools a chat may offer.
+
+```mermaid
+flowchart LR
+  gateway["Agent Gateway<br/>startup review and discovery"] -.-> catalogue
+  server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
+  ops["apps/ops<br/>publication and image checks"] -.-> catalogue
+  worker["Image worker"] -->|claims the scan| catalogue
+  worker -->|submits the original proof| ops
+  ops -->|saves a checked result| store
+  catalogue -.-> review["Tool review<br/>choices and checked writes"]
+  catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
+  catalogue -->|installs settings and checks the response| gateway
+  catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the tool match the current published list?"} -->|Yes| yesPath["Check choices and permissions"]
+  decision -->|No| noPath["Hold the call"]
+```
+
+- A tool appears in a chat only when it matches the published list, the member's choices and
+  the assistant's permissions, including consent for any personal account.
+- When an administrator requires approval, a member cannot switch the tool to Allow but can
+  still block it.
+- If a service changes its tools or a check expires, calls wait until the definitions have
+  been verified again.
+- A hosted image with a bad signature is refused, while an unavailable scanner leaves it
+  undecided.
+- Passing the image checks does not start the tool.
+- The saved publication is checked again before delivery, and a stop request must still
+  apply before the tool is reported absent.
+
+<details>
+<summary>Technical details</summary>
 
 Within [Tools and accounts](../README.md), this package uses
 [Discovery](../discovery/README.md) to check a catalogue before publication. [Agent Gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
@@ -31,19 +76,7 @@ installation and claims a scan before preparing the image.
 The [Ops writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
 requires original proof of that scan before saving the checked result.
 
-```mermaid
-flowchart LR
-  gateway["Agent Gateway<br/>startup review and discovery"] -.-> catalogue
-  server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
-  ops["apps/ops<br/>publication and image checks"] -.-> catalogue
-  worker["Image worker"] -->|claims the scan| catalogue
-  worker -->|submits the original proof| ops
-  ops -->|saves a checked result| store
-  catalogue -.-> review["Tool review<br/>choices and checked writes"]
-  catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
-  catalogue -->|installs settings and checks the response| gateway
-  catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
-```
+</details>
 
 ## What it is responsible for
 

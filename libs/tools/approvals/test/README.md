@@ -1,7 +1,15 @@
 # Proof for a tool retry
 
-The gateway can lose a response after the tool has already acted. Repeating
-the call in that case could make the same change twice.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool approvals](../README.md) › Proof for a tool retry
+
+**Approving a tool action in chat**
+
+Prepare possible call outcomes → **Check the evidence for each one** → Accept only proof of no delivery
+
+A tool may finish its work even though its reply is lost, so repeating the call could make
+the same change twice. These tests try every combination of outcome and evidence, including
+missing values. Only two recorded refusals show that the tool never received the call. A
+failure could mean that a member is offered a retry without that proof.
 
 ## What it is responsible for
 
@@ -16,6 +24,10 @@ The same tests check who recorded the request,
 which event came last and whether the call is still approved.
 
 ## How it connects
+
+The status reader and the waiting call checks use the same rule for this proof. The tests
+also check who recorded the request, which event came last and whether the call is still
+approved.
 
 [The status reader](../src/original-call-status.ts) and
 [waiting call checks](../src/waiting.ts) use the same rule. The tests supply

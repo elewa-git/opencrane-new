@@ -1,12 +1,55 @@
 # Tool accounts
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool accounts
+
+**Using connected services in chat**
+
+Member connects a service → **Check and renew the saved account** → Check permission for each tool
+
 ## What this is
 
-List saved accounts, check the available sign-in method and renew tool connections.
-A member can connect several services to their assistant. If one sign-in
-expires, the other services can still be available for the turn.
+A member might connect a calendar and a document service to the same assistant. If the
+calendar sign-in expires, the documents can still be available for that turn. This package
+saves accounts, shows their status and renews sign-ins when they are due.
 
 ## Where it fits
+
+Server asks this package to prepare accounts before a chat turn, then checks permission
+separately for each tool that remains.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
+  accounts -->|checks registration and history| profiles["Tool credentials"]
+  accounts -->|checks account selection| models["Models"]
+  gateway["apps/agent-gateway<br/>personal tool calls"] -->|requests renewal| accounts
+  accounts -.-> secrets["libs/secrets<br/>credential storage"]
+  accounts -->|reads profiles and checks page tokens| views["Projections<br/>PostgreSQL index and pagination"]
+  accounts -.-> store["libs/event-store<br/>saved account changes"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the renewal succeed?"} -->|Yes| yesPath["Keep the service for permission checks"]
+  decision -->|No| noPath["Leave it out and report the failure"]
+```
+
+- A failed renewal removes that service from the turn and leaves the others in order. Its
+  old token is not sent.
+- A sign-in reply must match its original request, and the same code is never sent twice.
+  Losing access before the final check prevents a sign-in link or a new key from becoming
+  usable.
+- Disconnecting blocks later renewal replies from restoring the account. The receipt
+  confirms the local change only.
+- If a reply is lost, the original saved change is looked up. With no matching event the
+  result is unknown, and the caller gains no permission to repeat the request.
+- An administrator must allow company accounts for each installation, and a routine is
+  refused when the saved profile no longer matches its credential.
+
+<details>
+<summary>Technical details</summary>
 
 The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
@@ -39,16 +82,7 @@ confirms the saved company credential.
 [Ops](../../../apps/ops/src/worker.ts) checks at startup and every 15 minutes.
 [Handlers](../../handlers/README.md) use the [cleanup queue](../../events/main/src/handlers.ts) after changes.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
-  accounts -->|checks registration and history| profiles["Tool credentials"]
-  accounts -->|checks account selection| models["Models"]
-  gateway["apps/agent-gateway<br/>personal tool calls"] -->|requests renewal| accounts
-  accounts -.-> secrets["libs/secrets<br/>credential storage"]
-  accounts -->|reads profiles and checks page tokens| views["Projections<br/>PostgreSQL index and pagination"]
-  accounts -.-> store["libs/event-store<br/>saved account changes"]
-```
+</details>
 
 ## What it is responsible for
 

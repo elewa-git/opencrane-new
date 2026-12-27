@@ -1,6 +1,14 @@
 # Tool accounts
 
-Keep other tools available when a member needs to reconnect one account.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool accounts](../README.md) › Source
+
+**Using connected services in chat**
+
+Member sends a message → **Check each account and renew if due** → Check permission for remaining tools
+
+One expired sign-in should not take away every other tool a member uses. Before a chat turn,
+this code checks each selected service in order and lists those still available. Related
+code saves keys, handles sign-in, lists profiles and cleans up old credentials.
 
 ## What it is responsible for
 
@@ -45,6 +53,9 @@ For company accounts, check that the verified profile still has its saved creden
 
 ## How it connects
 
+The chat bridge calls the renewal code through Tools before its permission checks, while the
+Ops worker starts cleanup and scans when private storage is configured.
+
 The [server](../../../../apps/server/src/main.ts) supplies the
 [renewal operation](oauth/oauth-refresh-runtime.ts).
 The [chat bridge](../../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
@@ -52,6 +63,12 @@ it through Tools before checking the remaining tools. Renewing a sign-in
 does not grant permission to use a tool.
 The [Ops worker](../../../../apps/ops/src/worker.ts) starts
 [cleanup and scans](../README.robot.md#automatic-connection-cleanup) when private storage is configured.
+
+### Business logic
+
+- If a renewal fails, the old token is not sent.
+- Renewing a sign-in gives no permission to use a tool.
+- Cleanup checks saved changes first and protects credentials that might still be in use.
 
 ## How to run or test it
 

@@ -1,12 +1,21 @@
 # Tool connection registration
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Tool connection registration
+
+**Connecting a personal tool account**
+
+Admin reviews the tool server → **Match the account to that review** → Verify the member's account
+
 ## What this is
 
-Check which registered server and reviewed tool can identify a member’s account.
-An administrator can change a tool server or approve a new catalogue. A saved
-profile must still refer to the installation the administrator reviewed.
+Administrators sometimes replace a tool server or approve a new list of tools. A member's
+saved account must still point to the version that was reviewed. This package checks that
+link and finds the tool that can confirm whose account it is.
 
 ## Where it fits
+
+Key saving, sign-in and account selection all supply saved records to this package and use
+its answer to decide whether to continue.
 
 [Personal keys](../personal/README.md) identifies the tool approved for a key
 check. [Agent Gateway](../../../../apps/agent-gateway/src/credentials/README.md)
@@ -23,6 +32,22 @@ flowchart LR
   registration -->|matches the latest registration| events["Tool events"]
   registration -->|identifies the address| digest["Address digest"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the review cover the latest registration?"} -->|Yes| yesPath["Continue to the caller's access checks"]
+  decision -->|No| noPath["Require a later review"]
+```
+
+- A connection must match the latest registered address and account type.
+- Registering a server again or changing its tool list calls for a later review, and an
+  older review cannot authorise the replacement.
+- Only a published, read-only tool that costs the member nothing can verify a personal
+  account.
+- Without such a tool, the profile cannot claim a verified account from this check.
+- A match grants no permission, so callers check access and decide where requests go.
 
 ## What it is responsible for
 

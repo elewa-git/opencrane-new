@@ -1,6 +1,14 @@
 # Hosted tool images
 
-An administrator needs to know which image a tool will use and what that image contains.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool catalogue](../../README.md) › [Source](../README.md) › Hosted tool images
+
+**Checking a hosted tool image**
+
+Register the tool image → **Scan and verify its contents** → Match it to an approved run
+
+A hosted tool arrives as a packaged image, so an administrator needs to know what is inside.
+These checks cover its publisher, licences and known vulnerabilities. Production discovery
+for hosted tools remains unavailable.
 
 ## What it is responsible for
 
@@ -30,6 +38,9 @@ a list of tools to one approved run.
 
 ## How it connects
 
+Server takes the registration, a private worker scans the image and Ops verifies the
+original proof before saving a result.
+
 The [Server routes](../../../../../apps/server/src/integrations/routes.ts) take the
 registration and any request for a new check. The
 [private worker](../../../../../infra/clamav/image-worker.mjs) must supply the exact
@@ -39,6 +50,17 @@ operator settings. The checker uses the [Computer licence policy](../../../../..
 These checks do not launch the image. The [capture tests](../../../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts)
 supply a trusted transport to the [catalogue agent](../../../../agents/catalogue/src/discover.ts).
 Production hosted discovery remains unavailable.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did Ops verify the original scan proof?"} -->|Yes| yesPath["Save the checked result"]
+  decision -->|No| noPath["Leave the image undecided"]
+```
+
+- A request for another scan must come from a permitted member and match the saved revision.
+- These checks never launch the image.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Tool account test helpers
 
-Check company sign-in, personal renewal and provider revocation in isolation.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool accounts](../README.md) › Tool account test helpers
+
+**Checking account connections**
+
+Prepare a test account → **Run one sign-in or renewal step** → Check the saved result and private data
+
+Signing in and renewing an account involve several steps, and any of them can be
+interrupted. These helpers let the credential tests run each step separately with local
+providers. A failure could mean that a wrong identity was accepted, a private error leaked
+or a changed permission was missed.
 
 ## What it is responsible for
 
@@ -28,6 +37,11 @@ their existing tests can import the account cleanup steps.
   before asking the provider to disconnect it. Only the custody tests may call it.
 
 ## How it connects
+
+The credential tests call these helpers to simulate lost replies and permission changes.
+Company sign-in preparation and the provider revocation worker are limited to the custody
+tests, and the application has no route for that preparation. No test entry point exposes
+raw tokens.
 
 The [credential tests](../../../models/main/test/connection-custody.test.ts)
 check that [preparation](../src/company/company-oauth.ts) refuses a changed

@@ -1,7 +1,15 @@
 # Hosted tool images
 
-Before a hosted tool can run, its container image needs a saved result for the
-exact version that the administrator submitted.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Hosted tool images
+
+**Publishing a hosted tool**
+
+Submit an exact image version → **Check the image for problems** → Decide whether the tool can run
+
+A hosted tool arrives as a packaged image, and that exact version needs a saved check result
+before it can run. The checks cover the publisher's signature, licences, known
+vulnerabilities and malware. This area keeps the services involved in agreement about the
+image and settings to use.
 
 ## What it is responsible for
 
@@ -25,12 +33,28 @@ the silo's private scanner. Only that walk may issue proof of a clean scan.
 
 ## How it connects
 
+Ops starts the dispatcher that manages these jobs. The queue handler confirms each request
+in the event log before handing it to the image worker.
+
 [Ops](../../../apps/ops/README.md) starts the dispatcher. The
 [handler](../catalogue/src/hosted/hosted-image-check.ts) confirms the request
 in the event log before handing the job to the
 [image worker](../../../infra/clamav/image-worker.mjs).
 
 See [Tools](../README.md) for the full registration process.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the request confirmed in the event log?"} -->|Yes| yesPath["Hand it to the image worker"]
+  decision -->|No| noPath["Hold back the scan"]
+```
+
+- The image files must match the digest that the publisher signed.
+- Only the private scan of every regular file may prove that an image is free of detected
+  malware.
+- The catalogue makes the final decision about running the tool.
 
 ## How to run or test it
 

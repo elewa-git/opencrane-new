@@ -1,11 +1,22 @@
 # Licences in a hosted tool image
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool images](../README.md) › Licences in a hosted tool image
+
+**Approving a hosted tool image**
+
+Check the publisher's signature → **Review packages and notices** → Return the licence result
+
 ## What this is
 
-Check the packages and notices inside a signed tool image. An operator
-must review every package, including files deleted by a later layer.
+A tool image can carry software whose licence terms nobody has read, including files that a
+later layer deleted. This check compares the image's layers and packages with a review
+written by an operator. If the licence check does not pass, a new tool cannot start.
 
 ## Where it fits
+
+The private worker collects the result and asks Ops to save the decision, while the
+vulnerability checker can reuse the verified package list before the temporary files are
+removed.
 
 The [local reader](../inputs/README.md) supplies the image, operator review
 and scanner paths. [Publisher verification](../verification/README.md)
@@ -23,6 +34,21 @@ flowchart LR
   ops -->|starts| syft["Local Syft binary"]
   ops -->|runs the review| policy["Computer licence policy"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do contents meet the review and policy?"} -->|Yes| yesPath["Licence check passes"]
+  decision -->|No| noPath["Tool cannot start"]
+```
+
+- An operator must review every package, including those in files deleted by a later layer.
+- A package or notice that fails the licence policy leads to a rejection, and the tool
+  cannot start.
+- An unavailable scanner gives a separate result from a rejected licence, and it also keeps
+  the tool from starting.
+- The private report stays on the machine that ran the check.
 
 ## What it is responsible for
 

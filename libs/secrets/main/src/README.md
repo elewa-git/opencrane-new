@@ -1,6 +1,13 @@
 # Private credential operations
 
-Find where a caller stores a provider key or a member's connection credential.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Secrets](../../README.md) › [Main](../README.md) › Private credential operations
+
+**Connecting a personal account**
+
+Check the member's access → **Save the private credential** → Record the active copy
+
+Provider keys and members' connection credentials need a private home. This code stores them
+and helps recover account changes that were left unfinished.
 
 ## What it is responsible for
 
@@ -15,9 +22,17 @@ who has access and saves the event that names the active copy.
 
 ## How it connects
 
+Server supplies the private settings, Tools checks the requester before saving a personal
+key, and Ops starts the cleanup handler.
+
 The [server](../../../../apps/server/src/main.ts) supplies private settings.
 [Tools](../../../tools/credentials/personal/src/personal-key-save.ts) checks the requester before saving
 a personal key. [Ops](../../../../apps/ops/src/worker.ts) starts the cleanup handler.
+
+### Business logic
+
+- The caller decides who has access before asking for a credential to be saved.
+- The caller also saves the event that names the active copy.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Local file readers
 
-The scanner must inspect the exact tool image in the saved attempt.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Hosted tool images](../../README.md) › [Local inputs for a hosted image check](../README.md) › Local file readers
+
+**Publishing a hosted tool**
+
+Choose the current attempt → **Read the exact image files** → Run the independent checks
+
+The scanner must inspect the same tool image that was saved for the attempt. The readers tie
+the operator's settings to one silo and read a size-limited copy of each image file.
+Signature, licence and vulnerability checks can then work from those files.
 
 ## What it is responsible for
 
@@ -15,10 +23,24 @@ image file before running the independent checks.
 
 ## How it connects
 
+The dispatcher selects the attempt, Ops runs the local tools and the worker receives the
+collected receipts.
+
 The [dispatcher](../../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 selects the current attempt. The [Ops launcher](../../../../../apps/ops/src/dispatcher/images/checks.ts)
 runs the local tools for these checks. The [input checks](../../contracts/src/settings.ts)
 describe the files. The [package guide](../README.md) links to the checking tools.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the check pass?"} -->|Yes| yesPath["Give the worker its receipt"]
+  decision -->|No| noPath["Give the worker the original failure reason"]
+```
+
+- The operator file and scanner address are checked before the image is used.
+- When a check fails, the original reason is kept for the worker.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Tool offers for chat
 
-Choose which reviewed tools an assistant can see when it starts a turn.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool offers for a chat turn](../README.md) › Tool offers for chat
+
+**Starting a chat turn**
+
+Read the member's choices → **Build the tool list** → Agent calls through Gateway
+
+An assistant starts a turn with a small list of tools it can ask to use. The list is built
+from the saved review, the member's choices and their connected accounts. Private Memory
+also depends on the installation's test results.
 
 ## What it is responsible for
 
@@ -17,10 +25,18 @@ only if its permission and cost allow it.
 
 ## How it connects
 
+Server supplies the chat and access checks, and Conversations keeps the same list if the
+message has to be delivered again.
+
 [Server](../../../../apps/server/src/chat/README.md) supplies the chat and
 [access checks](turn-tool-readers.ts). [Conversations](../../../conversations/main/README.md)
 keeps the same offer for a retry. A tool offer grants no right to execute a call.
 The agent sends calls through the gateway, which checks access again.
+
+### Business logic
+
+- A tool appears only if its permission and cost allow it.
+- Seeing a tool grants no right to run it, so the gateway checks access again on every call.
 
 ## How to run or test it
 

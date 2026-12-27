@@ -1,12 +1,21 @@
 # Pending connection credentials
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Secrets](../README.md) › Pending connection credentials
+
+**Connecting a tool account**
+
+Prepare the account change → **Identify its private copy** → Check the account before use
+
 ## What this is
 
-Identify the private copy created by one attempt to connect a tool account.
-A retry must find that same copy. A later sign-in must be able to replace it,
-even when the provider returns the same key.
+Connecting a tool account can be interrupted after its key has been saved. This package
+gives each attempt a stable identity so that a retry finds the same private copy. A later
+sign-in can still replace it, even if the provider returns the same key.
 
 ## Where it fits
+
+Tool accounts describes the pending change, connection storage uses that description to find
+one saved copy, and Models checks the account before releasing a credential.
 
 [Tool accounts](../../tools/accounts/README.md) prepares a description of the
 operation, called a stage. [Models](../../models/main/README.md) checks the
@@ -20,6 +29,21 @@ flowchart LR
   store["Connection storage"] -->|check saved copy| stage
   store -->|read one version| secret["Kubernetes Secret"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Saved identity matches?"} -->|Yes| yesPath["Report the save succeeded"]
+  decision -->|No| noPath["Do not report success"]
+```
+
+- The account, operation and expected event position are checked for each pending change.
+- After a lost reply, storage checks the saved identity before reporting success, because a
+  matching name alone proves too little.
+- Cleanup finds pending copies by their labels and checks the original version again before
+  deletion.
+- Approver decides whether an agent may use the connection.
 
 ## What it is responsible for
 

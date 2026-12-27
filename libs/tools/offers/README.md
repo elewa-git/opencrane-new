@@ -1,13 +1,21 @@
 # Tool offers for a chat turn
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool offers for a chat turn
+
+**Starting a chat turn**
+
+Member sends a message → **Select the allowed tools** → Assistant receives the turn
+
 ## What this is
 
-Select the reviewed tools an assistant may see on one turn.
-A member who has connected a personal account can still restrict which
-assistants may use it. Check that choice before including the tool in
-a message to the assistant’s computer.
+Before an assistant answers a message, it needs to know which tools it can ask to use. A
+member might connect a calendar and let only one assistant use it. Checking choices like
+that first produces a short list of reviewed tools for the turn.
 
 ## Where it fits
+
+Server adds the list to the message it delivers, while Accounts uses the same checks to tell
+a member when a service needs connecting.
 
 [Server](../../../apps/server/src/chat/README.md) uses these checks when
 preparing a message. [Accounts](../accounts/README.md) uses the same
@@ -25,6 +33,25 @@ flowchart LR
   offers -->|reviewed definitions| server
   server -->|deliver turn| computer["Assistant computer"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Required grants and consent present?"} -->|Yes| yesPath["Continue with remaining checks"]
+  decision -->|No| noPath["Leave tool out"]
+```
+
+- The member and the assistant each need their own grant, and a personal account also needs
+  consent for that assistant.
+- Blocked actions stay out of the message, and actions needing approval appear only when the
+  caller can wait for an answer.
+- A renewable account may be recognised in a connection notice, but the turn itself needs a
+  valid token.
+- Private Memory requires checks of the caller and the installation's test results before
+  and after selection.
+- The list must fit the computer's message limit, and every later call still goes through
+  Agent Gateway.
 
 ## What it is responsible for
 

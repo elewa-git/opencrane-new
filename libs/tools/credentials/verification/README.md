@@ -1,12 +1,21 @@
 # Personal key verification
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal key verification
+
+**Connecting a personal tool account**
+
+Member submits a key → **Confirm the account in private** → Store the verified key
+
 ## What this is
 
-Protect a personal key while Agent Gateway checks the member’s account.
-A replacement key has no secret reference yet. Server needs the account
-identifier before it can store the replacement.
+A new key cannot be stored until its account is known. This package protects the key while
+Agent Gateway finds out whose account it belongs to. The Server then receives the account
+identifier it needs to save the key.
 
 ## Where it fits
+
+The Server sends the key through this private client and uses the returned account
+identifier to continue the save.
 
 The [personal key save](../personal/README.md) needs one private exchange with
 [Agent Gateway](../../../../apps/agent-gateway/README.md). The two services
@@ -23,6 +32,25 @@ flowchart LR
   gateway -->|account subject| client
   client -->|checked subject| server
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was a valid account returned?"} -->|Yes| yesPath["Pass the identifier to the Server"]
+  decision -->|No| noPath["End the attempt"]
+```
+
+- Each request carries one key with a member and connection reference, and it cannot include
+  tool instructions.
+- The key goes only to the installation's private listener, and both services prove their
+  identities with certificates.
+- The saved review decides which tool server may be contacted and when that permission
+  expires.
+- A redirect, timeout, malformed reply or invalid account ends the attempt, as does an
+  account identifier that exposes the key.
+- During read-only recovery the client stays unavailable, and the process can start without
+  a private key for this operation.
 
 ## What it is responsible for
 

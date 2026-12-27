@@ -1,7 +1,14 @@
 # Admission checks
 
-[Hosted admission](../README.md) matches the worker’s evidence to the
-installation before a tool list can be trusted.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Hosted tools](../../README.md) › [Hosted image admission](../README.md) › Admission checks
+
+**Publishing a hosted tool**
+
+Claim the image scan → **Match evidence to the installation** → Save the checked result
+
+Scan evidence is useful only when it belongs to the installation under review. Admission
+reads the image decision, handles requests for another check and matches a worker's evidence
+to its attempt. A tool list can be trusted only after that match.
 
 ## What it is responsible for
 
@@ -18,10 +25,32 @@ prepare the result. The Ops writer owns the final write.
 
 ## How it connects
 
+The private worker claims scans here, and the Ops writer verifies the prepared evidence
+before making the final save.
+
 [Image records](../../../../events/tools/images/README.md) describe each saved
 attempt. [Tool review](../../../review/README.md) checks permission for a retry.
 [Ops](../../../../../apps/ops/src/dispatcher/images/README.md) verifies the evidence
 and appends the result to the same stream.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the evidence match the installation?"} -->|Yes| yesPath["Prepare the result for saving"]
+  decision -->|No| noPath["Refuse the evidence"]
+```
+
+- A retry depends on the member's permission and the installation revision.
+- The history check confirms the original writer, claims and dates.
+
+<details>
+<summary>Technical details</summary>
+
+[Hosted admission](../README.md) matches the worker’s evidence to the
+installation before a tool list can be trusted.
+
+</details>
 
 ## How to run or test it
 

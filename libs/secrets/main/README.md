@@ -1,13 +1,51 @@
 # Secrets
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Secrets](../README.md) › Main
+
+**Connecting a personal account**
+
+Verify the member's access → **Store a private copy** → Use it for an approved call
+
 ## What this is
 
-Keep personal grants and connection credentials private during use and recovery.
-A member can connect a personal account
-for an assistant to use. The saved event names the private copy, so someone
-reading the event history cannot recover the key from it.
+A member can connect a personal account for an assistant to use. This package keeps the
+credential private while the event history records only which copy to use. Someone reading
+that history cannot recover the key from it.
 
 ## Where it fits
+
+Server saves verified keys, finishes sign-ins and requests renewals. Agent Gateway uses
+credentials for authorised tool calls, and Ops cleans up after a connection changes.
+
+```mermaid
+flowchart LR
+  setup["Server<br/>Account setup"] -->|open the store| secrets["libs/secrets/main<br/>credential storage"]
+  gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
+  ops["apps/ops<br/>connection cleanup"] -.-> secrets
+  secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]
+  secrets -->|identify a copy| stages["Connection stages"]
+  secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
+  secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Old copy gone?"} -->|Yes| yesPath["Report removal"]
+  decision -->|No| noPath["Leave removal unconfirmed"]
+```
+
+- A stored copy grants no access by itself, and the connection command separately records
+  which version is active.
+- Server can save a key, finish a sign-in or request renewal, but cannot read an active
+  credential through these operations.
+- A late ChatGPT renewal cannot undo a disconnect, because the saved grant is checked before
+  replacement.
+- Removal stays unconfirmed while Kubernetes still returns the old copy.
+
+<details>
+<summary>Technical details</summary>
 
 The [Secrets domain](../README.md) keeps credentials private.
 This package runs inside its callers. [Account setup](../../tools/account-setup/README.md)
@@ -25,16 +63,7 @@ Secrets, one object for each version. A local journal records which object a
 request created. PostgreSQL supplies a lock so two workers cannot change the same
 profile at once. The caller records business changes in NATS JetStream.
 
-```mermaid
-flowchart LR
-  setup["Server<br/>Account setup"] -->|open the store| secrets["libs/secrets/main<br/>credential storage"]
-  gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
-  ops["apps/ops<br/>connection cleanup"] -.-> secrets
-  secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]
-  secrets -->|identify a copy| stages["Connection stages"]
-  secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
-  secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
-```
+</details>
 
 ## What it is responsible for
 

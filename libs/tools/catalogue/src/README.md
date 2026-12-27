@@ -1,6 +1,14 @@
 # Tool catalogue
 
-An admin reviews the tools a remote server offers before publishing them for use.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool catalogue](../README.md) › Source
+
+**Reviewing a remote tool service**
+
+Record the service address → **Check the tools it reports** → Confirm the saved publication
+
+An administrator needs a trustworthy list before letting assistants use a remote service.
+Catalogue matches each reply to the request that asked for it. It also confirms the saved
+publication before Models prepares settings for the gateway.
 
 ## What it is responsible for
 
@@ -24,12 +32,20 @@ before asking Models to prepare gateway settings.
 
 ## How it connects
 
+The installation worker and catalogue monitor use these checks to accept or refuse discovery
+replies, while Ops uses them before preparing settings.
+
 The [installation worker](../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 and [catalogue monitor](../../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts)
 use [Isolation's HTTPS client](../../../isolation/network/https/src/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
 and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/admission/gateway-generation.ts).
 [Delivery](gateway/README.md) uses the same lock.
+
+### Business logic
+
+- A reply that does not match its request cannot supply tools for review.
+- A hosted tool that asks for a lasting credential at startup is refused.
 
 ## How to run or test it
 

@@ -1,12 +1,22 @@
 # Hosted image admission
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tools](../README.md) › Hosted image admission
+
+**Publishing a hosted tool**
+
+Register the tool image → **Decide whether it can run** → Record the tools it offers
+
 ## What this is
 
-Check whether a registered tool image can run in this silo.
-An administrator needs a decision for the exact image and platform they
-selected. A passing check for a different image cannot answer that question.
+An administrator needs a decision about the exact image and platform they selected. A pass
+for a different image cannot answer that question. Admission checks the original
+registration and scan evidence, then shows whether the image can run in this silo.
 
 ## Where it fits
+
+Server can request a fresh check, and the private worker claims the scan before fetching the
+image. Ops checks the original proof and saves the result, which the capture worker reads
+again before saving a tool list.
 
 This [hosted tools](../README.md) library belongs to
 [Tools and accounts](../../../../docs/architecture/areas.md#tools-and-accounts).
@@ -26,6 +36,16 @@ flowchart LR
   admission -->|read history and claim scans| log["NATS JetStream<br/>installation history"]
   ops -->|save checked result| log
 ```
+
+### Business logic
+
+- The original registration is checked before any claim or scan result is trusted.
+- Only the first worker to claim an attempt may start that scan.
+- If a worker loses its reply, the saved claim stops another worker from starting the same
+  scan.
+- The installation stays unavailable until the required checks are confirmed.
+- Each check has an expiry, which is applied whenever the decision is rebuilt.
+- A request for another scan must match the member's permission and the saved revision.
 
 ## What it is responsible for
 

@@ -1,12 +1,21 @@
 # Hosted tool results
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool instances](../README.md) › Hosted tool results
+
+**Managing a running hosted tool**
+
+Check the request or report → **Name the outcome or refusal** → Choose a safe public reply
+
 ## What this is
 
-Identify the result of a hosted tool request without opening private instance history.
-For example, a member who supplies someone else’s instance ID gets the
-same answer as someone who supplies a missing ID.
+After asking to stop a tool, a member needs a clear answer that keeps other accounts
+private. This package names the possible outcomes and reasons for refusal. For example,
+someone else's instance ID gets the same answer as an ID that does not exist.
 
 ## Where it fits
+
+Instance commands and worker checks report these results, and Server uses them to choose a
+reply that is safe to show.
 
 The [instance commands](../main/src/commands.ts) check the
 caller and the saved run. The [worker checks](../main/src/mcp-instance-observation.ts)
@@ -21,6 +30,20 @@ flowchart LR
   worker["Worker checks"] -.->|Report the outcome or refusal| result
   server -.->|Choose safe reply| result
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the service confirm the change?"} -->|Yes| yesPath["Report it as saved"]
+  decision -->|No| noPath["Keep the same change reference"]
+```
+
+- A saved change is reported as confirmed.
+- An old worker reporting on a replacement run causes a conflict, and Server stops the
+  report without returning the internal explanation.
+- The diagnostic message stays inside the service, separate from the public reply.
+- These names grant no access, so the member or worker checks must still take place.
 
 ## What it is responsible for
 

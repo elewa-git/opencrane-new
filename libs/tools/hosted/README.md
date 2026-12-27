@@ -1,7 +1,14 @@
 # Hosted tools
 
-A hosted tool runs in the customer’s silo. An administrator needs to know
-which tools a particular run actually offered before deciding what to publish.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Hosted tools
+
+**Publishing a hosted tool**
+
+Check the tool's image → **Record what the run offers** → Review the tools for publication
+
+A hosted tool runs inside the customer's own silo. Before publishing anything, an
+administrator needs to know which tools a particular run actually offered. This area
+connects the approved image and the running copy to that recorded list.
 
 ## What it is responsible for
 
@@ -18,9 +25,19 @@ agent requests the list. It also handles a lost reply from the event log.
 
 ## How it connects
 
+The catalogue agent requests the tool definitions for review, although only the tests
+currently supply a hosted connection.
+
 Within [Tools](../README.md), [Catalogue](../catalogue/README.md) records
 the installation. Admission reads the resulting image decision. The [catalogue agent](../../agents/catalogue/README.md)
 requests the definitions. Only the tests currently supply a hosted connection.
+
+### Business logic
+
+- The registration and image scan evidence are checked first, and an expired result can be
+  checked again.
+- The running copy is checked before and after its tools are listed.
+- If the event log's reply is lost, the capture step handles the recovery.
 
 ## How to run or test it
 

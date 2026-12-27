@@ -1,12 +1,21 @@
 # Personal MCP keys
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal MCP keys
+
+**Connecting a personal tool account**
+
+Admin approves the tool → **Member's key is checked and saved** → Member selects the account
+
 ## What this is
 
-Check and save a member’s personal key for a reviewed MCP server.
-A member can replace an expired key without giving the assistant the key
-or granting access to a new tool.
+Some tools need a key that belongs to one person, and keys expire. When a member enters a
+new key, it is checked against the real account before being saved. The assistant never sees
+the key, and the member gains no new tools.
 
 ## Where it fits
+
+The Server passes in the signed-in member and chosen profile, then this package returns a
+verified account that the connection record can refer to.
 
 The [Server route](../../../../apps/server/src/integrations/personal/personal-key-routes.ts)
 identifies the signed-in member and the selected profile. This package coordinates
@@ -26,6 +35,23 @@ flowchart LR
   save -->|verified account and reference| command["Connection command"]
   command -->|one conditional append| log["Silo event log"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Account verified and access still granted?"} -->|Yes| yesPath["Save the key and record the account"]
+  decision -->|No| noPath["Replacement never becomes active"]
+```
+
+- The member's access is confirmed before the key is checked and again before the saved
+  reference is recorded.
+- The account check uses a reviewed, read-only tool that is free to call.
+- An invalid key stays out of the secret store.
+- If the account cannot be verified or the member loses access during a key change, the
+  replacement never becomes active.
+- Saving a key leaves the assistant's current choice alone, so the member still has to
+  select the account.
 
 ## What it is responsible for
 

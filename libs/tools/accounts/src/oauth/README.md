@@ -1,6 +1,14 @@
 # OAuth sign-in
 
-A member must return to the same route that Server used to start sign-in.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool accounts](../../README.md) › [Source](../README.md) › OAuth sign-in
+
+**Connecting an account by signing in**
+
+Member chooses a service → **Match the reply and verify identity** → Save the connected account
+
+When a member signs in at another service, the browser leaves and later returns with a
+reply. That reply must belong to the attempt the member started. The sign-in code checks the
+match, confirms the identity and then saves the account.
 
 ## What it is responsible for
 
@@ -39,6 +47,9 @@ account while its settings are changing.
 
 ## How it connects
 
+Server's sign-in route identifies the member and calls these actions to start, finish or
+cancel an attempt or read its status.
+
 [Server](../../../../../apps/server/src/server.ts) identifies the callback.
 The [route](../../../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 identifies the member. [Sign-in actions](personal-oauth-actions.ts)
@@ -58,6 +69,20 @@ keeps both records on the tool server’s stream.
 [Account storage](../release/README.md) keeps access tokens private. A
 [disconnection request](../../../../../apps/server/src/integrations/profiles/profile-revoke-route.ts)
 blocks further use even if a renewal reply arrives later.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the reply match the attempt?"} -->|Yes| yesPath["Verify identity and access"]
+  decision -->|No| noPath["Refuse the reply"]
+```
+
+- The account is saved only if the member and service still have access.
+- A code is exchanged once. Recovery uses the saved reply.
+- A routine cannot use an account while the service's sign-in settings are changing.
+- Disconnection blocks further use even if a renewal reply arrives later. Provider
+  revocation runs only in tests.
 
 ## How to run or test it
 

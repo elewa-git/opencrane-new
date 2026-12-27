@@ -1,13 +1,21 @@
 # Personal tool history
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal tool history
+
+**Finding a member's latest account choice**
+
+Receive saved account changes → **Rebuild the member's latest choice** → Let the caller check access
+
 ## What this is
 
-Rebuild a member’s tool profile and account choice from saved events.
-A member can replace a key, renew a sign-in or clear the choice of account.
-Callers need to know which profile the member last chose before they check
-whether the account is still available.
+Members replace keys, renew sign-ins and sometimes clear their choice of account. Messages
+about those changes can arrive late or more than once. Replaying the saved events in order
+shows which profile the member last chose.
 
 ## Where it fits
+
+Models, Accounts and Server supply the events, then use the rebuilt profile to check
+replacements, manage renewals or show key settings.
 
 [Models](../../../models/main/src/bearer-connections.ts) checks a replacement
 against earlier changes before saving a new reference.
@@ -26,6 +34,24 @@ flowchart LR
   history -->|checks renewal order| oauth["OAuth checks"]
   history -->|uses profile states| protocol["Personal connection contract"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the change follow the current profile?"} -->|Yes| yesPath["Apply it to the history"]
+  decision -->|No| noPath["Keep the current profile"]
+```
+
+- Records for a different member or tool server are rejected.
+- Once a choice is cleared, only a new selection made at the current position can take
+  effect.
+- A replacement key must belong to the same verified account and registered address to keep
+  the original choice.
+- A late renewal cannot restore an old credential, and a closed operation cannot replace an
+  active credential.
+- Callers must still check current access because rebuilding history does not decide whether
+  a tool may use the profile.
 
 ## What it is responsible for
 

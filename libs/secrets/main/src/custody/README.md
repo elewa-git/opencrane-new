@@ -1,6 +1,13 @@
 # Credential storage
 
-Keep the right private copy when a save or removal is interrupted.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Secrets](../../../README.md) › [Main](../../README.md) › [Private credential operations](../README.md) › Credential storage
+
+**Connecting a personal account**
+
+Record the pending change → **Save and verify the copy** → Clean up the old version
+
+A save or removal can succeed even when its reply is lost. This code checks which private
+copy belongs to the request before acting on it, so recovery continues with the right one.
 
 ## What it is responsible for
 
@@ -25,11 +32,29 @@ Two copies with the same contents can belong to different requests.
 
 ## How it connects
 
+Provider routes save provider keys, while connection commands save references to members'
+connection credentials. Cleanup later requests removal of the expected version only.
+
 The [provider route](../../../../../apps/server/src/providers/routes.ts) writes keys.
 [Connection commands](../../../../models/main/src/bearer-connections.ts) save references.
 [Cleanup](../../../../tools/accounts/src/connection-cleanup.ts) requests removal only for the
 expected version. A second read through the Kubernetes proxy confirms absence.
 The [licence notice](connection-custody.NOTICE) covers the Kubernetes checks.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Saved identity matches?"} -->|Yes| yesPath["Continue with this copy"]
+  decision -->|No| noPath["Leave this copy alone"]
+```
+
+- Matching contents are insufficient proof, because two identical copies can belong to
+  different requests.
+- Work on one profile is coordinated through a PostgreSQL lock.
+- Removal is confirmed only when a second read finds the copy absent.
+- The store stays disabled when its private settings are absent, but damaged settings are
+  refused.
 
 ## How to run or test it
 

@@ -1,12 +1,21 @@
 # Hosted tool capture
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tools](../README.md) › Hosted tool capture
+
+**Publishing a hosted tool**
+
+Approve the tool image → **Record the tools from one run** → Review the recorded list
+
 ## What this is
 
-Record the tools reported by one checked run of an approved image.
-An administrator needs to review what that run offered. A replacement Pod
-could report a different list even if it starts from the same image.
+Two runs of the same image could offer different tools. An administrator therefore needs a
+list tied to one checked run. Capture records when that run was observed, asks for its tools
+and confirms that the same copy is still running before saving the list.
 
 ## Where it fits
+
+Server tests currently supply the trusted connection and a disposable event log. Production
+has no hosted discovery connection yet.
 
 In [Tools and accounts](../../../../docs/architecture/areas.md#tools-and-accounts),
 this [hosted tool](../README.md) library connects the saved image decision
@@ -23,6 +32,20 @@ flowchart LR
   agent -->|discover and list| transport["Test connection<br/>supply tool descriptions"]
   capture -->|record start and tool list| log["NATS JetStream<br/>saved events"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the same copy still running?"} -->|Yes| yesPath["Save the list if checks remain valid"]
+  decision -->|No| noPath["Refuse the list"]
+```
+
+- The running image and platform must match a current approval decision.
+- The observed start is recorded before any tool definitions are requested.
+- The list is saved only if the same copy is still running and its checks remain valid.
+- A replacement copy has its list refused and needs its own recorded start before review.
+- After a lost reply, a retry can return the saved result without duplicating the list.
 
 ## What it is responsible for
 

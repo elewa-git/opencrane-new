@@ -1,6 +1,13 @@
 # Tool access and personal choices
 
-Members can choose when their assistant may use a tool and see why a tool is unavailable.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool catalogue](../../README.md) › [Source](../README.md) › Tool access and personal choices
+
+**Choosing how an assistant uses tools**
+
+Receive access to a tool → **Choose Allow, Ask or Block** → See why a tool is unavailable
+
+Some members want an assistant to ask before it uses a particular tool, while others prefer
+to block it. This part saves that choice and explains why a tool cannot be used.
 
 ## What it is responsible for
 
@@ -24,6 +31,9 @@ remain distinguishable from a confirmed missing grant.
 
 ## How it connects
 
+Server checks the session, then shows the saved choice or explanation in the member's tool
+list.
+
 The [Server route](../../../../../apps/server/src/integrations/access/explanation-routes.ts)
 checks the session and query. Only that route can ask Catalogue to check the
 viewer and load an explanation. [People](../../../../people/README.md) supplies
@@ -35,6 +45,20 @@ give Catalogue and Web the same list limit and permission results.
 [Chat](../../../../../apps/server/src/chat/README.md) supplies the member’s access
 and account settings. A notice can recognise an account due for renewal without
 refreshing it. Offering a tool for use requires a current account.
+
+### Business logic
+
+- Members can change only their own choice.
+- A failed permission check is reported separately from a confirmed missing grant.
+- An account due for renewal can appear in a notice, but offering its tool requires a
+  current account.
+
+<details>
+<summary>Technical details</summary>
+
+Members can choose when their assistant may use a tool and see why a tool is unavailable.
+
+</details>
 
 ## How to run or test it
 

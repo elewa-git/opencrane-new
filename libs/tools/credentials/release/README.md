@@ -1,12 +1,21 @@
 # Credential release checks
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Credential release checks
+
+**Using a connected account in a tool call**
+
+Member approves the tool call → **Match the credential to that approval** → Check live access and deliver
+
 ## What this is
 
-Match a tool credential release to the recorded decision, account and profile.
-A member can replace a key after approving a tool call. Check the saved
-revision before the tool receives the credential.
+A member might approve a tool call and then replace the key behind it. Before the tool
+receives a credential, these checks compare it with the original decision, account and
+profile. A mismatch stops the request.
 
 ## Where it fits
+
+The model service supplies the saved records and uses the result to decide whether the
+request can move on to the live access check and delivery by Agent Gateway.
 
 These [tool credential checks](../README.md) run in the caller's process.
 [Models](../../../models/main/src/credential-release.ts) reads the decision,
@@ -24,6 +33,22 @@ flowchart LR
   reader -->|choice and profile| account["Account check"]
   reader -->|after live permission checks| audit["Release receipt"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the decision and account match?"} -->|Yes| yesPath["Continue to the live access check"]
+  decision -->|No| noPath["Stop the request"]
+```
+
+- An expired release, or a decision recorded for another request, is refused.
+- A company account needs its own matching approval.
+- A personal account must match the member's current choice, the saved profile version and
+  the reviewed address.
+- The account and its granted scopes must equal the values tied to the release.
+- A match still needs a live access check and a fresh receipt, and recovering an old receipt
+  cannot send the key again.
 
 ## What it is responsible for
 

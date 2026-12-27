@@ -1,12 +1,21 @@
 # Personal tool profiles
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal tool profiles
+
+**Connecting a personal tool account**
+
+Store the member's credential → **Confirm and record the profile** → Show the member their accounts
+
 ## What this is
 
-Match personal tool accounts and confirm conditional profile changes.
-Record the credential reference only while the member and tool registration
-still pass their checks. A saved profile can still need verification.
+A profile records which outside account a member has connected to a tool. Before it changes,
+these checks confirm that the member and the tool registration are still valid. They also
+stop a different account from quietly inheriting the member's earlier choice.
 
 ## Where it fits
+
+The model service uses the checks when saving a profile, and the accounts service reads the
+same identity when showing members their choices.
 
 [Models](../../../models/main/src/bearer-connections.ts) stages a credential
 through [Secrets](../../../secrets/README.md) before it asks to save the profile.
@@ -23,6 +32,21 @@ flowchart LR
   read["Show a saved profile"] -->|reads the verified account| identity
   call["Check a tool call"] -->|checks the selected account| identity
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Same provider and account?"} -->|Yes| yesPath["Treat it as the same account"]
+  decision -->|No| noPath["Previous choice is not inherited"]
+```
+
+- Two accounts match only when both the provider and the account identifier agree.
+- A different verified account cannot silently inherit the member's previous choice.
+- A key can be saved before its account is verified, but saving alone does not let an
+  assistant use it.
+- If a reply is lost, a receipt is returned only when the original event matches the
+  attempted change and the member and any admin block have been checked again.
 
 ## What it is responsible for
 

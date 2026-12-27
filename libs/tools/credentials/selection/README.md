@@ -1,12 +1,21 @@
 # Personal account selection
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Personal account selection
+
+**Using a connected account in a tool call**
+
+Member chooses an account → **Check the choice still holds** → Check access and assistant consent
+
 ## What this is
 
-Check whether the selected personal account still matches the saved profile
-and tool review. A renewed token may still represent the account the member
-chose. A replacement key for a different account cannot inherit the choice.
+A member chooses which personal account a tool should use, and that account may change
+later. A renewed sign-in can still belong to the same account, while a new key may belong to
+someone else. These checks decide whether the original choice still stands.
 
 ## Where it fits
+
+The accounts service asks when the member makes a choice, and the credential broker asks
+again when an agent wants to use it.
 
 [Accounts](../../accounts/README.md) and the
 [credential broker](../../../models/main/src/credential-broker.ts) need the
@@ -23,6 +32,22 @@ flowchart LR
   checks -->|check identity and tool| review["Tool review"]
   checks -->|verify issuer and scopes| oauth["OAuth settings"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is it still the chosen account?"} -->|Yes| yesPath["Continue to access and consent checks"]
+  decision -->|No| noPath["Prevent use of that choice"]
+```
+
+- The current account and connection must match the profile version the member first chose.
+- A replacement key for a different account cannot inherit the choice.
+- Personal keys need the reviewed identity tool, while OAuth sign-ins must match the
+  operator's settings and required scopes.
+- A blocked tool or missing scope prevents use, and the refusal message hides account
+  details.
+- A match grants no permission, so the caller still checks access and consent.
 
 ## What it is responsible for
 

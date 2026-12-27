@@ -1,6 +1,15 @@
 # Personal profile tests
 
-Compare account identities and replayed profile changes.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool credentials](../../README.md) › [Personal tool profiles](../README.md) › Personal profile tests
+
+**Connecting a personal tool account**
+
+Record an account → **Test identity and replay matching** → Test storage and recovery together
+
+Two services can use the same identifier for different people, and a save may be retried
+after a lost reply. These tests check that accounts and repeated changes are matched
+correctly. A failure could mean that two accounts are confused, or that a member receives
+confirmation for someone else's change.
 
 ## What it is responsible for
 
@@ -15,10 +24,18 @@ older event without them remains readable.
 
 ## How it connects
 
+Developers run them locally without any services, using a made-up credential reference,
+while the Models tests cover membership, storage and recovery.
+
 The [account reader](../src/account.ts) compares provider identities.
 The [profile writer](../src/append.ts) checks the attempted event against
 the saved one. Run the [Models tests](../README.robot.md#checks) to check
 membership, storage and recovery together.
+
+### Business logic
+
+- Changing the order of fields must make no difference to a match.
+- Older events without activation details stay readable but cannot produce a receipt.
 
 ## How to run or test it
 

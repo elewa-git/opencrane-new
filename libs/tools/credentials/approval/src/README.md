@@ -1,6 +1,14 @@
 # Approval messages
 
-Check a saved account reference on one private connection.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool credentials](../../README.md) › [Personal key approval](../README.md) › Approval messages
+
+**Checking permission for a personal key**
+
+Open a private connection → **Exchange review and confirmation messages** → Let the gateway continue
+
+Gateway and Approver need to agree on a saved account without passing its key between them.
+Four fixed messages carry the review and confirmation. Each service checks the other's
+certificate, and every exchange has a time limit.
 
 ## What it is responsible for
 
@@ -19,8 +27,16 @@ the installation namespace before the client uses the Service name.
 
 ## How it connects
 
+Approver uses the messages to give its permission decision, and Gateway uses the answer
+before calling the tool.
+
 Use the same [reference schema](../../verification/src/check.ts) as the
 submission service. Only Gateway receives the unsaved key.
+
+### Business logic
+
+- Each service must present the certificate expected for its role.
+- A failed exchange closes without sending private diagnostic details.
 
 ## How to run or test it
 

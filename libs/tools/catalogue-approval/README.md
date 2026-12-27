@@ -1,12 +1,21 @@
 # Catalogue approval
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Catalogue approval
+
+**Reviewing a service's tools**
+
+Administrator registers a service → **Approve one catalogue read** → Gateway requests the page
+
 ## What this is
 
-Check one read of a registered remote tool catalogue before Gateway requests a page.
-An administrator can review the tools a service offers without giving
-the catalogue agent permission to run them.
+Before an administrator can review what a service offers, its list of tools has to be read.
+This package checks permission for one read at a time. The catalogue agent can ask for
+server details or a page of tools without gaining permission to run any of them.
 
 ## Where it fits
+
+Gateway sends Approver a request containing only references to saved records and uses the
+decision before fetching the page, while keeping the address and page cursor itself.
 
 Within [Tools](../README.md), this package defines the messages between
 [Agent Gateway](../../../apps/agent-gateway/README.md) and
@@ -23,6 +32,22 @@ flowchart LR
   package -.->|allowed reads| protocol["Tool requests"]
   package -.->|record IDs| events["Event fields"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do registration and policy still match?"} -->|Yes| yesPath["Allow this one read"]
+  decision -->|No| noPath["Refuse the request"]
+```
+
+- Only the two read methods used for installation and later refreshes are allowed.
+- Each request names one silo, server, registration, policy revision and page. Extra fields
+  are rejected in both directions, and a reply must include a decision.
+- For an installation, the policy revision must identify the registration. For a refresh,
+  the policy revision must come after it. Requests that mix the two jobs are refused.
+- An expired or unpublished catalogue can be read again at its new revision, with no
+  permission to run its tools.
 
 ## What it is responsible for
 

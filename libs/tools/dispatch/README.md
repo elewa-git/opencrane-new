@@ -1,13 +1,22 @@
 # Tool dispatch
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool dispatch
+
+**Using an approved tool**
+
+Check the tool's destination → **Approve the exact request** → Send it and record the outcome
+
 ## What this is
 
-Check the destination of a permitted tool call. A computer asks the Agent
-Gateway to use a tool. A destination tells the gateway which service can
-receive the request after approval. A separate check interprets what the gateway
-or remote adapter saw when it tried to send the request.
+An approved request still needs to reach the right service. This package checks the
+destination before anything is sent, then helps explain what happened afterwards. For
+example, a refused connection and a timeout while waiting leave different records.
 
 ## Where it fits
+
+Server checks the built-in Memory destination at startup. When an agent needs Memory, Agent
+Gateway selects that destination, Approver signs the operation and Gateway sends the
+request.
 
 This [Tools](../README.md) package checks configuration and sends the
 signed preparation for a Memory call from Gateway. The
@@ -26,6 +35,25 @@ flowchart LR
   gateway["Agent Gateway<br/>agent request"] -->|consume permit| models
   gateway -->|signed preparation| memory["Built-in Memory"]
 ```
+
+### Business logic
+
+- A destination must name one service, one connection and one host with a port, so a full
+  web address is rejected as a configuration error.
+- Checking a destination never opens a connection or grants access.
+- A signed Memory request is sent once, and a redirect ends preparation because another
+  receiver could obtain the request.
+- An uncertain result, such as a timeout, cannot justify a retry.
+
+<details>
+<summary>Technical details</summary>
+
+Check the destination of a permitted tool call. A computer asks the Agent
+Gateway to use a tool. A destination tells the gateway which service can
+receive the request after approval. A separate check interprets what the gateway
+or remote adapter saw when it tried to send the request.
+
+</details>
 
 ## What it is responsible for
 

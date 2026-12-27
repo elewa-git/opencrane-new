@@ -1,6 +1,15 @@
 # Private tool credentials
 
-A changed sign-in configuration needs to take effect on the next account check.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool accounts](../../README.md) › [Source](../README.md) › Private tool credentials
+
+**Keeping connected accounts up to date**
+
+Operator changes sign-in settings → **Read settings and retain earlier tokens** → Remove private copies after expiry
+
+An operator may change how a tool signs people in, and the next account check needs those
+new settings. Renewal can also leave an earlier access token that is still valid. This code
+reads the current settings and keeps that token privately until it expires, so it remains
+available for revocation.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ tokens available for revocation until they expire. Never return them to a member
 
 ## How it connects
 
+Server and its models process supply the settings file, and renewal stores the earlier token
+before old credentials are retired.
+
 [Server](../../../../../apps/server/src/main.ts) and its
 [models process](../../../../../apps/server/src/models-main.ts) supply the file path.
 An unreadable file leaves the settings unavailable.
@@ -24,6 +36,18 @@ to store the earlier access token before retiring the old credentials.
 [Cleanup](../connection-reconciliation.ts) checks the exact account
 and expiry before removing the copy. The [revocation worker](../oauth/oauth-revoke-worker.ts)
 can retrieve it for the provider. That worker runs only in tests.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the retained token expired?"} -->|Yes| yesPath["Check the account, then remove the copy"]
+  decision -->|No| noPath["Keep the private copy"]
+```
+
+- Cleanup checks the exact account and expiry before removing a copy.
+- Tokens are never returned to a member. The worker that revokes them at the provider runs
+  only in tests.
 
 ## How to run or test it
 

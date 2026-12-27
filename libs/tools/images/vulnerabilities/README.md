@@ -1,11 +1,21 @@
 # Vulnerabilities in a hosted tool image
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool images](../README.md) › Vulnerabilities in a hosted tool image
+
+**Approving a hosted tool image**
+
+Receive the verified package list → **Check packages for known vulnerabilities** → Return evidence to the worker
+
 ## What this is
 
-Check the verified inventory against a local vulnerability database.
-A missing or stale report cannot qualify a tool for use.
+A properly signed and licensed tool can still contain a package with a serious security
+flaw. This check compares the image's verified package list with a vulnerability database
+held locally. Missing or outdated evidence cannot qualify a tool for use.
 
 ## Where it fits
+
+The image reader requests this check while preparing receipts, and the private worker
+receives a result tied to one saved attempt.
 
 The [image reader](../inputs/README.md) asks for this check while preparing
 the worker's receipts. The [licence checker](../licences/README.md)
@@ -22,6 +32,20 @@ flowchart LR
   ops -->|starts| grype["Pinned Grype binary"]
   grype -->|uses the reviewed archive| database["Private vulnerability database"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Any high or critical finding?"} -->|Yes| yesPath["Check fails"]
+  decision -->|No| noPath["Passes if evidence is complete"]
+```
+
+- A complete report must identify the signed image, its package list and a recent database.
+- Any high or critical finding fails the check.
+- The package list must come from the licence check of the same signed image.
+- Raw package and scanner reports stay private, and the worker receives only the evidence
+  needed to record a result.
 
 ## What it is responsible for
 

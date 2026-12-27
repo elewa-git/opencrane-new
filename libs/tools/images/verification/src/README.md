@@ -1,6 +1,14 @@
 # Checking an image signature
 
-A trusted publisher must sign the exact image requested by an administrator.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Hosted tool images](../../README.md) › [Publisher verification](../README.md) › Checking an image signature
+
+**Approving a hosted tool image**
+
+Receive the requested image → **Check signature and contents** → Return evidence to the caller
+
+When an administrator requests a tool, the image must be the exact one its trusted publisher
+signed. This code checks the signature offline and inspects the image files. It then
+confirms that the operator still trusts the same key and repository.
 
 ## What it is responsible for
 
@@ -16,10 +24,25 @@ operator still trusts the same key and repository.
 
 ## How it connects
 
+Ops starts the checked copy of Cosign, and the licence check supplies a reader so that both
+checks cover the same bytes.
+
 [Ops](../../../../../apps/ops/src/dispatcher/images/checks.ts) starts the checked copy of Cosign.
 The [licence check](../../licences/README.md) supplies
 a reader for the same bytes it will inspect. The [package guide](../README.md)
 explains when the worker uses the result.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the same publisher still trusted?"} -->|Yes| yesPath["Return signature evidence"]
+  decision -->|No| noPath["Image does not qualify"]
+```
+
+- The signed statements, the files they describe and the original request must all agree.
+- A key or repository that the operator no longer trusts cannot support an approval, even if
+  it was trusted when the check began.
 
 ## How to run or test it
 

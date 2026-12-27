@@ -1,12 +1,21 @@
 # Remote MCP calls
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Remote MCP calls
+
+**Using a tool in chat**
+
+Gateway permits the call → **Send request and check reply** → Agent receives checked reply
+
 ## What this is
 
-Send a permitted request to its approved MCP and check the response for private data.
-A tool can return the wrong result or copy a login token into an error message.
-Either could reach the member's chat if the gateway passed the reply on unchecked.
+When an assistant asks an outside service for something like a quote, the reply could belong
+to another request or contain a copied login token. This step sends the permitted request
+and checks what comes back before it can reach the member's chat.
 
 ## Where it fits
+
+The dispatcher in Agent Gateway supplies the approved call and any released account key,
+then records the outcome before the agent sees the reply.
 
 Within [Tools](../README.md), [Agent Gateway](../../../apps/agent-gateway/README.md) accepts a permitted
 tool call from the agent's computer. Its [dispatcher](../../models/main/src/mcp-dispatch.ts)
@@ -24,6 +33,24 @@ flowchart LR
   checks -.-> events["Events<br/>JSON fields"]
   checks -.-> secrets["Secrets<br/>credential checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Matching, safe result?"} -->|Yes| yesPath["Return original reply"]
+  decision -->|No| noPath["Return safe error"]
+```
+
+- The server must have declared support for the reviewed revision before anything is sent.
+- A key is refused if no deadline was set for starting the request.
+- A personal call follows the earliest deadline and stops if the caller leaves while the
+  connection is pending.
+- Once a personal request has been sent, it keeps its usual reply timeout.
+- A safe reply that matches its request is returned unchanged, including prices and
+  formatting.
+- A remote error or copied credential is replaced with a fixed error that omits private
+  details.
 
 ## What it is responsible for
 

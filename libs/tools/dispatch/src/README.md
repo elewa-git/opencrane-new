@@ -1,6 +1,15 @@
 # Tool destinations and dispatch observations
 
-Check the settings that pick the receiving service.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool dispatch](../README.md) › Tool destinations and dispatch observations
+
+**Using an approved tool**
+
+Read the destination settings → **Match the service and connection** → Interpret the sending result
+
+A wrong setting could direct an approved request to the wrong service. The host, port and
+named connection are therefore checked first, and requests for the built-in Memory tool must
+match its agreed settings. Gateway records and remote outcomes are then interpreted
+separately.
 
 ## What it is responsible for
 
@@ -21,8 +30,24 @@ It rejects redirects and checks the returned preparation before the access check
 
 ## How it connects
 
+The dispatcher relies on these checks, and keeps responsibility for access and the decision
+to send.
+
 [Memory settings](../../../../apps/server/src/models/launch/models-memory.ts) use the same
 [identifiers](../../../events/fields/src/ids.ts) as saved tool records.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does Memory redirect the request?"} -->|Yes| yesPath["Stop the preparation"]
+  decision -->|No| noPath["Check the returned preparation"]
+```
+
+- Memory requests must match the built-in server and connection at the agreed local address.
+- Redirects are rejected, and the returned preparation is checked before the access check.
+- The gateway uses up the permit before contacting the local tool, so a used permit does not
+  prove that the request arrived.
 
 ## How to run or test it
 

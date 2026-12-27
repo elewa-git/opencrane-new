@@ -1,12 +1,21 @@
 # Local inputs for a hosted image check
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Hosted tool images](../README.md) › Local inputs for a hosted image check
+
+**Publishing a hosted tool**
+
+Select the current attempt → **Prepare files and local evidence** → Scan for malware and record results
+
 ## What this is
 
-Prepare local image files and evidence for the scanner. Ops checks which
-attempt is still current. These readers check which files and settings
-belong to it.
+A scan is useful only if it examines the right image with the right settings. These readers
+open the operator's local files and check that they belong to the selected attempt. They
+then gather evidence about the publisher, licences and known vulnerabilities.
 
 ## Where it fits
+
+Ops chooses the attempt and starts the tools, and the image worker receives the files and
+evidence through Ops before recording a result.
 
 [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies a
 path to an operator-owned file and the repository in the registration.
@@ -24,6 +33,15 @@ flowchart LR
   inputs -->|opens approved files| storage["Operator directory"]
   worker["Image worker"] -->|requests the image through Ops| ops
 ```
+
+### Business logic
+
+- The scanner address and local files are checked before work begins, and file sizes are
+  limited before the image is read.
+- Signature, licence and vulnerability checks all examine the same image, while malware
+  scanning stays with the private worker.
+- Ops confirms that the settings file is unchanged, and private file locations stay out of
+  public errors.
 
 ## What it is responsible for
 

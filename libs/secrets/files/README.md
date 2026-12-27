@@ -1,12 +1,21 @@
 # Private files
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Secrets](../README.md) › Private files
+
+**Connecting a model provider**
+
+Choose a key reference → **Save the private file** → Read the key for approved calls
+
 ## What this is
 
-Save a complete private file once and preserve the first copy when a caller retries.
-An interruption while saving a key must leave readers with either the first
-complete value or no file. A retry may supply different bytes.
+Saving a provider key can be interrupted, and the caller may try again. This library makes
+sure readers find either the first complete value or no file at all. A retry cannot
+overwrite that first copy, even if it supplies different bytes.
 
 ## Where it fits
+
+Server saves provider keys here, Models reads them for approved calls, and connection
+storage keeps encrypted grants and recovery records in separate directories.
 
 The [Secrets domain](../README.md) keeps private data out of the event log.
 [Server](../../../apps/server/src/providers/routes.ts) saves provider keys and
@@ -22,6 +31,18 @@ flowchart LR
   custody["Connection storage"] -->|grants and journal entries| files
   files -->|link completed file| disk["Private directory"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Complete copy already saved?"} -->|Yes| yesPath["Keep the first copy"]
+  decision -->|No| noPath["Publish the new file"]
+```
+
+- A reference that cannot safely name a file is refused.
+- A missing file is reported as missing, so the caller can decide whether that is allowed.
+- Removal can be repeated safely after the file has gone.
 
 ## What it is responsible for
 

@@ -1,8 +1,15 @@
 # Tool credentials
 
-Members connect personal accounts so an assistant can use a tool on their behalf.
-Server handles setup. Agent Gateway attaches a key to an approved request.
-The member and the agent can both refer to the saved account by its identifier.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Tools and accounts](../README.md) › Tool credentials
+
+**Connecting a personal account to a tool**
+
+Submit an account key → **Verify the account and save a reference** → Use the account in an approved call
+
+An assistant may need a member's own account to read their files or calendar. These checks
+confirm whose account it is, whether its address was reviewed and which assistants the
+member allows. Once accepted, the key is kept in secret storage and other records use a
+reference to it.
 
 ## What it is responsible for
 
@@ -28,6 +35,9 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 
 ## How it connects
 
+Server uses the checks during setup, and Agent Gateway attaches the key when a later call is
+approved.
+
 [Server](../../../apps/server/README.md) checks the member’s session and sends
 the unsaved key to [Agent Gateway](../../../apps/agent-gateway/README.md) over
 mutual TLS. The [verification agent](../../agents/personal/verification/README.md)
@@ -40,6 +50,18 @@ previous connection active.
 For a later tool call, the selected account must still match the saved revision.
 The caller checks permission and consent separately. See the
 [setup and use diagram](../../../ARCHITECTURE.md#who-sets-a-personal-mcp-key-and-who-uses-it).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are identity and current access both confirmed?"} -->|Yes| yesPath["Try to save key and record reference"]
+  decision -->|No| noPath["Leave the previous choice in place"]
+```
+
+- The account identity must match before a new key becomes active.
+- A failed check leaves the previous connection in place.
+- Later calls must match the saved revision and pass separate permission and consent checks.
 
 ## How to run or test it
 

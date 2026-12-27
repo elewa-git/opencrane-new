@@ -1,6 +1,15 @@
 # Tool catalogue checks
 
-Check which tools can be offered and which settings the running gateway loaded.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool catalogue](../README.md) › Tool catalogue checks
+
+**Testing the tool catalogue**
+
+Prepare sample images and settings → **Test each catalogue check** → Run the live delivery tests
+
+Mistakes in the catalogue could offer an unsafe tool or send the wrong settings to the
+gateway. These tests try bad signatures, invented evidence and incorrect routes to confirm
+that each is caught. A failure could mean that a rejected image looks acceptable, or that
+private worker operations are exposed through Server.
 
 ## What it is responsible for
 
@@ -19,6 +28,10 @@ Keep reports and untrusted files out of the results returned to Ops.
 - [The vulnerability suite](../../images/vulnerabilities/test/README.md) tests scanner reports.
 
 ## How it connects
+
+Maintainers check routes offline and images with scanning tools and a sample vulnerability
+database. The live delivery tests need a private setup with a running gateway, event log and
+database.
 
 The renderer builds routes offline. The [live delivery tests](../../../models/main/test/gateway-delivery.test.ts)
 need the private Models fixture that owns the child process, NATS JetStream and PostgreSQL.
