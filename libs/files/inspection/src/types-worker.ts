@@ -59,7 +59,7 @@ async function office(
     let content = false;
     let types = false;
     /** Close the archive when any part of the document fails inspection. */
-    function refuse(error: unknown) {
+    function refuse(error: Error) {
       zip.close();
       const reason = error instanceof Error ? inspectionReason(error) : DocumentRefusal.InvalidFile;
       reject(new InspectionRefusal(reason));

@@ -21,7 +21,7 @@ export class InspectionRefusal extends Error {
 }
 
 /** Accept only known refusal reasons from inspection errors. */
-export function inspectionReason(error: unknown): InspectionReason {
+export function inspectionReason(error: Error): InspectionReason {
   if (error instanceof Error) {
     const cause = inspectionCause.safeParse(error.cause);
     if (cause.success) return cause.data.reason;
