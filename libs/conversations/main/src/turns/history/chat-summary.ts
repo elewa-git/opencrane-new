@@ -10,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 
 import type { ChatFacts, ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
 

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { memoryContextEvent } from '@opencrane/events/memory-context';
+import { memoryContextEvent } from '@opencrane/events-memory-context';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { eventOnly, RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';

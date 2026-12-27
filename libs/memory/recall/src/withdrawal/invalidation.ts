@@ -9,7 +9,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   memoryContextRecordedEventSchema,
   type MemoryContextRecord,
-} from '@opencrane/events/memory-context';
+} from '@opencrane/events-memory-context';
 import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';

@@ -1,6 +1,6 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { readRecordedContext } from '@opencrane/events/memory-context';
+import { readRecordedContext } from '@opencrane/events-memory-context';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';

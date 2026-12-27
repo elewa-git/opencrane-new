@@ -17,7 +17,7 @@ import {
   gatewayObservationEvent,
   mcpConfigurationObservationEvent,
 } from '@opencrane/events-tools-gateway';
-import { memoryContextEvent } from './memory-context.ts';
+import { memoryContextEvent } from '@opencrane/events-memory-context';
 import { privateReportEvents } from '@opencrane/events-conversations-activity/private';
 import { surveyEvents } from '@opencrane/events-agents-onboarding';
 import { routineEvents, modernRoutineExamples } from './routine-events.ts';

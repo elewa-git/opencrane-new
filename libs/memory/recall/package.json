@@ -32,6 +32,7 @@
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",

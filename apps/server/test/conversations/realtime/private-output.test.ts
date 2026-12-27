@@ -12,7 +12,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { fixture } from '@opencrane/models/testing';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

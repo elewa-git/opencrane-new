@@ -5,7 +5,7 @@ import '../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { grantStream } from '@opencrane/authz/members';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

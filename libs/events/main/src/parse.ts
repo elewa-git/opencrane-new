@@ -5,7 +5,7 @@ import { validAddonEvent } from '@opencrane/events-tools-requests';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { validChildRequest } from '@opencrane/events-conversations-children/request';
-import { memoryContextRecordedEventSchema } from './memory-context.ts';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { validSurveyEvent } from '@opencrane/events-agents-onboarding';
 import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { validPreferenceIdentity } from '@opencrane/events-conversations/identity';

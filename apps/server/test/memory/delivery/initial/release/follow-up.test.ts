@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';

@@ -10,7 +10,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import {
   memoryContextRecordedEventSchema,
   type MemoryContextRecord,
-} from '@opencrane/events/memory-context';
+} from '@opencrane/events-memory-context';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryRights } from '@opencrane/models/memory-context';

@@ -50,7 +50,7 @@ producers and readers.
 - [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
 - [Memory change names](../../memory/changes/README.md) link cleanup to a saved correction or removal.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs. It also supplies the nightly review example.
-- [Memory context](memory-context.ts) records which revisions the server sent for a turn.
+- [Memory context](../../memory/context/README.md) checks which revisions Server sent for a turn.
   It checks the writer and conversation before a reader can use those saved facts.
 - [Connections](../../connections/main/README.md) checks personal and company profiles and their selection.
 - [Recorded decisions](../../decisions/src/decision-recorded.ts) checks the outcome of a permission request.

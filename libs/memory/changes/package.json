@@ -20,6 +20,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-change-access": "0.1.0",
     "@opencrane/memory-command-recovery": "0.1.0",

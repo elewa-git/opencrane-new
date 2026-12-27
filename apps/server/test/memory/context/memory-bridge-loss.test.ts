@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { databases, until } from '@opencrane/authz/testing';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';

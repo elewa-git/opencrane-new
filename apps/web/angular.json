@@ -166,6 +166,7 @@
                 "@opencrane/events-grants",
                 "@opencrane/events-json",
                 "@opencrane/events-memory-changes",
+                "@opencrane/events-memory-context",
                 "@opencrane/events-memory-text",
                 "@opencrane/events-models-providers",
                 "@opencrane/events-models-usage",

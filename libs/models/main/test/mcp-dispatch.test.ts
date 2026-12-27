@@ -21,7 +21,7 @@ import { rebuildMcpCatalogueProjection } from '@opencrane/projections/rebuild';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store/model-event';

@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events-memory-context';
 import { type memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';

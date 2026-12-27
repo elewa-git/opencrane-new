@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
 
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 

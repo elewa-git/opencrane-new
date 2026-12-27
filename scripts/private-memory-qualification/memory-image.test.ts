@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 
 const execute = promisify(execFile);
 const imageTag = `private-memory-image-test:${randomUUID()}`;

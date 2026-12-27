@@ -14,7 +14,7 @@ import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryRights } from '../src/memory-context.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareLoadedMemory } from '../src/loaded-memory.ts';
-import type { MemoryContextRecord } from '@opencrane/events/memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';

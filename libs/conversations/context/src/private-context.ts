@@ -1,7 +1,7 @@
 /** @file Select earlier turns for one requester without passing on replies that used Memory. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
-import { memoryContextEvent } from '@opencrane/events/memory-context';
+import { memoryContextEvent } from '@opencrane/events-memory-context';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';

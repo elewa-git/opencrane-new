@@ -7,7 +7,7 @@ import { decodeJwt } from 'jose';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { LoadedChange } from '../../support/memory/dispatch/memory-dispatch-changes.types.ts';

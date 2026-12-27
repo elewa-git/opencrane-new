@@ -1,6 +1,6 @@
 /** @file Check changes to the signed turn's computer, grants and conversation before admission. */
 
-import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
+import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
 import { FileEventType } from '@opencrane/events-files/names';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
