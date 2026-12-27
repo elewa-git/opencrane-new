@@ -88,7 +88,10 @@ An expired or nearly expired saved approval refuses the update. Scanner-only ref
 changes the running scanner and its ConfigMap, but does not renew the approval in the
 saved Helm revision. The operator must plan recovery from a verified backup into a
 fresh installation; refreshing the scanner alone cannot make a retry succeed.
-Rollback still refuses expired approvals.
+Rollback still refuses expired approvals. Before restoring the saved Helm revision,
+check the shared settings recorded for that revision and both referenced runtime
+Secrets. Refuse private role or custody settings even if the older chart allowed them.
+Only inspect setting names. Never include their values in a refusal.
 `package-rollback --revision` checks the same recorded installation before returning
 it to the saved revision; a recovery slot cannot use that record. See the
 [pilot update steps](../package/README.robot.md#update-the-running-pilot).

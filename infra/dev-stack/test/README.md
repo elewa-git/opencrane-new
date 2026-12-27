@@ -5,8 +5,9 @@ These helpers prepare the inputs and record the actions a journey takes.
 
 ## What it is responsible for
 
-Provide controlled responses for setup, sign-in and package updates. Keep the checks for what the
-user sees in the tests next to each journey.
+Provide controlled responses for setup, sign-in and package updates. Simulate a
+rollback that inherits private custody settings without using a cluster.
+Keep the checks for what the user sees in the tests next to each journey.
 
 ## Main files
 

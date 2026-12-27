@@ -59,7 +59,7 @@ export function modelRuntimeSettings(models: PackageModels | undefined)
  */
 function checkPrivateCommands(data: Record<string, string>)
 {
-  rejectSharedKeyChecks(data);
+  rejectSharedKeyChecks(Object.keys(data));
   const settings = ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL', 'MODEL_DECISION_URL'];
   for (const name of settings) {
     if (Object.hasOwn(data, name))
@@ -68,11 +68,11 @@ function checkPrivateCommands(data: Record<string, string>)
 }
 
 /** Reject private service roles and custody settings before reusing shared Secrets. */
-export function rejectSharedKeyChecks(data: Record<string, string>)
+export function rejectSharedKeyChecks(names: readonly string[])
 {
   const submission = 'GATEWAY_KEY_CHECK_';
   const approval = 'PERSONAL_APPROVAL_';
-  for (const name of Object.keys(data))
+  for (const name of names)
   {
     if (privateCustodyName.test(name))
       throw new Error('Connection custody settings must stay out of shared runtime Secrets');

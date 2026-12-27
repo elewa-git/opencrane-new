@@ -325,12 +325,15 @@ function helm(args) {
 }
 
 const privateSecrets = new Map();
+let rollbackFiles;
 function secret(args) {
   const name = args[args.indexOf('secret') + 1];
   if (name.startsWith('gateway-key-check-') || name.startsWith('personal-key-approval-'))
     return privateSecrets.get(name) ?? '';
   if (name === secretReferences.runtime)
     return JSON.stringify({ data: originalRuntimeData });
+  if (name === secretReferences.runtimeFiles && rollbackFiles)
+    return JSON.stringify({ data: rollbackFiles });
   if (condition === 'expired-valid-target' && args.includes(targetSecret) &&
       args.includes('--ignore-not-found')) {
     return '';
@@ -829,6 +832,12 @@ function replaceUpdateIdentity(selected) {
 }
 
 function prepareRollback() {
+  if (condition === 'wrong-custody-settings')
+    previousValues.runtimeSettings = { CONNECTION_CUSTODY_FILE: '/private-custody-path' };
+  if (condition === 'wrong-custody-runtime')
+    originalRuntimeData.CONNECTION_CUSTODY_FILE = '';
+  if (condition === 'wrong-custody-files')
+    rollbackFiles = { 'connection-custody.json': '' };
   if (condition === 'key-check-approval-lost-before-rollback')
     privateSecrets.delete('personal-key-approval-agent-gateway');
   if (condition === 'key-check-lost-before-rollback')

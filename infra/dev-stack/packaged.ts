@@ -639,6 +639,7 @@ type PilotUpgradeValues = KeyCheckRelease & {
   pilotRestore?: { enabled?: boolean };
   images?: Record<string, string>;
   secrets?: { scanner?: string; runtime?: string; runtimeFiles?: string };
+  runtimeSettings?: ReturnType<typeof installedSettings.parse>['runtimeSettings'];
   scanner?: { approvedSha: string };
   models?: PackageModels;
 };
@@ -676,7 +677,7 @@ async function pilotUpgradeValues(owner: PackageOwner)
   if (!scannerSecret || !/^[a-z0-9][a-z0-9.-]*$/u.test(scannerSecret)) {
     throw new Error('The pilot scanner Secret is missing');
   }
-  await checkInheritedKeySettings(owner, values.secrets);
+  await checkInheritedKeySettings(owner, values);
   await verifyReleaseKeys(owner, values, true);
   return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'], values };
 }
@@ -751,9 +752,12 @@ async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, 
   return { ...approval, name };
 }
 
-/** Check the runtime Secrets that remain mounted across upgrades and rollbacks. */
-async function checkInheritedKeySettings(owner: PackageOwner, secrets: PilotUpgradeValues['secrets'])
+/** Check the recorded settings and both current Secrets before reusing a Helm revision. */
+export async function checkInheritedKeySettings(owner: PackageOwner, values: PilotUpgradeValues)
 {
+  const { secrets, runtimeSettings: shared } = values;
+  if (shared)
+    rejectSharedKeyChecks(Object.keys(shared));
   for (const name of [secrets?.runtime, secrets?.runtimeFiles])
   {
     if (!name || !/^[a-z0-9][a-z0-9.-]*$/u.test(name))
@@ -762,7 +766,7 @@ async function checkInheritedKeySettings(owner: PackageOwner, secrets: PilotUpgr
     const secret = packageRecord(text, packageSecret);
     if (!secret.data)
       throw new Error('The pilot runtime Secret is missing');
-    rejectSharedKeyChecks(secret.data);
+    rejectSharedKeyChecks(Object.keys(secret.data));
   }
 }
 

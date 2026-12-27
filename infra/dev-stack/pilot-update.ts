@@ -18,7 +18,7 @@ import { checkScanner, checkUpdateScanners } from './pilot-update-scanner.ts';
 import { modelRuntimeSettings } from '../package/model-settings.ts';
 import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
-import { command, configureComputerGateway, installedValues, ownedKubectl,
+import { checkInheritedKeySettings, command, configureComputerGateway, installedValues, ownedKubectl,
   releaseCommand, verifyReleaseKeys, waitForPilot } from './packaged.ts';
 import type { PackageOwner } from './packaged.types.ts';
 
@@ -135,6 +135,7 @@ async function restoreRelease(owner: PackageOwner, record: UpdateRecord) {
   await requireIdleBackup(owner, record.id);
   await checkScanner(owner, record.revision);
   const rollback = await installedValues(owner, record.revision);
+  await checkInheritedKeySettings(owner, rollback);
   await verifyReleaseKeys(owner, rollback, false);
   await releaseCommand(owner, ['rollback', owner.release, record.revision, '--history-max', '0',
     '--wait=false'], 180_000);

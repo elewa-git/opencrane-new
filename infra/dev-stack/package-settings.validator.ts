@@ -77,6 +77,7 @@ const settings = z.object({
   pilotRestore: savedFlag.exactOptional(),
   images: names.exactOptional(),
   secrets: savedSecrets.exactOptional(),
+  runtimeSettings: z.record(text, extension).nullable().exactOptional(),
   scanner: savedScanner.exactOptional(),
   models: savedProvider.exactOptional(),
 });

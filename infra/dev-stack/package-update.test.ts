@@ -283,6 +283,35 @@ async function refusesInheritedCredentials()
 test('an existing shared runtime Secret cannot inject key check settings on upgrade',
   refusesInheritedCredentials);
 
+/** Exercise only the simulated cluster. Never reuse a private path from an earlier install. */
+async function refusesInheritedCustody()
+{
+  const runtime = { CONNECTION_CUSTODY_FILE: '/private-custody-path' };
+  const options = { entry: true, runtime };
+  const result = await updateFixture(false, noMessage, options);
+  assert.match(result.output, /custody settings must stay out of shared/u);
+  assert.doesNotMatch(result.output, /private-custody-path/u);
+  assert.equal(result.calls.some(isUpgrade), false);
+}
+
+await test('a package upgrade refuses inherited connection custody', refusesInheritedCustody);
+
+/** A recorded release can predate the chart rule. Check both its settings and current Secrets. */
+async function refusesRollbackCustody()
+{
+  const records = ['wrong-custody-settings', 'wrong-custody-runtime', 'wrong-custody-files'];
+  for (const record of records)
+  {
+    const result = await updateFixture(false, record);
+    assert.equal(result.calls.some(isUpgrade), true);
+    assert.match(result.output, /custody settings must stay out of shared/u, record);
+    assert.doesNotMatch(result.output, /private-custody-path/u);
+    assert.equal(result.calls.some(isRollback), false, record);
+  }
+}
+
+await test('a package rollback refuses shared connection custody', refusesRollbackCustody);
+
 async function rollsBackWithExcludedBackupJob()
 {
   const result = await updateFixture(true, 'backup-during-update');
