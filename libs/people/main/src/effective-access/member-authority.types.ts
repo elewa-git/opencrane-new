@@ -1,3 +1,4 @@
+import type { Binding } from '@opencrane/authz/client';
 import type { authorityFence } from '@opencrane/authz/checks/authority';
 import type { memberAuthorisation } from '@opencrane/authz/members';
 
@@ -40,4 +41,22 @@ export interface ActiveMemberOptions
   fresh?: Awaited<ReturnType<typeof authorityFence>>;
   /** Recheck these saved stream positions if the caller already read the membership. */
   membership?: RecordedMembership;
+}
+
+/** Keep the caller's time limit when confirming every change to a paying group. */
+export interface PayingGroupAuthorityOptions
+{
+  /** Check OpenFGA as well as saved membership when the caller supplies a binding. */
+  binding?: Binding | undefined;
+  /** Never let a group check extend the caller's earlier deadline. */
+  deadline?: number | undefined;
+}
+
+/** Check a particular member while unrelated group changes are still being applied. */
+export interface GroupMembershipOptions extends PayingGroupAuthorityOptions
+{
+  /** Require the permission service for this silo. */
+  binding: Binding;
+  /** Reuse the caller's check for a saved permission change when available. */
+  applied?: ((eventId: string) => Promise<boolean>) | undefined;
 }
