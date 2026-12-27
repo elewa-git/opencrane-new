@@ -3,6 +3,7 @@
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { ProviderStatus, providerTestStatus } from '@opencrane/protocol-models-providers/settings';
 import { knownLabel } from '../../../presentation';
+import { money } from '../../spending-money';
 import type { ProviderRow } from '../requests/provider.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
 import type { IntegrationFact } from '../../../tools/details/facts/integration-facts.types';
@@ -28,11 +29,18 @@ function stepName(step: SetupStep): string
 /** Provide the headings in the same order as the progress indicator. */
 export const stepNames: readonly string[] = steps.map(stepName);
 
+/** Show the same outcome on the connection list and the last skipped test. */
+const connectedWithoutTest = 'Connected, not tested';
+
+/** Confirm the answer even when the receipt omits the model name. */
+const modelAnswered = 'Model answered';
+
+/** Describe the saved connection separately from the outcome of a single check. */
 const statusLabels: Record<string, string> = {
   [ProviderStatus.NeedsKey]: 'Needs a key',
   [ProviderStatus.Saved]: 'Saved, not verified',
-  [ProviderStatus.Connected]: 'Connected, not tested',
-  [ProviderStatus.Ready]: 'Model answered',
+  [ProviderStatus.Connected]: connectedWithoutTest,
+  [ProviderStatus.Ready]: modelAnswered,
   [providerTestStatus(CheckOutcome.Failed)]: 'Model test failed',
   [providerTestStatus(CheckOutcome.Unknown)]: 'Model test outcome unknown',
   [providerTestStatus(CheckOutcome.Unconfirmed)]: 'Model test outcome unknown',
@@ -106,7 +114,7 @@ export function outcomeText(outcome: string, action: string): string
   }
   if (outcome === CheckOutcome.Skipped)
   {
-    return 'Connected, not tested.';
+    return connectedWithoutTest + '.';
   }
   if (outcome === CheckOutcome.Failed)
   {
@@ -138,11 +146,17 @@ export function providerFacts(provider: ProviderRow): IntegrationFact[]
 /** Confirm that a key was stored without revealing its contents. */
 function keyFact(provider: ProviderRow): IntegrationFact
 {
+  const label = 'Key saved';
+  if (!provider.saved)
+  {
+    return {
+      label, kind: SetupProgress.NotConfigured, value: 'No key saved',
+      evidence: 'A key is never read back.',
+    };
+  }
   return {
-    label: 'Key saved', kind: provider.saved ? SetupProgress.Confirmed : SetupProgress.NotConfigured,
-    value: provider.saved ? 'Stored' : 'No key saved',
-    evidence: provider.saved ? formatTime(provider.saved.time) + ' · metadata only; never shown'
-      : 'A key is never read back.',
+    label, kind: SetupProgress.Confirmed, value: 'Stored',
+    evidence: formatTime(provider.saved.time) + ' · metadata only; never shown',
   };
 }
 
@@ -166,26 +180,31 @@ function reachabilityFact(provider: ProviderRow): IntegrationFact
 /** Distinguish skipped testing from a model that actually answered. */
 function modelAnswerFact(provider: ProviderRow): IntegrationFact
 {
+  const label = 'Model answer';
   const fact = provider.modelAnswer;
-  if (!fact || fact.outcome === CheckOutcome.Skipped)
+  if (!fact)
   {
     return {
-      label: 'Model answer', kind: SetupProgress.NotConfigured,
-      value: fact?.outcome === CheckOutcome.Skipped ? 'Connected, not tested' : 'Not tested',
-      evidence: fact ? formatTime(fact.time) : 'A model answer needs a separate priced test.',
+      label, kind: SetupProgress.NotConfigured, value: 'Not tested',
+      evidence: 'A model answer needs a separate priced test.',
     };
   }
   let evidence = formatTime(fact.time);
+  if (fact.outcome === CheckOutcome.Skipped)
+  {
+    return { label, kind: SetupProgress.NotConfigured, value: connectedWithoutTest, evidence };
+  }
   if (fact.settledCents !== undefined)
   {
-    evidence += ` · €${(fact.settledCents / 100).toFixed(2)} settled`;
+    evidence += ` · ${money(fact.settledCents)} settled`;
   }
-  let value = outcomeText(fact.outcome, CheckAction.Test);
   if (fact.outcome === CheckOutcome.Passed)
   {
-    value = `${fact.model ?? 'Model'} answered`;
+    let value = modelAnswered;
+    if (fact.model)
+      value = `${fact.model} answered`;
+    return { label, kind: SetupProgress.Confirmed, value, evidence };
   }
-  return {
-    label: 'Model answer', kind: outcomeKind(fact.outcome), value, evidence,
-  };
+  const value = outcomeText(fact.outcome, CheckAction.Test);
+  return { label, kind: outcomeKind(fact.outcome), value, evidence };
 }
