@@ -255,7 +255,7 @@ export async function descendantAccess(store: EventStore, access: Binding, bindi
   if (binding.payingGroupId !== personalPayer) {
     fresh.include(`team-${binding.payingGroupId}`);
     await groupMembership(store, access.silo, binding.requesterId, binding.payingGroupId,
-      access, fresh.deadline);
+      { binding: access, deadline: fresh.deadline });
   }
   await fresh();
   return fresh;

@@ -74,7 +74,7 @@ async function refusesRemovedSiloMember()
       memberId: 'alice', removedBy: 'admin',
     });
     const authority = payingGroupAuthority(setup.nats.store, 'test',
-      'alice', 'sales', setup.binding);
+      'alice', 'sales', { binding: setup.binding });
     const refused = expect(authority).rejects;
     await refused.toThrow('Active silo membership required');
   } finally {

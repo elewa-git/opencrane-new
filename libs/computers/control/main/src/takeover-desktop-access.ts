@@ -104,7 +104,8 @@ async function confirmTeamAuthority(options: ViewAccessOptions, memberId: string
 {
   try {
     return await payingGroupAuthority(
-      options.store, options.silo, memberId, groupId, options.binding, options.deadline);
+      options.store, options.silo, memberId, groupId,
+        { binding: options.binding, deadline: options.deadline });
   } catch (error) {
     if (!(error instanceof PayingGroupRefused) && !(error instanceof AuthorityApplying)) {
       throw error;

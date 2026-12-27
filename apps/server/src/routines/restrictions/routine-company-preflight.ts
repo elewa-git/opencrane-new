@@ -218,7 +218,7 @@ async function requireTeamGrants(authority: RoutineAuthority, run: Run, deadline
     const teamRows = await history(store, teamSubject, silo, deadline);
     positions.set(teamSubject, teamRows.at(-1)?.sequence ?? 0);
     try {
-      await groupMembership(store, silo, run.definition.ownerId, teamId, binding, deadline);
+      await groupMembership(store, silo, run.definition.ownerId, teamId, { binding, deadline });
       ownerGranted = true;
       saved.relevantReceipts.push(...saved.teamReceipts.get(teamId) ?? []);
     } catch {

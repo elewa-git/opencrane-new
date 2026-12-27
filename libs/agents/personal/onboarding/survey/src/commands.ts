@@ -121,7 +121,7 @@ async function selectedGroupPositions(options: OnboardingOptions, memberId: stri
     const deadline = performance.now() + groupReadTimeoutMs;
     const position = await options.store.head(subject, deadline);
     await groupMembership(options.store, options.silo, memberId, groupId,
-      options.binding, deadline);
+      { binding: options.binding, deadline });
     groups.set(subject, position);
   }
   return groups;

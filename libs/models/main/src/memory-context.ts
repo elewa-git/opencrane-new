@@ -257,7 +257,7 @@ async function selectedMemoryScope(store: EventStore, binding: Binding, claims: 
     requesterGroup = assistant.ownerId;
     fresh.include(`team-${assistant.ownerId}`);
     await groupMembership(store, binding.silo, claims.requester, assistant.ownerId,
-      binding, fresh.deadline, applied);
+      { binding, deadline: fresh.deadline, applied });
     const groupScope = { scopeKind: 'group' as const, ownerId: assistant.ownerId };
     candidates.push(groupScope);
   } else if (assistant.ownerId !== claims.requester) {

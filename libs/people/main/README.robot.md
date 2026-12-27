@@ -31,8 +31,11 @@ member is still active. The seed handler checks the global position before appen
 ## Paying groups
 
 Import both checks from `@opencrane/people/paying-group`.
-`groupMembership` checks the requester and group creation. `payingGroupAuthority`
-also checks all changes to the group. Its final check uses the earlier caller
+`groupMembership` checks the requester and group creation. Pass the silo binding
+in [GroupMembershipOptions](src/effective-access/member-authority.types.ts) with
+the existing deadline and applied-event check when available.
+`payingGroupAuthority` also checks all changes to the group. Its binding remains
+optional for callers that only check saved records. Its final check uses the earlier caller
 deadline or two seconds from the start. A change to either position refuses use.
 When a member has left the silo, `activeSiloMembershipRequiredMessage` identifies
 the refusal. [Desktop control](../../computers/control/main/README.md) must

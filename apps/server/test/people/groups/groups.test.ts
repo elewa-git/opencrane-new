@@ -389,7 +389,8 @@ const usesExistingPayingGroupCeiling = async () =>
   await runner.run(groups);
   const payingSource = expect(await savedGroup('/api/groups/finance'));
   payingSource.toMatchObject({ rows: [{ payingGroupId: 'finance' }] });
-  const fresh = await payingGroupAuthority(nats.store, 'acme', 'owner', 'finance', auth.binding);
+  const fresh = await payingGroupAuthority(nats.store, 'acme', 'owner', 'finance',
+    { binding: auth.binding });
   const actor = new BudgetActor(nats.store, 'acme');
   await actor.start(2000, 20000, 'personal-default');
   const ceiling = { scope: BudgetScope.PayingGroup, scopeId: 'finance', ceilingCents: 0, setBy: 'owner' };

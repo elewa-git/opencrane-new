@@ -13,6 +13,8 @@ their new join cannot restore the access they inherited in a side chat.
 - [member-authority.ts](member-authority.ts) checks roles, permissions and saved changes.
 - [member-authority.types.ts](member-authority.types.ts) names the permissions a caller
   can request. Changing a group requires `admin`, even for the silo owner.
+  [Paying group checks](../membership/paying-group.ts) use the same module for
+  the caller’s deadline, silo binding and access to saved permission receipts.
 - [initial-joins.ts](initial-joins.ts) gives each original participant the creation event as their join.
 - [shared-admission-access.ts](shared-admission-access.ts) checks inherited access
   and direct invitations before an assistant delegates work.

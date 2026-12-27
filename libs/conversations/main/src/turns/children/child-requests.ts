@@ -125,7 +125,7 @@ async function check(options: Options, memberId: string, loaded: Loaded,
   } else {
     await sharedAssistantRead(options, memberId, input.assistantId, assistantEvent);
     await groupMembership(options.store, options.silo, memberId,
-      input.payingGroupId, options.binding, deadline);
+      input.payingGroupId, { binding: options.binding, deadline });
   }
   const initialJoins: ChildRequest['initialJoins'] = [];
   for (const participantId of audience) {

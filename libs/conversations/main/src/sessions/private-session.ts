@@ -155,7 +155,8 @@ export async function sharedAssistantRead(options: SessionAuthorityOptions, memb
   const auth = memberAuthorisation(binding);
   const teamSubject = `team-${assistant.ownerId}`;
   const position = await store.head(teamSubject, deadline);
-  const membership = groupMembership(store, silo, memberId, assistant.ownerId, binding, deadline);
+  const membership = groupMembership(store, silo, memberId, assistant.ownerId,
+    { binding, deadline });
   const receiptCheck = auth.checkApplied(created.id);
   const permissionCheck = auth.actsFor(memberId, assistantId);
   const checks = [membership, receiptCheck, permissionCheck] as const;
@@ -174,7 +175,7 @@ export async function sharedAssistantRead(options: SessionAuthorityOptions, memb
   }
   // Check the saved membership again if it changed while OpenFGA was replying.
   if (await store.head(teamSubject, deadline) !== position) {
-    await groupMembership(store, silo, memberId, assistant.ownerId, binding, deadline);
+    await groupMembership(store, silo, memberId, assistant.ownerId, { binding, deadline });
   }
 }
 
@@ -191,7 +192,7 @@ export async function sharedAssistantAuthority(options: SessionAuthorityOptions,
   // Check active membership and its receipts with each group; ownership is not required.
   for (const groupId of new Set([assistant.ownerId, payingGroupId])) {
     await groupMembership(options.store, options.silo, memberId,
-      groupId, options.binding, fresh.deadline);
+      groupId, { binding: options.binding, deadline: fresh.deadline });
   }
   const auth = memberAuthorisation(options.binding);
   if (!await auth.applied(event.id)) {

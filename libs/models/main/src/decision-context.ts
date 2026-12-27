@@ -345,7 +345,8 @@ export async function decisionContext(actor: BudgetActor, binding: Binding,
     requireSessionPayer(source.data, chat, payingGroupId);
     fresh.include(`team-${payingGroupId}`);
     await groupMembership(
-      actor.store, actor.silo, turnToken.requester, payingGroupId, binding, fresh.deadline);
+      actor.store, actor.silo, turnToken.requester, payingGroupId,
+        { binding, deadline: fresh.deadline });
   }
   const facts = [computer, turnToken, assistant.sequence, liveSequence,
     turn.sequence, permission.allowed, authority, payingGroupId];

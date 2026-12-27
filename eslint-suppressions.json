@@ -351,11 +351,6 @@
       "count": 1
     }
   },
-  "libs/people/main/src/membership/paying-group.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
   "libs/models/main/src/selection/providers/provider-retirement-preview.ts": {
     "max-params": {
       "count": 8

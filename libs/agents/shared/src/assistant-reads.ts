@@ -28,7 +28,8 @@ async function visibleAssistant(options: ChatOptions, memberId: string,
   if (details.payingGroupId) {
     try {
       for (const groupId of new Set([details.ownerId, details.payingGroupId])) {
-        await groupMembership(options.store, options.silo, memberId, groupId, options.binding);
+        await groupMembership(options.store, options.silo, memberId, groupId,
+          { binding: options.binding });
       }
       canStartSession = true;
     } catch (error) {

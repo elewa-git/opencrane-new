@@ -39,7 +39,8 @@ async function refusesSavedPayerWrite(testCase: SavedSessionCase)
   const conversationId = `write-${testCase.mode}-${testCase.child}`;
   await saveSession(fixture, { conversationId, ...testCase, payer: 'other-payer' });
   for (const groupId of ['owners', 'payer', 'other-payer']) {
-    await groupMembership(fixture.nats.store, 'test', 'alice', groupId, fixture.auth.binding);
+    await groupMembership(fixture.nats.store, 'test', 'alice', groupId,
+      { binding: fixture.auth.binding });
   }
   const actsFor = expect((await fixture.auth.actsFor('alice', 'helper')).allowed);
   actsFor.toBe(true);

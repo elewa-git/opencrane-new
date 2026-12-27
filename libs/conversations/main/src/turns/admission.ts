@@ -239,7 +239,7 @@ async function payingGroup(store: EventStore, context: TurnContext,
     await activeMember(store, context.binding, requesterId, memberAuthority);
     for (const groupId of new Set([group, details.ownerId])) {
       await groupMembership(store, context.silo, requesterId,
-        groupId, context.binding, fresh.deadline);
+        groupId, { binding: context.binding, deadline: fresh.deadline });
     }
     return { payer: group, fresh };
   }

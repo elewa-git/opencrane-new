@@ -121,7 +121,7 @@ export function memoryAccessChecks(options: MemoryOptions, requester: string,
     let result = memberships.get(groupId);
     if (!result) {
       result = groupMembership(options.store, options.silo, requester, groupId,
-        options.binding, performance.now() + scopeLookupMs, applied);
+        { binding: options.binding, deadline: performance.now() + scopeLookupMs, applied });
       memberships.set(groupId, result);
     }
     return result;

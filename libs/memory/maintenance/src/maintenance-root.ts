@@ -197,7 +197,7 @@ async function accessPreparation(options: MemoryOptions, binding: Binding, model
   try {
     await readActiveMember(options.store, options.binding, requester);
     await groupMembership(options.store, options.silo, requester,
-      binding.payingGroupId, options.binding, deadline);
+      binding.payingGroupId, { binding: options.binding, deadline });
     await requireAssistantAccess(options, binding);
     const [, , , modelGrants, toolGrants, readers, writers] = histories;
     await requireGrant(options, binding, AssistantGrantResource.Model, model, modelGrants!);
