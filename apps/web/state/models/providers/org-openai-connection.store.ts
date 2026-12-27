@@ -2,10 +2,11 @@
 
 import { computed } from '@angular/core';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
+import { ProviderStatus } from '@opencrane/protocol-models-providers/settings';
 import { readProviders, readRegistry } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
 import { ProviderResult } from './requests/provider-api.types';
-import { ProviderStatus, ProviderKind, type ProviderRow } from './requests/provider.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
 import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './setup/provider-setup.types';
 import { without } from './setup/provider-list';
 

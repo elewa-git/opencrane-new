@@ -1,19 +1,8 @@
 /** @file Describe the reviewed changes a provider form can send and how to recognise a receipt. */
 
 import type { ReviewedCommand, VerificationCommand } from '@opencrane/protocol-models-verification/command.types';
+import type { ProviderAction } from '@opencrane/protocol-models-providers/settings';
 import type { ProviderRow } from './provider.types';
-
-/** Name a new connection or save the selected model ids for an existing one. */
-export const ProviderAction = {
-  /** Create the connection without including a key. */
-  Create: 'create',
-  /** Replace the enabled models at the reviewed revision. */
-  Models: 'models',
-  /** Select the default for member chats. */
-  SelectChatDefault: 'select_chat_default',
-  /** Pause new turns before enabling managed chat calls. */
-  StartDrain: 'start',
-} as const;
 
 /** Check the previous default at the positions returned by the same provider read. */
 interface SelectDefault

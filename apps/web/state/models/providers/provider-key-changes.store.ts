@@ -1,11 +1,12 @@
 /** @file Save a provider key and check an uncertain result without sending the secret again. */
 
+import { ProviderAction } from '@opencrane/protocol-models-providers/settings';
 import { bothProjectionsCurrent } from '../../projections';
 import {
   ProviderResult,
 } from './requests/provider-api.types';
 import {
-  ProviderAction, ProviderOperation, type ProviderCommand,
+  ProviderOperation, type ProviderCommand,
 } from './requests/provider-command.types';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderPageStore } from './provider-page.store';

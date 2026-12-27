@@ -1,9 +1,10 @@
 /** @file Keep the Models page in step with the registry and the connection under review. */
 
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
+import { ProviderAction } from '@opencrane/protocol-models-providers/settings';
 import { bothProjectionsCurrent } from '../../projections';
 import { ProviderResult } from './requests/provider-api.types';
-import { ProviderAction, ProviderOperation, type ProviderCommand } from './requests/provider-command.types';
+import { ProviderOperation, type ProviderCommand } from './requests/provider-command.types';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
 import { without } from './setup/provider-list';
