@@ -13,6 +13,8 @@ Memory destination before starting the services.
 - [Model routes](models-route.ts) select managed calls or a legacy key file.
   Personal account linking uses its own settings.
 - [Memory route](models-memory.ts) checks the destination and generation together.
+- [Personal MCP dispatch](personal-dispatch.ts) connects the credential store and
+  the separate database pool used for personal account operations.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
   services that the launcher supplies. The launcher binds spending commands
   to the locked session separately from Approver. Budget checks that session
@@ -33,4 +35,5 @@ paths without reading credentials.
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/startup/model-key-location.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/models-memory.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/capacity/models-personal-capacity.test.ts
 ```

@@ -12,7 +12,6 @@ import type { JSONWebKeySet } from 'jose';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
-import type { Binding } from '@opencrane/authz/client';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
@@ -29,10 +28,7 @@ import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
-import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
-import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
-import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 
@@ -41,6 +37,7 @@ import type {
 } from './models/launch/models-main.types.ts';
 import { memoryModelRoute } from './models/launch/models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models/launch/models-route.ts';
+import { personalDispatchOptions } from './models/launch/personal-dispatch.ts';
 import { readDeploymentQualification } from './qualification/reader.ts';
 import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
@@ -90,24 +87,6 @@ function trackEventStoreOutage(error: Error, unavailableSince: number | undefine
   if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS)
     throw error;
   return { unavailableSince, errorName: previousErrorName };
-}
-
-/** Keep personal credential refreshes on a separate database pool. */
-async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db'],
-  actor: BudgetActor, binding: Binding)
-{
-  const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
-  const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
-  if (!custodyFile)
-    return {};
-  const custody = await connectionCustodyFromFile(custodyFile);
-  if (!custody)
-    return {};
-  const credentialDispatch = { db: database, custody,
-    loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  const refreshOptions = { ...credentialDispatch, store: actor.store, binding };
-  const preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
-  return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
 
 /** Stop the worker if a database connection fails. */
