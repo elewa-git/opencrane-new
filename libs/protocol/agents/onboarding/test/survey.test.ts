@@ -1,6 +1,6 @@
 import { assert, it } from 'vitest';
 import type { NameAnswers } from '@opencrane/protocol-agents-survey/types';
-import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { progressSchema, surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
 import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
 // Keep this reply independent of the commands that create a new answer.
@@ -14,6 +14,35 @@ const progress: Progress = {
     steps: [{ time: '2026-10-14T09:30:00.000Z', answers: { ...restoredName } }],
   },
 };
+
+/** The review and chat screens need step numbers without private answers or times. */
+function readStepNumbersOnly(): void
+{
+  const summary = surveySummarySchema.parse(progress.survey);
+  const first = { answers: { step: 1 } };
+  assert.deepEqual(summary, { generation: 1, position: 1, steps: [first] });
+}
+
+/** A damaged answer can be corrected only when its place in the survey is certain. */
+function rejectAmbiguousSteps(): void
+{
+  const time = '2026-10-14T09:30:00.000Z';
+  const first = { time, answers: restoredName };
+  const third = { time, answers: { step: 3 } };
+  const missing = { time, answers: {} };
+  const invalid = [[first, first], [first, third], [third], [missing]];
+  for (const steps of invalid)
+  {
+    const survey = { ...progress.survey, steps };
+    const full = progressSchema.safeParse({ ...progress, survey });
+    const summary = surveySummarySchema.safeParse(survey);
+    assert.isFalse(full.success);
+    assert.isFalse(summary.success);
+  }
+}
+
+it('keeps private answers and times out of review and welcome summaries', readStepNumbersOnly);
+it('rejects repeated, skipped or missing step numbers in both replies', rejectAmbiguousSteps);
 
 function preserveStepDetails()
 {
