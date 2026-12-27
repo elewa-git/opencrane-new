@@ -47,6 +47,7 @@ const files = [
   'infra/package/pilot-memory-history.ts',
   'infra/package/memory-restore-check.ts',
   'libs/isolation/workloads/kubernetes/src/kubernetes.ts',
+  'libs/isolation/workloads/kubernetes/src/kubernetes.types.ts',
   'libs/isolation/workloads/kubernetes/src/kubernetes-field.ts',
   'infra/package/backup-bytes.ts',
   'infra/package/event-backup.ts',

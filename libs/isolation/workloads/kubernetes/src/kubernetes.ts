@@ -1,38 +1,20 @@
 /** @file Check assistant computer ownership and prepare the commands Server and Ops run. */
-import type { ChildProcessByStdio } from 'node:child_process';
-import type { Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { IssuedToken } from '@opencrane/auth/tokens';
 
 import { _PodOwnerReferences, _ReadinessConditions, kubernetesField } from './kubernetes-field.ts';
+import type { InputProcess, QueryResult, SandboxState } from './kubernetes.types.ts';
 
 const commandTimeoutMs = 30_000;
 const queryLimits = { timeout: commandTimeoutMs, maxBuffer: 2_000_000 };
 type Resource = object;
-type QueryResult = { stdout: string };
-type InputProcess = ChildProcessByStdio<Writable, null, Readable>;
 
 /** Forward cancellation and stop a stalled write without exposing private data on stdout. */
 function inputOptions(signal?: AbortSignal)
 {
   const stdio: ['pipe', 'ignore', 'pipe'] = ['pipe', 'ignore', 'pipe'];
   return { stdio, signal, timeout: commandTimeoutMs, killSignal: 'SIGKILL' } as const;
-}
-
-/** Describe the current Sandbox and any running Pod that belongs to it. */
-export interface SandboxState
-{
-  /** Identify the Sandbox independently of its reusable name. */
-  uid: string;
-  /** Confirm that both the Sandbox and the matching Pod report readiness. */
-  ready: boolean;
-  /** Confirm that the Pod has stopped for the current Sandbox generation. */
-  suspended: boolean;
-  /** Record whether restarting the current template would fail admission, if checked. */
-  outdated?: boolean;
-  /** Identify the Pod generation that may receive a credential. */
-  podUid?: string;
 }
 
 /** Read computer identity and deliver short-lived grants through authenticated Pod exec. */

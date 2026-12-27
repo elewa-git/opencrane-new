@@ -5,11 +5,10 @@ import type { z } from 'zod';
 import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
 
 import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
+import type { RunKubectl } from './kubernetes.types.ts';
 
 /** Withhold private command diagnostics when a personal tool workload cannot be checked. */
 export const mcpCommandFailure = 'MCP Kubernetes operation failed';
-
-type RunKubectl = (args: string[], input?: string) => Promise<string>;
 
 /** Fail closed when a workload lacks an identity or version needed for a safe stop. */
 function metadata(object: unknown, key: string) {

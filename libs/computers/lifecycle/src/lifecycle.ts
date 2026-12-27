@@ -24,7 +24,8 @@ import type { JetStreamRecoveryReporter } from '@opencrane/handlers-recovery/typ
 import { registerHandler } from '@opencrane/handlers/registration';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import type { SandboxClient, SandboxState } from '@opencrane/isolation-workloads-kubernetes';
+import type { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
+import type { SandboxState } from '@opencrane/isolation-workloads-kubernetes/types';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
