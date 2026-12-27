@@ -2,7 +2,7 @@
   {
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
-    "max": 6104
+    "max": 4681
   },
   {
     "file": "libs/models/main/test/mcp-dispatch.test.ts",

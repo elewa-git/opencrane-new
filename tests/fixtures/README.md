@@ -33,8 +33,8 @@ test credentials and counts accepted changes. Its data lasts for one process.
 The [local identity provider](auth/README.md) signs in a test user and answers
 requests from the real OpenID Connect client.
 
-[Credential fixtures](credentials/README.md) keep the temporary identifiers used in
-sign-in, cleanup and revocation tests distinct.
+[Credential services](credentials/README.md) provide a local sign-in provider
+and private storage for renewal, recovery and revocation tests.
 
 [In-memory logs](logging/README.md) let Server, Ops and Observability tests
 check the exact text a service wrote, including which details it hid.

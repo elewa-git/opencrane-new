@@ -1,21 +1,26 @@
-# Credential fixture state
+# Local account fixtures
+
+Reproduce the provider and storage behaviour needed by the account tests.
 
 ## What it is responsible for
 
-Keep member, provider and saved account identifiers distinct within each
-credential test suite.
+Use synthetic credentials and a temporary journal to reproduce failures
+during sign-in, renewal, revocation and cleanup.
 
 ## Main files
 
-The [counter](runtime.ts) assigns the next number when a test starts setting up
-a new account or preparing a private copy.
+- [Runtime](runtime.ts) starts NATS, PostgreSQL and OpenFGA for one suite.
+- [Storage](custody.ts) records private copies and checks deletion requests.
+- [Consent](consent.ts) creates the account and can change access during a request.
+- [Provider](provider.ts) signs replies and records which tokens remain valid.
 
 ## How it connects
 
-The custody tests use a shared test installation. Distinct names keep older
-access changes out of later checks.
+The [account tests](../../../../libs/tools/accounts/test/renewal/README.md) and
+[credential tests](../../../../libs/models/main/test/connection-custody.test.ts)
+each register their own setup and cleanup hooks. They use the same local
+[HTTPS fixture](../../../../libs/models/main/test/support/remote-mcp.ts).
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/connection-custody.test.ts`
-with the local test services.
+Follow the [fixture instructions](../README.md#how-to-run-or-test-it).

@@ -609,10 +609,15 @@ Replay retains account, generation and attempt; OAuth stays unavailable to beare
 [Server](../../../apps/server/src/main.ts) and the
 [models process](../../../apps/server/src/models-main.ts) construct
 [personalOAuthRefresh](src/oauth/oauth-refresh-runtime.ts) for live calls.
-The only test entry for the individual steps is
-`@opencrane/tools-accounts/testing/renewal`. It excludes all raw token readers.
-Production code cannot import it.
-The package build excludes the test directory. Check both the
+[Renewal tests](test/renewal/README.md) check each operation using the shared
+[credential fixtures](../../../tests/fixtures/credentials/README.md). Revocation
+tests import only their synthetic setup via `@opencrane/tools-accounts/testing/renewal`.
+This entry excludes raw token readers and production code cannot import it.
+
+The package exceeds five files. The renewal worker stays beside revocation because
+both check a recovered reply against its original claim. Moving only renewal would
+make the packages depend on one another. The tests share setup and the compiler
+checks both the renewal cases and their fixtures. Check the
 [turn tests](../../../apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts) and
 [credential tests](../../models/main/test/connection-custody.test.ts).
 

@@ -1,21 +1,26 @@
-# Credential test fixtures
+# Credential test services
+
+Run account checks against local services with temporary data.
 
 ## What it is responsible for
 
-Keep member, provider and saved account identifiers distinct within each
-credential test suite.
+Give the renewal and revocation tests the same local account, private journal
+and provider behaviour. The tests can replay saved changes, refuse permission
+or lose a reply without using real credentials.
 
 ## Main files
 
-The [counter](src/runtime.ts) assigns the next number when a test starts setting up
-a new account or preparing a private copy.
+The [fixture source](src/README.md) starts and closes the local services.
+The account tests choose which changes to make during a request.
 
 ## How it connects
 
-The custody tests use a shared test installation. Distinct names keep older
-access changes out of later checks.
+[Accounts](../../../libs/tools/accounts/test/renewal/README.md) tests renewal.
+[Models](../../../libs/models/main/test/connection-custody.test.ts) checks
+revocation, cleanup and the identity of a saved private copy. Both use
+temporary directories, real permissions and a local test event store.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/connection-custody.test.ts`
-with the local test services.
+Follow the [renewal test instructions](../../../libs/tools/accounts/test/renewal/README.md#how-to-run-or-test-it).
+Run the Models custody suite separately to exercise the same fixtures during removal.

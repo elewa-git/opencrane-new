@@ -23,7 +23,7 @@ their existing tests can import the account cleanup steps.
   encoding a reply.
 - [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
 - [Company sign-in](../src/company/company-oauth.ts) checks preparation in the custody tests.
-- [renewal.ts](renewal.ts) exposes individual renewal steps.
+- [Renewal tests](renewal/README.md) exercise the individual steps and interruption cases.
 - The [revocation worker](../src/oauth/oauth-revoke-worker.ts) checks a private copy
   before asking the provider to disconnect it. Only the custody tests may call it.
 
@@ -32,7 +32,7 @@ their existing tests can import the account cleanup steps.
 The [credential tests](../../../models/main/test/connection-custody.test.ts)
 check that [preparation](../src/company/company-oauth.ts) refuses a changed
 admin, company choice or service. The application has no route for this step.
-The same tests simulate lost replies and permission changes during
+The [renewal cases](renewal/refresh.test.ts) simulate lost replies and permission changes during
 [renewal](../src/oauth/README.md). No test entry point exposes raw tokens.
 
 ## How to run or test it
