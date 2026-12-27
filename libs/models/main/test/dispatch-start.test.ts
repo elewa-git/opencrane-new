@@ -11,15 +11,40 @@ import { body, catalogue, permit, publishedFixture, send }
   from './support/mcp-dispatch-fixture.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 
+/** Match the recorded event name independently of the writer. */
+const dispatchStarted = 'tool.dispatch_started';
+
+/** Choose how the second attempt reaches the dispatcher. */
+const StartAttempt = {
+  /** Return the event store's original duplicate receipt. */
+  Duplicate: 'duplicate',
+  /** Drop private receipt details when copying the result. */
+  Serialised: 'serialised',
+  /** Fail before the competing call can publish. */
+  Unpublished: 'unpublished',
+} as const;
+
+/** Assert the receipt values that distinguish a new start from a replay. */
+const AppendExample = {
+  /** Confirm the first write. */
+  Saved: 'appended',
+  /** Report an interrupted attempt. */
+  Unavailable: 'unavailable',
+  /** Explain that the caller lost its connection. */
+  TransportFailure: 'transport_failure',
+  /** Return the earlier record without permission to send. */
+  Duplicate: 'duplicate_saved',
+} as const;
+
 const dispatchStart = z.object({
-  type: z.literal('tool.dispatch_started'),
+  type: z.literal(dispatchStarted),
   subject: z.string(),
 });
 
 const routes = [
-  [false, 'duplicate'], [true, 'duplicate'],
-  [false, 'serialised'], [true, 'serialised'],
-  [false, 'unpublished'],
+  [false, StartAttempt.Duplicate], [true, StartAttempt.Duplicate],
+  [false, StartAttempt.Serialised], [true, StartAttempt.Serialised],
+  [false, StartAttempt.Unpublished],
 ] as const;
 type Reply = typeof routes[number][1];
 
@@ -52,14 +77,14 @@ async function duplicateStart(remote: boolean, reply: Reply)
     const first = await append(command);
     starts.push(first);
     let attempt = command;
-    if (reply === 'unpublished')
+    if (reply === StartAttempt.Unpublished)
     {
       const cause = new Error('The competing request failed before publication');
       attempt = { ...command, signal: AbortSignal.abort(cause) };
     }
     const second = await append(attempt);
     starts.push(second);
-    if (reply === 'serialised')
+    if (reply === StartAttempt.Serialised)
       return { ...second };
     return second;
   }
@@ -70,17 +95,17 @@ async function duplicateStart(remote: boolean, reply: Reply)
     const response = await send(setup, token);
     const replay = await send(setup, token);
     assert.lengthOf(starts, 2);
-    assert.strictEqual(starts[0]?.outcome?.kind, 'appended');
-    if (reply === 'unpublished')
+    assert.strictEqual(starts[0]?.outcome?.kind, AppendExample.Saved);
+    if (reply === StartAttempt.Unpublished)
     {
-      assert.strictEqual(starts[1]?.status, 'unavailable');
-      const failure = { kind: 'transport_failure', possiblyPublished: false } as const;
+      assert.strictEqual(starts[1]?.status, AppendExample.Unavailable);
+      const failure = { kind: AppendExample.TransportFailure, possiblyPublished: false };
       assert.deepEqual(starts[1]?.outcome, failure);
     }
     else
     {
-      assert.strictEqual(starts[1]?.status, 'appended');
-      assert.strictEqual(starts[1]?.outcome?.kind, 'duplicate_saved');
+      assert.strictEqual(starts[1]?.status, AppendExample.Saved);
+      assert.strictEqual(starts[1]?.outcome?.kind, AppendExample.Duplicate);
     }
     assert.strictEqual(response.status, 403);
     assert.strictEqual(replay.status, 403);
@@ -90,7 +115,7 @@ async function duplicateStart(remote: boolean, reply: Reply)
       assert.lengthOf(destination.received, 0);
     const rows = await history(store, subject, 'test');
     assert.lengthOf(rows, 2);
-    assert.strictEqual(rows[1]?.event.type, 'tool.dispatch_started');
+    assert.strictEqual(rows[1]?.event.type, dispatchStarted);
   }
   finally
   {
