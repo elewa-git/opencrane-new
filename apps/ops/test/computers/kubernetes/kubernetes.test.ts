@@ -485,3 +485,53 @@ async function deliversThroughAuthenticatedExec()
 }
 it('delivers and rotates credentials through authenticated Pod exec',
   deliversThroughAuthenticatedExec);
+
+const malformedBindings = [
+  { label: 'a null list', reply: 'null' },
+  { label: 'an object in place of items', reply: '{"items":{}}' },
+  { label: 'a missing list', reply: '{}' },
+];
+
+/** Refuse an incomplete list before probing admission or delivering a credential. */
+async function rejectsInvalidBindings(example: typeof malformedBindings[number])
+{
+  const script = `printf '%s' '${example.reply}'`;
+  const fixture = await fakeKubectl(script);
+  try
+  {
+    const client = new SandboxClient(testConfig, 'test');
+    const state = client.state(computerName);
+    await expect(state).rejects.toThrow('Invalid Kubernetes bindings response');
+    const commands = await fixture.commands();
+    expect(commands).toHaveLength(1);
+  }
+  finally
+  {
+    await fixture.close();
+  }
+}
+
+it.each(malformedBindings)('refuses bindings with $label', rejectsInvalidBindings);
+
+/** A wrong claim name must never fall back to the requested computer. */
+async function rejectsNonTextClaimName()
+{
+  const labels = { 'sandbox.users.io/assistant': 'assistant' };
+  const reply = JSON.stringify({ metadata: { labels }, status: { sandbox: { name: 3 } } });
+  const script = `printf '%s' '${reply}'`;
+  const fixture = await fakeKubectl(script);
+  try
+  {
+    const client = new SandboxClient(testConfig, 'test');
+    const claimed = client.claim(computerName, 'assistant');
+    await expect(claimed).rejects.toThrow('Computer claim has a different Sandbox name');
+    const commands = await fixture.commands();
+    expect(commands).toHaveLength(2);
+  }
+  finally
+  {
+    await fixture.close();
+  }
+}
+
+it('refuses a non-text Sandbox name before binding a claim', rejectsNonTextClaimName);

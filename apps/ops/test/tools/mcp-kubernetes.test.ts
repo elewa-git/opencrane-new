@@ -154,3 +154,38 @@ async function withholdsDiagnostics()
 }
 
 it('withholds raw tool workload command failures from callers', withholdsDiagnostics);
+
+const emptyInventory = '{"items":[]}';
+const malformedResources = [
+  { label: 'unfinished JSON', output: '{"items":[', message: 'Invalid MCP Kubernetes response' },
+  { label: 'missing items', output: '{}', message: 'Invalid MCP Kubernetes response' },
+  { label: 'null items', output: '{"items":null}', message: 'Invalid MCP Kubernetes response' },
+  { label: 'an empty identity', output: '{"items":[null]}', message: 'MCP workload identity mismatch' },
+  {
+    label: 'a missing resource version on another object',
+    output: '{"items":[{"metadata":{"name":"another","uid":"other"}}]}',
+    message: 'MCP workload identity mismatch',
+  },
+];
+
+/** Reject damaged inventory before considering any patch or deletion. */
+async function refusesUnverifiedStop(example: typeof malformedResources[number])
+{
+  const commands: string[][] = [];
+
+  /** Return the malformed response only for the first inspection. */
+  function list(args: string[])
+  {
+    commands.push(args);
+    const output = commands.length === 1 ? example.output : emptyInventory;
+    return Promise.resolve(output);
+  }
+
+  const client = new McpKubernetes('test', list);
+  const request = client.stop(state, 'stop');
+  await assert.rejects(request, { message: example.message });
+  assert.equal(commands.length, 1);
+  assert.ok(commands[0]?.includes(kubernetes.Get));
+}
+
+it.each(malformedResources)('refuses a stop with $label', refusesUnverifiedStop);
