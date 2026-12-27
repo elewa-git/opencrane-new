@@ -1,12 +1,21 @@
 # Provider verification agent
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Agents](../README.md) › Provider verification agent
+
+**Enabling a model provider**
+
+Choose a model and agree the price → **Check permission and budget** → Send one test question
+
 ## What this is
 
-Send one fixed, authorised model test through Agent Gateway.
-An administrator can check whether a selected model will answer before enabling
-a provider. The test costs money, so the administrator must agree to the price.
+Before enabling a model provider, an administrator may want to know that the chosen model
+will answer. This agent sends one short, fixed question through Agent Gateway. The test
+costs money, so the administrator must agree to the price first.
 
 ## Where it fits
+
+Agent Gateway checks the permission and reserved budget for the attempt before it forwards
+the question to the provider.
 
 The [private launcher](../../../apps/server/src/models-main.ts) supplies this
 agent to the [provider checks](../../models/main/src/admission/providers/README.md).
@@ -22,6 +31,22 @@ flowchart LR
   gateway -->|check permission and hold| checks
   gateway -->|after approval| provider["Model provider"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are permission and budget confirmed?"} -->|Yes| yesPath["Forward the question"]
+  decision -->|No| noPath["Stop before the provider"]
+```
+
+- A test needs a signed command, admin access and a reserved budget.
+- The administrator chooses the model but cannot supply a prompt, tools or a destination.
+- The agent has no provider key, and it stops an incomplete attempt before any network call.
+- The agent never follows a redirect or retries on its own.
+- If a reply is lost, the caller uses the saved dispatch and usage records to resolve the
+  charge.
+- A separate reachability check only lists models and does not send this question.
 
 ## What it is responsible for
 

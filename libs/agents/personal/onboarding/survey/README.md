@@ -1,10 +1,21 @@
 # Survey changes and approvals
 
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Agents](../../../README.md) › [Personal agents](../../README.md) › [Personal onboarding](../README.md) › Survey changes and approvals
+
+**Joining an organisation**
+
+Open the survey → **Save answers and approve instructions** → Start the welcome
+
 ## What this is
 
-Check and record survey answers, restarts, revisions and approvals.
+Members use a short survey to shape how their personal assistant helps them, and they may
+change their mind along the way. This package checks and saves each answer, edit, restart
+and approval. If the connection drops, sending the same change again is safe.
 
 ## Where it fits
+
+Server passes in the signed-in member's change, and the survey asks Persona to prepare the
+draft they will review.
 
 [Server](../../../../../apps/server/src/onboarding/README.md) supplies the authenticated
 member. [Protocol](../../../../protocol/agents/survey/README.md) checks the request fields.
@@ -20,6 +31,22 @@ flowchart LR
   append -.->|append once| events["Event store"]
   append -.->|confirm the receipt| history
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Retry matches the saved change?"} -->|Yes| yesPath["Return the earlier result"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- Each change must suit both the page it came from and the member's current step.
+- Editing an earlier answer clears the later steps from current progress, so the member
+  works through them again.
+- A retry must match the saved fields and list order, and a different answer under the same
+  identifier is a conflict.
+- Answers and revisions are protected with the member's personal keys, and access is checked
+  again just before saving.
 
 ## What it is responsible for
 

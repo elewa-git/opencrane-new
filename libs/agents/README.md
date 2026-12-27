@@ -1,13 +1,22 @@
 # Agents
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Agents
+
+**Creating a shared assistant**
+
+Choose its models and tools → **Create the shared assistant** → Ops claims a computer
+
 ## What this is
 
-Define who an assistant belongs to and how it is set up.
-A personal assistant belongs to one member. A shared assistant belongs to a group.
-An administrator chooses which models and tools a shared assistant may use.
-The assistant keeps its identity when its computer goes to sleep.
+Before an assistant can help anyone, the organisation needs to know who it belongs to, who
+pays and what it may use. This area records those choices for personal assistants, which
+belong to one member, and shared assistants, which belong to a group. An assistant keeps its
+identity while its computer sleeps.
 
 ## Where it fits
+
+Server uses this area to handle signed-in requests, while Ops uses it to react to saved
+events and finish interrupted work.
 
 [Agents](../../docs/architecture/areas.md#agents) is a business domain. Its code
 runs inside [Server](../../apps/server/README.md), [Ops](../../apps/ops/README.md)
@@ -44,6 +53,26 @@ flowchart LR
   welcome -.->|confirms answers| store["Event Store"]
   shared -.->|records creation| store
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the retry match the original request?"} -->|Yes| yesPath["Return the original creation"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- An administrator creates a shared assistant and chooses the models and tools it may use,
+  and the group and payer are recorded with it.
+- Ops can claim a computer for the assistant after its creation is recorded.
+- Repeating the same creation request records one assistant, while reusing its id with
+  different settings or a different person causes a conflict.
+- A member who returns during setup sees the question set by their original welcome, even
+  after a restart.
+- Ops checks the saved answer and current membership before it records a welcome as
+  complete.
+- Creating an assistant makes no model call, and individual calls and spending are checked
+  separately by Models.
 
 ## What it is responsible for
 

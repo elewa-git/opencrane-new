@@ -1,7 +1,15 @@
 # Repository checks and maintenance
 
-These scripts check changes before they reach a shared branch and collect evidence from repeatable
-test runs.
+[OpenCrane](../README.md) › Scripts
+
+**Checking repository changes**
+
+Edit project files → **Run repository checks** → Update a shared branch
+
+Developers run these scripts before updating a shared branch so broken guides, missing
+function descriptions, loose types and unintended edits during file moves are caught early.
+A strict run also lists older allowed exceptions and other unfinished work across the
+repository, and the check scripts collect repeatable test results.
 
 ## What it is responsible for
 
@@ -110,10 +118,20 @@ checks when moving a responsibility between packages.
 
 ## How it connects
 
+You run these scripts through root commands to check guides, source code and contracts owned
+by the apps and libraries.
+
 The [root package](../package.json) exposes these checks as npm commands. The
 [libraries](../libs/README.md) own the product behaviour that the checks exercise.
 
 See the [OpenCrane guide](../README.md) for the wider context.
+
+### Business logic
+
+- When you move a reader to a new place, the same commit must delete the old file and
+  transfer its recorded allowance.
+- Leaving a new or changed named function without a description outside tests fails the
+  check, even if the total number of missing descriptions stays the same.
 
 ## How to run or test it
 

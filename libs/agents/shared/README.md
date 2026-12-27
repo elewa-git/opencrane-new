@@ -1,11 +1,17 @@
 # Shared assistants
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Agents](../README.md) › Shared assistants
+
+**Setting up a shared assistant**
+
+Choose group, payer and tools → **Check and save the assistant** → Ops assigns a computer
+
 ## What this is
 
-Create shared assistants and check who can see them or start work.
-An administrator chooses a name,
-the group that owns the assistant, who pays and which models and tools it may
-use. The group paying for the work can differ from the group using it.
+A group may need an assistant that its members can share, with a clear choice of who pays
+for the work. An administrator chooses the name, owning group, payer, models and tools, and
+this part checks and saves those choices. It also shows members which assistants they can
+see and whether they can start a chat.
 
 ## Where it fits
 
@@ -29,6 +35,19 @@ flowchart LR
   ops["Ops"] -.->|reacts to saved creations| store
 ```
 
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Member of owning and paying groups?"} -->|Yes| yesPath["Continue with access checks"]
+  decision -->|No| noPath["Cannot start a new session"]
+```
+
+- The administrator's current access and choices must pass every check, and nothing is saved
+  if access changes during the check.
+- The owning group and the paying group can differ, and a member must belong to both to
+  start a new session, although membership alone does not guarantee access.
+
 ## What it is responsible for
 
 - Show members only the assistants they can see and whether they can start a chat.
@@ -46,9 +65,9 @@ command refuses the write. After a successful save, Ops can claim a computer.
 the member cannot start another chat. A new session requires membership of
 both the group that owns the assistant and the group that pays for its work.
 
-**The reply is lost.** Repeating the same command returns the saved change
-identifier. A different actor or different choices under that identifier
-cause a conflict.
+**The reply is lost.** The client repeats the request with the same command identifier and receives the identifier
+of the original saved change. Reusing that command identifier with a different actor or
+different choices causes a conflict.
 
 ## How to run or test it
 

@@ -1,10 +1,22 @@
 # Onboarding progress and writes
 
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Agents](../../../README.md) › [Personal agents](../../README.md) › [Personal onboarding](../README.md) › Onboarding progress and writes
+
+**Joining an organisation**
+
+Submit a survey answer → **Save it and confirm** → Resume at the next step
+
 ## What this is
 
-Read saved progress and confirm personal onboarding changes for a member.
+Setting up an assistant takes several steps, and a dropped connection can leave a member
+unsure whether their last answer was saved. This package records each change once and works
+out where the member should continue. After signing in again, they can pick up from their
+saved progress.
 
 ## Where it fits
+
+Server and the welcome code read this progress to choose what the member sees, while the
+survey and welcome use it to save changes.
 
 [Server](../../../../../apps/server/src/onboarding/README.md) and the [welcome
 code](../welcome/README.md) read the same personal stream. The [event
@@ -21,6 +33,27 @@ flowchart LR
   append -.->|confirm the saved command| history
   append -.->|append once| events
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the id being reused for the same request?"} -->|Yes| yesPath["Return the same result"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- Each change is saved against the position that was checked, which prevents it from
+  silently landing on top of newer progress.
+- An earlier receipt alone does not confirm a change, because the saved request must also
+  match.
+- Retrying the same saved request returns the same result, while reusing its id for a
+  different request causes a conflict.
+- If confirmation is missing after an uncertain save, the result may be unknown, which does
+  not mean the change was rejected.
+- Restarting the survey replaces the current steps, while the assistant keeps using the last
+  approved instructions.
+- Private text is encrypted with the member's personal keys inside their saved progress, and
+  stays that way until an authorised reader opens a specific answer or revision.
 
 ## What it is responsible for
 

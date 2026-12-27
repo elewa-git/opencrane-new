@@ -1,21 +1,23 @@
 # Private memory evidence collector
 
+[OpenCrane](../../README.md) › [Scripts](../README.md) › Private memory evidence collector
+
+**Checking private memory deployments**
+
+Build checked images → **Run deployment checks** → Recheck saved results
+
 ## What this is
 
-This developer tool builds checked local images and collects private memory test
-results from a running deployment.
-It reads the deployment identity itself and starts each check inside that image.
-It also checks older evidence files, which cannot qualify a deployment.
-Admission remains off. The runner checks host settings, saved memory invalidation,
-separation between sessions and saved Stop delivery after reconnect. It also checks
-two native processes and their cleanup before private-turn or recall checks can proceed.
-It reports unfinished journeys without qualifying them. The supervised canary
-journey helper checks its own live protection before and after work.
-The [runner](native-persistence.ts) checks every [instruction](native-persistence-request.ts)
-against the [same eight tools](persistence-tools.types.ts) as the driver.
-It keeps the turn open for inspection until the driver asks it to stop.
+Operators use this tool to avoid turning on private memory on a machine that could leak
+private text or leave background processes behind. It builds local images from a clean
+commit and runs limited checks on a permitted deployment, recording partial results without
+claiming that all live private memory behaviour has been proved. Private memory admission
+stays off while recall, tool and storage checks remain unfinished.
 
 ## Where it fits
+
+It uses Docker and Server's container launcher to run the checks, then saves a protected
+record of the results for Isolation to verify again.
 
 The collector belongs to the developer tools layer, beside the local qualification checker.
 It uses Docker on the deployment host and reads the deployment's event store.
@@ -34,6 +36,43 @@ flowchart LR
   docker -->|checks services, Codex and canary helper| deployment["deployment<br/>services and journey runner"]
   collector -->|checks held native calls and storage outside the container| computer["computer container<br/>root and native launch records"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the host settings and built images pass initial checks?"} -->|Yes| yesPath["Run the controlled checks"]
+  decision -->|No| noPath["Stop before collecting results"]
+```
+
+- Checks stop straight away if the host allows swap, crash dumps or processes that permit
+  memory dumps, or if the deployment has changed or its event store is out of date, keeping
+  private locations out of error messages.
+- The controlling process stops any check and its child processes if it times out or is
+  cancelled, and will not allow another try until the previous run has exited.
+- Private-turn checks run against a local server without making paid calls and record only
+  partial progress, because recall checks are still unfinished.
+- Failed builds save nothing, older check files can never approve a deployment, and any
+  result record that has been copied, edited, outdated or taken from another deployment is
+  rejected.
+
+<details>
+<summary>Technical details</summary>
+
+This developer tool builds checked local images and collects private memory test
+results from a running deployment.
+It reads the deployment identity itself and starts each check inside that image.
+It also checks older evidence files, which cannot qualify a deployment.
+Admission remains off. The runner checks host settings, saved memory invalidation,
+separation between sessions and saved Stop delivery after reconnect. It also checks
+two native processes and their cleanup before private-turn or recall checks can proceed.
+It reports unfinished journeys without qualifying them. The supervised canary
+journey helper checks its own live protection before and after work.
+The [runner](native-persistence.ts) checks every [instruction](native-persistence-request.ts)
+against the [same eight tools](persistence-tools.types.ts) as the driver.
+It keeps the turn open for inspection until the driver asks it to stop.
+
+</details>
 
 ## What it is responsible for
 

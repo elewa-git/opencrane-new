@@ -1,11 +1,15 @@
 # Personal onboarding
 
-Guide a member through the survey, persona review and welcome conversation.
-Each person can resume from the last saved step. They can revise their
-personal assistant’s instructions and approve one version for use in chat.
-The question depends on whether the member had a personal assistant when
-welcome began. A worker can finish the check after the member leaves the page.
-The member needs neither a running computer nor a model call to finish.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Agents](../../README.md) › [Personal agents](../README.md) › Personal onboarding
+
+**Joining an organisation** · [From an invitation to a first personal chat](../../../../docs/product/workspace-journey-review.md#the-journeys)
+
+Accept an invitation and sign in → **Set up your assistant and answer the welcome question** → Send your first message
+
+New members need a way to tell their personal assistant how to help them, and they may not
+finish in one sitting. This part guides them through a survey and a short welcome chat.
+Members with an assigned assistant also approve its instructions before the welcome. Someone
+who closes the page can return to their last saved step.
 
 ## What it is responsible for
 
@@ -26,6 +30,53 @@ The member needs neither a running computer nor a model call to finish.
 - [Completion](completion/README.md) confirms answers and restores unfinished jobs.
 
 ## How it connects
+
+Server asks for the member's next page at sign-in and saves their answers, while Ops
+confirms the saved welcome answer independently.
+
+```mermaid
+flowchart TB
+  web["Web<br/>Member setup"] -->|Send answers| server["Server<br/>Member requests"]
+  server -.->|Uses| welcome["Onboarding<br/>Survey and welcome"]
+  ops["Ops<br/>Background jobs"] -.->|Uses| confirm["Onboarding<br/>Welcome confirmation"]
+  welcome -->|Read progress and save answers| events["NATS JetStream<br/>Event log"]
+  confirm -->|Check answer and record completion| events
+  confirm -.->|Check membership| people["People<br/>Member and assistant"]
+```
+
+### Business logic
+
+**Which page opens after sign-in?**
+
+[Onboarding checks these rules in order](welcome/src/entry.ts). The first match decides.
+
+```mermaid
+flowchart TD
+  done("Setup skipped or<br/>welcome complete?") -->|Yes| workspace["Open workspace"]
+  done -->|No| begun("Welcome started?")
+  begun -->|Yes| resume["Resume welcome"]
+  begun -->|No| survey("Survey complete?")
+  survey -->|No| fill["Open survey"]
+  survey -->|Yes| approved("Instructions approved?")
+  approved -->|No| review["Review instructions"]
+  approved -->|Yes| start["Start welcome"]
+```
+
+Skipping setup or completing welcome takes the member to the workspace. Otherwise
+they resume an existing welcome, finish the survey or review the instructions.
+Approval leads to the welcome question. Someone without an assistant can continue
+from the review page without approving instructions.
+
+- A member can skip setup to reach the workspace, but skipping does not open personal chat.
+- Access and budget checks still apply separately after the welcome is complete.
+- Survey answers are saved separately from the welcome answer.
+- The welcome question depends on whether the member had a personal assistant when the
+  welcome began.
+- Members can revise their instructions, and only an approved version is used in chat.
+- Finishing requires neither a running computer nor a model call.
+
+<details>
+<summary>Technical details</summary>
 
 This part of [Agents](../../README.md) runs in two processes. The
 [Server routes](../../../../apps/server/src/onboarding/README.md) save the
@@ -53,6 +104,8 @@ flowchart LR
   append -.->|append once| events
   history -.->|read the personal stream| events
 ```
+
+</details>
 
 ## How to run or test it
 

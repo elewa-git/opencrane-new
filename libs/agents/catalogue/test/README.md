@@ -1,6 +1,17 @@
 # Catalogue examples
 
-These tests supply replies without opening a network connection.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Agents](../../README.md) › [Catalogue agent](../README.md) › Catalogue examples
+
+**Checking what administrators see before tool review**
+
+Supply sample replies → **Check the resulting list** → Compare saved definitions
+
+Administrators rely on the tool list being accurate when they decide what an assistant may
+use. These tests feed made-up server replies to the catalogue agent and check the list it
+returns. A failure could mean that a tool's definition was altered, an invalid tool slipped
+through or an expired list looked current. No network connection is opened, so the tests say
+nothing about a live tool server. Gateway's own tests cover active registration and
+timeouts.
 
 ## What it is responsible for
 

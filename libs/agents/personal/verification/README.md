@@ -1,12 +1,21 @@
 # Personal account verification agent
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Agents](../../README.md) › [Personal agents](../README.md) › Personal account verification agent
+
+**Connecting a personal account**
+
+Gateway authorises the check → **Agent asks whose account it is** → Return the account identifier
+
 ## What this is
 
-Ask Agent Gateway to check a personal account with the reviewed identity tool.
-The verification agent runs inside Agent Gateway and sends one request with
-empty arguments. The tool returns the account identifier, also called its subject.
+A member who supplies a key for an outside tool needs to know which account that key opens.
+This agent asks a reviewed, read-only identity tool and returns the account identifier.
+Agent Gateway makes the outside call, so the agent never sees the key.
 
 ## Where it fits
+
+Agent Gateway gives the agent one operation to call and checks the tool's reply before the
+agent returns the account identifier.
 
 This [personal agent](../README.md) runs after
 [Agent Gateway](../../../../apps/agent-gateway/README.md) authorises the connection
@@ -22,6 +31,22 @@ flowchart LR
   callback -->|verified subject| agent
   agent -->|account identifier| gateway
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the account identifier valid?"} -->|Yes| yesPath["Return it to the caller"]
+  decision -->|No| noPath["End this attempt"]
+```
+
+- Agent Gateway authorises the connection and checks the reviewed tool before the agent
+  runs.
+- Agent Gateway chooses the destination and uses the member's key to sign in.
+- Each check uses a new request with empty arguments, and that request cannot be changed.
+- The agent calls the supplied operation once, and a refusal or malformed reply ends that
+  attempt.
+- The caller decides whether another attempt may start.
 
 ## What it is responsible for
 

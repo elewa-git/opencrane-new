@@ -1,6 +1,16 @@
 # Git comparison helpers
 
-A repository check needs a fixed starting commit to tell which files a proposed change affects.
+[OpenCrane](../../../README.md) › [Scripts](../../README.md) › [Test setup for repository checks](../README.md) › Git comparison helpers
+
+**Building disposable test repositories**
+
+Prepare temporary folder → **Commit starting files** → Run move checks
+
+Tests that catch altered code moves need unsigned starting commits, clean read ledgers and
+exact starting files so commit signing or unrelated history cannot skew the results. These
+helpers stage every file inside a temporary folder and provide reference chat, command,
+gateway, assistant and permission files. Always pass a fresh temporary folder, because
+pointing them at a real project folder would stage unintended files.
 
 ## What it is responsible for
 
@@ -28,14 +38,24 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 
 ## How it connects
 
-The [README tests](../../check-folder-readmes.test.mjs) and [event read
-tests](../../check-whole-stream-reads.test.mjs) prepare the files and decide which findings to
-expect. [Command tests](../../whole-stream-commands.test.mjs) check the exact reads and
-validation for Welcome and member removal. The [permission tests](../../check-permission-moves.test.mjs) also check the
-handlers that move from Server to Admin. The [Routines tests](../../whole-stream-routines.test.mjs)
-use the same disposable ledger to check that a move cannot change any read or restore a removed allowance.
+The [event read tests](../../check-whole-stream-reads.test.mjs) use these helpers to prepare
+their files and decide which findings to expect.
+[Command tests](../../whole-stream-commands.test.mjs) check the exact reads and validation for
+Welcome and member removal. The [permission tests](../../check-permission-moves.test.mjs) also
+check the handlers that move from Server to Admin. The
+[Routines tests](../../whole-stream-routines.test.mjs) use the same disposable ledger to check
+that a move cannot change any read or restore a removed allowance. The
+[README tests](../../check-folder-readmes.test.mjs) initialise their own disposable Git
+repository instead of using these helpers.
 
 See the [test guide](../README.md) for the wider context.
+
+<details>
+<summary>Technical details</summary>
+
+A repository check needs a fixed starting commit to tell which files a proposed change affects.
+
+</details>
 
 ## How to run or test it
 

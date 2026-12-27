@@ -1,8 +1,16 @@
 # Personal assistant instructions
 
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Agents](../../../README.md) › [Personal agents](../../README.md) › [Personal onboarding](../README.md) › Personal assistant instructions
+
+**Joining an organisation**
+
+Prepare a draft → **Member approves a version** → Supply the approved version
+
 ## What this is
 
-Prepare personal assistant instructions and load the version approved by its owner.
+A personal assistant needs instructions that reflect what its owner wants, and the owner
+should have the final say. This package turns survey answers into a draft for review. When a
+personal chat starts, it supplies the version the member approved.
 
 ## Where it fits
 
@@ -17,6 +25,29 @@ flowchart LR
   chat["Personal chat"] -.->|read approval| persona
   persona -.->|find revision| history["Onboarding history"]
 ```
+
+### Business logic
+
+**What does the assistant use while I edit a draft?**
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "First draft" as draft
+  state "Approved" as active
+  state "New draft" as edited
+  [*] --> draft
+  draft --> active : Approve
+  active --> edited : Edit
+  edited --> active : Approve
+```
+
+- Drafts are checked for size and permitted characters before they are used.
+- Approved text is supplied only after checking the assistant's identity and the member's
+  current access.
+- Editing a draft or restarting the survey leaves the last approved version in use until the
+  member approves another.
+- Someone removed from the organisation can no longer retrieve the text.
 
 ## What it is responsible for
 

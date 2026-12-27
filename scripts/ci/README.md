@@ -1,11 +1,17 @@
 # CI test jobs
 
+[OpenCrane](../../README.md) › [Scripts](../README.md) › CI test jobs
+
+**Running automated CI checks**
+
+Push a change → **Run split CI jobs** → Verify every test ran
+
 ## What this is
 
-These scripts share the root tests between GitHub Actions jobs and find the base
-commit for debt checks, report test size and check module boundaries. Separate jobs run
-tests that need the computer image and tests that need Chromium. Other test jobs
-avoid that setup.
+Automated checks keep broken guides, architecture mistakes and failing tests out of the
+repository without slowing down every pull request. These scripts spread tests across four
+balanced parallel jobs, keep heavy computer-image and browser tests separate, and find the
+base commit needed to stop new changes from increasing existing lint and file-size issues.
 
 ## Where it fits
 
@@ -22,6 +28,25 @@ flowchart LR
   ci -->|installs for browser use| chromium["Chromium<br/>test browser"]
   ci -->|pulls exact Linux images and retries downloads| docker["Docker<br/>test containers"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this an allowed documentation-only pull request?"} -->|Yes| yesPath["Run documentation and security checks only"]
+  decision -->|No| noPath["Run all test jobs"]
+```
+
+- Documentation-only pull requests run only the documentation and security checks when the
+  base commit allows it, whereas pushes to the main branch always run every test job.
+- The final check fails if any test file is missed or run twice, or if an excluded
+  development-stack test has no recorded reason.
+- Temporary image registry errors are retried with longer waits, while missing images and
+  refused access fail straight away.
+- Computer test builds reuse a matching pinned package image or rebuild from saved Debian
+  packages, while recall checks use local scripted replies.
+- README checks verify required guides, offline links, Mermaid syntax and workspace imports,
+  while people decide the heading order and wording.
 
 ## What it is responsible for
 
@@ -107,9 +132,6 @@ always run all jobs.
 The checks job also compares every dev-stack test file with its Node test commands.
 Any excluded test needs a named reason. It reuses Chromium for the budget editor
 and ownership controls, running those two browser files one at a time.
-
-Documentation checks also require folder guides and reject ticket and phase
-references in those guides. The README check uses Node and Git without extra installs.
 
 The [size report](size-report.mjs) shows source and test lines for each app and
 library package. A library can have several packages. For example,
