@@ -13,8 +13,8 @@ import { requestBody } from './request.ts';
 /** Use the exact wire format that the local Secret service accepts and returns. */
 const SecretWire = {
   apiVersion: 'v1',
-  secretKind: 'Secret',
-  opaqueType: 'Opaque',
+  resource: 'Secret',
+  format: 'Opaque',
   uid: 'uid-original',
   resourceVersion: '1',
   nextVersion: '2',
@@ -36,9 +36,9 @@ const text = z.string();
 const finalizers = z.array(text);
 const secretSchema = z.object({
   apiVersion: z.literal(SecretWire.apiVersion),
-  kind: z.literal(SecretWire.secretKind),
+  kind: z.literal(SecretWire.resource),
   immutable: z.literal(true),
-  type: z.literal(SecretWire.opaqueType),
+  type: z.literal(SecretWire.format),
   metadata: z.object({
     name: z.string(),
     namespace: z.string(),
