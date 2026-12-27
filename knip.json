@@ -17,6 +17,7 @@
         "scripts/private-memory-qualification/journey.mjs",
         "scripts/private-memory-qualification/*.test.ts",
         "infra/dev-stack/key-check-certificates.test.ts",
+        "infra/dev-stack/private-services.ts",
         "infra/package/key-check-secrets.test.ts",
         "infra/package/key-check-secrets.ts",
         "infra/package/upgrade-recovery*.test.ts",
@@ -50,6 +51,7 @@
       ],
       "project": [
         "infra/dev-stack/key-check-certificates*.ts",
+        "infra/dev-stack/private-gateway.ts",
         "infra/dev-stack/test/approval-exchange.ts",
         "infra/dev-stack/test/budget-command.ts",
         "infra/dev-stack/test/key-check.ts",
