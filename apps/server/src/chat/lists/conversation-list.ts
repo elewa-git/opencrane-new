@@ -29,7 +29,7 @@ import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import {
   conversationListCandidates,
   conversationListRevision,
-} from '@opencrane/projections/conversation-list';
+} from '@opencrane/projections-conversations-list';
 import { conversationStatusSchema } from '@opencrane/protocol-conversations/modes';
 import { conversationRow } from '@opencrane/protocol-conversations/rows';
 import {

@@ -12,7 +12,6 @@
     "./budgets/tables": "./src/budgets/tables.ts",
     "./computer-chat-state": "./src/computer-chat-state.ts",
     "./computers": "./src/computers.ts",
-    "./conversation-list": "./src/conversation-list.ts",
     "./conversations": "./src/conversations.ts",
     "./db": "./src/db.ts",
     "./decision-conversation-index": "./src/decision-conversation-index.ts",

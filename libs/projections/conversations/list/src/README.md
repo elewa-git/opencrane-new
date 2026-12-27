@@ -1,0 +1,22 @@
+# Candidate and revision queries
+
+The member list needs a stable order and a way to recognise an outdated cursor.
+
+## What it is responsible for
+
+Load current joins and compute a revision from the rows Server has authorised.
+
+## Main files
+
+[Conversation list](conversation-list.ts) reads possible matches in activity
+order. Its second query uses the conversation generation to detect a rebuild.
+
+## How it connects
+
+[Main](../../../main/src/conversations.ts) updates the tables.
+[Server](../../../../../apps/server/src/chat/lists/README.md) checks each
+member's participation before including a row in the revision.
+
+## How to run or test it
+
+Run the [page and access checks](../README.md#how-to-run-or-test-it).

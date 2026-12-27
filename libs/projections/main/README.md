@@ -28,7 +28,8 @@ When rebuilding a tool policy, use the
 tool definitions supplied by this installation.
 
 The conversations worker runs the [child request index](../conversations/children/README.md)
-alongside the feed. Each keeps its own progress.
+alongside the feed. Each keeps its own progress. The [list reader](../conversations/list/README.md)
+uses participation and activity rows from the feed.
 The catalogue worker runs the [personal profile index](../connections/profiles/README.md)
 and the [add-on request list](../tools/addons/README.md).
 The runner keeps a separate position for each.

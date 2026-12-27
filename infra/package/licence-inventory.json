@@ -196,6 +196,7 @@
         ["npm", "@opencrane/projections", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/projections-connections-profiles", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/projections-conversations-children", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
+        ["npm", "@opencrane/projections-conversations-list", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/projections-memory-installation", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/projections-tools-addons", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/projections-tools-catalogue", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],

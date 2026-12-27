@@ -1,15 +1,18 @@
+/** @file Find possible conversation rows and track changes to the ones Server may show. */
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { z } from 'zod';
-import type { Query } from './db.ts';
+import type { Query } from '@opencrane/projections/db';
 
 type Candidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
 
 // Include only candidates that the server has authorised for this person.
+/** Include visible activity and archive positions so stale pages cannot be reused. */
 export async function conversationListRevision(db: Query, candidates: Candidate[]) {
   const result = await db.query<{ generation: string }>(
     "SELECT generation FROM projection_generations WHERE name='conversations'");
   const generation = result.rows[0]?.generation;
   if (generation === undefined) throw new Error('Conversation list unavailable');
+  /** Keep a read receipt from invalidating an otherwise unchanged page. */
   function visibleRevision(candidate: Candidate) {
     const state = listStateSchema.parse(candidate.state);
     return [candidate.conversation.conversationId, candidate.scanPosition,
@@ -22,6 +25,7 @@ export async function conversationListRevision(db: Query, candidates: Candidate[
 const listStateSchema = z.object({ archived: z.boolean(),
   archivePosition: z.int().nonnegative() }).nullable();
 
+/** Read at most 100 current joins for Server to authorise before using their details. */
 export async function conversationListCandidates(db: Query, silo: string,
   memberId: string) {
   const result = await db.query<{ conversation_id: string; data: unknown; time: string;
@@ -46,6 +50,7 @@ export async function conversationListCandidates(db: Query, silo: string,
       WHERE p.silo=$1 AND p.participant_id=$2 AND p.end_position IS NULL
       ORDER BY p.latest_activity DESC, p.join_position DESC LIMIT 100`,
     [silo, memberId]);
+  /** Check creation details and preserve both ordering positions supplied by PostgreSQL. */
   function candidate(row: (typeof result.rows)[number]) {
     const data = conversationCreatedDataSchema.parse(row.data);
     const conversation = { ...data, conversationId: row.conversation_id, createdAt: row.time,

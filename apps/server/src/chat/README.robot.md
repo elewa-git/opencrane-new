@@ -22,7 +22,9 @@ cursor as ordinary conversations. A welcome archive change invalidates an older
 cursor. A pending welcome completion or archive projection returns
 `access_applying`; unrelated survey or persona saves leave the row readable.
 A [list read](lists/conversation-list.ts) checks
-membership after loading the row. No conversation or participant row is created.
+membership after loading the row. The
+[conversation reader](../../../../libs/projections/conversations/list/README.robot.md)
+supplies possible matches and checks visible positions. No conversation or participant row is created.
 
 `POST /api/conversations/:conversationId/messages` checks personal welcome completion
 through `surveyHistory` from `@opencrane/agents-personal-onboarding/history` before saving a message or starting assistant work.
@@ -98,7 +100,7 @@ and `@opencrane/conversations/private-session` share the assistant schema
 and payer comparison. Server checks permission to use the assistant before
 reading its creation event, then repeats the check within the original write
 deadline for both new requests and retries.
-[Recall](../../../../libs/memory/recall/README.robot.md#saving-reports)
+[Memory privacy](../../../../libs/memory/turn-privacy/README.robot.md#saving-reports)
 checks the saved session before Server can hash or store report content.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
 [Conversations](../../../../libs/conversations/reports/src/computer-report.schema.ts)

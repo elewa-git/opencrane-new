@@ -989,19 +989,13 @@ real NATS, PostgreSQL and OpenFGA. Fresh-install qualification: NOT RUN.
 
 ## Bounded conversation candidates
 
-`conversationListCandidates` reads up to 100 current participation rows, ordered by
-`conversation_participants.latest_activity` descending, then join position descending.
-TypeScript folds this activity from creation, visible posted/completed messages and the
-first close. Ordinary late joins start at zero; shared-child joins retain their released
-history. An index supports the ordered member query. The server authorises each candidate
-before displaying metadata, applying private choices or searching readable titles.
-`conversationListRevision` reads one generation record and includes only the supplied
-candidates, which the server must authorise first. It uses their activity, join, latest
-participation and archive positions. Read markers and internal reports leave these
-unchanged. Candidate queries also read the join time and the last participant change
-through indexes, with no silo-wide aggregate scans. The server repeats the bounded
-query before release and compares only allowed rows. Scans reaching 100 return an
-incomplete refusal instead of positions or page counts from denied rows.
+The [list reader](../conversations/list/README.robot.md) selects current joins
+in activity order. Main tracks activity from creation, visible messages and
+completed replies, and the first close. Ordinary late joins start at zero.
+A shared child retains the history released to that member.
+The reader uses the activity index, saved join and archive positions.
+Server checks current access before including a conversation in the page.
+
 Existing installations must stop conversation readers and workers, then run
 `npm run replay -- conversations --confirm-conversations-stopped` to fill participant
 activity. Startup refuses the old table shape. Replay restores activity and private
