@@ -29,6 +29,7 @@ for package, module in [
     ('events-conversations-turns', 'fields.ts'),
     ('events-tools-calls', 'tool-call.ts'),
     ('events-tools-catalogue', 'modes.ts'),
+    ('protocol-gateway', 'refusal.ts'),
     ('protocol-tools-call-status', 'frames.ts'),
     ('events-digest', 'digest.ts'),
     ('events-fields', 'fields.ts'),

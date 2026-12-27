@@ -12,7 +12,8 @@ gateway decides where a request may go.
 - [proxy.ts](proxy.ts) runs the local proxy for Codex.
 - [proxy-control.ts](proxy-control.ts) exchanges grants with the controlling bridge.
 - [proxy-requests.ts](proxy-requests.ts) tracks requests so a disconnected turn can cancel them.
-- [model-refusals.ts](model-refusals.ts) records when the provider refused model access.
+- [model-refusals.ts](model-refusals.ts) checks the [Gateway marker](../../../../libs/protocol/gateway/README.md)
+  before recording a model access refusal for this turn.
 - [Tool permissions](tools/README.md) tie grants and retained calls to their original turn.
 - [mcp-proxy.ts](mcp-proxy.ts) checks tool access and keeps approved requests tied to the original caller.
 

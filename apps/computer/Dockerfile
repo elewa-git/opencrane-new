@@ -121,6 +121,9 @@ COPY --from=project libs/events/tools/calls/src/tool-call.ts /app/libs/events-to
 COPY --from=project libs/events/tools/catalogue/package.json /app/libs/events-tools-catalogue/package.json
 COPY --from=project LICENSE /app/libs/events-tools-catalogue/LICENSE
 COPY --from=project libs/events/tools/catalogue/src/modes.ts /app/libs/events-tools-catalogue/src/modes.ts
+COPY --from=project libs/protocol/gateway/package.json /app/libs/protocol-gateway/package.json
+COPY --from=project LICENSE /app/libs/protocol-gateway/LICENSE
+COPY --from=project libs/protocol/gateway/src/refusal.ts /app/libs/protocol-gateway/src/refusal.ts
 COPY --from=project libs/protocol/tools/call-status/package.json /app/libs/protocol-tools-call-status/package.json
 COPY --from=project LICENSE /app/libs/protocol-tools-call-status/LICENSE
 COPY --from=project libs/protocol/tools/call-status/src/frames.ts /app/libs/protocol-tools-call-status/src/frames.ts
@@ -162,6 +165,7 @@ RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_m
     ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \
     ln -s ../../libs/events-tools-calls /app/node_modules/@opencrane/events-tools-calls && \
     ln -s ../../libs/events-tools-catalogue /app/node_modules/@opencrane/events-tools-catalogue && \
+    ln -s ../../libs/protocol-gateway /app/node_modules/@opencrane/protocol-gateway && \
     ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
     ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \
     ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \

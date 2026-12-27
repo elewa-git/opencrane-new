@@ -81,6 +81,7 @@ run docker run --rm -i \
   -v "$PWD/../../libs/events/computers/control/src/stop-proof.ts:/expected/events-computers-control/stop-proof.ts:ro" \
   -v "$PWD/../../libs/events/conversations/turns/src/fields.ts:/expected/events-conversations-turns/fields.ts:ro" \
   -v "$PWD/../../libs/events/tools/catalogue/src/modes.ts:/expected/events-tools-catalogue/modes.ts:ro" \
+  -v "$PWD/../../libs/protocol/gateway/src/refusal.ts:/expected/protocol-gateway/refusal.ts:ro" \
   -v "$PWD/../../libs/protocol/tools/call-status/src/frames.ts:/expected/protocol-tools-call-status/frames.ts:ro" \
   -v "$PWD/../../libs/events/digest/src/digest.ts:/expected/events-digest/digest.ts:ro" \
   -v "$PWD/../../libs/events/fields/src/fields.ts:/expected/events-fields/fields.ts:ro" \

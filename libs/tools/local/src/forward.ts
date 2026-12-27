@@ -1,6 +1,7 @@
 /** @file Send approved MCP requests to the local HTTP receiver selected by Agent Gateway. */
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
@@ -15,7 +16,7 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
   const toolName = method === toolCallMethod ? permit.toolName : '';
   const headers = { 'content-type': 'application/json', accept: 'application/json',
     'mcp-protocol-version': toolProtocolVersion, 'mcp-method': method,
-    'mcp-name': toolName, 'x-request-id': permit.requestId,
+    'mcp-name': toolName, [DecisionRefusal.RequestIdHeader]: permit.requestId,
     [toolRevisionHeader]: permit.schemaDigest,
     [toolGenerationHeader]: route.generation!,
     ...(memoryContext ? { 'x-memory-context': memoryContext } : {}) };
@@ -24,7 +25,7 @@ export function forward(route: LocalRoute, permit: LocalPermit, body: string, re
   /** Return the tool response without allowing it to set a Gateway decision header. */
   function receive(upstream: IncomingMessage) {
     const replyHeaders = { ...upstream.headers };
-    delete replyHeaders['x-opencrane-decision'];
+    delete replyHeaders[DecisionRefusal.DecisionHeader];
     res.writeHead(upstream.statusCode ?? 502, replyHeaders);
     upstream.on('error', failed);
     upstream.pipe(res);

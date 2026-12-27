@@ -19,6 +19,8 @@ flowchart LR
   decision["Models<br/>permission checks"] -.-> reply["Gateway protocol<br/>refusal fields"]
   receiver["Budget writer<br/>settlement checks"] -.-> reply
   delivery["Tool receiver<br/>permit checks"] -.-> reply
+  sender["Local sender<br/>remove untrusted header"] -.-> reply
+  computer["Computer<br/>recognise denied requests"] -.-> reply
 ```
 
 ## What it is responsible for

@@ -2,12 +2,13 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream';
+
 import { z } from 'zod';
+
 import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
+import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
 const maximumRefusalBytes = 4096;
-const decisionHeader = 'x-opencrane-decision';
-const refusedMarker = 'refused';
 const refusal = z.object({ reason: z.literal(BridgeFailure.Access) });
 const parseFailure = {
   Syntax: 'SyntaxError',
@@ -19,7 +20,7 @@ const warning = 'warn';
 /** Check the gateway marker after the caller verifies the status for its kind of request. */
 export function hasGatewayRefusalMarker(upstream: IncomingMessage)
 {
-  return upstream.headers[decisionHeader] === refusedMarker;
+  return upstream.headers[DecisionRefusal.DecisionHeader] === DecisionRefusal.Marker;
 }
 
 /** Recognise the fixed model access reason in a bounded response. */

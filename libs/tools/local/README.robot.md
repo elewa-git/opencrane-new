@@ -20,7 +20,8 @@ Never send a personal account key over this connection.
 
 ## Reply
 
-Stream the upstream status and headers, removing `x-opencrane-decision`.
+Stream the upstream status and headers, removing the
+[decision header](../../protocol/gateway/README.robot.md) `x-opencrane-decision`.
 Use 502 for a missing status. After 30 seconds of socket inactivity, destroy
 the upstream request. A request error before headers returns 504. An error
 after headers closes the incomplete response. Do not follow redirects or

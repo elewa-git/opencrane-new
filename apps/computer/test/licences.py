@@ -93,6 +93,7 @@ for workspace in [
     'events-conversations-turns',
     'events-tools-calls',
     'events-tools-catalogue',
+    'protocol-gateway',
     'protocol-tools-call-status',
 ]:
     dependency = dict(tool_package, name=f'@opencrane/{workspace}')
