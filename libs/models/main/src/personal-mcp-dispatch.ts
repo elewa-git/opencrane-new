@@ -7,9 +7,9 @@ import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
 import { credentialAccessMs } from './credential-release.ts';
-import type {
-  PersonalCredentialDispatch, PersonalCredentialRequest,
-} from './credential-release.types.ts';
+import type { PersonalCredentialDispatch }
+  from '@opencrane/tools-credentials-personal-preparation/types';
+import type { PersonalCredentialRequest } from './credential-release.types.ts';
 import type { PersonalDispatchRequest, ToolEventLog } from './mcp-dispatch.types.ts';
 
 /** Prepare this request's saved evidence before the shared budget queue. */

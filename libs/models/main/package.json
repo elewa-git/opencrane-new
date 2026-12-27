@@ -94,6 +94,7 @@
     "@opencrane/tools-approval-decisions": "0.1.0",
     "@opencrane/tools-credentials-choice": "0.1.0",
     "@opencrane/tools-credentials-company": "0.1.0",
+    "@opencrane/tools-credentials-personal-preparation": "0.1.0",
     "@opencrane/tools-gateway-publication": "0.1.0",
     "@opencrane/tools-local": "0.1.0",
     "@opencrane/tools-mcp-policy": "0.1.0",

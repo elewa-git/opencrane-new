@@ -5,7 +5,8 @@ import type { tokenIssuer } from '@opencrane/auth-tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
 import type { PersonalPlanOptions } from '@opencrane/models-chatgpt-account-routes/types';
-import type { ReadPersonalPreparation } from '../credential-release.types.ts';
+import type { ReadPersonalPreparation }
+  from '@opencrane/tools-credentials-personal-preparation/types';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';

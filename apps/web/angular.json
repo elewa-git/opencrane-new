@@ -520,6 +520,7 @@
                 "@opencrane/tools-credentials-history",
                 "@opencrane/tools-credentials-oauth",
                 "@opencrane/tools-credentials-personal",
+                "@opencrane/tools-credentials-personal-preparation",
                 "@opencrane/tools-credentials-profiles",
                 "@opencrane/tools-credentials-registration",
                 "@opencrane/tools-credentials-release",

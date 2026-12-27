@@ -12,7 +12,8 @@ import type { LocalRoute } from '@opencrane/tools-local/types';
 
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { mcpPolicy } from '@opencrane/tools-mcp-policy';
-import type { PersonalCredentialDispatch } from './credential-release.types.ts';
+import type { PersonalCredentialDispatch }
+  from '@opencrane/tools-credentials-personal-preparation/types';
 
 /** Record delivery evidence against the decision in the same silo as the permitted call. */
 export interface ToolEventLog

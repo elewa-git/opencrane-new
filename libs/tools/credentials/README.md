@@ -38,6 +38,7 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Personal key connections](bearer/README.md) stage a submitted key, check access and record or revoke the reference.
 [Account choice](choice/README.md) checks membership, grants and account evidence to see whether a selected account is ready.
 [Company credentials](company/README.md) read the company opt-in setting recorded by [Company accounts](../accounts/company/README.md) and check saved company account and provider evidence for the caller's access decision.
+[Personal preparation](personal-preparation/README.md) declares the types to use when describing a member's tool request, the selected connection and the checks needed before the credential is released.
 
 ## How it connects
 

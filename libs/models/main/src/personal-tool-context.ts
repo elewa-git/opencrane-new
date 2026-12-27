@@ -25,7 +25,8 @@ import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choi
 
 import { type legacyTurnSchema, toolPermissionTarget } from '@opencrane/models-decisions-turn-claims/token';
 import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/tools-credentials-choice';
-import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
+import type { PersonalCallRequest, PersonalToolRequest }
+  from '@opencrane/tools-credentials-personal-preparation/types';
 
 /** Limit each history check before the separate, shorter access check. */
 const personalHistoryWindowMs = 10_000;

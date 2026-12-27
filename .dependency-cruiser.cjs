@@ -12,6 +12,7 @@ const libraries = [
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
   'tools/credentials/history', 'tools/review', 'tools/credentials/registration',
   'tools/credentials/release', 'tools/credentials/selection',
+  'tools/credentials/personal-preparation',
   'tools/credentials/bearer', 'tools/credentials/company', 'tools/credentials/choice',
   'tools/catalogue-authority', 'tools/gateway/publication', 'tools/mcp/policy',
   'tools/approval-record', 'tools/approval-withdrawal',

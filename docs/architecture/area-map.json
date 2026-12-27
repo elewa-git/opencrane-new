@@ -265,6 +265,7 @@
             "libs/tools/credentials/bearer/src/",
             "libs/tools/credentials/company/src/",
             "libs/tools/credentials/choice/src/",
+            "libs/tools/credentials/personal-preparation/src/",
             "libs/tools/accounts/company/src/",
             "libs/tools/accounts/main/src/",
             "libs/tools/accounts/maintenance/src/",

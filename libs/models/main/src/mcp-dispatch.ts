@@ -37,7 +37,7 @@ import {
   requireGatewayAcknowledgement, requireGatewayPosition,
 } from '@opencrane/tools-gateway-publication/admission';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import type { PersonalPreparation } from './credential-release.types.ts';
+import type { PersonalPreparation } from '@opencrane/tools-credentials-personal-preparation/types';
 import {
   requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver,
