@@ -1,6 +1,14 @@
 # Reading a saved budget
 
-Load the spending snapshot that belongs to one silo.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Budget pages](../README.md) › Reading a saved budget
+
+**Viewing AI spending**
+
+Choose the member → **Load their saved budget** → Show monthly charges
+
+A member opening their spending summary needs figures from the right silo and month. This
+code loads the saved budget, checks it and groups that member's charges by model. It can
+include newer events when asked.
 
 ## What it is responsible for
 
@@ -18,6 +26,10 @@ Server checks membership and chooses the member and assistant.
 
 [Budget pages](../README.md) uses [Projections](../../../projections/README.md)
 for database access and [Replay](../../replay/README.md) to apply a saved change.
+
+### Business logic
+
+- Each read keeps to the caller's database deadline.
 
 ## How to run or test it
 

@@ -1,13 +1,55 @@
 # Authz (permissions)
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Authz](../README.md) › Authz (permissions)
+
+**Controlling resource access**
+
+Receive the identified caller → **Check permissions and recent changes** → Return the access answer
+
 ## What this is
+
+After sign-in identifies a person or assistant, OpenCrane must still decide whether they may
+read a chat, use a tool or manage a routine. A saved change can affect access before
+background work has updated OpenFGA, the service that stores permissions. This library
+therefore checks both OpenFGA and the relevant saved history, and gives the calling service
+an answer.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat requests"] -.->|checks assistant access| authz["libs/authz/main<br/>permission checks and updates"]
+  models["libs/models<br/>AI access rules"] -.->|checks active turns| authz
+  ops["apps/ops<br/>background workers"] -.->|runs permission updates| authz
+  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
+  authz -.-> store["libs/event-store<br/>saved access changes"]
+  authz -.-> events["libs/events<br/>event definitions"]
+  authz -.-> handlers["libs/handlers<br/>job registration"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does OpenFGA confirm access?"} -->|Yes| yesPath["The caller completes its other access checks"]
+  decision -->|No| noPath["The caller refuses the request"]
+```
+
+- A scheduled turn can run only while it has the same owner, payer and permission to run.
+- People named in a side chat get access to it, but that access does not let them manage its
+  participants.
+- Routine owners can manage their routines, while current admins can read only the metadata
+  and not the private instructions.
+- Delayed or repeated events cannot restore access that was removed, and access is refused
+  when OpenFGA cannot give a reliable answer.
+
+<details>
+<summary>Technical details</summary>
 
 Checks and updates who may use OpenCrane resources.
 [Auth](../../auth/README.md) identifies the caller. This package checks
 whether that caller may act, for example whether a member may use a
 particular assistant.
-
-## Where it fits
 
 [Authz](../README.md) implements the [permission checks](../../../docs/architecture/areas.md#permission)
 used by [Server](../../../apps/server/src/chat/commands/personal-chat-setup.ts) and
@@ -24,16 +66,7 @@ records from that history.
 use the [OpenFGA client](src/client.ts) to check what happens while a saved
 change is still waiting for permission updates.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>chat requests"] -.->|checks assistant access| authz["libs/authz/main<br/>permission checks and updates"]
-  models["libs/models<br/>AI access rules"] -.->|checks active turns| authz
-  ops["apps/ops<br/>background workers"] -.->|runs permission updates| authz
-  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
-  authz -.-> store["libs/event-store<br/>saved access changes"]
-  authz -.-> events["libs/events<br/>event definitions"]
-  authz -.-> handlers["libs/handlers<br/>job registration"]
-```
+</details>
 
 ## What it is responsible for
 

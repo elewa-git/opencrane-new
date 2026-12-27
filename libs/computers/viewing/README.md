@@ -1,13 +1,39 @@
 # Desktop viewing
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Desktop viewing
+
+**Watching an assistant work**
+
+Member opens a desktop view → **Viewing checks their access** → Server streams the desktop while checks continue
+
 ## What this is
 
-Check who can view an assistant’s desktop and for how long.
-A member can watch an assistant work without sending keystrokes or moving
-the pointer. They can also save a picture of the desktop in the chat.
-Taking control of the desktop remains switched off in normal use.
+Members can watch an assistant's desktop as it works, or save a picture of it in the chat.
+Viewing decides who may do this and keeps checking while the view is open. Taking control of
+the desktop remains switched off in normal use.
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>authorised desktop connections"] -.->|check access| viewing["libs/computers/viewing<br/>desktop access checks"]
+  server -.->|check messages| rfb["Remote Framebuffer<br/>desktop pictures"]
+  viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
+  viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
+  server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
+  viewing -.-> store["libs/event-store<br/>Computer history"]
+  store -->|reads saved changes| log["NATS JetStream<br/>event history"]
+```
+
+### Business logic
+
+- Server can reject a replacement computer because Viewing supplies the identity of the
+  saved one.
+- Access is checked again after a screenshot is captured, and losing access stops
+  publication.
+
+<details>
+<summary>Technical details</summary>
 
 This part of [Computers](../README.md) runs inside Server. The
 [live view route](../../../apps/server/src/computers/view.ts) asks Viewing to
@@ -23,16 +49,7 @@ checks access again and uses [Files](../../files/README.md) to scan and store
 the picture. [Control](../control/main/README.md) uses the same viewing check
 before it accepts a request to operate the desktop.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>authorised desktop connections"] -.->|check access| viewing["libs/computers/viewing<br/>desktop access checks"]
-  server -.->|check messages| rfb["Remote Framebuffer<br/>desktop pictures"]
-  viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
-  viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
-  server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
-  viewing -.-> store["libs/event-store<br/>Computer history"]
-  store -->|reads saved changes| log["NATS JetStream<br/>event history"]
-```
+</details>
 
 ## What it is responsible for
 

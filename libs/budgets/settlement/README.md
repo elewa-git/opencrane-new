@@ -1,14 +1,17 @@
 # Budget settlement
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Budget settlement
+
+**Settling model charges**
+
+Load saved report → **Check call and price** → Give actor the result
+
 ## What this is
 
-Check a reported charge against the original model call and its saved price.
-Pass provider reports to the active budget writer.
-
-A provider can send the same receipt twice or correct it later. The
-budget writer needs to count the call once and keep disagreements visible
-for review. Two reports can round to the same number of cents even when
-their token counts differ.
+A provider can send the same receipt twice or correct it later. This package compares each
+report with the original model call and its saved price, so the budget actor can count the
+call once. Reports with different token counts stay distinct even when their costs round to
+the same number of cents.
 
 ## Where it fits
 
@@ -28,6 +31,35 @@ flowchart LR
   check -.-> replay["Budget replay"]
   check -.-> reports["Effect events"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does a second valid report show the same usage?"} -->|Yes| yesPath["Add no further charge"]
+  decision -->|No| noPath["Let the actor record a conflict"]
+```
+
+- A receipt must match the permit, computer, model and saved price of the original call.
+- The live settlement listener accepts references to saved events, so callers cannot send it
+  money amounts.
+- When valid reports differ, the budget actor keeps the usage behind the highest verified
+  charge and can record the conflict.
+- A decision on a disputed call must come from an authorised person, name the right
+  reservation and include evidence from the original call.
+
+<details>
+<summary>Technical details</summary>
+
+Check a reported charge against the original model call and its saved price.
+Pass provider reports to the active budget writer.
+
+A provider can send the same receipt twice or correct it later. The
+budget writer needs to count the call once and keep disagreements visible
+for review. Two reports can round to the same number of cents even when
+their token counts differ.
+
+</details>
 
 ## What it is responsible for
 

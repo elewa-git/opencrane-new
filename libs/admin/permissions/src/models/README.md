@@ -1,6 +1,15 @@
 # Model grants
 
-Owners and admins can review a model's grants and edit one recipient at a time.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Administration](../../../README.md) › [Organisation permissions](../../README.md) › [Permission operations](../README.md) › Model grants
+
+**Managing model access**
+
+Check current authority → **Check whether the target changed** → Save and confirm the grant
+
+Owners and admins can review who may use a model and change access for one recipient at a
+time. The handlers here check the caller's current authority and compare the saved position
+the edit expects, so a changed target is reported as a conflict. They then save and confirm
+the grant, or report that the outcome is uncertain.
 
 ## What it is responsible for
 

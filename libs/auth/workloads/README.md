@@ -1,10 +1,17 @@
 # Workload keys
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Auth](../README.md) › Workload keys
+
+**Trusting requests between services**
+
+Start an assistant's computer → **Sign and verify its pass** → Check what it may do
+
 ## What this is
 
-Identify the public keys used to verify short-lived service and computer tokens.
-A pass identifies its holder. The service still has to check
-whether the holder may carry out the request.
+When an assistant's computer contacts a service, that service needs to know the request is
+genuine. The computer carries a short-lived signed pass, which can be checked with a public
+key. This package gives the signer and the checker one shared definition of how passes are
+signed.
 
 ## Where it fits
 
@@ -23,6 +30,15 @@ flowchart LR
   verifier -.-> keys
   launcher["Private launcher"] -.-> keys
 ```
+
+### Business logic
+
+- Only the agreed signature algorithm is accepted.
+- Signing and checking stay separate, so neither process needs the other's private key.
+- The private launcher reads a file of public keys when it starts, and an empty list or a
+  private key in that file stops startup.
+- A valid pass identifies its holder, and the receiving service still checks whether the
+  request is allowed.
 
 ## What it is responsible for
 

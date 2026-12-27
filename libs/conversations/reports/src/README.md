@@ -1,6 +1,14 @@
 # Reading and saving a report
 
-A reply from a Computer can describe progress or the final result of a turn.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Computer reports in a conversation](../README.md) › Reading and saving a report
+
+**Validating incoming Computer reports**
+
+Check the report → **Add trusted assistant ID** → Return fields to Server
+
+A Computer report needs checking before Server can record it in a conversation. The code
+here checks the report's fields, sets the text limit used when reply pieces are combined and
+selects the fields to save. Server verifies the turn and saves the event itself.
 
 ## What it is responsible for
 

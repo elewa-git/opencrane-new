@@ -1,7 +1,14 @@
 # Permission implementation
 
-The server needs to know who may read or change each resource. This code asks OpenFGA, the
-permissions service, and keeps its relationships up to date.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Authz](../../README.md) › [Authz (permissions)](../README.md) › Permission implementation
+
+**Updating and checking access**
+
+Load the permission rules → **Apply saved changes to OpenFGA** → Answer access checks
+
+Services need live answers about who may read or change a resource, and OpenFGA must stay
+aligned with saved events. This source folder holds the runtime code that connects to
+OpenFGA, applies membership and routine updates, checks grants and rebuilds permission data.
 
 ## What it is responsible for
 

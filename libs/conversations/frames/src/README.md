@@ -1,6 +1,14 @@
 # Reading the message type
 
-Server uses the message type to choose which handler should see the full frame.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Computer messages](../README.md) › Reading the message type
+
+**Receiving an assistant's reply**
+
+Decode the Computer's message → **Read its type** → Choose the full handler
+
+Server cannot choose the right handler until it knows what kind of message a Computer has
+sent. This code reads the type and leaves every other field in place for the checks that
+follow.
 
 ## What it is responsible for
 
@@ -16,6 +24,11 @@ know before reading the full message.
 
 The [bridge](../../../../apps/server/src/chat/bridge.ts) selects the next
 handler. The handler checks the remaining fields and permissions.
+
+### Business logic
+
+- A message that passes this first check can still fail the second, for example when it
+  contains a field the handler does not allow.
 
 ## How to run or test it
 

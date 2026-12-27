@@ -1,6 +1,14 @@
 # Personal spending tests
 
-Check that each member sees only their own monthly costs.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Budget pages](../README.md) › Personal spending tests
+
+**Viewing AI spending**
+
+Build sample budgets → **Create a member's summary** → Check the monthly costs
+
+These tests check that each member sees only their own monthly costs. A failure could expose
+another person's spending, put a charge in the wrong month or confuse a missing limit with
+zero.
 
 ## What it is responsible for
 

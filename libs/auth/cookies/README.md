@@ -1,10 +1,16 @@
 # Browser cookie headers
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Auth](../README.md) › Browser cookie headers
+
+**Signing in to OpenCrane**
+
+Return from signing in → **Store a protected session cookie** → Check it on the next visit
+
 ## What this is
 
-Read browser cookies and set or clear them for sign-in and personal connections.
-A browser can send two values with the same name. Keeping both lets the session
-reader recognise a valid sign-in even if the other cookie has expired.
+After someone signs in, their browser needs to prove it on every later visit. Cookies carry
+that proof, and this library reads, sets and clears them. A browser can send an expired
+cookie and a valid one under the same name, so both are kept for checking.
 
 ## Where it fits
 
@@ -23,6 +29,20 @@ flowchart LR
   session -.-> headers
   server -->|Set-Cookie| browser
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is at least one session cookie valid?"} -->|Yes| yesPath["The sign-in is recognised"]
+  decision -->|No| noPath["The visitor is not signed in"]
+```
+
+- Browser protections are switched on by default whenever a cookie is prepared.
+- Signing out clears the cookie at the path where it was set, which tells the browser to
+  discard the session.
+- This library handles header text only, and the session reader checks what each cookie
+  contains.
 
 ## What it is responsible for
 

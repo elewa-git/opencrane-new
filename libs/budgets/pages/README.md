@@ -1,11 +1,16 @@
 # Budget pages
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Budget pages
+
+**Viewing AI spending**
+
+Save a budget snapshot → **Read the budget page** → Show limits and charges
+
 ## What this is
 
-Read a silo’s spending limits and charges from its last checked budget snapshot.
-
-A snapshot is a copy of the budget at one position in the event log.
-A page can show spending without replaying every charge since installation.
+People need to see their spending without waiting for every charge since installation to be
+recalculated. This package reads a checked copy of the budget from one point in time. It can
+also add newer events when a page needs the current balance.
 
 ## Where it fits
 
@@ -24,6 +29,29 @@ flowchart LR
   pages -.-> member["Member budget contract"]
   pages -.-> scope["Budget scopes"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the caller supply the event store?"} -->|Yes| yesPath["Add later changes"]
+  decision -->|No| noPath["Use saved snapshot"]
+```
+
+- The saved budget must exist and match the expected shape before it is used.
+- Members see their own charges by model for the current month, with the tightest limit that
+  applies to their assistant's work.
+- A missing limit is shown differently from a limit of zero.
+
+<details>
+<summary>Technical details</summary>
+
+Read a silo’s spending limits and charges from its last checked budget snapshot.
+
+A snapshot is a copy of the budget at one position in the event log.
+A page can show spending without replaying every charge since installation.
+
+</details>
 
 ## What it is responsible for
 

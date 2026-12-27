@@ -1,6 +1,15 @@
 # Reading stops for a turn
 
-Check the allowance for work in progress and explain when a limit stopped it.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Turn spending stops](../README.md) › Reading stops for a turn
+
+**Reading a turn's spending stop**
+
+Read saved events → **Find the first stop** → Return stop and charges
+
+When a spending limit interrupts a reply, people need to know why it stopped and what it
+cost. This code reads the saved events within the caller's time limit, finds the first
+spending stop for the turn and puts its calls in order. It also checks whether delegated
+work can still use the allowance.
 
 ## What it is responsible for
 
@@ -21,6 +30,12 @@ distinguish released amounts from calls that may have reached a provider.
 The [spending contract](../../../protocol/models/spending/README.md) names
 the states shown in chat. The [Server bridge](../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 passes the rows it already read and decides when to send another message.
+
+### Business logic
+
+- Each unfinished turn keeps its first spending stop, even if later events add another.
+- The charges shown come only from calls in that turn.
+- Money that was released is shown separately from calls that may have reached a provider.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Spending limit replies
 
-Check how Server recognises a saved limit when a gateway reply arrives.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Spending limit replies](../README.md) › Tests
+
+**Managing spending limits**
+
+Build a sample reply → **Compare it with the request** → Check the result
+
+These tests check that Server recognises the right saved limit when a gateway reply arrives.
+A failure could mean an administrator is shown another member's change, a mismatched stop or
+an incomplete refusal as a valid answer.
 
 ## What it is responsible for
 

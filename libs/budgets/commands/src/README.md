@@ -1,6 +1,14 @@
 # Reading a budget reply
 
-Check who carries a signed command and what the reply proves about a change.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Spending limit replies](../README.md) › Reading a budget reply
+
+**Managing spending limits**
+
+Verify both services → **Read the budget reply** → Confirm the saved change
+
+A reply should prove which spending change was saved and come through a trusted service.
+This code checks both private certificates, then reads the receipt and any recorded stop.
+Current spending may already differ from the original amount.
 
 ## What it is responsible for
 
@@ -21,8 +29,21 @@ to bind the writer to a single name in the installation namespace.
 
 ## How it connects
 
+Server uses the checked reply to tell an administrator what happened to their change.
+
 The [reply package](../README.md) reads [spending contracts](../../../protocol/models/budgets/README.md)
 and [replay records](../../replay/README.md). It opens no connection.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do both certificates match their roles?"} -->|Yes| yesPath["Accept both identities"]
+  decision -->|No| noPath["Refuse the connection"]
+```
+
+- Each certificate must match its permitted role, use and issuer.
+- A private Service has one exact writer name within its installation namespace.
 
 ## How to run or test it
 

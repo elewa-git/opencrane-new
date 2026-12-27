@@ -1,8 +1,14 @@
 # Conversation turns
 
-A turn is the work an assistant does in response to a message.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Conversations](../../../README.md) › [Main](../../README.md) › [Conversation source](../README.md) › Conversation turns
 
-See [Conversation source](../README.md) for the surrounding code.
+**Getting a reply from an assistant**
+
+Member's message is saved → **Check the turn can start** → Computer begins the work
+
+A turn is the work an assistant does in response to a message. Conversations matches every
+reply, Stop and spending refusal to the request that caused it, so work is not linked to the
+wrong person or chat.
 
 ## What it is responsible for
 
@@ -44,6 +50,21 @@ cannot be saved after a budget refusal,
 [reconnection](../../../../../apps/server/src/chat/bridge/bridge-resume.ts) asks this library
 to verify the computer's saved turn ending. It uses Event Store to recover the
 missing refusal. A conflicting record stops recovery.
+
+### Business logic
+
+- The requester must still be a member, and the payer and spending limit must be accepted.
+- A missing budget refusal can be recovered from the saved ending, but a conflicting record
+  stops recovery.
+
+<details>
+<summary>Technical details</summary>
+
+A turn is the work an assistant does in response to a message.
+
+See [Conversation source](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

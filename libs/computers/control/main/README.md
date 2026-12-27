@@ -1,11 +1,16 @@
 # Temporary desktop control
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Desktop control](../README.md) › Temporary desktop control
+
+**Taking over an assistant's desktop**
+
+Member asks to take control → **Control checks the requester and their access** → Request or refusal is saved
+
 ## What this is
 
-Check who can request temporary control of a Computer and recover earlier decisions.
-A member who asked an assistant to do the work can request control of its
-desktop. Only one session can send input. Taking control remains switched
-off in normal use.
+A member who asked an assistant for help may want to finish part of the task on its desktop.
+Control checks that they made the request and may still operate that Computer. Taking
+control remains switched off in normal use, although status can still be read.
 
 ## Where it fits
 
@@ -31,6 +36,13 @@ flowchart LR
   pausing["Pausing<br/>supervisor checks"] -.-> store
   store -->|save and replay| history["NATS JetStream<br/>Computer and refusal records"]
 ```
+
+### Business logic
+
+- Affected turns are shown only to the requester, and reading the status never stops work.
+- A refusal is recorded separately so it cannot interrupt the assistant.
+- Repeating a request recovers the earlier result without stopping work twice or extending
+  the lease.
 
 ## What it is responsible for
 

@@ -1,6 +1,13 @@
 # Computer lifecycle
 
-Each assistant has a computer that can pause between tasks.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Computer lifecycle](../README.md) › Source
+
+**Giving an assistant a computer**
+
+Assistant is created on request → **Its computer is claimed and watched** → Computer pauses or wakes for work
+
+Assistants need a computer during a task, and that computer can pause between tasks. This
+code claims it, follows its activity and resumes it when new work arrives.
 
 ## What it is responsible for
 
@@ -24,6 +31,12 @@ Track open turns and recent activity before pausing. Resume a computer for new w
 and [checks the removal](../../../people/main/src/membership/departure/README.md)
 when confirming a loss.
 [Isolation](../../../isolation/README.md) checks and manages Kubernetes workloads.
+
+### Business logic
+
+- A side conversation must match its saved start request.
+- When a member leaves, People checks their removal before Lifecycle records a personal
+  computer as lost.
 
 ## How to run or test it
 

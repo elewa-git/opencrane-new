@@ -1,7 +1,15 @@
 # Event storage tests
 
-A lost acknowledgement can leave a caller unsure whether the log accepted a change. These checks
-exercise that case alongside normal writes and recovery.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Event Store](../../README.md) › [Event store](../README.md) › Event storage tests
+
+**Testing how saved history handles faults**
+
+Start a test cluster → **Lose a server or reply** → Compare the saved records
+
+A reply can go missing after a change has been saved, leaving the caller unsure what
+happened. These tests recreate that moment, along with duplicate requests, lost servers and
+recovery from a saved copy. A failure could mean that a change is lost, saved twice or
+reported wrongly.
 
 ## What it is responsible for
 
@@ -24,6 +32,9 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 - [`event-restore.test.ts`](event-restore.test.ts) checks recovery from a saved copy.
 
 ## How it connects
+
+Developers changing the event store use the results to see whether writes, permissions and
+recovery still behave as expected.
 
 These checks exercise the [implementation](../src/README.md). The cluster checks use the service
 setup described in the package guide. The [event tests](../../../events/main/test/README.md) check the

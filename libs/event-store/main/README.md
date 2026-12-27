@@ -1,14 +1,47 @@
 # Event store
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Event Store](../README.md) › Event store
+
+**Keeping a trusted history of changes**
+
+Check the event and history → **Save the joining event** → Report the result
+
 ## What this is
+
+When someone accepts an invitation, OpenCrane needs a lasting record that they joined. The
+People code checks the invitation, then asks the event store to save the joining event. The
+event store keeps events in order inside one customer's private installation, so other parts
+of the system can read the same history and agree on what happened.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member requests"] -.->|opens connection| store["libs/event-store/main<br/>ordered event history"]
+  ops["apps/ops<br/>installation and workers"] -.->|prepares credentials and opens connections| store
+  projections["libs/projections<br/>read tables"] -.->|reads events in order| store
+  store -.->|sign NATS peers at setup| issuer["Service certificates"]
+  store -.-> receipts["Write receipts"]
+  store -.-> events["libs/events/main<br/>record checks"]
+  store -->|reads and saves changes| nats["NATS JetStream<br/>authoritative event log"]
+```
+
+### Business logic
+
+- A change is saved only if the relevant history still matches what the caller read.
+- An uncertain reply stays uncertain even if a later attempt is refused, and repeating the
+  same request returns the earlier result.
+- Memory facts must belong to the right person or group, and only the models system writer
+  may save hosted image scan claims and results.
+
+<details>
+<summary>Technical details</summary>
 
 Store events in NATS JetStream and read them in order.
 An [event](../../../GLOSSARY.md#event) is a saved record of something that happened,
 such as a message being sent. NATS JetStream, a service that stores and passes on messages, keeps this log
 for one customer’s private OpenCrane installation, called a
 [silo](../../../GLOSSARY.md#silo).
-
-## Where it fits
 
 [Event Store](../README.md) belongs to the [Record domain](../../../docs/architecture/areas.md#record).
 This package connects callers to NATS JetStream.
@@ -27,16 +60,7 @@ The local stack and installer use this library to choose NATS identities.
 [Secrets](../../secrets/certificates/README.md) prepares the signing requests.
 [Ops](../../../apps/ops/src/provisioning/openssl.ts) runs OpenSSL during setup.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member requests"] -.->|opens connection| store["libs/event-store/main<br/>ordered event history"]
-  ops["apps/ops<br/>installation and workers"] -.->|prepares credentials and opens connections| store
-  projections["libs/projections<br/>read tables"] -.->|reads events in order| store
-  store -.->|sign NATS peers at setup| issuer["Service certificates"]
-  store -.-> receipts["Write receipts"]
-  store -.-> events["libs/events/main<br/>record checks"]
-  store -->|reads and saves changes| nats["NATS JetStream<br/>authoritative event log"]
-```
+</details>
 
 ## What it is responsible for
 

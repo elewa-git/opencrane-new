@@ -1,6 +1,14 @@
 # Personal choices for a conversation
 
-A member's archive and read settings belong to a single join.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Conversation preferences](../README.md) › Personal choices for a conversation
+
+**Keeping a chat list up to date**
+
+Server supplies the checked command → **Verify access and the message** → Report when the list updates
+
+A member's archive and read settings belong to one period in a chat, so they must be checked
+against the current join. This code verifies the choice, keeps a summary of completed
+commands and reports when the change reaches the list.
 
 ## What it is responsible for
 
@@ -20,6 +28,11 @@ and saved choices used by the summary.
 and the command checked by [Protocol](../../../protocol/conversations/list/README.md).
 [Conversation access](../../main/src/participation/access.ts) checks the current join.
 The [list reader](../../../projections/conversations/list/README.md) supplies visible choices.
+
+### Business logic
+
+- Current access is checked before a new choice is saved or an earlier one confirmed.
+- The displayed message must match its saved event.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Public key file tests
 
-Check what a service can load before it accepts signed requests.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Workload keys](../README.md) › Public key file tests
+
+**Trusting requests between services**
+
+Prepare a sample key file → **Run the launcher's key checks** → Compare acceptance or refusal
+
+A service loads a file of public keys before it accepts signed requests. These tests check
+that existing files still work when they leave out the algorithm or intended use, and that a
+whole file is rejected if any key has private fields or an unsupported format. A failure
+could mean that a usable file is refused or an unsafe one is loaded.
 
 ## What it is responsible for
 

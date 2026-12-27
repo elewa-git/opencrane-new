@@ -1,6 +1,16 @@
 # Overview cursor examples
 
-Make sure an existing link can resume the same result after a code change.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Administration](../../README.md) › [Organisation task pages](../README.md) › Overview cursor examples
+
+**Reviewing organisation tasks**
+
+Start from a known page position → **Check the cursor and next task** → Check replies to invalid input
+
+An administrator's existing overview link should still resume the same result after a code
+change. These tests use a known page position to check the exact saved cursor, which records
+where the last page ended. They also check the first unseen task and the reply to invalid
+input. A failure warns that a code change could break existing links, skip tasks or accept
+bad input.
 
 ## What it is responsible for
 

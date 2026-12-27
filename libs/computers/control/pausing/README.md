@@ -1,11 +1,17 @@
 # Pausing for desktop control
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Desktop control](../README.md) › Pausing for desktop control
+
+**Taking over an assistant's desktop**
+
+Server asks the supervisor to stop work → **Supervisor confirms work stopped, then an idle desktop** → Pausing saves the checked outcome
+
 ## What this is
 
-Check that a Computer has stopped work before a member takes control of its desktop.
-The Computer’s supervisor first confirms that the affected work stopped.
-A second reply must show that the desktop is idle too. Temporary control remains
-switched off in normal use.
+Before a member uses an assistant's desktop, Server needs evidence that the assistant is no
+longer using it. Pausing checks two replies from the Computer's supervisor, first that work
+stopped and then that the desktop is idle. Temporary control remains switched off in normal
+use.
 
 ## Where it fits
 
@@ -26,6 +32,14 @@ flowchart LR
   pausing -.-> store["Event Store"]
   store -->|save and read back| history["NATS JetStream<br/>computer history"]
 ```
+
+### Business logic
+
+- Each reply must match the Computer generation, Pod identity, request and affected turns.
+- Both replies must come from the same supervisor.
+- Polling or reconnecting to the same server keeps the original time limit.
+- If the Computer stops replying, Server's deadline watcher can record a timeout for a
+  pending request even when the connection has gone.
 
 ## What it is responsible for
 

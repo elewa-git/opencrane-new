@@ -1,8 +1,14 @@
 # Chat messages
 
-A person can send a message, retry it after a lost reply or stop an assistant's response.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Conversations](../../../../README.md) › [Main](../../../README.md) › [Conversation source](../../README.md) › [Conversation turns](../README.md) › Chat messages
 
-See [Conversation turns](../README.md) for the surrounding code.
+**Sending a message in a chat**
+
+Member sends or stops → **Check and save the command** → Confirm the saved result
+
+A person may send a message, retry after losing the reply or stop an assistant part-way
+through. Conversations checks the request and asks Event Store to save each action in the
+right order.
 
 ## What it is responsible for
 
@@ -32,6 +38,28 @@ It asks Event Store to append one event at the expected position, then verifies
 the saved result. Changed retries cause a conflict. [Computer reports](../../../../../../apps/server/src/chat/reports/reports.ts)
 and Stop share [the same write order](../../../../turns/src/write-priority.ts)
 for each store and conversation.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did this person request the turn?"} -->|Yes| yesPath["Check access before saving Stop"]
+  decision -->|No| noPath["Refuse their Stop"]
+```
+
+- A post can carry up to 100 files and needs at least one when it has no text.
+- A changed retry causes a conflict.
+- Only the person who requested a turn can stop it, and Stop goes ahead of queued reports
+  once active ones finish saving.
+
+<details>
+<summary>Technical details</summary>
+
+A person can send a message, retry it after a lost reply or stop an assistant's response.
+
+See [Conversation turns](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

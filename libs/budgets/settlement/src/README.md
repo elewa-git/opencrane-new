@@ -1,6 +1,14 @@
 # Checking a model charge
 
-Use the original call to check the price and compare reports for the same permit.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Budget settlement](../README.md) › Checking a model charge
+
+**Checking a model charge**
+
+Receive reservation and price → **Compare exact charges** → Return result to actor
+
+Two reports for one model call may be a repeat or a correction. This code compares their
+exact charges and token counts so the budget actor can tell which it has. It also chooses an
+event ID when a new report must be saved.
 
 ## What it is responsible for
 
@@ -21,6 +29,10 @@ reports and records the result. [Model pricing](../../../models/pricing/README.m
 supplies the tariff. [Replay](../../replay/README.md) supplies the reservation
 and the units for comparing exact charges. The checker never sends a provider
 request or writes to the event log.
+
+### Business logic
+
+- Two reports are not treated as the same just because their charges round to the same cent.
 
 ## How to run or test it
 

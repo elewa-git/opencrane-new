@@ -1,6 +1,15 @@
 # Check access before a tool call
 
-Stop a pending call when a record that granted access has changed.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Authz](../../README.md) › [Tool access after approval](../README.md) › Check access before a tool call
+
+**Checking changes since approval**
+
+Receive the approved position → **Compare later events** → Accept or refuse the position
+
+A tool call may wait after approval, and the records that allowed it can change in that
+time. The code here takes the last event considered at approval and checks what was saved
+afterwards. Other calls starting on the same server are acceptable, but a change to the
+policy or a grant is not.
 
 ## What it is responsible for
 

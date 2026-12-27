@@ -1,11 +1,17 @@
 # Browser sign-in with OpenID Connect
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Auth](../README.md) › Browser sign-in with OpenID Connect
+
+**Signing in to OpenCrane**
+
+Follow a link while signed out → **Verify the provider's reply** → Check access to the conversation
+
 ## What this is
 
-Verify browser sign-in with the organisation’s OpenID Connect provider.
-OpenID Connect (OIDC) lets a member use the same account they use at work.
-The provider tells OpenCrane who signed in. Server still has to check
-whether that person belongs to the organisation and may use each resource.
+A signed-out member who opens a link to a conversation has to sign in first, using the same
+account they use at work. This library prepares the link to their organisation's sign-in
+provider and verifies the reply. It also checks the return address so that the browser stays
+on this website.
 
 ## Where it fits
 
@@ -24,6 +30,17 @@ flowchart LR
   oidc -.-> session
   oidc -->|discover and verify| provider["Identity provider"]
 ```
+
+### Business logic
+
+- The provider's reply must match the sign-in that Server started, and it must show who
+  signed in and when.
+- After sign-in the browser stays on this website, and a link to another website leads to
+  the home page.
+- If the account belongs to another organisation, Server is told about the mismatch without
+  the organisation being named.
+- Signing out ends the local session even when the provider is unavailable, and the
+  provider's own sign-out page is used when the session supports it.
 
 ## What it is responsible for
 

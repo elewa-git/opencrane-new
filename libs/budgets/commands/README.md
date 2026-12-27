@@ -1,12 +1,17 @@
 # Spending limit replies
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Spending limit replies
+
+**Managing spending limits**
+
+Send a signed change → **Check the reply** → Show the confirmed limit
+
 ## What this is
 
-Check the reply to a signed spending limit change.
-Check which services may carry that request over a private connection.
-Separate certificates let the dispatcher report a saved event to Budget.
-An administrator can confirm an earlier change after losing the first reply,
-even if the organisation has since set another limit.
+After changing a spending limit, an administrator needs to know that the reply belongs to
+their request. This package compares the reply with the signed change and checks which
+services may carry it. An earlier change can still be confirmed after a newer limit has been
+set.
 
 ## Where it fits
 
@@ -26,6 +31,22 @@ flowchart LR
   reply -.-> stops["Budget replay and append results"]
   reply -.-> names["Certificate names and roles"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the receipt complete?"} -->|Yes| yesPath["Compare with request"]
+  decision -->|No| noPath["Look up original command"]
+```
+
+- The saved limit, payer, member and command ID must match the signed request.
+- A stop must identify the change that caused it, and current totals are read separately
+  from the receipt.
+- Both services must prove their identity, and a certificate alone cannot authorise a
+  spending change.
+- Spending changes, usage and settlement each have their own certificate issuer, and only
+  temporary test setups configure the separate private Service connection.
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # Saving a spending decision
 
-A writer tracks one silo and the last budget event applied by its caller.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Budget writer](../README.md) › Saving a spending decision
+
+**Saving spending decisions**
+
+Receive decision and lease → **Save or recover write** → Let caller apply event
+
+If a write is interrupted, repeating it blindly could charge for the same call twice. This
+code tracks pending writes for one silo and checks whether each was saved. It also limits
+the time spent repeating an access check and checks incoming references to saved events.
 
 ## What it is responsible for
 
@@ -28,6 +36,15 @@ Installed workers use the original URL. Tests also check delivery with
 The [event store](../../../event-store/main/README.md) supplies saved
 events. The [budget actor](../../../models/main/src/budgets/actor.ts)
 applies them to spending limits, holds and charges.
+
+### Business logic
+
+- The settlement handler sends the saved event ID with a permit ID for a charge or a stream
+  name for a lost Computer.
+- Installed workers use the original URL, while delivery with separate certificates for the
+  two services is covered only by tests.
+- The receiver checks the message body before passing a reference on, and the application
+  owns the listening socket.
 
 ## How to run or test it
 

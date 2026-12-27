@@ -1,6 +1,14 @@
 # Allowed web domains
 
-An admin can see and change the list of sites assistants may visit.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Web destinations for assistants](../README.md) › Allowed web domains
+
+**Choosing where assistants may browse**
+
+Admin views the current list → **Edited sites are checked and saved** → Isolation reads the new policy
+
+Admins need to see which sites assistants may visit and change them without undoing a
+colleague's work. This code reads the list and saves an edit against the version the admin
+saw.
 
 ## What it is responsible for
 

@@ -1,7 +1,14 @@
 # Desktop control
 
-Temporary control lets one member operate an assistant’s desktop while the assistant
-is stopped. This feature remains switched off in normal use.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Desktop control
+
+**Taking over an assistant's desktop**
+
+Member asks to take control → **Supervisor confirms the desktop is idle** → Permitted session may send input
+
+Sometimes a member needs to step in and use an assistant's desktop directly. Two people or
+programs typing at once would cause confusion, so the assistant must stop first. Temporary
+control is designed to manage that handover and remains switched off in normal use.
 
 ## What it is responsible for
 
@@ -20,6 +27,14 @@ outcome against the current control request.
 to the Computer. [Viewing](../viewing/README.md) checks whether the member may
 watch the desktop. [Lifecycle](../lifecycle/README.md)
 handles idle computers between conversations.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the desktop confirmed idle?"} -->|Yes| yesPath["Check who may send input"]
+  decision -->|No| noPath["Keep input blocked"]
+```
 
 ## How to run or test it
 

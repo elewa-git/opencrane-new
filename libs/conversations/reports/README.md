@@ -1,11 +1,17 @@
 # Computer reports in a conversation
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Computer reports in a conversation
+
+**Saving Computer updates in a chat**
+
+Check the report → **Verify the admitted turn** → Select fields and save
+
 ## What this is
 
-Validate a Computer report and select the fields Server can save in a
-conversation.
-A report can describe progress, a tool call, a
-failure or the answer itself.
+A Computer sends reports during a chat about its progress, tool calls, failures and answers.
+A faulty report could put wrong details into the conversation history, so Server uses this
+library to check each one. The library also selects the fields that Server can save once it
+has verified the turn.
 
 ## Where it fits
 
@@ -25,6 +31,11 @@ flowchart LR
   reports -.-> fields["Events · turns, activity and fields"]
   server -->|save after access checks| store["Event Store"]
 ```
+
+### Business logic
+
+- Server checks the report and confirms the admitted turn before it selects fields to store.
+- The saved fields use the assistant ID from the trusted connection.
 
 ## What it is responsible for
 

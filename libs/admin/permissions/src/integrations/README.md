@@ -1,6 +1,14 @@
 # Tool grants
 
-Owners and admins can review a tool server's grants and choose recipients.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Administration](../../../README.md) › [Organisation permissions](../../README.md) › [Permission operations](../README.md) › Tool grants
+
+**Managing tool server access**
+
+Receive the verified member → **Check admin membership and records** → List or save grants
+
+Owners and admins need to see who can already use a tool server before they choose another
+recipient. The code here lists current grants and potential recipients, saves a grant only
+against current records and looks up an earlier command.
 
 ## What it is responsible for
 

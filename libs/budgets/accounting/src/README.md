@@ -1,7 +1,14 @@
 # Spending and change history
 
-Trace a charge from the original reservation to the latest report.
-An owner can see the saved decision and the latest spending information together.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Budget accounting](../README.md) › Spending and change history
+
+**Tracking AI spending**
+
+Find the original reservation → **Trace its charge** → Show the latest report
+
+Someone questioning a cost needs to see what was decided and what has been spent since. This
+code follows a charge from its original reservation to the latest report, in whole euro
+cents.
 
 ## What it is responsible for
 
@@ -35,6 +42,14 @@ the call, its projection position and the rebuild generation together from
 PostgreSQL. Use the same silo and permit as the saved record. The model budget
 projection must have reached the call position. A whole page shares a two-second
 deadline.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Have the spending tables reached this call?"} -->|Yes| yesPath["Show decision and spending"]
+  decision -->|No| noPath["Show saved decision only"]
+```
 
 ## How to run or test it
 

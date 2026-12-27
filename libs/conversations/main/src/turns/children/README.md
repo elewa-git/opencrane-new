@@ -1,8 +1,14 @@
 # Side conversations
 
-A person can ask an assistant to pick up a message in a separate conversation.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Conversations](../../../../README.md) › [Main](../../../README.md) › [Conversation source](../../README.md) › [Conversation turns](../README.md) › Side conversations
 
-See [Conversation turns](../README.md) for the surrounding code.
+**Asking an assistant to work separately**
+
+Member picks a message → **Prepare the side conversation** → Release its first input
+
+Someone may want an assistant to pick up one message without filling the original chat.
+Conversations prepares a separate chat for that work. Its first input cannot go to the
+assistant unless the saved request, new chat and input all match.
 
 ## What it is responsible for
 
@@ -67,6 +73,27 @@ uses the same model and computer checks.
 to release the first input to the assistant's computer. When the computer reports
 a start, [Server checks again](../../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts)
 before asking for permission to spend. A mismatched activation leaves the work waiting.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the activation match?"} -->|Yes| yesPath["Continue the start checks"]
+  decision -->|No| noPath["Keep the input waiting"]
+```
+
+- The requester must have written the message, and the selected people must have been able
+  to see it.
+- Unfinished requests stay queued when a recovery check is unavailable.
+
+<details>
+<summary>Technical details</summary>
+
+A person can ask an assistant to pick up a message in a separate conversation.
+
+See [Conversation turns](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

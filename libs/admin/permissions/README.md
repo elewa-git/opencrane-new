@@ -1,13 +1,45 @@
 # Organisation permissions
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Administration](../README.md) › Organisation permissions
+
+**Managing organisation access**
+
+Receive the verified member → **Check current role and records** → Show or save the setting
+
 ## What this is
 
-Check current admin access before showing or changing grants and web destinations.
-A grant lets a person, team or assistant use a model or tool server.
-The website list controls where assistants can connect.
-Owners and admins can review these settings and change them.
+Owners and admins control which people, teams or assistants use models and tool servers, and
+which websites assistants reach. This package checks current authority before showing grants
+or saving edits. Agent Gateway later uses the saved policy when assistants request calls.
 
 ## Where it fits
+
+Both Server and the separate Admin API listener can run these settings, but the live browser
+still uses Server.
+
+```mermaid
+flowchart LR
+  hosts["Server and Admin API"] -.-> admin["libs/admin/permissions<br/>settings operations"]
+  admin -.-> requests["libs/admin/requests<br/>browser identity"]
+  admin -.-> people["libs/people<br/>admin access"]
+  admin -.-> catalogue["libs/tools/catalogue<br/>tool grants"]
+  admin -.->|check and save websites| destinations["libs/computers/destinations<br/>web access"]
+  admin -.-> log["libs/event-store<br/>NATS JetStream"]
+  admin -.-> projections["libs/projections<br/>PostgreSQL lists"]
+```
+
+### Business logic
+
+- A change is saved only while the relevant records still match, so an outdated website edit
+  returns a conflict for the admin to review.
+- A caller who loses a reply can look up the earlier command, and a matching retry returns
+  the saved result only for the same caller and the same choices.
+- Agent Gateway approval for website changes is exercised only in the Admin API tests, and
+  the installed routes keep their existing checks until the services have a private
+  connection.
+
+<details>
+<summary>Technical details</summary>
 
 This [Admin](../README.md) package runs inside [Server](../../../apps/server/src/server.ts)
 and the independent [Admin API listener](../../../apps/admin-api/README.md).
@@ -26,16 +58,7 @@ The [Admin API tests](../../../apps/admin-api/test/README.md) also exercise a we
 change that requires approval through Agent Gateway. The installed routes keep
 their existing checks until the services have a private connection.
 
-```mermaid
-flowchart LR
-  hosts["Server and Admin API"] -.-> admin["libs/admin/permissions<br/>settings operations"]
-  admin -.-> requests["libs/admin/requests<br/>browser identity"]
-  admin -.-> people["libs/people<br/>admin access"]
-  admin -.-> catalogue["libs/tools/catalogue<br/>tool grants"]
-  admin -.->|check and save websites| destinations["libs/computers/destinations<br/>web access"]
-  admin -.-> log["libs/event-store<br/>NATS JetStream"]
-  admin -.-> projections["libs/projections<br/>PostgreSQL lists"]
-```
+</details>
 
 ## What it is responsible for
 

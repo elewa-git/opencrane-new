@@ -1,6 +1,14 @@
 # Workload key definitions
 
-Keep the issuer and the recipient of a signed pass in agreement.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Workload keys](../README.md) › Workload key definitions
+
+**Trusting requests between services**
+
+Load the public key list → **Apply the shared key rules** → Verify a signed pass
+
+A signed pass is useful only when the service that issues it and the service that receives
+it follow the same rules. This code names the signature algorithm they share and checks the
+list of public keys before requests are accepted.
 
 ## What it is responsible for
 

@@ -1,6 +1,15 @@
 # Stop and report ordering
 
-A member may press Stop while a Computer is saving a report.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Stopping a turn](../README.md) › Stop and report ordering
+
+**Testing Stop and report ordering**
+
+Hold one save open → **Start competing writes** → Check finish order
+
+Someone may press Stop while a Computer report is still being saved. These tests hold one
+save open, start another and check which finishes first. They would catch a late report
+overtaking Stop, a failed save leaving other writers waiting forever, or a Stop request
+delaying a different chat or store.
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # Cookie header handling
 
-Prepare and read HTTP headers for sign-in and personal tool connections.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Browser cookie headers](../README.md) › Cookie header handling
+
+**Signing in to OpenCrane**
+
+Choose cookie name and lifetime → **Prepare or read the header** → Check each returned value
+
+Signing in and connecting a personal tool both rely on cookies the browser sends back later.
+This code prepares the header that sets each cookie and reads the values that arrive with
+the next request.
 
 ## What it is responsible for
 
@@ -18,6 +26,11 @@ The [session reader](../../main/src/session.ts) checks each returned value.
 The [sign-in routes](../../../../apps/server/src/auth/routes.ts) and
 [personal OAuth code](../../../../apps/server/src/integrations/personal/personal-oauth-context.ts)
 choose names, paths and lifetimes. No network service runs here.
+
+### Business logic
+
+- Duplicate cookies stay in their original order so the session reader can check them all.
+- Browser protections apply both when a cookie is set and when it is cleared.
 
 ## How to run or test it
 

@@ -1,10 +1,17 @@
 # Organisation task pages
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Administration](../README.md) › Organisation task pages
+
+**Reviewing organisation tasks**
+
+Load saved records → **Order tasks and check cursor** → Show page or refresh
+
 ## What this is
 
-Order organisation tasks and resume a page while the checked results are still current.
-Show the most urgent task for each record. Keep a gap in one source from
-hiding tasks that another source could report.
+Administrators checking an organisation overview need the most urgent work first across
+several sources. This package orders those tasks into pages and checks the saved position
+before continuing. An unavailable source stays visible so a gap never hides tasks from
+another feed.
 
 ## Where it fits
 
@@ -23,6 +30,16 @@ flowchart LR
   pages -.-> digest["Events<br/>result fingerprint"]
   pages -.-> zod["Zod<br/>cursor fields"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the saved page position still current?"} -->|Yes| yesPath["Return the next page"]
+  decision -->|No| noPath["Refuse it so Web can ask for a new first page"]
+```
+
+- When several sources describe the same record, only its most urgent task appears.
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # Local event store settings
 
-Give each test an isolated NATS server and temporary event data.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Event Store](../../../README.md) › [Event store](../../README.md) › [Event storage tests](../README.md) › Local event store settings
+
+**Setting up a separate test event server**
+
+Choose the test settings → **Start a temporary server** → Check who can write
+
+A test needs its own event server so that leftover data cannot affect the result. These
+settings choose the clock, the certificates and any extra users before that server starts. A
+mistake here could make a permission test pass or fail for the wrong reason.
 
 ## What it is responsible for
 
@@ -21,6 +29,13 @@ replay. It cannot publish a budget event, restore the log or receive private rep
 The [test helper](../testing.ts) uses these settings to start the local
 NATS binary. Only the temporary copy of the server configuration can
 receive the two users. Installed services use their own configuration.
+
+### Business logic
+
+- With the optional budget profile, one user saves budget events and another creates or
+  restores the log.
+- The ordinary command user can read the log for backup and replay, but cannot publish
+  budget events, restore the log or receive private replies.
 
 ## How to run or test it
 

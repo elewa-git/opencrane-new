@@ -1,6 +1,15 @@
 # Desktop traffic tests
 
-Check the bytes passed between the browser, Server and an assistant’s computer.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Remote Framebuffer](../README.md) › Desktop traffic tests
+
+**Watching an assistant work**
+
+Tests supply recorded desktop messages → **Traffic and capture code processes them** → Tests check the resulting requests and pixels
+
+These tests check that desktop viewing stays read-only and that screenshots are complete.
+They use recorded messages and local streams, with no live desktop involved. A failure could
+mean that a viewer's keystroke gets through, a split message is misread or an incomplete
+picture is accepted.
 
 ## What it is responsible for
 

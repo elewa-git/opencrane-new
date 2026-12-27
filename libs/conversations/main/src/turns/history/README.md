@@ -1,9 +1,14 @@
 # Chat history
 
-A member can scroll back through earlier messages and check whether a message
-was saved after losing the server's reply.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Conversations](../../../../README.md) › [Main](../../../README.md) › [Conversation source](../../README.md) › [Conversation turns](../README.md) › Chat history
 
-See [Conversation turns](../README.md) for the surrounding code.
+**Reading and continuing a chat**
+
+Member opens a chat → **Load the permitted history** → Show the page or prepare a reply
+
+A member may scroll back through a chat or wonder whether a message was saved when the
+connection dropped. The history readers find the rows that member can see and link each
+message, reply and Stop to its turn.
 
 ## What it is responsible for
 
@@ -54,6 +59,28 @@ The [command reader](reads.ts) uses the summary to find
 the original command. Event Store reads the earlier events on the first request
 and can reuse the summary as new events arrive. A changed page token makes
 [the route](../../../../../../apps/server/src/chat/routes.ts) return a conflict.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the join change while loading?"} -->|Yes| yesPath["Discard the page"]
+  decision -->|No| noPath["Check access before showing it"]
+```
+
+- If the marker used to request the next page has been changed, Server reports a conflict.
+- If the prepared reply or turn is too large to send, Server does not release the pass the
+  computer needs for that turn.
+
+<details>
+<summary>Technical details</summary>
+
+A member can scroll back through earlier messages and check whether a message
+was saved after losing the server's reply.
+
+See [Conversation turns](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

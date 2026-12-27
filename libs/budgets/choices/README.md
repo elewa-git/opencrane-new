@@ -1,12 +1,17 @@
 # Spending choices
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Spending choices
+
+**Managing spending limits**
+
+Open spending settings → **Choose a payer or assistant** → Save the limit
+
 ## What this is
 
-Find eligible payers and shared assistants for a spending limit.
-
-An administrator can set a limit for a group or an assistant and choose
-the default payer for the silo. A choice can change between opening the
-list and saving the limit. Check it at both points.
+An administrator setting a limit needs a list of groups and shared assistants that can still
+receive one. A choice may change while the list is open, for example when an assistant's
+computer retires. This package checks the choice when the list is shown and again when the
+limit is saved.
 
 ## Where it fits
 
@@ -27,6 +32,26 @@ flowchart LR
   choices -.-> events["Event Store"]
   choices -.-> checks["Assistant, team and Computer records"]
 ```
+
+### Business logic
+
+- Shared assistants appear only while they are active, their group exists and their computer
+  has not retired.
+- A zero limit, a missing limit and a failed lookup are shown as different results.
+- If a change was saved but its reply was lost, the writer can return the original receipt.
+- The caller checks that the administrator still has access before returning a page or
+  saving a new choice, and listing a payer gives no permission to use it.
+
+<details>
+<summary>Technical details</summary>
+
+Find eligible payers and shared assistants for a spending limit.
+
+An administrator can set a limit for a group or an assistant and choose
+the default payer for the silo. A choice can change between opening the
+list and saving the limit. Check it at both points.
+
+</details>
 
 ## What it is responsible for
 

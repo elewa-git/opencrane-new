@@ -1,12 +1,45 @@
 # Conversations
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Main
+
+**Chatting with people and assistants**
+
+Member sends a message → **Check access and save it** → Prepare the assistant's turn
+
 ## What this is
 
-Save chat messages and decide which history a person or assistant can use.
-A person who leaves a group chat and rejoins starts a new period of access.
-Two people can also use the same assistant without sharing their private messages.
+People need their messages to survive a lost connection and to reach only those allowed to
+read them. This part of OpenCrane saves chat messages and decides which history a person or
+assistant can use. Two people can share an assistant, for example, while their private
+messages stay separate.
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
+  chat -.-> store["libs/event-store<br/>saved chat history"]
+  chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
+  chat -.-> memory["libs/memory/recorded-facts<br/>facts used during turns"]
+  chat -.-> spending["libs/models and libs/budgets/stops<br/>call limits and turn stops"]
+  chat -.-> auth["libs/authz<br/>assistant permissions"]
+  chat -.-> people["libs/people<br/>group membership"]
+```
+
+### Business logic
+
+- Repeating an unchanged request can recover its original result, while changing the message
+  under the same request causes a conflict.
+- Stop waits for the current write to finish and then goes next in that chat, while other
+  chats carry on.
+- A member who can no longer spend may still open their private chat and stop a reply if
+  they keep access to the group assistant, but they cannot send another message at the
+  group's expense.
+- Sharing an answer from a side chat needs confirmation within ten minutes, and a change of
+  audience requires another review.
+
+<details>
+<summary>Technical details</summary>
 
 [Server's chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and ask [Conversations](../README.md) to save the message.
@@ -45,16 +78,7 @@ with a group assistant, Conversations checks who started it before reopening it.
 [People](../../people/README.md) checks membership.
 [Authz](../../authz/README.md) checks permission to use the assistant in OpenFGA.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
-  chat -.-> store["libs/event-store<br/>saved chat history"]
-  chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> memory["libs/memory/recorded-facts<br/>facts used during turns"]
-  chat -.-> spending["libs/models and libs/budgets/stops<br/>call limits and turn stops"]
-  chat -.-> auth["libs/authz<br/>assistant permissions"]
-  chat -.-> people["libs/people<br/>group membership"]
-```
+</details>
 
 ## What it is responsible for
 

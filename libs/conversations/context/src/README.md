@@ -1,6 +1,14 @@
 # Context readers
 
-The reader decides which part of an authorised conversation can accompany a new turn.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Earlier conversation exchanges](../README.md) › Context readers
+
+**Preparing an assistant's reply**
+
+Load the saved chat → **Select the permitted exchanges** → Add them to the turn
+
+Only part of a conversation can accompany a new question to an assistant. These readers
+choose that part, keeping private requests separate and giving a retried shared turn its
+original view.
 
 ## What it is responsible for
 
@@ -21,9 +29,25 @@ conversation when an agent retries a turn.
 
 ## How it connects
 
+Turn history supplies the saved events and receives the exchanges chosen for the next
+request.
+
 [Turn history](../../main/src/turns/history/turn-context.ts) passes the saved
 events. [Conversation prose](../../../events/conversations/prose/README.md)
 checks the text before a reader includes it.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the exchange complete?"} -->|Yes| yesPath["Include text if it fits"]
+  decision -->|No| noPath["Include time and outcome"]
+```
+
+- Private history follows the member who asked and excludes replies from turns that used
+  Memory.
+- Complete exchanges must fit within the size limit, while an unfinished one contributes
+  only its time and outcome.
 
 ## How to run or test it
 

@@ -1,11 +1,16 @@
 # Desktop input leases
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Desktop control](../README.md) › Desktop input leases
+
+**Taking over an assistant's desktop**
+
+Computer confirms the pause → **One session receives a timed lease** → Member returns the desktop
+
 ## What this is
 
-Let one authorised session send input to a paused Computer for a limited time.
-A lease belongs to one requester, session and Server process. If Server cannot
-confirm that all input stopped, the assistant must remain paused. Desktop
-input remains disabled in normal use.
+A member stepping in for a paused assistant needs a clear turn at the keyboard. A lease
+gives one session that turn for a limited time, so two sessions cannot send input at once.
+Desktop input remains disabled in normal use, and the current relay runs only in tests.
 
 ## Where it fits
 
@@ -24,6 +29,17 @@ flowchart LR
   store -->|read and save| history["NATS JetStream<br/>Computer history"]
   relay["Desktop relay in tests"] -->|check each input| lease
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the Computer confirm all input stopped?"} -->|Yes| yesPath["Save the confirmed closure"]
+  decision -->|No| noPath["Keep the assistant paused"]
+```
+
+- Only the current writer may renew, and renewals stay within the original time limit.
+- Closing a session blocks new input first, then waits for the last message to finish.
 
 ## What it is responsible for
 

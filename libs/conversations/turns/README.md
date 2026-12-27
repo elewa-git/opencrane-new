@@ -1,11 +1,17 @@
 # Stopping a turn
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Stopping a turn
+
+**Stopping an assistant turn**
+
+Finish the active save → **Save the Stop request** → Handle later reports
+
 ## What this is
 
-Order Stop requests and reports, and check whether a saved event ended a particular turn.
-
-A late reply can arrive after someone has already asked a new question.
-A completion for the earlier question must leave the new turn alone.
+A late Computer reply can arrive after someone presses Stop or asks a new question. This
+library makes later reports wait until the Stop request has been handled. It also checks
+which turn a saved event ended, so a completion for an earlier question does not end the new
+turn.
 
 ## Where it fits
 
@@ -30,6 +36,12 @@ flowchart LR
   turn -.-> events["Events · messages and stop requests"]
   turn -.-> reports["Computer reports · completion and failure"]
 ```
+
+### Business logic
+
+- The write order applies within one process and is separate for each chat.
+- Callers may act on a saved Stop request before the Computer confirms it, but they must
+  still check that the conversation is open and the member has access.
 
 ## What it is responsible for
 

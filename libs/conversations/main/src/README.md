@@ -1,8 +1,14 @@
 # Conversation source
 
-Follow a message from the person who sent it to the people or assistant who can read it.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Main](../README.md) › Conversation source
 
-See [Conversations](../README.md) for the surrounding code.
+**Chatting with people and assistants**
+
+Server receives a message → **Check participants and save** → Choose history for the reply
+
+A chat message has to reach the right people and give the assistant enough history to
+answer. This source code follows that journey through participation, private or shared
+sessions, and the turns in which an assistant works.
 
 ## What it is responsible for
 
@@ -26,6 +32,20 @@ changes the message on a retry, Server returns a conflict.
 The [public imports](../package.json) include separate entry points for commands,
 participation, private sessions and summaries. [The contracts](../README.robot.md)
 list their names.
+
+### Business logic
+
+- Enough detail is kept to recognise a retry, and a changed message on a retry causes a
+  conflict.
+
+<details>
+<summary>Technical details</summary>
+
+Follow a message from the person who sent it to the people or assistant who can read it.
+
+See [Conversations](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

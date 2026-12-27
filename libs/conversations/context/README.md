@@ -1,10 +1,17 @@
 # Earlier conversation exchanges
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Earlier conversation exchanges
+
+**Preparing an assistant's reply**
+
+Server checks chat access → **Choose the earlier exchanges** → Prepare the assistant's turn
+
 ## What this is
 
-Choose the earlier exchanges an assistant may receive when a new turn starts.
-An exchange contains a member's message and the completed replies to it.
-A turn without a usable answer contributes a time and an outcome instead.
+An assistant needs earlier messages to understand a follow-up question, but it should
+receive only the history allowed for that chat. The Context library picks complete
+exchanges, each made of a member's message and the finished replies to it. A turn without a
+usable answer adds only its time and outcome.
 
 ## Where it fits
 
@@ -22,6 +29,23 @@ flowchart LR
   shared -.-> exchanges
   exchanges -.-> words["Events · saved conversation text"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this a private session?"} -->|Yes| yesPath["Use the requester's exchanges"]
+  decision -->|No| noPath["Use exchanges before first start"]
+```
+
+- In a private session, only the requester's earlier messages are selected, and replies from
+  turns that used Memory are left out.
+- In a shared discussion, history stops at the first saved start of the turn, so a retry
+  sees the same earlier exchanges.
+- When space is limited, the newest complete exchanges are kept and the omitted ones are
+  counted.
+- If a second question arrives before the first reply, that reply still belongs to the first
+  question in a private session.
 
 ## What it is responsible for
 

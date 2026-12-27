@@ -1,6 +1,14 @@
 # OpenID Connect client
 
-Server uses this code to verify a sign-in before it saves a session.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Browser sign-in with OpenID Connect](../README.md) › OpenID Connect client
+
+**Signing in to OpenCrane**
+
+Start sign-in from Server → **Verify the provider's reply** → Save the signed-in session
+
+Before Server can save a session, it needs trustworthy confirmation of who signed in. This
+code prepares the request to the organisation's provider, checks the reply and handles
+signing out with the provider.
 
 ## What it is responsible for
 
@@ -18,6 +26,18 @@ requests. The [return path](return-to.ts) stays on the same website.
 and the values from the [protected flow cookie](../../main/src/flow.ts).
 The [session](../../main/src/session.ts) records the verified identity.
 Membership and resource permissions remain separate.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the return path safe and local?"} -->|Yes| yesPath["The person goes to that page"]
+  decision -->|No| noPath["The person goes to the home page"]
+```
+
+- The reply is checked against values kept from the original request.
+- The return address must stay on the same website.
+- Membership and resource permissions are checked separately after sign-in.
 
 ## How to run or test it
 

@@ -1,6 +1,43 @@
 # Auth
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Auth](../README.md) › Main
+
+**Proving who is making a request**
+
+Confirm who is asking → **Issue a session or pass** → Check it on later requests
+
 ## What this is
+
+Someone uploading a file and an assistant replying in a chat both need to prove who they
+are. This library keeps a person's session in a protected cookie and gives computers and
+services short-lived passes. Permission to act is checked separately.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
+  ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
+  models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
+  files["File and image clients"] -.->|request scanner passes| auth
+  server -.-> oidc["OpenID Connect<br/>Provider exchange"]
+  oidc -.-> auth
+  auth -.-> cookies["Cookie headers"]
+  server -.-> cookies
+  auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
+```
+
+### Business logic
+
+- A session is accepted only for an allowed provider and organisation, and a sensitive
+  action needs a recent enough sign-in.
+- New AI work stops while a person is taking control of the assistant's computer, and a stop
+  request cannot authorise AI calls.
+- A pass for reaching an approved outside service lasts one minute and goes to the trusted
+  bridge that handles supervised web requests.
+
+<details>
+<summary>Technical details</summary>
 
 Sign-in and short-lived [access passes](../../../GLOSSARY.md#access-token) for people
 and [computers](../../../GLOSSARY.md#computer). After the
@@ -9,8 +46,6 @@ keeps the person’s session in a protected browser cookie. It also makes passes
 and for each reply in a chat, so those requests can be checked.
 It signs a separate short-lived pass for linking a member’s ChatGPT account.
 It also makes scanner passes tied to a trusted service and its silo.
-
-## Where it fits
 
 [Auth](../README.md) handles [identity](../../../docs/architecture/areas.md#identity).
 When a member uploads a file, [Server](../../../apps/server/src/files/routes.ts)
@@ -26,18 +61,7 @@ who can take control of a desktop and whether the assistant may resume work.
 Auth uses the saved computer history and shared chat rules when checking a pass. It reads the plan reference from
 the [posted message](../../events/conversations/turns/src/messages.ts).
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
-  ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
-  models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  files["File and image clients"] -.->|request scanner passes| auth
-  server -.-> oidc["OpenID Connect<br/>Provider exchange"]
-  oidc -.-> auth
-  auth -.-> cookies["Cookie headers"]
-  server -.-> cookies
-  auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
-```
+</details>
 
 ## What it is responsible for
 

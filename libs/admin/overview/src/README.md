@@ -1,6 +1,15 @@
 # Choosing an overview page
 
-Turn the bounded results supplied by Server into one list of tasks.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Administration](../../README.md) › [Organisation task pages](../README.md) › Choosing an overview page
+
+**Reviewing organisation tasks**
+
+Receive limited rows → **Remove duplicates and check position** → Return ordered page and progress
+
+Several sources can describe the same record, so an administrator could otherwise see one
+task more than once. The code here turns the limited set of rows supplied by Server into one
+ordered list without duplicates. It also checks whether a saved page position still belongs
+to the same result and reports the progress of each source.
 
 ## What it is responsible for
 

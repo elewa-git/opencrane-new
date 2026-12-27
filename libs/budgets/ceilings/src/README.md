@@ -1,6 +1,14 @@
 # Changing a spending limit
 
-Prepare a change or find the result when the caller retries.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Spending limits and receipts](../README.md) › Changing a spending limit
+
+**Managing spending limits**
+
+Receive a limit change → **Look for a saved result** → Prepare change or receipt
+
+A caller who loses a reply needs to know whether the limit was changed. This code looks for
+the original command in the saved budget events, along with any later stop. A new command is
+prepared for the writer.
 
 ## What it is responsible for
 
@@ -22,6 +30,11 @@ for the saved changes and [Replay](../../replay/README.md) to rebuild the budget
 [People](../../../people/README.md) checks whether the caller is still a member.
 The [receipt contract](../../../protocol/models/budgets/src/choices.ts) names
 each stop status. A request to stop work does not prove the work has ended.
+
+### Business logic
+
+- Retries are checked both before and after a command joins the queue.
+- Current membership and access are checked before a saved receipt is shown.
 
 ## How to run or test it
 

@@ -1,9 +1,18 @@
 # Website permission connections
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Website permission connections
+
+**Checking website list changes**
+
+Send change reference → **Confirm current access** → Match the answer
+
 ## What this is
 
-Require the expected peer when checking an administrator’s website change.
-Keep the list and browser credentials inside Admin API.
+When an administrator edits a website list, Admin API needs to know that the person still
+has access before the change is saved. Admin API asks Agent Gateway, which asks Approver to
+check current access. This package supplies the checks that make sure each service is
+talking to the expected one, while the list and browser credentials stay inside Admin API.
+Only the test setup uses it so far.
 
 ## Where it fits
 
@@ -24,6 +33,12 @@ flowchart LR
   transport -.->|validate fields| contract["Website permission contract"]
   transport -.->|check host and role| peers["Service certificate checks"]
 ```
+
+### Business logic
+
+- A matching answer does not save the change by itself, because Destinations checks current
+  access again first.
+- Permission to change a website list does not allow an unchecked connection to a website.
 
 ## What it is responsible for
 

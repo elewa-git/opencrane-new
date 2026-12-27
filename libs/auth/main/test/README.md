@@ -1,6 +1,15 @@
 # Authentication tests
 
-These tests check that only the intended caller can use a session or token.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Main](../README.md) › Authentication tests
+
+**Proving who is making a request**
+
+Create a sample session or pass → **Try valid and invalid uses** → Check what is accepted or refused
+
+A session or pass should work only for the caller it was made for. These tests check sign-in
+settings, protected cookies, expiry and service identity, and they try incomplete scan
+requests. A failure could mean that the wrong caller is accepted or a genuine one is turned
+away.
 
 ## What it is responsible for
 

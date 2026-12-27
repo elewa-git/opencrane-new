@@ -1,6 +1,15 @@
 # Examples of Computer reports
 
-A report must match both the message expected by Server and the saved event.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Computer reports in a conversation](../README.md) › Examples of Computer reports
+
+**Testing saved Computer reports**
+
+Send samples to report reader → **Check events in catalogue** → Block turn admission reports
+
+A code change could make Server misread a Computer report or save the wrong details. These
+tests check that each accepted report produces a valid conversation event with the expected
+name, destination and fields. They also check that a Computer cannot submit a turn admission
+event as a report.
 
 ## What it is responsible for
 

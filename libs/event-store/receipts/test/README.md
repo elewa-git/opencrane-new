@@ -1,6 +1,14 @@
 # Receipt examples
 
-Check that callers can still interpret the result of a write.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Event Store](../../README.md) › [Event write receipts](../README.md) › Receipt examples
+
+**Checking that write results stay clear**
+
+Read the published names → **Compare them with examples** → Report any difference
+
+Callers rely on fixed names to tell a saved change from an uncertain one. These tests
+compare the published names with examples written independently. A failure may mean that a
+name has changed, so a caller could misread a refusal or miss a saved event.
 
 ## What it is responsible for
 

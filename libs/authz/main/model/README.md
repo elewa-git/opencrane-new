@@ -1,8 +1,16 @@
 # Permission rules
 
-This folder describes who may use each part of OpenCrane. It gives the permissions
-service rules for people, assistants, groups and conversations. These rules help
-keep private chats private and limit organisation settings to the right people.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Authz](../../README.md) › [Authz (permissions)](../README.md) › Permission rules
+
+**Defining permission rules**
+
+Update both rule files → **Check that the files agree** → Load the rules into OpenFGA
+
+Private chats must stay private, and only the right people should change organisation
+settings. The files here state which relationships give access to chats, routines, models,
+tools and settings. One version is for people to read and the other is loaded into OpenFGA,
+the service that answers access questions. They hold the rules only, while each person's
+current access is built from saved changes.
 
 ## What it is responsible for
 
@@ -33,6 +41,13 @@ flowchart LR
   authz --> src["src<br/>checks and updates"]
   authz --> tests["test<br/>permission checks"]
 ```
+
+### Business logic
+
+- An organisation owner or admin needs current membership as well as the role.
+- Taking part in a chat does not give someone permission to manage its participants.
+- A retired routine can no longer be managed, but people with permission can still read its
+  metadata.
 
 ### Scope
 

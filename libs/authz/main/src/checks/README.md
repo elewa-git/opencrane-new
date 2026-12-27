@@ -1,7 +1,15 @@
 # Access checks
 
-A member's role can change during a request. Check the events that affect
-access before saving a change on that member's behalf.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Authz](../../../README.md) › [Authz (permissions)](../../README.md) › [Permission implementation](../README.md) › Access checks
+
+**Rechecking access mid-request**
+
+Receive a check from the caller → **Read changes that affect access** → Return the result to the caller
+
+A member's role can change while a request is running, so an earlier access answer may no
+longer be right. These checks read the saved events that affect membership, confirmed
+ownership, model grants, turns and tool reviews. The calling service uses the result to
+decide whether it may continue.
 
 ## What it is responsible for
 
@@ -28,6 +36,14 @@ When the selected tool server reports an
 review still applies before allowing the pending request.
 The grant and turn checks name the fields they need when they
 [read saved events](../../../../events/envelope/src/fields.ts).
+
+### Business logic
+
+- Only changes that can affect access matter, so unrelated activity does not cancel a
+  request.
+- A scheduled turn is checked again before it spends or uses a tool, even a free one.
+- When the selected tool server reports a new inspection, a pending request can continue
+  only if its earlier review still applies.
 
 ## How to run or test it
 

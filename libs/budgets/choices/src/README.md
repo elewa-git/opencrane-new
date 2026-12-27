@@ -1,6 +1,14 @@
 # Reading and checking a choice
 
-Use the same saved facts when showing and saving a spending choice.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Budgets](../../README.md) › [Spending choices](../README.md) › Reading and checking a choice
+
+**Managing spending limits**
+
+List possible choices → **Check the saved facts** → Return the checked result
+
+A group or assistant can change after an administrator opens the list. This code uses the
+same saved facts to show a choice and to check it before saving. That includes its owner and
+the recorded status of its computer.
 
 ## What it is responsible for
 
@@ -20,6 +28,18 @@ Return the observed positions to the caller making a change.
 [Spending choices](../README.md) uses [Projections](../../../projections/README.md)
 to find candidates and [Event Store](../../../event-store/README.md) to check
 the saved facts. The caller verifies current access.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the choice still valid?"} -->|Yes| yesPath["Return the checked records"]
+  decision -->|No| noPath["Explain the refusal"]
+```
+
+- The result identifies the saved records that must stay current while the caller makes a
+  change.
+- A refused choice returns a safe reason over the existing private connection.
 
 ## How to run or test it
 

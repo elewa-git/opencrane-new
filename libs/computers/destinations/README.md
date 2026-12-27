@@ -1,10 +1,16 @@
 # Web destinations for assistants
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Web destinations for assistants
+
+**Choosing where assistants may browse**
+
+Admin opens web settings → **Allowed sites are checked and saved** → Gateway checks each connection
+
 ## What this is
 
-Let owners and admins choose which web domains assistants may visit.
-An organisation can limit assistants to named sites, such as its help centre.
-An empty list removes that restriction. The gateway still checks each connection.
+An organisation may want its assistants to visit only certain sites, such as its own help
+centre. Owners and admins use this list to set that limit. The gateway then checks each
+connection an assistant makes.
 
 ## Where it fits
 
@@ -28,6 +34,19 @@ flowchart LR
   domains -.->|save a checked event| log["libs/event-store<br/>NATS JetStream history"]
   domains -.-> models["libs/models<br/>settings conflict error"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the admin editing the latest list?"} -->|Yes| yesPath["Check permission again before saving"]
+  decision -->|No| noPath["Report a conflict and ask for a reload"]
+```
+
+- Only a current owner or admin of the installation may read or change the list, and
+  permission is checked again before saving.
+- An empty list removes the restriction to named sites, while the gateway continues checking
+  connections.
 
 ## What it is responsible for
 

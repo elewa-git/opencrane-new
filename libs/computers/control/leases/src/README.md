@@ -1,6 +1,14 @@
 # Desktop writer sessions
 
-Hold a short permission to send input while an assistant is paused.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Computers](../../../README.md) › [Desktop control](../../README.md) › [Desktop input leases](../README.md) › Desktop writer sessions
+
+**Taking over an assistant's desktop**
+
+Control checks the requester → **Writer session opens with an expiry** → Session closes and saves its result
+
+While an assistant is paused, one member's session may hold a short permission to send
+input. This code grants, renews and ends that permission, and stops input when the session
+loses it. Desktop input remains disabled in normal use.
 
 ## What it is responsible for
 

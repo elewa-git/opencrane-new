@@ -1,7 +1,14 @@
 # Authentication implementation
 
-A browser session and an assistant computer need different proof of identity. This code issues and
-checks that proof for each caller.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Main](../README.md) › Authentication implementation
+
+**Proving who is making a request**
+
+Receive a verified identity → **Protect the session or pass** → Check it on later requests
+
+A person in a browser and an assistant's computer prove their identity in different ways.
+This code creates and checks the right proof for each one, and keeps sign-in details safe
+between requests.
 
 ## What it is responsible for
 
@@ -28,6 +35,11 @@ The [server](../../../../apps/server/README.md) handles browser requests. The [p
 library](../../../authz/README.md) decides whether the verified identity can act on a resource.
 
 See the [auth guide](../README.md) for the wider context.
+
+### Business logic
+
+- Each signed pass is checked for its intended recipient and lifetime.
+- A signed command must match the exact action and silo it was issued for.
 
 ## How to run or test it
 

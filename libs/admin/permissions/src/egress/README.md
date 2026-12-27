@@ -1,7 +1,15 @@
 # Web access settings
 
-This folder lets owners and admins choose which domains assistants may fetch
-through the organisation’s gateway. A blank list allows every domain.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Administration](../../../README.md) › [Organisation permissions](../../README.md) › [Permission operations](../README.md) › Web access settings
+
+**Controlling assistant web access**
+
+Receive the verified member → **Ask Destinations to check the request** → Return the list and its position
+
+Owners and admins choose which domains assistants may fetch through the organisation's
+gateway. The handler here passes their request to Destinations, then returns the saved list
+and the position of its latest change. That position lets a later edit show which version of
+the list the admin reviewed.
 
 ## What it is responsible for
 
@@ -30,6 +38,15 @@ saved list when the gateway admits a web connection. Settings are events in the
 settings never opens a connection.
 
 Browse [the permission handlers](../README.md).
+
+### Business logic
+
+- A blank list sets no domain limit, but the gateway still checks access before it admits a
+  web connection.
+- Destinations saves an edit only if the caller has current admin rights and the list has
+  not changed since the position they supplied.
+- The extra Gateway confirmation for a website change is exercised only in the Admin API
+  tests.
 
 ## How to run or test it
 

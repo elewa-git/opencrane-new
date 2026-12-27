@@ -1,6 +1,14 @@
 # Receipt values
 
-Keep both sides of an event write in agreement.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Event Store](../../README.md) › [Event write receipts](../README.md) › Receipt values
+
+**Defining the names for write results**
+
+Attempt the write → **Name its result** → Act on the receipt
+
+The code that saves a change and the code that asked for it must understand the result in
+the same way. This folder holds the shared names for confirmed writes, refusals and evidence
+found during a retry. Results that can carry the same evidence are grouped together.
 
 ## What it is responsible for
 

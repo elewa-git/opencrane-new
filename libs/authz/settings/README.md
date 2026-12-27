@@ -1,11 +1,17 @@
 # Permission service settings
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Authz](../README.md) › Permission service settings
+
+**Checking permission store settings**
+
+Application supplies its settings → **Check all four values** → Return the store details
+
 ## What this is
 
-Check which silo, permission store and model a private service should use.
-An address alone is not enough. Two installations can use the same
-[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service) service and keep
-their access rules in different stores.
+Two OpenCrane installations can share one OpenFGA server while keeping their access rules in
+separate stores. The server address alone therefore does not show which rules a private
+service should use. Before the service accepts requests, this package checks the address,
+silo name, store identifier and model identifier, then returns them together.
 
 ## Where it fits
 
@@ -22,6 +28,29 @@ flowchart LR
   app -.-> client["Permission client"]
   client -->|Checks access| store["OpenFGA"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are all four settings valid?"} -->|Yes| yesPath["Return the store details to the application"]
+  decision -->|No| noPath["The application stops before accepting requests"]
+```
+
+- The service address must not contain credentials, a path, a query or a fragment.
+- Valid settings do not prove that OpenFGA is running or that a caller has permission.
+- The application remains responsible for reading files, making connections and deciding
+  access.
+
+<details>
+<summary>Technical details</summary>
+
+Check which silo, permission store and model a private service should use.
+An address alone is not enough. Two installations can use the same
+[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service) service and keep
+their access rules in different stores.
+
+</details>
 
 ## What it is responsible for
 

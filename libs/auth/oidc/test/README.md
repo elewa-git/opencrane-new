@@ -1,6 +1,15 @@
 # Browser sign-in tests
 
-These tests check that a browser returns to the right website and the right account.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Browser sign-in with OpenID Connect](../README.md) › Browser sign-in tests
+
+**Signing in to OpenCrane**
+
+Start a local sign-in provider → **Complete or refuse a sign-in** → Close the provider
+
+Someone signing in should come back to the right website under the right account. These
+tests run a complete sign-in against a temporary local provider, then try incorrect replies
+and unusual return addresses. A failure could mean that a false reply is accepted, a browser
+is sent elsewhere or a session outlasts its token.
 
 ## What it is responsible for
 

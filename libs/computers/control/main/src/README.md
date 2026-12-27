@@ -1,6 +1,14 @@
 # Temporary desktop control
 
-Only the requester may ask to take control of an assistant’s desktop.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Computers](../../../README.md) › [Desktop control](../../README.md) › [Temporary desktop control](../README.md) › Source
+
+**Taking over an assistant's desktop**
+
+Server identifies the signed-in member → **Requester and desktop access are checked** → Request or refusal is saved
+
+A colleague in the same chat should be unable to take over a desktop for work someone else
+requested. This code checks who asked and whether they still have desktop permission. The
+production switch for taking control remains off.
 
 ## What it is responsible for
 
@@ -27,6 +35,11 @@ and passes the reply to [Pausing](../../pausing/README.md).
 The [watcher](../../../../../apps/server/src/chat/bridge/bridge-deadline.ts)
 can record a timeout even when the computer is offline.
 The production switch for taking control remains off.
+
+### Business logic
+
+- Desktop permission may come from a direct grant or a group.
+- A retry recovers the original result, including an earlier refusal.
 
 ## How to run or test it
 

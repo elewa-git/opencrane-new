@@ -1,12 +1,17 @@
 # Budget accounting
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Budget accounting
+
+**Tracking AI spending**
+
+Save a budget event → **Update the spending report** → Review the charge
+
 ## What this is
 
-Build spending reports from saved budget events and check them against replay.
-
-A provider may report a charge after the month in which a call started.
-Accounting keeps the original payer and month. An administrator can see each
-reported amount and the latest charge, even when two reports disagree.
+A provider or gateway may report usage after the month in which the call started. The Budget
+writer works out the final charge from that usage and the saved price. This package ties a
+late report to its original payer and month, and shows administrators every report and the
+latest charge, even when reports disagree.
 
 ## Where it fits
 
@@ -27,6 +32,11 @@ flowchart LR
   accounting -.-> projections["Projections"]
   accounting -->|updates spending tables| db["PostgreSQL"]
 ```
+
+### Business logic
+
+- Models checks the latest charge before resolving a dispute, and the audit route can still
+  explain the saved decision during that check.
 
 ## What it is responsible for
 

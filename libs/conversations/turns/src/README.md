@@ -1,6 +1,16 @@
 # Turn endings and write order
 
-A completed reply can belong to an earlier question in the same conversation.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Stopping a turn](../README.md) › Turn endings and write order
+
+**Implementing turn checks and priority**
+
+Receive a save operation → **Wait for earlier writes** → Run the save
+
+A Stop request and a Computer report can both need saving at the same time. The code here
+decides which save runs next, with a separate order for each store and conversation. It also
+checks whether a chat can receive assistant reports, identifies refusals that must survive a
+reconnect and matches an end record to its turn. The caller still chooses the conversation
+and decides on access.
 
 ## What it is responsible for
 

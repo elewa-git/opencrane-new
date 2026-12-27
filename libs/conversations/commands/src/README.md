@@ -1,6 +1,14 @@
 # Reading a chat request
 
-Read a command from the submitted fields and the chat id in the URL.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Chat commands](../README.md) › Reading a chat request
+
+**Taking part in a chat**
+
+Server identifies member and chat → **Read the submitted request** → Check membership and save
+
+A chat request may arrive with missing or contradictory fields. The request checks return a
+command only when the fields are valid together, and they keep any personal plan choice
+separate from the message.
 
 ## What it is responsible for
 
@@ -17,10 +25,17 @@ to return a deadline.
 
 ## How it connects
 
+Server uses the checked command to continue the request, while the write checks help it
+recognise a retry or a new event.
+
 [Server](../../../../apps/server/src/chat/routes.ts) supplies the member and chat
 ids. The checks use [chat events](../../../events/conversations/README.md)
 for group and message limits and [Protocol](../../../protocol/main/src/chat.ts)
 for the plan offer.
+
+### Business logic
+
+- Membership, payment and retry handling remain the caller's responsibility.
 
 ## How to run or test it
 

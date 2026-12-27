@@ -1,11 +1,16 @@
 # Remote Framebuffer
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Remote Framebuffer
+
+**Watching an assistant work**
+
+Viewing approves the member → **Desktop messages and pictures are checked** → Browser shows the desktop
+
 ## What this is
 
-Check live desktop messages and turn a complete screenshot into a PNG.
-Remote Framebuffer (RFB) carries pictures from an assistant’s computer and
-display requests from the browser. Members can watch a desktop without
-being able to type or click.
+Members may want to watch an assistant fill in a form or save a picture of its screen.
+Remote Framebuffer, or RFB, is the format that carries those desktop pictures. This package
+checks the traffic so viewers can watch without typing or clicking.
 
 ## Where it fits
 
@@ -26,6 +31,11 @@ flowchart LR
   server -->|desktop connection| computer["Assistant computer"]
   server -.->|scan and store a screenshot| files["Files"]
 ```
+
+### Business logic
+
+- A viewer may request pictures, while keyboard, pointer and clipboard input is refused.
+- A keyboard message ends a read-only session, even when it arrives in several pieces.
 
 ## What it is responsible for
 

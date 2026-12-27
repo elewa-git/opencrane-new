@@ -1,12 +1,16 @@
 # Turn spending stops
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Turn spending stops
+
+**Checking turn spending stops**
+
+Read saved spending events → **Find the first stop** → Return stop to caller
+
 ## What this is
 
-Check a turn’s spending allowance and explain a saved stop.
-
-A turn is one reply to a message. A spending limit can stop that reply
-while the assistant still has calls in progress. The reader tells Server
-which calls may have gone out and which charges are final.
+A turn is one reply to a message, and a spending limit can stop it while calls are still
+running. This package reads the event log to check the turn's allowance and explain any
+saved stop. Server can then see which calls may have gone out and which charges are final.
 
 ## Where it fits
 
@@ -25,6 +29,25 @@ flowchart LR
   stops -.-> turns["Turn events"]
   stops -.-> contract["Budget status"]
 ```
+
+### Business logic
+
+- Models checks the caller, computer and payer before accepting delegated work, which must
+  also belong to the original run and still be able to use its allowance.
+- Conversations checks for spending stops when renewing access, and the Server bridge sends
+  a stop to the computer before more work.
+- A status lookup still finds the saved stop after another spending limit changes.
+
+<details>
+<summary>Technical details</summary>
+
+Check a turn’s spending allowance and explain a saved stop.
+
+A turn is one reply to a message. A spending limit can stop that reply
+while the assistant still has calls in progress. The reader tells Server
+which calls may have gone out and which charges are final.
+
+</details>
 
 ## What it is responsible for
 

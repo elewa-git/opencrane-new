@@ -1,6 +1,15 @@
 # Cookie header tests
 
-Check the headers Server exchanges with a browser.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Browser cookie headers](../README.md) › Cookie header tests
+
+**Signing in to OpenCrane**
+
+Supply a sample browser request → **Read or prepare the header** → Compare it with expected text
+
+People stay signed in only if the server and browser agree on their cookies. These tests
+compare real header text with the expected result, including duplicate names, empty values
+and damaged input. A failure could mean that a valid sign-in is missed, a browser protection
+is lost or a cookie survives signing out.
 
 ## What it is responsible for
 

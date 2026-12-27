@@ -1,12 +1,16 @@
 # Budget reservations
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Budgets](../README.md) › Budget reservations
+
+**Controlling AI spending**
+
+Reserve money for a call → **Check its payer and charge** → Update the budget total
+
 ## What this is
 
-Check the saved call, payer and charge for a budget reservation.
-
-The writer can restart before a provider reports the final cost. A saved
-reservation ties that report to the original call, even if someone has since
-changed the default payer.
+A provider may report the final cost after the budget writer has restarted. The saved
+reservation connects that cost to the original call and the group that agreed to pay. This
+remains true even if someone has since changed the default payer.
 
 ## Where it fits
 
@@ -23,6 +27,31 @@ flowchart LR
   replay["Budget replay"] -.-> holds
   holds -.-> events["Events · call, usage, costs and settlement outcomes"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the paid call have a matching open reservation?"} -->|Yes| yesPath["Pass the reservation check"]
+  decision -->|No| noPath["Refuse the send"]
+```
+
+- A paid call cannot be sent without an open reservation that matches it.
+- The hold identifies the group that agreed to pay, even when an older call leaves out the
+  payer or names a different one.
+- A later receipt supplies the amount, measured use and outcome, and replay decides how
+  these affect the total.
+
+<details>
+<summary>Technical details</summary>
+
+Check the saved call, payer and charge for a budget reservation.
+
+The writer can restart before a provider reports the final cost. A saved
+reservation ties that report to the original call, even if someone has since
+changed the default payer.
+
+</details>
 
 ## What it is responsible for
 

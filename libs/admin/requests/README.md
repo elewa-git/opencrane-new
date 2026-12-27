@@ -1,11 +1,16 @@
 # Permission routes
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Administration](../README.md) › Permission routes
+
+**Checking permission requests**
+
+Check session and any change origin → **Look up the current member** → Pass the request to its operation
+
 ## What this is
 
-Check who is asking to manage model grants, tool grants and web destinations.
-A grant lets a person, group or assistant use a resource. These routes identify the
-member asking to see or change a setting. The operation for that setting checks
-the member's current privileges.
+Before anyone views or edits model grants, tool grants or web destinations, the system must
+confirm who is asking. This package registers ten routes, checks the browser session and
+identifies the signed-in member. Each setting's operation then checks current privileges.
 
 ## Where it fits
 
@@ -27,6 +32,22 @@ flowchart LR
   permissions -.-> models["libs/models<br/>grant conflicts"]
   permissions -->|looks up the member| feed["Membership feed<br/>PostgreSQL"]
 ```
+
+### Business logic
+
+- Change requests are accepted only from the configured browser origin.
+- Private errors stay hidden, but the browser is told to check the original command when a
+  change cannot be confirmed.
+
+<details>
+<summary>Technical details</summary>
+
+Check who is asking to manage model grants, tool grants and web destinations.
+A grant lets a person, group or assistant use a resource. These routes identify the
+member asking to see or change a setting. The operation for that setting checks
+the member's current privileges.
+
+</details>
 
 ## What it is responsible for
 

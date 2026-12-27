@@ -1,6 +1,16 @@
 # Permission tests
 
-These checks catch permission changes that would expose a private resource or lock out its owner.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Authz](../../README.md) › [Authz (permissions)](../README.md) › Permission tests
+
+**Verifying permission behaviour**
+
+Start test services → **Run permission suite** → Confirm safe access decisions
+
+Applying permission changes in the wrong order could expose a private resource or lock out
+its owner. These tests cover closed or altered turns, grant receipts, the order of role
+changes, and routine membership and ownership. They also check that replaying saved changes
+and recovering give the same access decisions. A failure can reveal a code change that would
+give access to the wrong person or refuse the right one.
 
 ## What it is responsible for
 

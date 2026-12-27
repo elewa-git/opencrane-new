@@ -1,12 +1,17 @@
 # Computer messages
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Computer messages
+
+**Receiving an assistant's reply**
+
+Computer sends a message → **Identify the message type** → Run the matching checks
+
 ## What this is
 
-Identify the kind of message Server receives from a Computer without changing
-the message.
-A frame is a single message on the connection. Its type tells
-Server which checks to run next. It also names the replies Server sends
-to acknowledge a report or stop a turn that can no longer run.
+An assistant's Computer sends Server different kinds of message, such as a private reply or
+a report on its work. Server must know which kind has arrived before it can choose the right
+checks. The Frames check confirms that the message has a type and returns the whole message
+unchanged.
 
 ## Where it fits
 
@@ -27,6 +32,27 @@ flowchart LR
   server -.-> reply["Private reply checks"]
   server -.-> report["Report checks"]
 ```
+
+### Business logic
+
+- A message is rejected if its type is missing or is not text, or if the message is a list
+  or another value that is not an object.
+- Unexpected fields and new message types are kept so that the next check can see and judge
+  them.
+- The receiver must still check access and the full message, because knowing its type gives
+  no permission.
+- A private reply must also be matched to an admitted turn before it can be accepted.
+
+<details>
+<summary>Technical details</summary>
+
+Identify the kind of message Server receives from a Computer without changing
+the message.
+A frame is a single message on the connection. Its type tells
+Server which checks to run next. It also names the replies Server sends
+to acknowledge a report or stop a turn that can no longer run.
+
+</details>
 
 ## What it is responsible for
 

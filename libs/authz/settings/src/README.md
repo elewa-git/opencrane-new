@@ -1,6 +1,14 @@
 # Select the permission store
 
-Read a private service's installation settings.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Authz](../../README.md) › [Permission service settings](../README.md) › Select the permission store
+
+**Reading permission settings**
+
+Supply setting reader → **Validate four values** → Return store binding
+
+A private service needs to know which OpenFGA store and model hold its access rules. The
+code here checks the service address, silo name and both OpenFGA identifiers, then returns
+them as one set of details. It does not connect to OpenFGA or grant access.
 
 ## What it is responsible for
 

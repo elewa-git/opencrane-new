@@ -1,6 +1,15 @@
 # Permission route tests
 
-Exercise browser checks without an installation or a live provider.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Administration](../../README.md) › [Permission routes](../README.md) › Permission route tests
+
+**Checking permission requests**
+
+Create test cookies → **Call routes in memory** → Check operation, member and refusals
+
+A mistake in the browser checks could send a request to the wrong operation or attach the
+wrong member. These tests call the routes in memory, without an installation or live
+provider, and give each route its own operation so a mix-up is visible. They check the
+selected operation, the member's identity and the public reply when access is refused.
 
 ## What it is responsible for
 

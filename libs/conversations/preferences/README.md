@@ -1,10 +1,16 @@
 # Conversation preferences
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Conversation preferences
+
+**Keeping a chat list up to date**
+
+Member archives or reads → **Check and save the choice** → Worker updates the list
+
 ## What this is
 
-Save a member’s archive choice and read position for their current join.
-Each member keeps their own list. Someone who leaves and returns starts
-with new choices for that conversation.
+Members of the same chat may want different things from their own lists. One person can
+archive a conversation while another keeps it active. Preferences saves each member's
+archive choice and how far they have read, for their current time in the chat.
 
 ## Where it fits
 
@@ -25,6 +31,20 @@ flowchart LR
   worker -->|updates the current join| db["PostgreSQL"]
   db -->|visible events and progress| choices
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the member see this message?"} -->|Yes| yesPath["Check and save read position"]
+  decision -->|No| noPath["Leave read position unchanged"]
+```
+
+- Someone who leaves and returns starts with new choices, and a join without a saved choice
+  begins as active.
+- If another device has already changed the archive choice, the member can reload the list.
+- A member can mark a message as read only if they can see it and its saved event matches
+  the displayed position.
 
 ## What it is responsible for
 

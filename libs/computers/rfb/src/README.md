@@ -1,6 +1,14 @@
 # Remote Framebuffer implementation
 
-Check desktop traffic and read pictures from an existing connection.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Remote Framebuffer](../README.md) › Remote Framebuffer implementation
+
+**Watching an assistant work**
+
+Server supplies an approved connection → **Messages or pixels are checked** → Server receives checked messages or a PNG
+
+Someone watching a desktop should see it without being able to disturb the work. This code
+inspects traffic on a connection that Server has already opened. It can also turn one
+complete desktop picture into a PNG image.
 
 ## What it is responsible for
 
@@ -19,6 +27,14 @@ a screenshot. Server chooses the computer and checks the member’s access.
 [Server](../../../../apps/server/src/computers/README.md) supplies an authorised
 stream or callbacks for complete messages. Capture uses Node compression
 and checksum functions. The package never opens a connection itself.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has every pixel arrived?"} -->|Yes| yesPath["Create the PNG"]
+  decision -->|No| noPath["Return no screenshot"]
+```
 
 ## How to run or test it
 

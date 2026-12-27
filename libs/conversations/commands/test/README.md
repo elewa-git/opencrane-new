@@ -1,6 +1,15 @@
 # Chat request examples
 
-Try valid and invalid requests without starting a chat service.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Chat commands](../README.md) › Chat request examples
+
+**Taking part in a chat**
+
+Build an example request → **Run the request checks** → Compare the validation result
+
+These examples try good and bad chat requests without starting a chat service. They cover
+posts with no attachments, one file or a full list, along with a plan offer without consent
+and a repeated chat id. A failure could mean that a valid post is refused, or that a plan
+choice is accepted without the member's agreement.
 
 ## What it is responsible for
 

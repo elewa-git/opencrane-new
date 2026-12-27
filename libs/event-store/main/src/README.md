@@ -1,7 +1,14 @@
 # Event storage implementation
 
-When two callers save a change, both need to know what the log actually accepted. This code reads
-and writes the ordered record for one OpenCrane installation.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Event Store](../../README.md) › [Event store](../README.md) › Event storage implementation
+
+**Saving and reading ordered events**
+
+Check the event's contents → **Try to add it to the log** → Report the result
+
+Two people may try to change the same thing at almost the same moment. This code tries to
+add each change to the ordered record, then tells the caller whether the log confirmed it,
+refused it or left the result uncertain. It can also fetch a record from a known position.
 
 ## What it is responsible for
 
@@ -29,6 +36,10 @@ The [event definitions](../../../events/README.md) specify what a valid change c
 tables](../../../projections/README.md) rebuild queryable state from this log.
 
 See the [event-store guide](../README.md) for the wider context.
+
+### Business logic
+
+- After a conflict, the current state is checked again before the write is retried.
 
 ## How to run or test it
 

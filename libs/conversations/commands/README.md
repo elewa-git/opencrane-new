@@ -1,11 +1,17 @@
 # Chat commands
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Chat commands
+
+**Taking part in a chat**
+
+Member submits a request → **Check the command fields** → Server checks access and saves
+
 ## What this is
 
-Check chat commands and the separate choice to use a personal plan.
-A request can start a chat, post a message or stop a turn.
-A member can send a file with no text, for example. An empty message
-with no files gives the assistant nothing to work with and is refused.
+A person may start a chat, post a message or stop a reply, and each request needs different
+details. The command checks make sure those details belong together before Server saves
+anything. For example, a file sent without text is fine, while an empty message with no
+files is refused.
 
 ## Where it fits
 
@@ -23,6 +29,17 @@ flowchart LR
   checks -.-> events["Events · chat modes and file limits"]
   checks -.-> protocol["Protocol · request fields and plan offers"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the message have text or a file?"} -->|Yes| yesPath["Check the other details"]
+  decision -->|No| noPath["Refuse the message"]
+```
+
+- Choosing a personal plan is kept separate from the message, and Server must still check
+  that the member can use that plan.
 
 ## What it is responsible for
 

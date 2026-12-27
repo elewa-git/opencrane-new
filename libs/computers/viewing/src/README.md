@@ -1,6 +1,14 @@
 # Desktop viewing
 
-The server can show a desktop or ask for one picture.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Computers](../../README.md) › [Desktop viewing](../README.md) › Source
+
+**Watching an assistant work**
+
+Server supplies the signed-in member → **Chat access and computer are checked** → Desktop stream opens
+
+A desktop may show private work, so each viewer needs a current right to see it. This code
+checks membership, chat access and the saved computer before anything is shown. It also
+reports when permission expires and how long checks take.
 
 ## What it is responsible for
 

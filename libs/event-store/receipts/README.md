@@ -1,10 +1,16 @@
 # Event write receipts
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Event Store](../README.md) › Event write receipts
+
+**Understanding the result of a write**
+
+Send a change → **Read the write result** → Continue or look it up
+
 ## What this is
 
-Name the results of a conditional write to the event log.
-If a reply goes missing, the original command might already be saved.
-Callers need to know when to look it up.
+Imagine saving a change and losing the connection before the reply arrives. The change may
+already be in the log, so sending it as a new request could record it twice. These receipts
+give every result a clear name, so the caller knows when to look for the original.
 
 ## Where it fits
 
@@ -20,6 +26,21 @@ flowchart LR
   store -.-> receipts["Event write receipts"]
   writer -.-> receipts
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the matching event in the log?"} -->|Yes| yesPath["Treat it as saved"]
+  decision -->|No| noPath["Decide if a retry is safe"]
+```
+
+- A confirmed conflict means another change came first, so the caller checks the facts
+  again.
+- When a reply is lost, the caller keeps the original command ID and looks for the matching
+  event.
+- The caller remains responsible for checking access and deciding whether another attempt is
+  safe.
 
 ## What it is responsible for
 

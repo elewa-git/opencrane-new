@@ -1,13 +1,46 @@
 # Computer lifecycle
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Computers](../README.md) › Computer lifecycle
+
+**Giving an assistant a computer**
+
+Member's assistant is created → **A computer is claimed for the assistant** → Computer pauses when idle and wakes for messages
+
 ## What this is
 
-Assign a computer to an assistant and keep it ready for work.
-A member can leave a conversation open while doing something else.
-Once the assistant finishes, its computer can pause. A later message
-can wake that same computer.
+An assistant needs a computer that is ready when a message arrives and can rest when work is
+finished. Lifecycle assigns that computer, pauses it when idle and wakes it for new work. A
+member can leave a conversation open, and a later message can wake the same computer.
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>chat requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  worker["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
+  lifecycle -.-> chat["libs/conversations<br/>turn eligibility and payer"]
+  lifecycle -.-> people["libs/people<br/>personal assistant ID and departure checks"]
+  lifecycle -.-> store["libs/event-store<br/>NATS JetStream history"]
+  lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are any replies still open?"} -->|Yes| yesPath["Keep the computer awake"]
+  decision -->|No| noPath["Pause it after the idle period"]
+```
+
+- A requested personal assistant is created only while the member still belongs to the
+  installation.
+- A computer can be replaced after a confirmed loss, but an old request for the lost
+  computer cannot use its replacement.
+- When a member leaves, their personal computers are paused and old jobs cannot claim new
+  ones.
+
+<details>
+<summary>Technical details</summary>
 
 This part of [Computers](../README.md) runs inside Server and Ops. They use
 the [lifecycle operations](src/lifecycle.ts) to manage computers. Server imports
@@ -22,15 +55,7 @@ The worker supplies a Kubernetes client from [Isolation](../../isolation/README.
 and a way to deliver a temporary pass. The watcher rebuilds its picture of
 activity by following saved events across the assistant’s chats.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>chat requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
-  worker["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
-  lifecycle -.-> chat["libs/conversations<br/>turn eligibility and payer"]
-  lifecycle -.-> people["libs/people<br/>personal assistant ID and departure checks"]
-  lifecycle -.-> store["libs/event-store<br/>NATS JetStream history"]
-  lifecycle -.-> isolation["libs/isolation<br/>Kubernetes client"]
-```
+</details>
 
 ## What it is responsible for
 

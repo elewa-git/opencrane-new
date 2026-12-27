@@ -1,11 +1,17 @@
 # Tool access after approval
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Authz](../README.md) › Tool access after approval
+
+**Rechecking an approved tool call**
+
+Receive the approved position → **Check events since approval** → Caller continues or stops
+
 ## What this is
 
-Check for changes to a tool server or a grant between approval and use.
-Two people can call the same tool at the same time. The
-second call can proceed if the first call is the only change. A new policy
-or a revoked grant must stop it.
+Access can change between approving a tool call and using it, for example when a policy
+changes or a grant is revoked. Another agent may also start a call on the same server, which
+should not block the first one. This package reads the events saved since approval and tells
+the caller whether the approval can still be relied on.
 
 ## Where it fits
 
@@ -23,6 +29,22 @@ flowchart LR
   check -.-> event["Tool admission name"]
   check -->|reads changes since approval| store["Silo event log"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the event history since approval complete?"} -->|Yes| yesPath["The caller checks for policy or grant changes"]
+  decision -->|No| noPath["The caller stops the pending call"]
+```
+
+- If the position has not moved since approval, the check passes without reading the events
+  again.
+- Records other than the selected server's, including the member's grants, must match their
+  approved positions exactly.
+- Missing events or a different silo cause a refusal.
+- The credential broker must stop at the first failed check, even if the tool call was
+  validly admitted.
 
 ## What it is responsible for
 

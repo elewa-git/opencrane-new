@@ -1,8 +1,14 @@
 # Session access and history
 
-Check who can open a private session and which earlier words the assistant may use.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Conversations](../../../README.md) › [Main](../../README.md) › [Conversation source](../README.md) › Session access and history
 
-See [Conversation source](../README.md) for the surrounding code.
+**Opening a chat with an assistant**
+
+Member chooses an assistant → **Check access to the session** → Select history for the reply
+
+Several colleagues can use the same group assistant while keeping their own private chats.
+The session checks decide who may open a session and which earlier words the assistant may
+use.
 
 ## What it is responsible for
 
@@ -49,6 +55,23 @@ it checks the [session settings](../../../../events/main/src/session-configurati
 and loads the chat through Event Store. The context readers work on the
 supplied events in memory.
 If the session type conflicts with the saved turn, Server refuses to prepare its history.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did this member start the private chat?"} -->|Yes| yesPath["Check assistant access"]
+  decision -->|No| noPath["Refuse to open it"]
+```
+
+<details>
+<summary>Technical details</summary>
+
+Check who can open a private session and which earlier words the assistant may use.
+
+See [Conversation source](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

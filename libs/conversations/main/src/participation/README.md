@@ -1,8 +1,14 @@
 # Participation
 
-When a person rejoins a chat, their new join determines how much history they can see.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Conversations](../../../README.md) › [Main](../../README.md) › [Conversation source](../README.md) › Participation
 
-See [Conversation source](../README.md) for the surrounding code.
+**Joining and leaving a chat**
+
+Server identifies the member → **Check their current join** → Show the permitted history
+
+People come and go from group chats, so past membership alone cannot decide what they may
+read. The participation checks find a person's current join, then check whether they still
+belong and whether the chat has closed.
 
 ## What it is responsible for
 
@@ -43,6 +49,8 @@ has the original joins it inherited from its parent.
 
 ## How it connects
 
+Server uses the result to allow or refuse reading, posting and live updates.
+
 [Server](../../../../../apps/server/src/chat/routes.ts) supplies the member and chat IDs.
 The reader looks up older changes in PostgreSQL and verifies each against the
 [event log](../../../../event-store/README.md). Newer changes have their own
@@ -51,6 +59,30 @@ participation stream. Missing access prevents the reader from returning the chat
 At [startup](../../../../../apps/server/src/main.ts), a server with chat enabled
 checks that the worker has indexed older closures. If it has fallen behind,
 startup stops until the worker catches up.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the person have a current join?"} -->|Yes| yesPath["Check membership and history limits"]
+  decision -->|No| noPath["Withhold the chat"]
+```
+
+- If the participant list changes during review, the creator must review it again before
+  inviting someone.
+- An administrator can close a group after its creator leaves the installation, but this
+  gives the administrator no right to read the chat.
+- When chat is enabled, Server will not finish starting until the worker has caught up with
+  the record of older closures.
+
+<details>
+<summary>Technical details</summary>
+
+When a person rejoins a chat, their new join determines how much history they can see.
+
+See [Conversation source](../README.md) for the surrounding code.
+
+</details>
 
 ## How to run or test it
 

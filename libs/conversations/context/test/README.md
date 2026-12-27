@@ -1,6 +1,15 @@
 # Earlier exchanges in private sessions
 
-A new question may arrive before an older reply is complete.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Conversations](../../README.md) › [Earlier conversation exchanges](../README.md) › Earlier exchanges in private sessions
+
+**Preparing an assistant's reply**
+
+Build saved example messages → **Select private exchanges** → Compare text and size
+
+Someone may ask a new question while an older reply is still arriving. These tests check
+which earlier exchanges reach the assistant in a private session. A failure could mean that
+it receives another person's message, partial output or the current question twice, or that
+the newest whole exchanges are lost.
 
 ## What it is responsible for
 
