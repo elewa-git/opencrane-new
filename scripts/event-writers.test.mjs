@@ -128,8 +128,8 @@ test('requires the saved onboarding event names when checking a writer', onboard
 /** Require the routine catalogue even when the caller gives the import another name. */
 function routineWriter()
 {
-  const source = "import { RoutineEventType as Routine } from '@opencrane/events/routines';";
-  const other = "import { RoutineEventType as Routine } from '@opencrane/events/routine-fold';";
+  const source = "import { RoutineEventType as Routine } from '@opencrane/events-routines-records';";
+  const other = "import { RoutineEventType as Routine } from '@opencrane/events-routines-state';";
   const body = 'serverEvent({ type: Routine.Paused, data });';
   const saved = recordedType(source + body);
   const unresolved = recordedType(other + body);

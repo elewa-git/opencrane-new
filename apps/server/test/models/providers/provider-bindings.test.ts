@@ -11,7 +11,7 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers, readProviders } from '@opencrane/projections-models-providers';
-import { routines } from '@opencrane/projections/routines';
+import { routines } from '@opencrane/projections-routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { createLogger } from '@opencrane/observability';

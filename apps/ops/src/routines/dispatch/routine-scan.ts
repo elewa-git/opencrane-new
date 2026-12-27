@@ -4,11 +4,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { routineRecordIdentitySchema } from '@opencrane/events/routines';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import { routineRecordIdentitySchema } from '@opencrane/events-routines-records';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
-  from '@opencrane/events/routine-schedule';
-import { routineCandidatePage } from '@opencrane/projections/routines';
+  from '@opencrane/events-routines-schedule';
+import { routineCandidatePage } from '@opencrane/projections-routines';
 import type { Query } from '@opencrane/projections/db';
 import { claimRoutineDue } from '../occurrences/routine-due.ts';
 import { skipRoutineOccurrence } from '../occurrences/routine-skip.ts';

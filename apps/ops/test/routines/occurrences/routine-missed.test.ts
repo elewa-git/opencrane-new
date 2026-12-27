@@ -1,10 +1,10 @@
 /** @file Check how the worker records missed times without creating a second occurrence. */
 import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
-import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
+import { calculateRoutineOccurrence } from '@opencrane/events-routines-schedule';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { routineMissedSchema } from '@opencrane/events/routines';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineMissedSchema } from '@opencrane/events-routines-records';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';

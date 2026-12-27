@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineControlSchema, routineDueSchema } from '@opencrane/events/routines';
+import { routineControlSchema, routineDueSchema } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';

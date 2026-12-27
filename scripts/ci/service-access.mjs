@@ -25,7 +25,7 @@ function modelOperation(binding, path)
     return operations.get(binding.name);
   const relativeIndex = binding.path.startsWith('.') &&
     join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
-  if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
+  if (relativeIndex || /^@opencrane\/(?:models(?:[/-]|$)|tools-mcp-sender(?:\/|$))/u.test(binding.path) ||
     /\/(?:decision|actor|gateway|gateway-commands|mcp-dispatch|routine-dispatch|turn-allocation)\.ts$/u.test(binding.path))
     return operations.get(binding.name);
 }
@@ -436,7 +436,7 @@ function routineDependency(node)
 {
   if (!moduleReference(node))
     return false;
-  return /(?:^|\/)routines?(?:[-/.]|$)/u.test(node.text);
+  return /(?:^|[/-])routines?(?:[-/.]|$)/u.test(node.text);
 }
 
 /** Inspect runtime traffic and mixed launchers separately from forwarding exports. */

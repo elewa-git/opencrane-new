@@ -4,7 +4,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';

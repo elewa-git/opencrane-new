@@ -153,15 +153,6 @@
         "test/**/*.ts"
       ]
     },
-    "libs/events/main": {
-      "entry": [
-        "test/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts",
-        "test/**/*.ts"
-      ]
-    },
     "libs/observability/main": {
       "entry": [
         "test/**/*.test.ts"
@@ -253,18 +244,6 @@
       "project": [
         "src/**/*.ts",
         "test/**/*.ts"
-      ]
-    },
-    "libs/models/main": {
-      "entry": [
-        "test/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts",
-        "test/**/*.ts"
-      ],
-      "ignoreBinaries": [
-        "openssl"
       ]
     }
   }

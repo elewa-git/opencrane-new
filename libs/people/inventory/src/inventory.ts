@@ -14,7 +14,7 @@ import {
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections-people-members/inventory';
-import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
+import { providerRoutinePresence } from '@opencrane/projections-routines/presence';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 

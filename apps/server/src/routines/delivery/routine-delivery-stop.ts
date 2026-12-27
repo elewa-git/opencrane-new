@@ -4,8 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { routineActivationSchema, routineStopSchema } from '@opencrane/events/routines';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import { routineActivationSchema, routineStopSchema } from '@opencrane/events-routines-records';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 

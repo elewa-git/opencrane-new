@@ -8,11 +8,11 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
-import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events/routines';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
+import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
-  from '@opencrane/events/routine-schedule';
+  from '@opencrane/events-routines-schedule';
 import type { claimRoutineDue } from './routine-due.ts';
 
 type Worker = Parameters<typeof claimRoutineDue>[1];

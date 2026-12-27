@@ -23,7 +23,7 @@ import {
   RoutineEventType,
   routineControlSchema,
   routineStopSchema,
-} from '@opencrane/events/routines';
+} from '@opencrane/events-routines-records';
 import { EventSource } from '@opencrane/events-envelope';
 
 import { readyComputer } from '../command-inputs.ts';

@@ -3,7 +3,7 @@
 import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { conversationId, selection, SenderIdentity, SenderTurn, turnId } from './sender-identity.ts';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

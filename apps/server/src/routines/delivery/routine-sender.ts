@@ -1,7 +1,7 @@
 /** @file Send an admitted routine once and verify the Computer’s start report. */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { routineActivationSchema } from '@opencrane/events/routines';
+import { routineActivationSchema } from '@opencrane/events-routines-records';
 import { stopUnconfirmedRoutine } from './routine-delivery-stop.ts';
 import type { connectBridge } from '../../chat/bridge.ts';
 import { cancelRoutineThread } from '../../chat/routines/routine-thread.ts';

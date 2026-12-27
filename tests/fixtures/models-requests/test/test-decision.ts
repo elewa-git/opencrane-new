@@ -15,7 +15,7 @@ import type {
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import { commandRoutes, gatewayCommands } from '@opencrane/models-gateway-service-commands';
 import { decisionHandler } from '@opencrane/models-decisions-handler';
-import { mcpDispatch, toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import { mcpDispatch, toolDispatchServices } from '@opencrane/tools-mcp-sender';
 import type { send } from './model-request.ts';
 import { testSpending } from './spending.ts';
 

@@ -10,12 +10,19 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/models-accounts-fixture": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
     "@opencrane/models-decisions-personal-tools": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/people-access": "0.1.0",
@@ -24,8 +31,10 @@
     "@opencrane/tools-accounts-profiles-personal": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-catalogue-memory": "0.1.0",
+    "@opencrane/tools-credentials-bearer": "0.1.0",
     "@opencrane/tools-credentials-choice": "0.1.0",
     "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-release": "0.1.0",
     "@opencrane/tools-mcp-policy": "0.1.0",
     "@opencrane/tools-review": "0.1.0"
   }

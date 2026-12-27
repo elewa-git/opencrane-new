@@ -9,7 +9,7 @@ import type { AppendCommand, AppendResult } from '@opencrane/event-store/contrac
 import { event, lostReplyStore } from '@opencrane/nats-broker-fixture';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
@@ -19,8 +19,8 @@ import { totals } from '@opencrane/budgets-replay/totals';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
-import { routines } from '@opencrane/projections/routines';
+import { rebuildRoutineProjection } from '@opencrane/projections-routines/rebuild';
+import { routines } from '@opencrane/projections-routines';
 
 import { database } from '@opencrane/projections-database/testing';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';

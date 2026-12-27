@@ -1,0 +1,36 @@
+{
+  "name": "@opencrane/tools-mcp-sender",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Send a permitted tool request once and record whether it reached its destination.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-dispatch.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-tools": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/models-decisions-refusals": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/tools-credentials-broker": "0.1.0",
+    "@opencrane/tools-credentials-personal-preparation": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0",
+    "@opencrane/tools-local": "0.1.0",
+    "@opencrane/tools-mcp-dispatch": "0.1.0",
+    "@opencrane/tools-remote": "0.1.0"
+  }
+}

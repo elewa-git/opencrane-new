@@ -4,7 +4,7 @@ import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { event, type natsFixture } from '@opencrane/nats-broker-fixture';
-import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
+import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events-routines-records';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

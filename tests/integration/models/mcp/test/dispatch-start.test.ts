@@ -10,7 +10,7 @@ import { createLogger } from '@opencrane/observability';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 
 import { decisionHandler } from '@opencrane/models-decisions-handler';
-import { mcpDispatch, toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import { mcpDispatch, toolDispatchServices } from '@opencrane/tools-mcp-sender';
 import { toolReceiver } from '@opencrane/tools-mcp-dispatch/request';
 
 import { body, catalogue, permit, publishedFixture, send }

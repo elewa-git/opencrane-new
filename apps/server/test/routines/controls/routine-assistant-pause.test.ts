@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { routineDueSchema } from '@opencrane/events/routines';
+import { routineDueSchema } from '@opencrane/events-routines-records';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import { foldRoutine } from '@opencrane/events-routines-state';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';

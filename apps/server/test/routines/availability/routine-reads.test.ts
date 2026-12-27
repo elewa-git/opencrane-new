@@ -8,7 +8,7 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { openfga } from '@opencrane/authz-fixture';
 import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { objectId, TupleClient } from '../../../../../libs/authz/main/src/client.ts';
-import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events/routines';
+import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events-routines-records';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';

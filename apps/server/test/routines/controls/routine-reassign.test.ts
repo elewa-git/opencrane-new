@@ -9,14 +9,14 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
-import { foldRoutine } from '@opencrane/events/routine-fold';
-import { routineControlSchema } from '@opencrane/events/routines';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import { routineControlSchema } from '@opencrane/events-routines-records';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
-import { routines } from '@opencrane/projections/routines';
+import { rebuildRoutineProjection } from '@opencrane/projections-routines/rebuild';
+import { routines } from '@opencrane/projections-routines';
 import { history } from '@opencrane/event-store/event-history';
 
 import { openfga } from '@opencrane/authz-fixture';

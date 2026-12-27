@@ -1,6 +1,6 @@
 /** @file Check that a skipped occurrence leaves earlier claims and unrelated schedules intact. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';

@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 
 import { until } from '@opencrane/authz-fixture';
 import type { ManualClock } from '@opencrane/nats-broker-fixture';
-import { routineActivationSchema } from '@opencrane/events/routines';
+import { routineActivationSchema } from '@opencrane/events-routines-records';
 import { rootTotals } from '@opencrane/budgets-root';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

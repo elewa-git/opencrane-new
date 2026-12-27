@@ -6,7 +6,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { openfga } from '@opencrane/authz-fixture';
 import { joinedMember, routine } from '@opencrane/authz-fixture/routines';

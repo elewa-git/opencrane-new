@@ -1,18 +1,18 @@
 /** @file Check which saved occurrences a scan may claim or skip while the worker holds the lease. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import { foldRoutine } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
+import { calculateRoutineOccurrence } from '@opencrane/events-routines-schedule';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
-import { routines } from '@opencrane/projections/routines';
+import { rebuildRoutineProjection } from '@opencrane/projections-routines/rebuild';
+import { routines } from '@opencrane/projections-routines';
 import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers-queue';
 import * as gateway from '@opencrane/models-gateway-runtime';
-import * as tools from '@opencrane/models/mcp-dispatch';
-import * as broker from '../../../../../libs/models/main/src/credential-broker.ts';
+import * as tools from '@opencrane/tools-mcp-sender';
+import * as broker from '../../../../../libs/tools/credentials/broker/src/credential-broker.ts';
 import { routine } from '@opencrane/authz-fixture/routines';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';

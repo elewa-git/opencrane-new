@@ -18,10 +18,10 @@ import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
 } from '@opencrane/events-computers-turns';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { history } from '@opencrane/event-store/event-history';
-import { RoutineEventType } from '@opencrane/events/routines';
+import { RoutineEventType } from '@opencrane/events-routines-records';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 import {
   ComputerTurnEventType,

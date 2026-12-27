@@ -442,6 +442,7 @@ const registryEntries = [
   ['audit-events-only-in-registry', 'libs/events/audit/src/audit-events.ts'],
   ['bridge-events-only-in-registry', 'libs/events/computers/bridge/src/bridge-events.ts'],
   ['mcp-events-only-in-registry', 'libs/events/tools/records/src/mcp-events.ts'],
+  ['routine-events-only-in-registry', 'libs/events/routines/records/src/routine-events.ts'],
 ];
 
 /** Keep event registration private to the registry even though its imports cross packages. */

@@ -283,7 +283,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/mcp-dispatch.ts": {
+  "libs/tools/mcp/sender/src/mcp-dispatch.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -376,7 +376,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/routine-company-release.ts": {
+  "libs/tools/credentials/routine-release/src/routine-company-release.ts": {
     "max-params": {
       "count": 1
     }
@@ -411,7 +411,7 @@
       "count": 1
     }
   },
-  "libs/projections/main/src/routines.ts": {
+  "libs/projections/routines/src/routines.ts": {
     "max-params": {
       "count": 2
     }

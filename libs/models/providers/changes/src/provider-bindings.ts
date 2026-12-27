@@ -18,7 +18,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { modelForTask } from '@opencrane/models-routing';
 import { models } from '@opencrane/models-pricing';
-import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
+import { providerRoutinePresence } from '@opencrane/projections-routines/presence';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerSecretRef, providerStatus,

@@ -14,7 +14,7 @@ import { retireRoutine } from '../../../src/routines/management/routine-retire.t
 import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/nats-broker-fixture';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import { history } from '@opencrane/event-store/event-history';
 import { joinedMember } from '@opencrane/authz-fixture/routines';
 import { nats, binding, preparedComputer, forbidden, apply } from './sender-fixture.ts';

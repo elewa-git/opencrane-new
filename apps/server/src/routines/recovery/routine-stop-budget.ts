@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { computerSummary } from '@opencrane/auth-computers/summary';
 import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';

@@ -22,6 +22,8 @@
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-routines-records": "0.1.0",
+    "@opencrane/events-routines-state": "0.1.0",
     "@opencrane/events-tools-approval-requests": "0.1.0",
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",

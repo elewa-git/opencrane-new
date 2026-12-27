@@ -7,7 +7,7 @@ import { createLogger } from "@opencrane/observability";
 import { connectProjectionDb } from "@opencrane/projections-database/postgres";
 import { readEvents, ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { rebuildAuditProjection } from "@opencrane/projections-audit-history/rebuild";
-import { rebuildRoutineProjection } from "@opencrane/projections/routine-rebuild";
+import { rebuildRoutineProjection } from "@opencrane/projections-routines/rebuild";
 import { rebuildConversationsProjection } from "@opencrane/projections-conversations-feed";
 import {
   rebuildMemberProjection, rebuildMcpCatalogueProjection, rebuildComputersProjection,

@@ -15,8 +15,8 @@ import * as models from '@opencrane/tools-approval-decisions';
 import { createLogger } from '@opencrane/observability';
 import { listCursor } from '@opencrane/projections-pagination';
 import type { Db, Query } from '@opencrane/projections/db';
-import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
-import { routines } from '@opencrane/projections/routines';
+import { rebuildRoutineProjection } from '@opencrane/projections-routines/rebuild';
+import { routines } from '@opencrane/projections-routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
 

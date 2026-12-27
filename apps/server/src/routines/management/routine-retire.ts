@@ -7,10 +7,10 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
-import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';
+import { RoutineEventType, routineControlSchema } from '@opencrane/events-routines-records';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 

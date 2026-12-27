@@ -6,7 +6,7 @@ import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import type { CheckCataloguePage } from '@opencrane/tools-catalogue-approval/reference.types';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { ToolListener } from '@opencrane/models-decisions-contracts';
-import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
+import { mcpDispatch } from '@opencrane/tools-mcp-sender';
 import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/tools-mcp-dispatch/types';
 
 import { startDiscovery } from './discovery/main.ts';

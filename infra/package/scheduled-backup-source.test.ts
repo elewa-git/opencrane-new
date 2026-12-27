@@ -19,7 +19,7 @@ import { modelAccess } from '@opencrane/projections-models-access';
 import { egressPolicy } from '@opencrane/projections-egress';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { childRequests } from '@opencrane/projections-conversations-children';
-import { routines } from '@opencrane/projections/routines';
+import { routines } from '@opencrane/projections-routines';
 import { addonRequests } from '@opencrane/projections-tools-addons';
 import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
 import {

@@ -4,7 +4,7 @@
  */
 
 import type { GatewayCommandRoutes } from '@opencrane/models-decisions-commands/types';
-import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import { toolDispatchServices } from '@opencrane/tools-mcp-sender';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
 import type { Db } from '@opencrane/projections/db';

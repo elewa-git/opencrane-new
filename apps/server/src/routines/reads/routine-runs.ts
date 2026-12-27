@@ -13,7 +13,7 @@ import {
   routineFinishedSchema,
   routineMissedSchema,
   routineSkippedSchema,
-} from '@opencrane/events/routines';
+} from '@opencrane/events-routines-records';
 
 import { pageFields, progressSchema, progressTimeoutMs } from './page-fields.ts';
 import { PromiseState, RoutinePermission, evidenceTimeoutMs } from '../choices.ts';

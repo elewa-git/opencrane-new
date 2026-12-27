@@ -10,8 +10,8 @@ import {
   routineActivationSchema,
   routineControlSchema,
   routineStopSchema,
-} from '@opencrane/events/routines';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+} from '@opencrane/events-routines-records';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people-ownership/state';

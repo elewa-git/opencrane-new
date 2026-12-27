@@ -14,7 +14,7 @@ import { connectionProfiles } from '@opencrane/projections-connections-profiles'
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { addonRequests } from '@opencrane/projections-tools-addons';
 import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
-import { routines } from '@opencrane/projections/routines';
+import { routines } from '@opencrane/projections-routines';
 import type { Projection } from '@opencrane/projections/runner';
 
 const pilotProjections: readonly Projection[] = [members, mcpCatalogue, computers,

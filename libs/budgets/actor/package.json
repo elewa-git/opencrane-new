@@ -35,6 +35,8 @@
     "@opencrane/budgets-accounting": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-routines-records": "0.1.0",
+    "@opencrane/events-routines-state": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",

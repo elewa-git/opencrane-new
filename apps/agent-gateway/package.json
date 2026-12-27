@@ -42,7 +42,6 @@
     "@opencrane/isolation-network-https": "0.1.0",
     "@opencrane/isolation-network-relay": "0.1.0",
     "@opencrane/memory-preparation": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-decision-request": "0.1.0",
     "@opencrane/models-decisions-commands": "0.1.0",
     "@opencrane/models-decisions-contracts": "0.1.0",
@@ -74,6 +73,7 @@
     "@opencrane/tools-gateway-configuration": "0.1.0",
     "fastify": "5.12.6",
     "zod": "4.6.6",
-    "@opencrane/tools-mcp-dispatch": "0.1.0"
+    "@opencrane/tools-mcp-dispatch": "0.1.0",
+    "@opencrane/tools-mcp-sender": "0.1.0"
   }
 }

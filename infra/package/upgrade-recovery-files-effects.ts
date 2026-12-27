@@ -5,7 +5,7 @@ import * as routes from '@opencrane/files-submission/upload';
 import * as scanner from '@opencrane/files-scanning';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
 import * as scheduler from '../../apps/ops/src/routines/occurrences/routine-due.ts';
-import * as tools from '@opencrane/models/mcp-dispatch';
+import * as tools from '@opencrane/tools-mcp-sender';
 
 /** Prove that recovery reads stored results without starting uploads or live work. */
 export function recoveryEffectProbes() {

@@ -567,8 +567,8 @@ function deniesRoutineDependencies()
     "import { start } from '@opencrane/routines-schedule';",
     "import * as operations from '@opencrane/routines';",
     "const handler = await import('@opencrane/authz/routines');",
-    "type Run = import('@opencrane/events/routine-fold').RoutineState;",
-    "require('@opencrane/events/routines');",
+    "type Run = import('@opencrane/events-routines-state').RoutineState;",
+    "require('@opencrane/events-routines-records');",
   ];
   const paths = [
     'apps/approver/src/main.ts',

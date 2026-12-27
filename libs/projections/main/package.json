@@ -6,9 +6,6 @@
   "description": "Build and read rebuildable PostgreSQL tables from events.",
   "exports": {
     "./db": "./src/db.ts",
-    "./provider-routine-presence": "./src/provider-routine-presence.ts",
-    "./routine-rebuild": "./src/routine-rebuild.ts",
-    "./routines": "./src/routines.ts",
     "./runner": "./src/runner.ts"
   },
   "scripts": {
@@ -16,14 +13,12 @@
   },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/observability": "0.1.0",
-    "@opencrane/observability-handlers": "0.1.0",
-    "zod": "4.6.6"
+    "@opencrane/observability-handlers": "0.1.0"
   },
   "devDependencies": {
-    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-people-members": "0.1.0",

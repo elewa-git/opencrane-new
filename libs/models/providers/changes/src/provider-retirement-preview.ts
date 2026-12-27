@@ -13,7 +13,7 @@ import type { Query } from '@opencrane/projections/db';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
+import { providerRoutinePresence } from '@opencrane/projections-routines/presence';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from '@opencrane/models-providers-registry';

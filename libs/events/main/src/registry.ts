@@ -21,8 +21,8 @@ import {
 import { memoryContextEvent } from '@opencrane/events-memory-context';
 import { privateReportEvents } from '@opencrane/events-conversations-activity/private';
 import { surveyEvents } from '@opencrane/events-agents-onboarding';
-import { routineEvents, modernRoutineExamples } from './routine-events.ts';
-import * as routines from './routines.ts';
+import { routineEvents, modernRoutineExamples } from '@opencrane/events-routines-records/definitions';
+import * as routines from '@opencrane/events-routines-records';
 import { egressEvents } from '@opencrane/events-egress';
 
 import { takeoverEvents } from '@opencrane/events-computers-control/control';

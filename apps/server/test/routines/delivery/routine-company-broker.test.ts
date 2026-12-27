@@ -14,11 +14,11 @@ import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
-import { confirmCredentialRelease } from '../../../../../libs/models/main/src/credential-release.ts';
+import { confirmCredentialRelease } from '../../../../../libs/tools/credentials/release/src/credential-release.ts';
 import { ApprovalEvent } from '../../tools/approvals/decisions/examples.ts';
 import { ProfileEvent } from '../../support/connections/profiles/receipt-examples.ts';
 import { SharedEvent } from '../../conversations/examples.ts';
-import { routineCompanyAskFacts } from '../../../../../libs/models/main/src/routine-company-release.ts';
+import { routineCompanyAskFacts } from '../../../../../libs/tools/credentials/routine-release/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../../../src/routines/recovery/routine-success.ts';
 import { readyHistory } from '../../support/routines/company/history.ts';
 import { RoutineExample, RoutineRecord } from '../examples.ts';

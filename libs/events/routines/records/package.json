@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-routines-records",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Name each saved routine change and check the fields it carries.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/routines.ts",
+    "./definitions": "./src/routine-events.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

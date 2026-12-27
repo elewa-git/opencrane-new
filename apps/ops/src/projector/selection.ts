@@ -8,7 +8,7 @@ import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { members } from '@opencrane/projections-people-members';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
-import { routines } from '@opencrane/projections/routines';
+import { routines } from '@opencrane/projections-routines';
 import type { Projection } from '@opencrane/projections/runner';
 
 import { WorkerMode } from '../worker/modes.ts';

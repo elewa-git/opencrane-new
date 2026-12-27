@@ -22,7 +22,6 @@
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/isolation-network-https": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-accounts-fixture": "0.1.0",
     "@opencrane/models-decisions-contracts": "0.1.0",
     "@opencrane/models-decisions-handler": "0.1.0",
@@ -47,6 +46,7 @@
     "@opencrane/tools-gateway-delivery": "0.1.0",
     "@opencrane/tools-gateway-publication": "0.1.0",
     "@opencrane/tools-mcp-dispatch": "0.1.0",
+    "@opencrane/tools-mcp-sender": "0.1.0",
     "@opencrane/tools-review": "0.1.0",
     "zod": "4.6.6"
   }

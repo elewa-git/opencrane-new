@@ -11,7 +11,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { routineDueSchema } from '@opencrane/events/routines';
+import { routineDueSchema } from '@opencrane/events-routines-records';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';

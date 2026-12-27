@@ -8,7 +8,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import { foldRoutine } from '@opencrane/events-routines-state';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/budgets-actor';

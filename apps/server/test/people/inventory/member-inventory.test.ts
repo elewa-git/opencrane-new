@@ -17,7 +17,7 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
-import { routines } from '@opencrane/projections/routines';
+import { routines } from '@opencrane/projections-routines';
 import { computers } from '@opencrane/projections-computers';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

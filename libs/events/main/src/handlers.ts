@@ -20,7 +20,7 @@ import { McpInstanceEventType } from '@opencrane/events-tools-instances';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 
 import { MaintenanceEventType } from '@opencrane/events-memory-records';
-import { RoutineEventType } from './routines.ts';
+import { RoutineEventType } from '@opencrane/events-routines-records';
 
 /** Name the saved job queues shared by registration, dispatch and recovery. */
 export const HandlerQueue = {

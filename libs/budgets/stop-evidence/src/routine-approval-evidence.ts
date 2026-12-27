@@ -9,7 +9,7 @@ import {
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { data } from '@opencrane/events-envelope/fields';
