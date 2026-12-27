@@ -5,8 +5,8 @@ import { natsFixture, event } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import type { End } from '@opencrane/computers-control-leases/types';
-import { endWriter, grantWriter, renewWriter, returnWriter, WriterSlot,
-  writerProxyInstanceId } from '@opencrane/computers-control-leases';
+import { endWriter, grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
+import { WriterSlot, writerProxyInstanceId } from '@opencrane/computers-control-leases/session';
 import { viewerStream, writerStream } from '@opencrane/computers-rfb/streams';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

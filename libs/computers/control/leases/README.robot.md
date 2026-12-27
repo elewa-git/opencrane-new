@@ -11,8 +11,9 @@ The saved source is Server. Member requests use the requester’s human
 identity. A system closure uses the writer-closure identity after a disconnect,
 expiry or loss of permission.
 Callers import command types from `@opencrane/computers-control-leases/types`
-and supply access checks. `WriterSlot` admits one session for a given silo and
-assistant in this process. A new process has its own `writerProxyInstanceId`.
+and supply access checks. `@opencrane/computers-control-leases/session` owns
+`WriterSlot`. It admits one session for a given silo and assistant in this
+process. A new process has its own `writerProxyInstanceId`.
 [`writerStream`](../../rfb/src/rfb.ts) checks the slot before forwarding input. The original expiry limits
 renewals. Closure without proof leaves work paused. See the
 [server control contract](../../../../apps/server/README.robot.md#saved-requester-writer-lease-part-of-58).

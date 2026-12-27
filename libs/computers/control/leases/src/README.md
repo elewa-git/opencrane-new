@@ -11,8 +11,9 @@ waiting for outstanding messages and the Computer’s final reply.
 
 [Command checks](commands.ts) validate the identifying fields and expiry dates.
 [Lease types](lease.types.ts) describe each command and how to check permission.
-[Writer leases](writer-lease.ts) handle grants, renewals and returns. The
-`WriterSlot` checks the current session and stops input when it loses permission.
+[Writer leases](writer-lease.ts) handle grants, renewals and returns.
+[State checks](state.ts) compare the Computer and requester with the saved lease.
+[WriterSlot](session.ts) stops input when the session loses permission.
 
 ## How it connects
 

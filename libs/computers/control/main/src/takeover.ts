@@ -23,7 +23,8 @@ import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal } from './takeover-refusals.ts';
 import type { ControlWriteCheck } from './control.types.ts';
 import type { Grant, Renew, Return } from '@opencrane/computers-control-leases/types';
-import { grantWriter, renewWriter, returnWriter, WriterSlot } from '@opencrane/computers-control-leases';
+import { grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
+import { WriterSlot } from '@opencrane/computers-control-leases/session';
 
 class ControlUnavailable extends Error {}
 class ControlBindingConflict extends ControlConflict {}
