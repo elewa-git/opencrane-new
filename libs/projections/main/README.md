@@ -6,7 +6,8 @@ Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
 files, computers, tools, personal tool choices, add-on requests, spending, routines and memory.
-The [catalogue](src/mcp-catalogue.ts) supplies checked counts and status details for
+The [catalogue](src/mcp-catalogue.ts) converts
+[saved rows](../tools/catalogue/README.md) to checked counts and status details for
 the [organisation register](../../protocol/tools/register/README.md).
 The [instance reader](src/mcp-instances.ts) follows a personal tool server
 from the request to start it through to its last worker report.

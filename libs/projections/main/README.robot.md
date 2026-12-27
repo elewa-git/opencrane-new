@@ -227,7 +227,8 @@ for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
 The catalogue reference takes precedence over the locator. Remote entries
 show the host and port. Package entries show the image and the first 12
 digest characters. Publication and withdrawal times use UTC.
-Import `McpCatalogueRow` from `@opencrane/projections/mcp-catalogue.types`.
+Use the [catalogue row contract](../tools/catalogue/README.robot.md).
+Import `McpCatalogueRow` from `@opencrane/projections-tools-catalogue/types`.
 The register checks the policy JSON against `toolPolicySchema` before reading its tools.
 It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)
 as available for requests. It uses the saved mode rows when the policy has no

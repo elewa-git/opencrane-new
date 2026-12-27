@@ -11,7 +11,8 @@ change history.
 ## Main files
 
 - [Tool policy](tool-policy.ts) uses the [Memory installation review](../../memory/installation/README.md) while replaying the saved tool list.
-- [Catalogue columns](mcp-catalogue.types.ts) describe the rows [PostgreSQL](pg.ts) returns
+- [Catalogue columns](../../tools/catalogue/src/mcp-catalogue.types.ts)
+  describe the rows [PostgreSQL](pg.ts) returns
   to the [tool register](mcp-catalogue.ts). It maps each event to the saved
   lifecycle and checks policy and discovery results before choosing a status.
 - [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.

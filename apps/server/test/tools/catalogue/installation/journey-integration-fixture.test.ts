@@ -14,7 +14,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import {
   mapMcpCatalogueRows, mcpCatalogue,
 } from '@opencrane/projections/mcp-catalogue';
-import type { McpCatalogueRow } from '@opencrane/projections/mcp-catalogue.types';
+import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { pgDb } from '@opencrane/projections/postgres';
 import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';
 

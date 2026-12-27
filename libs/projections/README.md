@@ -15,6 +15,8 @@ that applies changes and the queries that read them.
 The [Connections folder](connections/README.md) holds the
 [profile index](connections/profiles/README.md). It lists each member's
 saved tool accounts in creation order.
+The [Tools folder](tools/README.md) describes the
+[catalogue rows](tools/catalogue/README.md) that feed the organisation register.
 The [Memory folder](memory/README.md) contains the
 [installation review](memory/installation/README.md). It checks the review
 saved when the installation first made its own tools available.

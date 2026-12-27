@@ -17,7 +17,7 @@ import { integrationRowSchema } from '@opencrane/protocol-tools-register';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
 import type { Query } from './db.ts';
-import type { McpCatalogueRow } from './mcp-catalogue.types.ts';
+import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import type { Projection } from './runner.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';

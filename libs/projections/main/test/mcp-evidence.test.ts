@@ -9,7 +9,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 
-import type { McpCatalogueRow } from '../src/mcp-catalogue.types.ts';
+import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '../src/tool-policy.ts';
 import { mapMcpCatalogueRows, mcpCatalogue } from '../src/mcp-catalogue.ts';
 import { ProjectionRunner } from '../src/runner.ts';
