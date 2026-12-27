@@ -1352,7 +1352,7 @@ const grantChanges = [
   ['kept prior count', { retained: 4 }],
   ['increased new count', { moved: 3 }],
   ['existing target', { existing: true }],
-  ['new directory', { destination: grantReader.replace('policy/', 'other/') }],
+  ['new directory', { destination: grantReader.replace('/access/', '/other/') }],
   ['wrong entry', { entry: './src/other.ts' }],
   ['extra export', { publish: grantExport + '\nexport { activeTarget };' }],
   ['retired permission command', {
