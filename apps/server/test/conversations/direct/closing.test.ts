@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversations } from '@opencrane/projections/conversations';
@@ -371,6 +371,45 @@ async function removeAfterGroupClose(action: typeof removeParticipant | typeof l
 it.each([removeParticipant, leaveGroup] as const)(
   'allows a group participant to %s after public close and revokes history access',
   removeAfterGroupClose, serviceTimeoutMs);
+
+/** Refuse an invalid origin before checking the body. Reject malformed choices without a write. */
+async function rejectInvalidChoice()
+{
+  const fixture = await directFixture();
+  try {
+    await fixture.create();
+    const before = await fixture.nats.store.head();
+    const payload = {
+      id: 'invalid-choice',
+      action: archiveChoice,
+      archived: true,
+      joinEventId: 'create',
+      expectedArchivePosition: -1,
+    };
+    const request = {
+      method: HttpMethod.Write,
+      url: '/api/conversations/direct/state',
+      headers: fixture.headers(),
+      payload,
+    };
+    const headers = { ...request.headers, origin: 'https://other.example.test' };
+    const foreign = { ...request, headers };
+    const refused = await fixture.app.inject(foreign);
+    assert.equal(refused.statusCode, 403);
+    const invalid = await fixture.app.inject(request);
+    assert.equal(invalid.statusCode, 400);
+    const refusal = z.strictObject({ status: z.literal(Reply.Refused) });
+    refusal.parse(refused.json());
+    refusal.parse(invalid.json());
+    assert.equal(invalid.headers['cache-control'], 'no-store');
+    assert.equal(await fixture.nats.store.head(), before);
+  } finally {
+    await fixture.close();
+  }
+}
+
+it('checks origin before preference fields and never saves a malformed choice',
+  rejectInvalidChoice, serviceTimeoutMs);
 
 /** Recover a saved archive change before the conversation list catches up. */
 async function archiveAfterLostReply()

@@ -15,7 +15,7 @@ between people must never start work on a Computer or spend a model budget.
 - [Messages](direct-chat-http.test.ts) check who may post, read and subscribe,
   even when a person loses access while reading.
 - [Closing and archive choices](closing.test.ts) cover simultaneous commands, closed
-  conversations, read progress and returning to a group after removal.
+  conversations, read progress, invalid requests and returning to a group after removal.
 - [Group access](groups.test.ts) compares the proposed participants with the group the
   creator reviewed. It checks what happens if membership changes during a request.
 - [Lists](lists.test.ts) check ordering, search results and page boundaries, including
