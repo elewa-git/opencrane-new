@@ -10,7 +10,7 @@ import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import type {
-  OAuthConfigurationLoader, PreparePersonalOAuth,
+  OAuthConfigurationLoader, PersonalToolContext, PreparePersonalOAuth,
 } from '@opencrane/tools-credentials-selection/types';
 
 import type { SelectionDependencies } from './connection-selection.types.ts';
@@ -117,7 +117,7 @@ export interface PersonalToolRequest
   /** Load the operator's public OAuth settings for the selected server. */
   loadConfiguration: OAuthConfigurationLoader;
   /** Keep the profile and selection revision that the turn authorised. */
-  boundSelection: { profileId: string; selectionRevision: number };
+  boundSelection: Pick<PersonalToolContext, 'profileId' | 'selectionRevision'>;
   /** Reuse the server events read before renewal when the caller has them. */
   serverRows?: StoredEvent[];
 }

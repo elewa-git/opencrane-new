@@ -47,21 +47,29 @@ export interface ToolListener
 
 /** Use the same installation credentials and history reader throughout the decision. */
 export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOptions & {
+  /** Read the saved conversation before checking the turn's current access. */
   conversationHistory: DecisionConversationReader;
+  /** Sign a Memory context only if this installation supports it. */
   memory?: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'memoryContext'>;
 };
 
 /** Keep the installed tool routes and the optional background operations together. */
-export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler };
+export type DispatchOptions = McpDispatchOptions & {
+  /** Start an authorised child through the separate Gateway command listener. */
+  childStart?: ChildStartHandler;
+};
 
 /** Supply only the services available to this listener and its private diagnostic log. */
 export interface DecisionHandlerOptions
 {
   /** Issue a single-use permit when Agent Gateway has a receiver for it. */
   permits?: ToolPermitIssuer | undefined;
+  /** Check a managed provider only when its verification service is available. */
   providers?: ProviderVerificationOptions | undefined;
   /** Check sign-in metadata and request renewal without reading a tool credential. */
   personalPreparation?: ReadPersonalPreparation | undefined;
+  /** Recheck access while a permitted outbound connection stays open. */
   egress?: EgressRelayRegistry | undefined;
+  /** Record private failures without exposing the cause to the client. */
   logger: Pick<Logger, 'warn'>;
 }
