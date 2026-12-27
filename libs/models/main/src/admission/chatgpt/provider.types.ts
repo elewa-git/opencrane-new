@@ -20,6 +20,8 @@ export interface IdentityAttempt
 
 /** Distinguish a lost grant from a temporary failure when using a personal plan. */
 export const GrantStatus = {
+  /** No account has been linked for this member. */
+  Missing: 'missing',
   /** A new token has replaced the saved one. */
   Renewed: 'renewed',
   /** The provider no longer accepts this grant. */
