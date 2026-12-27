@@ -35,7 +35,7 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
   keeps the saved outcome and request ID together, even if the reply fails.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).
-- [Approval checks](approval-invalidation.ts) use the [saved request and conversation](approval-invalidation.types.ts)
+- [Approval checks](../../../tools/approval-withdrawal/src/approval-invalidation.ts) use the [saved request and conversation](../../../tools/approval-withdrawal/src/approval-invalidation.types.ts)
   to decide whether consent still covers a tool call.
 - [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.

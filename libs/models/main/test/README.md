@@ -42,7 +42,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
   the public route refuses before reading the body and a retry cannot spend twice.
   Private turn caller credentials are covered in Computer's own
   [Private turn callers](../../../computers/private-callers/README.md) package.
-- [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
+- [Approval checks](../../../tools/approval-withdrawal/test/approval-turn.test.ts) distinguish an ended turn from a new
   message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.

@@ -66,6 +66,8 @@ access before showing an account notice or offering a tool.
 | [Company accounts](accounts/company/README.md) | Check an administrator, record the company opt-in choice and check shared company profiles. |
 | [Tool policy](mcp/policy/README.md) | Check a signed tool request against saved administrator policy and personal choice. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
+| [Approval record](approval-record/README.md) | Rebuild the visible approval record in order from saved events. |
+| [Approval withdrawal](approval-withdrawal/README.md) | Check later changes against a pending approval so the caller can close stale consent. |
 
 Server owns the member’s settings. [Agent Gateway](../../apps/agent-gateway/README.md)
 verifies a candidate key with the registered service. For that check,

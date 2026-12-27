@@ -20,11 +20,11 @@ import {
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { approvalInvalidation, invalidatesApproval } from './approval-invalidation.ts';
+import { approvalInvalidation, invalidatesApproval } from '@opencrane/tools-approval-withdrawal/invalidation';
 import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
-  from './approval-invalidation.types.ts';
-import { approvalPolicyChange } from './approval-cancellation.ts';
-import { approvalRecord } from './approval-record.ts';
+  from '@opencrane/tools-approval-withdrawal/types';
+import { approvalPolicyChange } from '@opencrane/tools-approval-withdrawal/cancellation';
+import { approvalRecord } from '@opencrane/tools-approval-record';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import type { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';

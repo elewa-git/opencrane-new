@@ -14,7 +14,7 @@ record so an approval card can explain what happened.
 
 ## Where it fits
 
-[Events](../../README.md) owns the saved format. [Models](../../../models/main/src/approval-record.ts)
+[Events](../../README.md) owns the saved format. [Models](../../../tools/approval-record/src/approval-record.ts)
 reads the records while rebuilding a card. [Protocol](../../../protocol/tools/approvals/src/approvals.ts)
 checks the reason the website can show. These checks run
 in memory. The package opens no connection and writes no events.
@@ -52,7 +52,7 @@ A member approves a [reviewed call](../approval-requests/README.md). The [decisi
 requires the member and approval identifiers. The event records what the
 member chose. The caller must still check whether the tool can run.
 
-A turn stops. The [approval reader](../../../models/main/src/approval-record.ts)
+A turn stops. The [approval reader](../../../tools/approval-record/src/approval-record.ts)
 finds the saved cancellation and checks its fields. A card can then show the
 recorded reason. If the record has no reason the reader leaves it absent.
 The [approval rules](../../../models/main/src/approvals.ts) decide when

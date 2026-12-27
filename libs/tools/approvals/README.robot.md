@@ -39,8 +39,8 @@ Use [the participant contract](../../protocol/tools/call-status/README.robot.md)
 for the fields in `OriginalCallStatus`.
 Models supplies [approval reads](../../models/main/src/approvals.ts),
 [activity reads and options](../../models/main/src/decision-activity.ts),
-[the invalidation rule](../../models/main/src/approval-invalidation.ts) and
-[timestamp conversion](../../models/main/src/approval-record.ts).
+[the invalidation rule](../approval-withdrawal/src/approval-invalidation.ts) and
+[timestamp conversion](../approval-record/src/approval-record.ts).
 
 The [route](../../../apps/server/src/chat/approvals/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the

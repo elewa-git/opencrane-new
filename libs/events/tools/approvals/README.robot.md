@@ -34,7 +34,7 @@ string `approvalId`. The optional `cancelReason` must pass `approvalCancelReason
 
 ## Readers
 
-[Models](../../../models/main/src/approval-record.ts) sets the end time from the
+[Models](../../../tools/approval-record/src/approval-record.ts) sets the end time from the
 event envelope. Expiry has its own `approval.expired` event and carries no
 cancellation reason. [Protocol](../../../protocol/tools/approvals/src/approvals.ts)
 applies the same optional reason to the approval card.

@@ -311,6 +311,7 @@
     "@opencrane/secrets-connections-staging": "0.1.0",
     "@opencrane/secrets-redaction": "0.1.0",
     "@opencrane/secrets-onboarding": "0.1.0",
+    "@opencrane/tools-approval-withdrawal": "0.1.0",
     "@opencrane/tools-catalogue-authority": "0.1.0",
     "@opencrane/tools-catalogue-memory": "0.1.0",
     "@opencrane/tools-credentials-startup": "0.1.0",

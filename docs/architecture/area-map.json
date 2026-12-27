@@ -283,6 +283,8 @@
         {
           "name": "Approval",
           "paths": [
+            "libs/tools/approval-withdrawal/src/",
+            "libs/tools/approval-record/src/",
             "libs/tools/main/src/approvals/",
             "apps/server/src/routines/restrictions/routine-approval-expiry.ts"
           ]

@@ -1,0 +1,40 @@
+{
+  "name": "@opencrane/tools-approval-withdrawal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Withdraw permission when a grant changes or the approved turn ends.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./cancellation": "./src/approval-cancellation.ts",
+    "./invalidation": "./src/approval-invalidation.ts",
+    "./types": "./src/approval-invalidation.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/projections-tools-policy": "0.1.0",
+    "@opencrane/protocol-tools-approvals": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

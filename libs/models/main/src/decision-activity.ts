@@ -9,7 +9,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
-import { invalidatesApproval } from './approval-invalidation.ts';
+import { invalidatesApproval } from '@opencrane/tools-approval-withdrawal/invalidation';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';

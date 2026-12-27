@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { approvalInvalidation } from '../../../../../libs/models/main/src/approval-invalidation.ts';
+import { approvalInvalidation } from '@opencrane/tools-approval-withdrawal/invalidation';
 import { approvalFixture } from '../../support/approvals/approval-fixture.ts';
 
 async function invalidatesSnapshot(missingStart: boolean, type: string) {

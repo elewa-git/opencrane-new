@@ -447,6 +447,8 @@
                 "@opencrane/tools-accounts-profiles-admin",
                 "@opencrane/tools-accounts-profiles-personal",
                 "@opencrane/tools-addons",
+                "@opencrane/tools-approval-record",
+                "@opencrane/tools-approval-withdrawal",
                 "@opencrane/tools-approvals",
                 "@opencrane/tools-catalogue",
                 "@opencrane/tools-catalogue-access",

@@ -46,6 +46,6 @@ without reading their payload.
 
 ## Approval checks
 
-[Approval tests](../../models/main/test/approval-turn.test.ts) distinguish
+[Approval tests](../../tools/approval-withdrawal/test/approval-turn.test.ts) distinguish
 a matching end record from a new message or a replacement turn. Those
 changes can invalidate consent independently of the end of a turn.

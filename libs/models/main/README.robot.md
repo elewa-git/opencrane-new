@@ -1031,7 +1031,7 @@ the watch closed and make gateway preparation refuse the obsolete publication.
 
 ## Approval reply evidence
 
-The [approval record reader](src/approval-record.ts) checks `approval.decided`
+The [approval record reader](../../tools/approval-record/src/approval-record.ts) checks `approval.decided`
 with the [saved decision schema](../../events/tools/approvals/src/approval-decision.ts).
 The decision records a member’s choice independently of a later tool reply.
 

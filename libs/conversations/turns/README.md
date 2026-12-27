@@ -68,7 +68,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/conversations-turns
-nice -n 10 npx vitest run libs/conversations/turns/test/ libs/models/main/test/approval-turn.test.ts
+nice -n 10 npx vitest run libs/conversations/turns/test/ libs/tools/approval-withdrawal/test/approval-turn.test.ts
 ```
 
 After reading an event from the right conversation, check it against the
