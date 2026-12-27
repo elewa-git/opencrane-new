@@ -69,6 +69,43 @@ function chains()
 }
 test('separate chained calls, collection steps and inline callbacks', chains);
 
+const spec = 'apps/web/src/app/account.component.spec.ts';
+const suite = 'apps/server/test/account.test.ts';
+const vitest = "import { expect } from 'vitest';\n";
+
+function directAssertions()
+{
+  assert.deepEqual(issues(vitest + 'expect(value).toEqual(expected);', suite), []);
+  assert.deepEqual(issues(vitest + 'expect(value).not.toBeNull();', fixture), []);
+  assert.deepEqual(issues(vitest + 'await expect(load()).resolves.not.toBeNull();', spec), []);
+  const renamed = "import { expect as verify } from 'vitest';\n";
+  assert.deepEqual(issues(renamed + 'await verify(load()).rejects.toThrow();', suite), []);
+}
+test('allow direct Vitest assertions in suites and their shared fixtures', directAssertions);
+
+function ordinaryCalls()
+{
+  const cases = [
+    [file, vitest + 'expect(value).toEqual(expected);'],
+    [suite, "import { expect } from 'other';\nexpect(value).toEqual(expected);"],
+    [suite, "import type { expect } from 'vitest';\nexpect(value).toEqual(expected);"],
+    [suite, vitest + 'function check(expect)\n{\n  expect(value).toEqual(expected);\n}'],
+    [suite, vitest + 'expect(value).result.toEqual(expected);'],
+    [suite, vitest + 'expect(value).save();'],
+    [suite, vitest + 'expect(value).toString();'],
+    [suite, vitest + 'expect(value).toBe(true).save();'],
+    [suite, vitest + 'expect(input.trim().toLowerCase()).toEqual(expected);'],
+    [suite, vitest + 'expect(value).toEqual(input.trim().toLowerCase());'],
+  ];
+  for (const [path, code] of cases)
+  {
+    const findings = issues(code, path);
+    assert.equal(findings.length, 1, code);
+    assert.equal(findings[0].rule, 'call-chain', code);
+  }
+}
+test('keep ordinary chains visible even inside a Vitest assertion', ordinaryCalls);
+
 function contractTypes()
 {
   rejects('public-type', 'export interface Member { id: string }');

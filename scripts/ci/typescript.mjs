@@ -6,6 +6,7 @@ import ts from 'typescript';
 
 import { movedSources } from './module-moves.mjs';
 import { qualityBase } from './baseline.mjs';
+import { declaration, sourceProgram } from './bindings.mjs';
 import {
   declarationName, recordDeclarations, transferredDeclarations,
 } from './declaration-moves.mjs';
@@ -141,6 +142,38 @@ function chained(node)
   return ts.isCallExpression(receiver);
 }
 
+/** Bind only tests that use Vitest so shadowed names still count as ordinary calls. */
+function testProgram(path, text)
+{
+  const testFile = /(?:^tests?\/|\/test\/|\.(?:test|spec)\.[cm]?tsx?$)/u.test(path);
+  if (!testFile || !text.includes('vitest'))
+    return;
+  return sourceProgram(new Map([[path, text]]), [path]);
+}
+
+/** Treat a direct Vitest matcher as one assertion. Its operands still receive normal checks. */
+function directAssertion(context, target)
+{
+  if (!context.program || !ts.isPropertyAccessExpression(target))
+    return false;
+  const method = target.name.text;
+  if (!/^to[A-Z]/u.test(method) || Object.hasOwn(Object.prototype, method))
+    return false;
+  let receiver = target.expression;
+  if (ts.isPropertyAccessExpression(receiver) && receiver.name.text === 'not')
+    receiver = receiver.expression;
+  if (ts.isPropertyAccessExpression(receiver) && ['resolves', 'rejects'].includes(receiver.name.text))
+    receiver = receiver.expression;
+  if (!ts.isCallExpression(receiver) || !ts.isIdentifier(receiver.expression))
+    return false;
+  const binding = declaration(receiver.expression, context.program.getTypeChecker());
+  if (!binding || !ts.isImportSpecifier(binding) || ts.isTypeOnlyImportDeclaration(binding))
+    return false;
+  const entry = ts.findAncestor(binding, ts.isImportDeclaration);
+  const imported = binding.propertyName ?? binding.name;
+  return entry.moduleSpecifier.text === 'vitest' && imported.text === 'expect';
+}
+
 /** Count map and filter once per statement, even for sibling calls passed to another method. */
 function collection(context, node, method)
 {
@@ -160,7 +193,7 @@ function call(context, node)
   if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target))
     return;
   const method = ts.isPropertyAccessExpression(target) ? target.name.text : target.argumentExpression.text;
-  if (chained(target.expression))
+  if (chained(target.expression) && !directAssertion(context, target))
     context.report('call-chain', target, owner(node) + ' ' + target.getText());
   if (method === 'map' || method === 'filter')
     collection(context, node, method);
@@ -195,8 +228,10 @@ function publicContracts(context)
 /** Read actual syntax and line numbers, ignoring text examples, comment bodies and signatures. */
 function inspectFile(path, text, findings, registry, unchanged)
 {
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  const context = { source, line, report, decisions: new Set(), collections: new Set() };
+  const program = testProgram(path, text);
+  const source = program?.getSourceFile(path) ??
+    ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const context = { source, program, line, report, decisions: new Set(), collections: new Set() };
   recordDeclarations(source, path, registry, syntaxScope);
   if (unchanged)
     recordDeclarations(source, path, unchanged, syntaxScope);

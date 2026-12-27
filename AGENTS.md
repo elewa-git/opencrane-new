@@ -139,7 +139,9 @@ any agent skill that prefers short code.
   A reader should understand each function without scrolling.
 - Avoid chaining. Give each step its own statement and a descriptive variable
   name. At most one `.map(namedFunction)` or `.filter(namedFunction)` per
-  statement.
+  statement. In tests, write direct Vitest assertions such as
+  `expect(receipt.status).toBe(expected)`. Keep other calls inside the
+  assertion subject to the same rules as production code.
 - Avoid inline definitions. Don't put arrow functions with logic, object
   builders or callbacks inside a call; define a named function or constant
   first.
