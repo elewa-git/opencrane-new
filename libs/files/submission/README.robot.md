@@ -32,6 +32,10 @@ access, a request is invalid or an upload dependency is unavailable.
 
 ## Inputs from Server
 
+Import `UploadInput` and `FileCommand` from `@opencrane/files-submission/options`.
+Upload input carries the original bytes. A command carries only the fields for
+a file event. Check them against the selected schema before reading the chat.
+
 `FileOptions` from `@opencrane/files-submission/options` supplies the
 silo, event store, scan function and a
 client that can write a file. The acknowledgement contains an object tag

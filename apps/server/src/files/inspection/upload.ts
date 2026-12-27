@@ -1,8 +1,8 @@
 /** @file Give every Server upload the same document inspection worker. */
 
 import { inspectFile } from './inspect-file.ts';
-import type { FileOptions } from '@opencrane/files-submission/options';
-import { uploadFile as submitFile, type UploadInput } from '@opencrane/files-submission/upload';
+import type { FileOptions, UploadInput } from '@opencrane/files-submission/options';
+import { uploadFile as submitFile } from '@opencrane/files-submission/upload';
 
 /** Supply the worker when Server accepts either an attachment or an assistant file. */
 export function withInspection(options: FileOptions)

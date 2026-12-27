@@ -1,5 +1,10 @@
 /** @file Limit what file submission can ask of the event store, object store and scanner. */
 
+import type { z } from 'zod';
+
+import type { fileEvents, fileUploadedDataSchema } from '@opencrane/events-files';
+import type { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
+import type { FileEventType } from '@opencrane/events-files/names';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ScanVerdict } from '@opencrane/files-scanning/types';
 
@@ -35,4 +40,42 @@ export interface InspectedFileOptions extends FileOptions
 {
   /** Resolve to the recognised media type or refuse an unsafe or unsupported file. */
   inspectFile(name: string, bytes: Buffer): Promise<string>;
+}
+
+type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
+
+/** Identify a member attachment, an assistant file or a captured screenshot before inspection. */
+export interface UploadInput
+{
+  /** Reuse this key only for a retry of the same submission. */
+  key: string;
+  /** Match the claimed file name to the inspected content. */
+  name: string;
+  /** Supply the original bytes for inspection, scanning and storage. */
+  bytes: Buffer;
+  /** Bind an assistant's file to the turn that produced it. */
+  turnId?: string;
+  /** Identify the captured desktop and its dimensions. */
+  screenshot?: NonNullable<UploadedFile['screenshot']>;
+  /** Recheck access before saving a screenshot or another restricted upload. */
+  checkAccess?: () => Promise<void>;
+}
+
+type FileSchema = (typeof fileEvents)[number]['dataSchema'] | typeof agentFileChangedDataSchema;
+
+/** Validate the request against the registered file event before using any of its fields. */
+export interface FileCommand
+{
+  /** Limit the command to this installation. */
+  silo: string;
+  /** Check this member's right to record the file. */
+  memberId: string;
+  /** Keep the same event id on every retry. */
+  eventId: string;
+  /** Select the event data schema that must accept the supplied fields. */
+  type: typeof FileEventType[keyof typeof FileEventType];
+  /** Accept incomplete input for validation. The command must reject it before reading history. */
+  value: Partial<z.input<FileSchema>>;
+  /** Confirm the caller can still submit the file immediately before appending. */
+  checkAccess?: () => Promise<void>;
 }

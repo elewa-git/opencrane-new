@@ -18,6 +18,7 @@ import {
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { fileIdReused, FileRefusal, parseFileInput } from '@opencrane/files/refusals';
+import type { FileCommand } from './options.types.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
 const fileAssistantSchema = assistantFields.extend({ kind: z.string() });
@@ -110,15 +111,6 @@ function findEventOfType(rows: StoredEvent[], type: string) {
     }
   }
   return undefined;
-}
-
-export interface FileCommand {
-  silo: string;
-  memberId: string;
-  eventId: string;
-  type: typeof FileEventType[keyof typeof FileEventType];
-  value: unknown;
-  checkAccess?: () => Promise<void>;
 }
 
 /** Only writes one conditional append. Storage and delivery are IO reactions. */

@@ -1,17 +1,14 @@
 /** @file Check one upload and confirm the saved result before reporting it to Server. */
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
-import { maximumFileBytes, type fileUploadedDataSchema } from '@opencrane/events-files';
+import { maximumFileBytes } from '@opencrane/events-files';
 import { DocumentRefusal, FileEventType, FileScanResult } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
-import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from '@opencrane/files/refusals';
 import { inspectionReason } from '@opencrane/files-inspection/refusal';
-import type { FileOptions, InspectedFileOptions } from './options.types.ts';
+import type { FileOptions, InspectedFileOptions, UploadInput } from './options.types.ts';
 import type { ScanVerdict } from '@opencrane/files-scanning/types';
-
-type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 /** Report a fixed refusal reason without disclosing parser details. */
 async function inspectUpload(options: InspectedFileOptions, name: string, bytes: Buffer)
@@ -44,15 +41,6 @@ function infectedUpload(fileId: string) {
 export function uploadIdentity(silo: string, conversationId: string, memberId: string, key: string) {
   const identity = JSON.stringify([silo, conversationId, memberId, key]);
   return sha256Digest(identity);
-}
-
-export interface UploadInput {
-  key: string;
-  name: string;
-  bytes: Buffer;
-  turnId?: string;
-  screenshot?: NonNullable<UploadedFile['screenshot']>;
-  checkAccess?: () => Promise<void>;
 }
 
 /** Inspect, scan and record one file, returning the original receipt on retry. */
