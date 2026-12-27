@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/models-integration-account-selection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check whether a saved tool choice and its account are still available when a turn starts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/models-accounts-fixture": "0.1.0",
+    "@opencrane/models-decisions-personal-tools": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "@opencrane/tools-accounts-profiles-personal": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-catalogue-memory": "0.1.0",
+    "@opencrane/tools-credentials-choice": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  }
+}

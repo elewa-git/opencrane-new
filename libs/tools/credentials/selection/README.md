@@ -82,7 +82,7 @@ events in memory. The second uses the [local test services](../../../models/main
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-credentials-selection
 nice -n 10 npx vitest run libs/tools/credentials/selection/test
-nice -n 10 npx vitest run libs/models/main/test/oauth-selection.test.ts
+nice -n 10 npx vitest run tests/integration/models/account-selection/test/oauth-selection.test.ts
 ```
 
 ## Where to read more

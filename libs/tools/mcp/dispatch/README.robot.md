@@ -18,6 +18,11 @@
   unfinished upload still uses the permit.
 - This package does not send the request. The caller must recheck the exact call and current
   access inside the writer queue before sending.
+- `McpPermitOperations` in [src/mcp-dispatch.types.ts](src/mcp-dispatch.types.ts) gives Approver a
+  narrow set of permit operations. `bindPolicy` selects the route and personal account for the final
+  check, `setPermit` attaches a single-use permit to an allowed response only, and `acknowledged`
+  returns the latest publication confirmed by the gateway or `null`. Agent Gateway alone sends the
+  call.
 
 ## Verification
 

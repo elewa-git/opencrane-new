@@ -5,7 +5,7 @@
     "max": 4658
   },
   {
-    "file": "libs/models/main/test/mcp-dispatch.test.ts",
+    "file": "tests/integration/models/mcp/test/mcp-dispatch.test.ts",
     "rule": "max-lines",
     "max": 3622
   }

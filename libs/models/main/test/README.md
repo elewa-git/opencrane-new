@@ -7,16 +7,18 @@
 Choose an account and check access → **Test whether the call can proceed** → Send the call or refuse it
 
 An assistant needs the right account, connection and permission before it uses a model or tool.
-The tests in this folder check those choices, access to credentials and Memory, and the start
-of a call. Related integration suites check payment choices, spending limits and the final
+The tests in this folder check account selection, credential access and Memory rights.
+Related integration suites check the start of a call, payment choices, spending limits and the final
 usage report. A failure in these checks could mean that someone is charged twice, a removed
 member can still spend, or a private error reaches a reply.
 
 ## What it is responsible for
 
-Check [sign-in selection](oauth-selection.test.ts), [connection selection](connection-selection.test.ts)
-and the [credential broker](credential-broker.test.ts). Check saved
-[catalogue renewal history](catalogue-renewal-history.test.ts) and [Memory rights](memory-rights.test.ts).
+Three local checks cover [account selection](connection-selection.test.ts),
+[credential access](credential-broker.test.ts) and [Memory rights](memory-rights.test.ts).
+The [account selection suite](../../../../tests/integration/models/account-selection/README.md) checks
+[sign-in selection](../../../../tests/integration/models/account-selection/test/oauth-selection.test.ts) and
+[catalogue renewal history](../../../../tests/integration/models/account-selection/test/catalogue-renewal-history.test.ts) across components.
 The dispatch tests listed below check whether a call can start and proceed.
 
 Related integration suites cover linked ChatGPT plan renewal, payer decisions, native retries,
@@ -106,13 +108,13 @@ leads to another package or test suite. Most checks that span packages are in th
   and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
   check the request and reply.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
-- [Dispatch start](dispatch-start.test.ts) checks that two sockets share a
+- [Dispatch start](../../../../tests/integration/models/mcp/test/dispatch-start.test.ts) checks that two sockets share a
   single attempt and a fresh issuer rejects old permits. Only the caller that
   saved a new start can send the request or record a refusal against it.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [Memory policy](../../../../tests/integration/models/memory/test/memory-policy.test.ts) compares a local read with a received
   Recall and checks that the policy lookup makes no HTTP request.
-- [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
+- [`mcp-dispatch.test.ts`](../../../../tests/integration/models/mcp/test/mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [Personal delivery](../../../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts) checks that an expired permission
   stops the credential and the request body before either reaches the tool.
   A successful call or a lost reply records one result against the approved request.
@@ -123,10 +125,10 @@ leads to another package or test suite. Most checks that span packages are in th
 ## How it connects
 
 Developers run these tests against the models code to find out whether a change has weakened
-access checks, account selection or the rules for starting a call.
+account selection, credential access or Memory rights.
 
 The tests in this folder exercise the [main implementation](../src/README.md),
-including connection selection, credential access, Memory rights and tool dispatch. They share
+including account selection, credential access and Memory rights. They share
 scenarios with other suites through the [test fixtures](../../../../tests/fixtures/README.md).
 Peer package suites live beside their own libraries in
 [Model routing](../../routing/README.md), [Model requests](../../requests/README.md),

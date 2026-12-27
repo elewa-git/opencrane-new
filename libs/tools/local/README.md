@@ -61,12 +61,12 @@ The sender returns that refusal without trying the replacement.
 
 ## How to run or test it
 
-Run from the repository root. The [dispatch tests](../../models/main/test/mcp-dispatch.test.ts)
+Run from the repository root. The [dispatch tests](../../../tests/integration/models/mcp/test/mcp-dispatch.test.ts)
 use local HTTP receivers and a disposable event log.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-local
-nice -n 10 npx vitest run libs/models/main/test/mcp-dispatch.test.ts -t 'sends original bytes'
+nice -n 10 npx vitest run tests/integration/models/mcp/test/mcp-dispatch.test.ts -t 'sends original bytes'
 ```
 
 Once the dispatcher has checked the route, permit and exact request bytes,

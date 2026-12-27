@@ -20,6 +20,10 @@
 - Isolated `testSpending` uses a single-test writer with no competing process, and real session
   locks belong in Budget application tests.
 
+Import `readModelEvents` and `send` directly from `@opencrane/models-requests-fixture/request`.
+The `@opencrane/models-requests-fixture/private-chat` helper serves only the setup in
+[private-plan-chats.ts](../../../apps/server/test/support/models/private-plan-chats.ts).
+
 ## Verification
 
 ```sh

@@ -18,6 +18,7 @@ back per scenario and show which joined behaviour needs attention.
 ## Packages
 
 - [Company account choices](accounts/README.md)
+- [Account selection checks](account-selection/README.md)
 - [Personal ChatGPT plan links](chatgpt/README.md)
 - [Codex requests and tool calls](codex/README.md)
 - [Provider availability and retirement](providers/README.md)

@@ -2,16 +2,16 @@
 
 [OpenCrane](../../../../README.md) › [Tests](../../../README.md) › [Integration tests](../../README.md) › [Model integration checks](../README.md) › Tool publication and call timing checks
 
-**Reviewing discovered tools for publication and sending an approved personal tool call**
+**Reviewing discovered tools for publication and sending an approved tool call**
 
-Discovery records a tool catalogue or a member requests a personal call → **These checks shift catalogue state, cancellation and time at sensitive moments** → A developer confirms that the saved outcome matches the approval
+Discovery records a tool catalogue or a member requests a tool call → **These checks shift catalogue state, access, cancellation and time at sensitive moments** → A developer confirms that the saved outcome matches the approval
 
 Approval can go stale while a catalogue refreshes or a secure connection opens. Someone could
 then publish a changed tool or send a call after its permission window closed.
 
 ## Where it fits
 
-Changes to tool review, catalogue monitoring or personal dispatch are the reason to run this
+Changes to tool review, catalogue monitoring or tool dispatch are the reason to run this
 suite. Its results point the developer to the stage where an approval and its outcome disagree.
 
 ### Business logic

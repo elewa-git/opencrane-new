@@ -62,5 +62,5 @@ return code `-32603` and message `Remote tool error`. Replace an unsafe ID with
 Run the [local tests](README.md#how-to-run-or-test-it). The
 [personal call tests](../../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts) match
 one result to the original start for both a response and a lost reply. The
-[dispatch tests](../../models/main/test/mcp-dispatch.test.ts) exercise remote
+[dispatch tests](../../../tests/integration/models/mcp/test/mcp-dispatch.test.ts) exercise remote
 calls with a real gateway, including refusals and ambiguous results.

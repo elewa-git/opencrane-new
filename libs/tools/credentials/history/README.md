@@ -93,7 +93,7 @@ for the rotation and sign-in tests.
 nice -n 10 npm run typecheck -w libs/tools/credentials/history
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/history/test
 nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/credential-custody/test/bearer-connections.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/oauth-selection.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/account-selection/test/oauth-selection.test.ts
 ```
 
 ## Where to read more

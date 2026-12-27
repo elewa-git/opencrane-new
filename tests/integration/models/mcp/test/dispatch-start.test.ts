@@ -9,8 +9,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 
-import { decisionHandler } from '../src/decision.ts';
-import { mcpDispatch, toolDispatchServices } from '../src/mcp-dispatch.ts';
+import { decisionHandler } from '@opencrane/models/decision';
+import { mcpDispatch, toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { toolReceiver } from '@opencrane/tools-mcp-dispatch/request';
 
 import { body, catalogue, permit, publishedFixture, send }

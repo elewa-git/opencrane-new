@@ -316,6 +316,7 @@
                 "@opencrane/models-gateway-fixture",
                 "@opencrane/models-gateway-routes",
                 "@opencrane/models-gateway-runtime",
+                "@opencrane/models-integration-account-selection",
                 "@opencrane/models-integration-accounts",
                 "@opencrane/models-integration-admission",
                 "@opencrane/models-integration-authority",

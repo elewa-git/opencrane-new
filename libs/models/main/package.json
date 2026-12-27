@@ -127,22 +127,9 @@
   "devDependencies": {
     "@nats-io/jetstream": "3.4.0",
     "@opencrane/authz-fixture": "0.1.0",
-    "@opencrane/budgets-stopped-turns": "0.1.0",
     "@opencrane/models-accounts-fixture": "0.1.0",
-    "@opencrane/models-gateway-runtime": "0.1.0",
-    "@opencrane/models-mcp-fixture": "0.1.0",
-    "@opencrane/models-requests-fixture": "0.1.0",
-    "@opencrane/models-runtime-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
-    "@opencrane/projections-audit-history": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
-    "@opencrane/projections-rebuild": "0.1.0",
-    "@opencrane/projections-tools-register": "0.1.0",
-    "@opencrane/protocol-tools-policy": "0.1.0",
-    "@opencrane/tools-accounts-profiles-personal": "0.1.0",
-    "@opencrane/tools-catalogue": "0.1.0",
-    "@opencrane/tools-catalogue-memory": "0.1.0",
-    "@opencrane/tools-credentials-bearer": "0.1.0",
-    "@opencrane/tools-gateway-delivery": "0.1.0"
+    "@opencrane/tools-credentials-bearer": "0.1.0"
   }
 }

@@ -31,7 +31,7 @@ retry. A lost response leaves the result uncertain.
 
 ## Verification
 
-Use the [dispatch tests](../../models/main/test/mcp-dispatch.test.ts) for
+Use the [dispatch tests](../../../tests/integration/models/mcp/test/mcp-dispatch.test.ts) for
 unchanged bytes, stale generation, stale revision and concurrent permit use.
 Run the [dependency checks](../../../scripts/dependency-graph.test.mjs)
 to keep this sender independent of Models, remote delivery and approvals.

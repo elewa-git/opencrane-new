@@ -431,9 +431,9 @@ the exact permit once without copying the issuer’s private checks or key.
 Preserve a single conditional admission for the exact call, body and destination.
 An uncertain outcome must never cause a second send.
 
-The [dispatch start check](../../libs/models/main/test/dispatch-start.test.ts)
+The [dispatch start check](../../tests/integration/models/mcp/test/dispatch-start.test.ts)
 already rejects recovered and incomplete receipts for a published tool. This
-protects the final send. Preserve the [upload checks](../../libs/models/main/test/dispatch-start.test.ts)
+protects the final send. Preserve the [upload checks](../../tests/integration/models/mcp/test/dispatch-start.test.ts)
 when sharing permits. Two replicas must agree which request consumed the
 permit before either accepts the body, even when the first upload fails.
 

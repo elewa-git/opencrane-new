@@ -25,7 +25,7 @@ Developers run them with saved events and a controlled tool policy, while separa
 tests cover sign-in with live services.
 
 The [checks](../src/personal.ts) run with saved events and a controlled tool policy.
-[OAuth tests](../../../../models/main/test/oauth-selection.test.ts) cover a sign-in with live services.
+[OAuth tests](../../../../../tests/integration/models/account-selection/test/oauth-selection.test.ts) cover a sign-in with live services.
 
 ### Business logic
 

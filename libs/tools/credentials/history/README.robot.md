@@ -66,6 +66,6 @@ renewal IDs independent of the current calculation. Check that each claim
 accepts only its own confirmation. [Bearer saves](../../../../tests/integration/models/credential-custody/test/bearer-connections.test.ts) exercise
 rotation and closure. [Personal accounts](../selection/test/personal-account.test.ts)
 check identity changes independently of the selection rule.
-[OAuth selection](../../../models/main/test/oauth-selection.test.ts) checks
+[OAuth selection](../../../../tests/integration/models/account-selection/test/oauth-selection.test.ts) checks
 sign-in and renewal. [Account lookups](../../accounts/README.robot.md#own-saved-profile-metadata)
 still require the member's current access before showing the rebuilt profile.
