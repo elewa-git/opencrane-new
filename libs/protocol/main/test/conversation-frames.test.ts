@@ -38,6 +38,38 @@ function acceptsOptionalBudget()
 it('keeps old context messages readable and permits an optional private budget summary',
   acceptsOptionalBudget);
 
+/** Let the signed-in session choose the member and assistant for every subscription. */
+function restrictsContextSubscription()
+{
+  const subscription = { type: frameExample.Subscribe, topic: 'chat-context' };
+  const result = chatContextSubscribeSchema.parse(subscription);
+  const original = expect(result);
+  original.toEqual(subscription);
+
+  const attempts = [
+    { ...subscription, memberId: 'bob' },
+    { ...subscription, assistantId: 'personal-bob' },
+    { ...subscription, budget: false },
+    { ...subscription, budget },
+  ];
+  for (const attempt of attempts)
+  {
+    const checked = chatContextSubscribeSchema.safeParse(attempt);
+    assert.isFalse(checked.success);
+  }
+}
+it('accepts a plain context subscription but rejects identity and budget overrides',
+  restrictsContextSubscription);
+
+/** Keep private spending fields inside the checked budget summary. */
+function restrictsContextReply()
+{
+  const reply = { ...context, budget, limitCents: 25 };
+  const result = serverMessageSchema.safeParse(reply);
+  assert.isFalse(result.success);
+}
+it('rejects an extra spending limit on the live context reply', restrictsContextReply);
+
 const invalidBudgets = [
   { ...budget, limitCents: -1 }, { ...budget, usedCents: 0.5 },
   { ...budget, leftCents: -1 }, { ...budget, resetAt: 'tomorrow' },
