@@ -22,7 +22,6 @@
     "./tool-permissions": "./src/policy/tool-permissions.ts",
     "./gateway/prepare": "./src/gateway-configuration.ts",
     "./registration": "./src/registration.ts",
-    "./hosted-capture": "./src/hosted/hosted-capture.ts",
     "./memory-policy": "./src/memory-policy.ts",
     "./hosted-registration": "./src/hosted/hosted-registration.ts",
     "./member-availability": "./src/policy/member-availability.ts",
@@ -33,7 +32,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
@@ -64,7 +62,6 @@
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-people-inventory": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
-    "@opencrane/protocol-tools-requests": "0.1.0",
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
     "zod": "4.6.6",

@@ -51,7 +51,7 @@ flowchart LR
 - Request descriptions without forwarding a member’s credentials.
 - [Check remote tools](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) again before their saved lists expire.
 - Check tool descriptions and show why a declaration was refused.
-- Match a hosted tool list to the exact workload under review.
+- Supply the image checks that [hosted capture](../hosted/capture/README.md) needs for one run.
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 - [Load the tool list](src/gateway/README.md) and confirm which version the gateway accepted.

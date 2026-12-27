@@ -9,7 +9,6 @@ Import the operations from their own modules. Each row is a subpath of
 | --- | --- |
 | `/registration` | Register a remote service or check the status of a saved registration. |
 | `/hosted-registration` | Request a hosted installation and check the saved change. |
-| `/hosted-capture` | Check the tool list reported by a reviewed image. |
 | `/gateway/prepare` | Prepare gateway settings for a saved publication. |
 | `/memory-policy` | Install the initial Memory tool policy in a silo. |
 | `/member-availability` | Explain saved tool choices for the checked member inventory. |
@@ -264,7 +263,7 @@ duplicate accepted names or an oversized inventory fail the request.
 [Refusal reasons](../discovery/src/inventory.types.ts) distinguish unusable definitions from
 failures of the complete request. The [declaration tests](../../../apps/server/test/tools/catalogue/review/tool-declarations.test.ts)
 cover exact zero costs, permission details and omitted fields.
-[Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport
+[Hosted capture](../hosted/capture/README.robot.md) uses the supplied trusted transport
 and rechecks the exact Pod run and admission before saving a catalogue.
 After a lost start reply, check admission again and replay the saved policy
 before asking for any tools. Refuse a different writer or a replaced run even

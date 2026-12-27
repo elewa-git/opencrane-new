@@ -15,7 +15,7 @@ import {
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
   captureHostedStart, type HostedCaptureTransport,
-} from '@opencrane/tools-catalogue/hosted-capture';
+} from '@opencrane/tools-hosted-capture';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { AccessRole, MessageField, WorkStatus } from '../../../conversations/examples.ts';

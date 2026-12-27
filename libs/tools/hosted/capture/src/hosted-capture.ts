@@ -25,7 +25,7 @@ import type { InventoryMethod } from '@opencrane/protocol-tools-requests/invento
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
-import { foldHostedAdmission } from './hosted-image-reader.ts';
+import { foldHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 
 /** Name only the two catalogue changes this worker may record. */
 type CaptureEvent =

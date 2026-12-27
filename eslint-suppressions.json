@@ -95,7 +95,7 @@
       "count": 1
     }
   },
-  "libs/tools/catalogue/src/hosted/hosted-capture.ts": {
+  "libs/tools/hosted/capture/src/hosted-capture.ts": {
     "max-params": {
       "count": 2
     }

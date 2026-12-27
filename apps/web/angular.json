@@ -313,6 +313,7 @@
                 "@opencrane/tools-credentials-verification",
                 "@opencrane/tools-discovery",
                 "@opencrane/tools-dispatch",
+                "@opencrane/tools-hosted-capture",
                 "@opencrane/tools-images-contracts",
                 "@opencrane/tools-images-inputs",
                 "@opencrane/tools-images-licences",

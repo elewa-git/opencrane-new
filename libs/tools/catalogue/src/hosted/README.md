@@ -23,7 +23,7 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [The licence checker](../../../images/licences/README.md)
   compares the installed files and packages with the operator’s review.
 - [Vulnerability review](../../../images/vulnerabilities/README.md) checks the same packages with Grype.
-- [hosted-capture.ts](hosted-capture.ts) matches an approved image to an observed run.
+- [Hosted capture](../../../hosted/capture/README.md) matches an approved image to an observed run.
   The [inventory methods](../../../../protocol/tools/requests/src/inventory.types.ts)
   restrict the transport to discovery and listing tools.
 

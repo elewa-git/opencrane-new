@@ -13,7 +13,7 @@ Within [Tools](../README.md), this package checks replies in memory.
 The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 and the [catalogue monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) supply
 a registered address. [Isolation](../../isolation/README.md) checks the address
-and opens the HTTPS connection. A [hosted run](../catalogue/src/hosted/hosted-capture.ts)
+and opens the HTTPS connection. A [hosted run](../hosted/capture/src/hosted-capture.ts)
 supplies its own transport. The [catalogue agent](../../agents/catalogue/README.md)
 decides when to request each page. Only the caller can save the resulting list.
 
