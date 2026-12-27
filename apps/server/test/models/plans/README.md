@@ -10,8 +10,8 @@ Check personal plan status, trial limits and the route used when authorising a p
 
 - [Personal chat setup](personal-chat-setup.test.ts) checks the provider, welcome, model grants
   and spending limits needed to start a conversation.
-- [Setup failures](personal-chat-failure.test.ts) keep other chats accessible and
-  check the warning written when Server cannot load personal settings.
+- [Setup failures](personal-chat-failure.test.ts) interrupt the provider's budget history read.
+  They check that other chats stay available and the warning keeps private details out of the log.
 - [personal-plan-turn.test.ts](personal-plan-turn.test.ts)
 - [personal-plan.test.ts](personal-plan.test.ts)
 - [personal-plan-memory-gateway.test.ts](personal-plan-memory-gateway.test.ts)

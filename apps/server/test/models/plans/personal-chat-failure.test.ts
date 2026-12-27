@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 
-import * as personalChat from '@opencrane/conversations/personal-chat';
 import { createLogger } from '@opencrane/observability';
 import { REDACTED_VALUE } from '@opencrane/observability/redact';
 import { memorySink } from '@opencrane/observability/testing';
@@ -31,13 +30,26 @@ async function unavailableSetup()
     return privateDetail;
   }
   const failures = [error, Symbol(privateDetail), privateFunction, 42n] as const;
-  const lookup = vi.spyOn(personalChat, 'chatModel');
+  const lookup = vi.spyOn(options.store, 'readStream');
   try {
     for (const rejected of failures) {
-      lookup.mockRejectedValueOnce(rejected);
+      const cancelled = AbortSignal.abort(rejected);
+
+      /** Preserve the original cancellation reason when the provider check reads its history. */
+      function rejectHistory(): never
+      {
+        cancelled.throwIfAborted();
+        assert.fail('The cancelled history read must throw');
+      }
+
+      lookup.mockImplementationOnce(rejectHistory);
       const result = await withPersonalSetup(options, context, logger);
       assert.deepEqual(result, expected);
     }
+
+    assert.equal(lookup.mock.calls.length, failures.length);
+    for (const [stream] of lookup.mock.calls)
+      assert.equal(stream, `budget-${options.silo}`);
 
     const records = sink.lines();
     assert.equal(records.length, failures.length);
