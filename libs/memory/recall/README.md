@@ -14,6 +14,9 @@ The assistant asks for facts through the [Agent Gateway](../../../ARCHITECTURE.m
 the page. This package runs inside Server. It reads the links between facts in
 PostgreSQL and asks [History](../history/README.md) whether the page still
 matches the saved events. Server supplies the private keys and the deadline.
+[Memory read contracts](../../protocol/memory/reads/README.md) name the
+revisions that are unavailable. The [tool protocol](../../protocol/tools/requests/README.md)
+gives the reply format used to reserve space for the proof.
 
 ```mermaid
 flowchart LR
@@ -22,6 +25,7 @@ flowchart LR
   recall -.-> models["libs/models<br/>live access"]
   recall -.-> history["libs/memory/history<br/>saved page position"]
   recall -.-> store["libs/event-store<br/>delivery records"]
+  recall -.-> protocol["libs/protocol<br/>fact status and tool replies"]
   recall -->|reads revisions and links| database["PostgreSQL<br/>fact tables"]
 ```
 

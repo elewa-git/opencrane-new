@@ -11,7 +11,9 @@ Remember, Correct and Forget can prepare their scope history. Recall also
 checks access before reading any fact text. Reserve room for the envelope
 and proof within the 16 KiB reply. A signed request consumes its entry before
 checking the expiry, the original turn, tool call, body digest and input
-generation. Server checks current rights again before it acts.
+generation. Copy the authorised scopes at preparation time and compare their
+values in order. A caller cannot replace a scope through a later change to its
+own array. Server checks current rights again before it acts.
 
 ## Page preparation
 
@@ -62,7 +64,9 @@ conversation, turn, thread, content access, scopes and input generation.
 Check the signature before decoding the payload. Refuse more than 7,500
 decoded bytes before parsing JSON. Keep the existing signing key in Server.
 
-A supplied target must occur in the proof. Require every returned revision
+Pass `RecallClaim` from `@opencrane/memory-recall/types` to `checkRecallProof`
+with the input generation confirmed by Server. A supplied target must occur
+in the proof. Require every returned revision
 among the dependencies, all in the selected scope. An empty dependency list
 is allowed only for Remember with an empty proof of returned revisions.
 [Agent evidence](../agent-evidence/src/evidence.ts) also checks the

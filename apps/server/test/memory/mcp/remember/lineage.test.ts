@@ -242,8 +242,9 @@ async function firstProofGeneration()
   const token = await signedRemember(body);
   const parsed = parseMemoryRequest(JSON.stringify(body), rememberHeaders);
   const context = await verifyMemoryContext(token, setup.identity, parsed);
+  const claim = { inputGeneration: data.inputGeneration };
   checkRecallProof(testAuthConfig().cookieSecret, context, body.params.arguments.recallProof,
-    body.params.arguments.dependsOn, data.inputGeneration);
+    body.params.arguments.dependsOn, claim);
   const { recallProof } = await import('@opencrane/memory-recall/proof');
   body.params.arguments.recallProof = recallProof(testAuthConfig().cookieSecret, context,
     body.params.arguments.dependsOn, 'another-input');

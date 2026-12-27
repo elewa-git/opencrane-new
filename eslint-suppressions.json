@@ -163,11 +163,6 @@
       "count": 1
     }
   },
-  "libs/memory/recall/src/recall-proof.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/models-main.ts": {
     "max-lines-per-function": {
       "count": 1

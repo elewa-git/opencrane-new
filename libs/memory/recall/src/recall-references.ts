@@ -1,21 +1,34 @@
-import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { checkMemoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+/** @file Check every fact supporting a Recall page without reading its private text. */
+
 import { z } from 'zod';
+
+import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
 import type { Scope } from '@opencrane/memory/access/types';
+import { memorySnapshot } from '@opencrane/memory-history';
+import { checkMemoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
+import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { MemoryReadReason, MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
+
 import type {
   Options, Batch, Fact, Selected, Snapshot, FactRow, LinkRow, LinkParameter,
 } from './recall-references.types.ts';
-import { memorySnapshot } from '@opencrane/memory-history';
 
-const revision = z.coerce.number().int().positive();
+const number = z.coerce.number();
+const position = number.int();
+const revision = position.positive();
+const count = z.int();
+const contentStatus = z.enum([
+  MemoryReadStatus.Available, MemoryReadReason.Quarantined,
+  MemoryReadStatus.Unavailable, RevisionStatus.Erased,
+]);
 const identifier = memoryRevisionIdentitySchema.shape.memoryId;
 const metadata = z.object({
   memory_id: identifier, revision, owner_id: identifier,
   scope_kind: memoryRevisionIdentitySchema.shape.scopeKind,
   expires_at: memoryWrittenDataSchema.shape.expiresAt,
-  content_status: z.enum(['available', 'quarantined', 'unavailable', 'erased']),
-  dependency_count: z.int().nonnegative(), forgotten: z.boolean(), position: revision,
+  content_status: contentStatus,
+  dependency_count: count.nonnegative(), forgotten: z.boolean(), position: revision,
 });
 const link = z.object({ memory_id: identifier, revision, dependency_id: identifier,
   dependency_revision: revision });
@@ -23,7 +36,8 @@ const batchSize = 64;
 const linksPerPage = 256;
 
 /** Load metadata only, including for older facts whose text was quarantined. */
-async function readFacts(batch: Batch, ids: string[]) {
+async function readFacts(batch: Batch, ids: string[])
+{
   const { options, scope, snapshot, deadline } = batch;
   const result = await options.db.query<FactRow>(`SELECT memory_id, revision, scope_kind, owner_id,
     expires_at, content_status, dependency_count, forgotten, position FROM memory_facts
@@ -39,14 +53,16 @@ async function readFacts(batch: Batch, ids: string[]) {
     const identity = { silo: options.silo, ...scope, memoryId: row.memory_id,
       revision: row.revision };
     facts.set(row.memory_id, { identity, expiresAt: row.expires_at, dependencies: [],
-      count: row.dependency_count, forgotten: row.forgotten, erased: row.content_status === 'erased' });
+      count: row.dependency_count, forgotten: row.forgotten, erased: row.content_status === RevisionStatus.Erased });
   }
-  if (facts.size !== ids.length) throw new Error('Incomplete Memory evidence');
+  if (facts.size !== ids.length)
+    throw new Error('Incomplete Memory evidence');
   return facts;
 }
 
 /** Follow links from all revisions. The primary key gives each batch a stable order. */
-async function readLinks(batch: Batch, ids: string[], facts: Map<string, Fact>) {
+async function readLinks(batch: Batch, ids: string[], facts: Map<string, Fact>)
+{
   const { options, scope, deadline } = batch;
   let after: z.infer<typeof link> | undefined;
   while (true) {
@@ -72,31 +88,37 @@ async function readLinks(batch: Batch, ids: string[], facts: Map<string, Fact>) 
       fact.dependencies.push(dependency);
       after = row;
     }
-    if (result.rows.length < linksPerPage) return;
+    if (result.rows.length < linksPerPage)
+      return;
   }
 }
 
 /** Collect each supporting fact once. Leave cycle and key checks to the shared validator. */
-async function supportingFacts(batch: Batch, selected: Selected[]) {
+async function supportingFacts(batch: Batch, selected: Selected[])
+{
   const pending = new Set<string>();
   for (const fact of selected) {
-    if (!('reason' in fact)) pending.add(fact.memoryId);
+    if (!('reason' in fact))
+      pending.add(fact.memoryId);
   }
   const loaded = new Map<string, Fact>();
   while (pending.size > 0) {
     const ids: string[] = [];
     for (const id of pending) {
       ids.push(id);
-      if (ids.length === batchSize) break;
+      if (ids.length === batchSize)
+        break;
     }
     const facts = await readFacts(batch, ids);
     await readLinks(batch, ids, facts);
     for (const [id, fact] of facts) {
-      if (fact.dependencies.length !== fact.count) throw new Error('Incomplete Memory links');
+      if (fact.dependencies.length !== fact.count)
+        throw new Error('Incomplete Memory links');
       loaded.set(id, fact);
       pending.delete(id);
       for (const dependency of fact.dependencies) {
-        if (!loaded.has(dependency.memoryId)) pending.add(dependency.memoryId);
+        if (!loaded.has(dependency.memoryId))
+          pending.add(dependency.memoryId);
       }
     }
   }
@@ -105,7 +127,8 @@ async function supportingFacts(batch: Batch, selected: Selected[]) {
 
 /** Prepare just this page before signing. A write or rebuild during any batch invalidates it. */
 export async function recallReferences(options: Options, scope: Scope, snapshot: Snapshot,
-  selected: Selected[], deadline: number) {
+  selected: Selected[], deadline: number)
+{
   if (!options.keyDirectory ||
       scope.scopeId !== memoryScopeId(options.silo, scope.scopeKind, scope.ownerId)) {
     throw new Error('Memory scope unavailable');
@@ -117,11 +140,14 @@ export async function recallReferences(options: Options, scope: Scope, snapshot:
     throw new Error('Memory changed during preparation');
   }
   /** Never substitute a current revision for a reference to an older one. */
-  function lookup(id: string) {
+  function lookup(id: string)
+  {
     const fact = facts.get(id);
     // A withdrawn source hides its copies. Only the direct target was itself forgotten.
-    if (fact?.forgotten) return 'erased';
-    if (fact?.erased) return undefined;
+    if (fact?.forgotten)
+      return RevisionStatus.Erased;
+    if (fact?.erased)
+      return undefined;
     return fact;
   }
   return checkMemoryReferences(lookup, scope.scopeId, memoryKeys(options.keyDirectory));

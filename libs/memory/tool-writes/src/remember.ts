@@ -20,8 +20,8 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
   if (input.sources.length > 0) {
     throw new Error('Agent source refused');
   }
-  checkRecallProof(secret, context, input.recallProof, input.dependsOn,
-    evidence.inputGeneration);
+  const claim = { inputGeneration: evidence.inputGeneration };
+  checkRecallProof(secret, context, input.recallProof, input.dependsOn, claim);
   // Recheck Stop and computer changes as well as the original access positions.
   const access = { confirmRights: rights.confirm, deadline };
   const confirmLineage = confirmRememberLineage(options, context, evidence, input.dependsOn, access);

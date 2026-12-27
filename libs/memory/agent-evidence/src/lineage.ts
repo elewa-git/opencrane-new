@@ -93,8 +93,8 @@ export async function checkAgentChange(options: MemoryOptions, secret: string,
   const loaded = evidence.chat.memoryContext?.references ?? [];
   const dependencies = input.operation === correctTool.name ? input.dependsOn : loaded;
   const proved = [...dependencies, target];
-  checkRecallProof(secret, context, input.recallProof, proved,
-    evidence.inputGeneration, target);
+  const claim = { inputGeneration: evidence.inputGeneration, target };
+  checkRecallProof(secret, context, input.recallProof, proved, claim);
   const confirmLineage = confirmAgentLineage(options, context, admission, dependencies, target);
   if (!preparedRows) {
     throw new MemoryRefused();

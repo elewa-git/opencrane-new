@@ -299,8 +299,9 @@ async function refusesLineage(change: string, reason: string)
   const recorded = await contextRecord();
   function validateReferences()
   {
+    const claim = { inputGeneration: recorded.inputGeneration };
     checkRecallProof(config.cookieSecret, context, argumentsValue.recallProof,
-      argumentsValue.dependsOn, recorded.inputGeneration);
+      argumentsValue.dependsOn, claim);
   }
   // Check the reason separately because the endpoint returns the same refusal for every proof.
   const validateReferencesCheck = expect(validateReferences);
