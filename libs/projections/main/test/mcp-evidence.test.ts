@@ -1,4 +1,5 @@
 /** @file Check which facts the tool register preserves across discovery, drift and replay. */
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
 import { expect, it } from 'vitest';
@@ -16,13 +17,20 @@ import { rebuildMcpCatalogueProjection } from '../src/rebuild.ts';
 import { applyPublicationRecord } from '../src/publication-status.ts';
 import { database } from './database.ts';
 
+function exampleDigest(text: string)
+{
+  const digest = createHash('sha256');
+  digest.update(text);
+  return digest.digest('hex');
+}
+
 const checkedAt = '2026-10-10T12:00:00.000Z';
 const expiresAt = '2026-10-10T12:05:00.000Z';
 const definition = '{"inputSchema":{"type":"object"},"name":"read"}';
-const revision = createHash('sha256').update(definition).digest('hex');
+const revision = exampleDigest(definition);
 const revisions = JSON.stringify([{ name: 'read', revision }]);
-const schemaDigest = createHash('sha256').update(revisions).digest('hex');
-const emptyDigest = createHash('sha256').update('[]').digest('hex');
+const schemaDigest = exampleDigest(revisions);
+const emptyDigest = exampleDigest('[]');
 const discovery = { serverId: 'fixture', toolCount: 1, schemaDigest,
   checkedAt, expiresAt, tools: [{ name: 'read', revision,
     reviewed: true, definition }] };
@@ -52,7 +60,7 @@ async function rejectsInvalidDetails(example: typeof invalidDetails[number])
   const data = { ...discovery, serverInfo: example.serverInfo };
   const capture = record('mcp.server_discovered', data);
   const applied = mcpCatalogue.apply(untouched, capture, 1);
-  await expect(applied).rejects.toThrow(z.ZodError);
+  await assert.rejects(applied, z.ZodError);
 }
 it.each(invalidDetails)('refuses discovery with $label before querying', rejectsInvalidDetails);
 
@@ -61,7 +69,7 @@ async function rejectsWrongSubject()
   const capture = record('mcp.server_discovered', discovery);
   const wrong = { ...capture, subject: 'mcp-other' };
   const applied = mcpCatalogue.apply(untouched, wrong, 1);
-  await expect(applied).rejects.toThrow('MCP subject mismatch');
+  await assert.rejects(applied, { message: 'MCP subject mismatch' });
 }
 it('refuses discovery on another server’s stream before querying', rejectsWrongSubject);
 
@@ -71,9 +79,10 @@ function renewsEvidence()
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
     schemaDigest: discovery.schemaDigest, checkedAt, expiresAt, outcome: 'unchanged' });
   const after = applyToolPolicy(before, check, 2);
-  expect(after).toMatchObject({ sequence: 2, policyRevision: 1, checkedAt, expiresAt });
-  expect(after.tools).toEqual(before.tools);
-  expect(after.catalogue).toBe(before.catalogue);
+  const updated = expect(after);
+  updated.toMatchObject({ sequence: 2, policyRevision: 1, checkedAt, expiresAt });
+  assert.deepEqual(after.tools, before.tools);
+  assert.strictEqual(after.catalogue, before.catalogue);
 }
 it('keeps the policy revision and choices when unchanged evidence is renewed', renewsEvidence);
 
@@ -85,9 +94,10 @@ function retainsSnapshots()
     previousSchemaDigest: discovery.schemaDigest, newSchemaDigest: catalogue.schemaDigest,
     catalogue });
   const after = applyToolPolicy(before, change, 2);
-  expect(after.previousCatalogue).toEqual(before.catalogue);
-  expect(after.catalogue).toEqual(catalogue);
-  expect(after).toMatchObject({ policyRevision: 2, published: false, tools: [] });
+  assert.deepEqual(after.previousCatalogue, before.catalogue);
+  assert.deepEqual(after.catalogue, catalogue);
+  const updated = expect(after);
+  updated.toMatchObject({ policyRevision: 2, published: false, tools: [] });
 }
 it('retains before and after definitions and blocks changed tools', retainsSnapshots);
 
@@ -118,16 +128,18 @@ async function rebuildsEvidence()
       'policy' | 'server_name' | 'server_version' | 'tool_count'>;
     const details = 'SELECT policy, server_name, server_version, tool_count FROM mcp_catalogue';
     const before = await storage.db.query<SavedDetails>(details);
-    expect(before.rows[0]).toMatchObject({
+    const initialEntry = expect(before.rows[0]);
+    initialEntry.toMatchObject({
       server_name: 'Fixture', server_version: '3.1', tool_count: 0,
     });
-    expect(before.rows[0]?.policy).toMatchObject({ checkedAt, expiresAt,
+    const initialPolicy = expect(before.rows[0]?.policy);
+    initialPolicy.toMatchObject({ checkedAt, expiresAt,
       catalogue: { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] },
       previousCatalogue: discovery, sequence: 5, policyRevision: 5, published: false });
     await storage.reopen();
     await rebuildMcpCatalogueProjection(storage.db, nats.reader, logger, { verify: true });
     const rebuilt = await storage.db.query<SavedDetails>(details);
-    expect(rebuilt.rows).toEqual(before.rows);
+    assert.deepEqual(rebuilt.rows, before.rows);
     const registeredAgain = record('mcp.server_registered', registration.data, 'register-again');
     const capturedAgain = record('mcp.server_discovered', discovery, 'discover-again');
     const publishedAgain = record('mcp.server_published', publication.data, 'publish-again');
@@ -135,14 +147,16 @@ async function rebuildsEvidence()
     const restarted = new ProjectionRunner(storage.db, nats.reader, logger);
     await restarted.run(mcpCatalogue);
     const afterRestart = await storage.db.query<SavedDetails>(details);
-    expect(afterRestart.rows[0]).toMatchObject({
+    const restartedEntry = expect(afterRestart.rows[0]);
+    restartedEntry.toMatchObject({
       server_name: null, server_version: null, tool_count: 1,
     });
-    expect(afterRestart.rows[0]?.policy).toMatchObject({ published: false,
+    const restartedPolicy = expect(afterRestart.rows[0]?.policy);
+    restartedPolicy.toMatchObject({ published: false,
       sequence: 8, catalogue: discovery });
     await rebuildMcpCatalogueProjection(storage.db, nats.reader, logger, { verify: true });
     const restored = await storage.db.query<SavedDetails>(details);
-    expect(restored.rows).toEqual(afterRestart.rows);
+    assert.deepEqual(restored.rows, afterRestart.rows);
   } finally {
     await storage.close();
     await nats.close();
@@ -154,11 +168,11 @@ it.skipIf(!process.env['PG_TEST_URL'])(
 function failedEvidence()
 {
   const published = { ...discovered(), published: true };
-  expect(isToolPolicyAvailable(published, Date.parse(expiresAt))).toBe(false);
+  assert.equal(isToolPolicyAvailable(published, Date.parse(expiresAt)), false);
   const failure = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'failed',
     checkedAt, reason: 'discovery_timeout' });
   const failed = applyToolPolicy(published, failure, 2);
-  expect(isToolPolicyAvailable(failed, Date.parse(checkedAt))).toBe(false);
+  assert.equal(isToolPolicyAvailable(failed, Date.parse(checkedAt)), false);
 }
 it('refuses expired evidence and failed checks without a timer', failedEvidence);
 
@@ -169,8 +183,9 @@ function discoveryCannotReview()
     connectionId: 'installed', toolRevision: revision, mode: 'allow', setBy: 'admin' });
   const captured = applyToolPolicy(emptyToolPolicy(), capture, 1);
   const changed = applyToolPolicy(captured, mode, 2);
-  expect(changed.tools).toMatchObject([{ reviewed: false, mode: 'block' }]);
-  expect(applyToolPolicy(emptyToolPolicy(), capture, 1).tools).toEqual(changed.tools);
+  const choices = expect(changed.tools);
+  choices.toMatchObject([{ reviewed: false, mode: 'block' }]);
+  assert.deepEqual(applyToolPolicy(emptyToolPolicy(), capture, 1).tools, changed.tools);
 }
 it('keeps discovery claims and legacy mode choices blocked during replay', discoveryCannotReview);
 
@@ -181,7 +196,7 @@ function retainsPolicyAfterAdmission()
     connectionId: 'installed', requestId: 'call-1', toolName: 'read',
     toolRevision: revision, schemaDigest, generation: 'instance-1' });
   const after = applyToolPolicy(before, admission, 2);
-  expect(after).toEqual({ ...before, sequence: 2 });
+  assert.deepEqual(after, { ...before, sequence: 2 });
 }
 it('advances the write position without changing tool policy after send admission',
   retainsPolicyAfterAdmission);
@@ -212,17 +227,17 @@ function retainsDriftHold(laterEvent: typeof laterEvents[number])
   const publication = record('mcp.server_published', { serverId: 'fixture',
     publishedBy: 'admin' });
   const published = applyToolPolicy(held, publication, 4);
-  expect(published.published).toBe(false);
-  expect(isToolPolicyAvailable(published, Date.parse(checkedAt))).toBe(false);
+  assert.equal(published.published, false);
+  assert.equal(isToolPolicyAvailable(published, Date.parse(checkedAt)), false);
 }
 it.each(laterEvents)('keeps drift held after %s and a late publication', retainsDriftHold);
 
 function refusesPublishedDriftHold()
 {
   const fresh = { ...discovered(), published: true };
-  expect(isToolPolicyAvailable(fresh, Date.parse(checkedAt))).toBe(true);
+  assert.equal(isToolPolicyAvailable(fresh, Date.parse(checkedAt)), true);
   const held = { ...fresh, driftHeld: true };
-  expect(isToolPolicyAvailable(held, Date.parse(checkedAt))).toBe(false);
+  assert.equal(isToolPolicyAvailable(held, Date.parse(checkedAt)), false);
 }
 it('refuses an otherwise fresh published policy with a drift hold', refusesPublishedDriftHold);
 
@@ -243,7 +258,7 @@ async function storesOnlySafeRegistrationFields()
     const saved = await storage.db.query<{ data: z.core.util.JSONType }>(
       'SELECT data FROM mcp_publication_records',
     );
-    expect(saved.rows).toEqual([{ data: { serverId: 'fixture', kind: 'hosted' } }]);
+    assert.deepEqual(saved.rows, [{ data: { serverId: 'fixture', kind: 'hosted' } }]);
   }
   finally
   {
