@@ -1,27 +1,19 @@
 /** @file Keep member profile details private and recheck membership after reading history. */
 
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth/session';
-import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections/postgres';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../../../src/server.ts';
 import {
-  AccessRole, ActorId, SharedEvent, MessageField, HttpMethod,
+  AccessRole, ActorId, MessageField, HttpMethod,
 } from '../../conversations/examples.ts';
 import { AccountReview } from '../account-examples.ts';
 import {
-  ConnectionExample, refusalReply, profileReply,
+  ProfileSuite, profileFixture, ConnectionExample, refusalReply, profileReply,
 } from './profile-responses.ts';
 
 const userField = 'userId';
@@ -29,110 +21,29 @@ const legacyProfile = 'legacy';
 const rotationCase = 'rotation';
 const revocationCase = 'revocation';
 const invalidRecord = 'invalid';
-const installation = 'test';
 
-const config = testAuthConfig({ expectedOrgId: ConnectionExample.Organisation });
-const privateCanary = 'private-custody-canary';
-let nats: Awaited<ReturnType<typeof natsFixture>>;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let storage: Awaited<ReturnType<typeof databases>>;
-let app: ReturnType<typeof buildServer>;
-let binding: Awaited<ReturnType<typeof createStore>>;
-let counter = 0;
+const suite = profileFixture(ProfileSuite.Member);
+const { join, headers, saved, rotationId, privateCanary, installation } = suite;
+type Services = Awaited<ReturnType<typeof suite.open>>;
+let app: Services['app'];
+let nats: Services['nats'];
+let storage: Services['storage'];
+let binding: Services['binding'];
 
-/** Save the member and apply the same grant to the local authorisation service. */
-async function join(memberId: string)
-{
-  const role = memberId === AccessRole.Admin ? AccessRole.Admin : AccessRole.Member;
-  const data = { memberId, role, email: `${memberId}@example.test`, displayName: memberId };
-  const event = envelope(installation, `member-${memberId}`, SharedEvent.MemberJoined, data);
-  const expectedSequence = await nats.store.head(event.subject);
-  await nats.store.append({ event, expectedSequence });
-  const permissions = memberAuthorisation(binding);
-  await permissions.handler.handle(event, pgDb(storage.queue));
-}
-
-/** Start a private store, authorisation service and Server for the account tests. */
+/** Use an isolated installation throughout this suite, including tests that restart Server. */
 async function initialise()
 {
-  nats = await natsFixture();
-  fga = await openfga();
-  storage = await databases();
-  binding = await createStore(fga.apiUrl, installation);
-  for (const member of [ActorId.Alice, ActorId.Bob, AccessRole.Admin]) {
-    await join(member);
-  }
-
-  /** Map only a known sign-in identity to a member in the test installation. */
-  function memberId(_silo: string, _issuer: string, subject: string)
-  {
-    return Promise.resolve(subject === ConnectionExample.Unmapped ? undefined : subject);
-  }
-  const memberReads = { silo: installation, store: nats.store, binding,
-    db: pgDb(storage.queue), feed: { memberId } };
-  app = buildServer(config, { memberReads });
+  ({ app, nats, storage, binding } = await suite.open());
 }
+
+/** Shut down the most recent Server instance before releasing the suite's stores. */
+function close()
+{
+  return suite.close(app);
+}
+
 beforeAll(initialise, 120_000);
-
-/** Release the application and the test services it used. */
-async function close()
-{
-  await app?.close();
-  await storage?.close();
-  await fga?.close();
-  await nats?.close();
-}
 afterAll(close);
-
-/** Create the signed member session sent to the integration route. */
-function headers(memberId: string = ActorId.Alice, orgId: string = ConnectionExample.Organisation)
-{
-  const now = Math.floor(Date.now() / 1000);
-  const session = { sub: memberId, orgId, roles: [AccessRole.Owner], authTime: now, exp: now + 60 };
-  return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
-}
-
-/** Record a personal profile and the reviewed server it belongs to. */
-async function saved(serverId = `server${counter + 1}`)
-{
-  counter += 1;
-  const profileId = `profile${counter}`;
-  const subject = `connection-alice-${serverId}-${profileId}`;
-  const locator = 'https://example.test/mcp';
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(locator));
-  const data = { userId: ActorId.Alice, serverId, profile: profileId,
-    secretRef: `secret:${privateCanary}`, activation: {
-      connectionId: 'installed', ownerKind: AccountReview.Personal, purpose: AccountReview.Personal,
-        generation: 1,
-      uid: privateCanary, resourceVersion: privateCanary, endpointDigest: hash.digest('hex'),
-      operationId: `save${counter}`, changedBy: ActorId.Alice, expectedSequence: 0,
-      appendUntil: Date.now() + 60_000, reason: ConnectionExample.CreateToken,
-    } };
-  const event = envelope(installation, subject, 'connection.created', data, data.activation.operationId);
-  event.principal = { kind: MessageField.Human, id: ActorId.Alice };
-  await nats.seed([event]);
-  const revision = await nats.store.head(subject);
-  const registered = envelope(installation, `mcp-${serverId}`, 'mcp.server_registered',
-    { serverId, kind: AccountReview.Remote, locator, registeredBy: AccessRole.Admin });
-  const now = Date.now();
-  const catalogue = { serverId, connectionId: 'installed', accountMode: AccountReview.Personal,
-    tools: [], toolCount: 0, schemaDigest: catalogueDigest([]),
-    checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 300_000).toISOString() };
-  const discovered = envelope(installation, registered.subject, 'mcp.server_discovered', catalogue);
-  await nats.seed([registered, discovered]);
-  const policyRevision = await nats.store.head(registered.subject);
-  const reviewed = envelope(installation, registered.subject, 'mcp.server_reviewed', {
-    serverId, connectionId: 'installed', accountMode: AccountReview.Personal, tools: [],
-    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: AccessRole.Admin,
-  });
-  reviewed.principal = { kind: MessageField.Human, id: AccessRole.Admin };
-  const published = envelope(installation, registered.subject, 'mcp.server_published',
-    { serverId, publishedBy: AccessRole.Admin });
-  await nats.seed([reviewed, published]);
-  const url = `/api/my/tools/${serverId}/profiles/${profileId}`;
-  return { serverId, profileId, subject, event, data, revision, url };
-}
 
 /** Show safe account metadata to the owner without activating external tools. */
 async function readsOwnSavedState()
@@ -334,7 +245,7 @@ async function lifecycle(action: string)
   let serverAvailable = true;
   if (action === rotationCase) {
     const activation = { ...fixture.data.activation, generation: 2,
-      operationId: `rotate${counter}`, reason: ConnectionExample.RotateToken,
+      operationId: rotationId(), reason: ConnectionExample.RotateToken,
         expectedSequence: fixture.revision };
     event = envelope(installation, fixture.subject, 'connection.refreshed',
       { ...fixture.data, activation }, activation.operationId);

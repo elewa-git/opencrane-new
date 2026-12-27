@@ -2,34 +2,26 @@
 
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createHash } from 'node:crypto';
 import { OpenFgaClient } from '@openfga/sdk';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { FastifyRequest } from 'fastify';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets/connection-custody';
-import { encodeSession } from '@opencrane/auth/session';
-import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
-import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections/postgres';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import {
-  shortDuplicateWindowFixture, waitForDuplicateWindow,
-} from '../../support/process/events/duplicate-window.ts';
+import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, HttpMethod,
 } from '../../conversations/examples.ts';
-import { AccountReview, AccountCommand } from '../account-examples.ts';
+import { AccountCommand } from '../account-examples.ts';
 import {
-  ConnectionExample, checkPrivacy, refusalReply, adminReply, commandReply, changeReply,
+  ProfileSuite, profileFixture, ConnectionExample, checkPrivacy, refusalReply, adminReply, commandReply, changeReply,
 } from './profile-responses.ts';
 
 const actorField = 'actor';
@@ -38,7 +30,6 @@ const demotedMember = 'demoted';
 const accessDenied = 'denied';
 const failedRequest = 'failed';
 const accessFailure = 'iam failed';
-const installation = 'test';
 const configurationCase = 'configuration';
 const originField = 'origin';
 const rotateKey = 'rotate';
@@ -46,129 +37,30 @@ const stagedRecord = 'staged';
 const staleChoice = 'stale';
 const successfulRequest = 'success';
 
-const config = testAuthConfig({ expectedOrgId: ConnectionExample.Organisation });
-const privateCanary = 'private-custody-canary';
-let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let storage: Awaited<ReturnType<typeof databases>>;
-let app: ReturnType<typeof buildServer>;
-let binding: Awaited<ReturnType<typeof createStore>>;
-let counter = 0;
-const logs: string[] = [];
+const suite = profileFixture(ProfileSuite.Disable);
+const { join, startApp, headers, saved, config, logs, write, privateCanary, installation } = suite;
+type Services = Awaited<ReturnType<typeof suite.open>>;
+let app: Services['app'];
+let nats: Services['nats'];
+let storage: Services['storage'];
+let binding: Services['binding'];
+let fga: Services['fga'];
 
-/** Save log lines so the test can detect accidental disclosure of credentials. */
-function write(line: string)
-{
-  logs.push(line);
-}
-afterEach(vi.restoreAllMocks);
-
-/** Save the member and apply the same grant to the local authorisation service. */
-async function join(memberId: string)
-{
-  let role: string = AccessRole.Member;
-  if (memberId === AccessRole.Admin || memberId === AccessRole.Owner) {
-    role = memberId;
-  }
-  const data = { memberId, role, email: `${memberId}@example.test`, displayName: memberId };
-  const event = envelope(installation, `member-${memberId}`, SharedEvent.MemberJoined, data);
-  const expectedSequence = await nats.store.head(event.subject);
-  await nats.store.append({ event, expectedSequence });
-  const permissions = memberAuthorisation(binding);
-  await permissions.handler.handle(event, pgDb(storage.queue));
-}
-
-/** Start a private store, authorisation service and Server for the account tests. */
+/** Use an isolated installation throughout this suite, including tests that restart Server. */
 async function initialise()
 {
-  nats = await shortDuplicateWindowFixture();
-  fga = await openfga();
-  storage = await databases();
-  binding = await createStore(fga.apiUrl, installation);
-  for (const member of [ActorId.Alice, ActorId.Bob, AccessRole.Admin, AccessRole.Owner]) {
-    await join(member);
-  }
-  vi.stubEnv('LOG_LEVEL', 'info');
-  app = startApp();
+  ({ app, nats, storage, binding, fga } = await suite.open());
 }
 
-/** Open the integration routes with the prepared identity and account services. */
-function startApp()
+/** Shut down the most recent Server instance before releasing the suite's stores. */
+function close()
 {
-
-  /** Map only a known sign-in identity to a member in the test installation. */
-  function memberId(_silo: string, _issuer: string, subject: string)
-  {
-    return Promise.resolve(subject === ConnectionExample.Unmapped ? undefined : subject.replace('session-', ''));
-  }
-  const memberReads = { silo: installation, store: nats.store, binding,
-    db: pgDb(storage.queue), feed: { memberId } };
-  return buildServer(config, { memberReads, logDestination: { write } });
+  return suite.close(app);
 }
 
 beforeAll(initialise, 120_000);
-
-/** Release the application and the test services it used. */
-async function close()
-{
-  await app?.close();
-  await storage?.close();
-  await fga?.close();
-  await nats?.close();
-  vi.unstubAllEnvs();
-}
+afterEach(vi.restoreAllMocks);
 afterAll(close);
-
-/** Create the signed member session sent to the integration route. */
-function headers(memberId: string = AccessRole.Admin, orgId: string = ConnectionExample.Organisation)
-{
-  const now = Math.floor(Date.now() / 1000);
-  const session = { sub: memberId, orgId, roles: [AccessRole.Owner], authTime: now, exp: now + 60 };
-  return { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
-    origin: new URL(config.redirectUri).origin };
-}
-
-/** Record a personal profile and the reviewed server it belongs to. */
-async function saved(serverId = `server${counter + 1}`)
-{
-  counter += 1;
-  const profileId = `profile${counter}`;
-  const subject = `connection-alice-${serverId}-${profileId}`;
-  const locator = 'https://example.test/mcp';
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(locator));
-  const data = { userId: ActorId.Alice, serverId, profile: profileId,
-    secretRef: `secret:${privateCanary}`, activation: {
-      connectionId: 'installed', ownerKind: AccountReview.Personal, purpose: AccountReview.Personal,
-        generation: 1,
-      uid: privateCanary, resourceVersion: privateCanary, endpointDigest: hash.digest('hex'),
-      operationId: `save${counter}`, changedBy: ActorId.Alice, expectedSequence: 0,
-      appendUntil: Date.now() + 60_000, reason: ConnectionExample.CreateToken,
-    } };
-  const event = envelope(installation, subject, 'connection.created', data, data.activation.operationId);
-  event.principal = { kind: MessageField.Human, id: ActorId.Alice };
-  await nats.seed([event]);
-  const revision = await nats.store.head(subject);
-  const registered = envelope(installation, `mcp-${serverId}`, 'mcp.server_registered',
-    { serverId, kind: AccountReview.Remote, locator, registeredBy: AccessRole.Admin });
-  const now = Date.now();
-  const catalogue = { serverId, connectionId: 'installed', accountMode: AccountReview.Personal,
-    tools: [], toolCount: 0, schemaDigest: catalogueDigest([]),
-    checkedAt: new Date(now).toISOString(), expiresAt: new Date(now + 300_000).toISOString() };
-  const discovered = envelope(installation, registered.subject, 'mcp.server_discovered', catalogue);
-  await nats.seed([registered, discovered]);
-  const policyRevision = await nats.store.head(registered.subject);
-  const reviewed = envelope(installation, registered.subject, 'mcp.server_reviewed', {
-    serverId, connectionId: 'installed', accountMode: AccountReview.Personal, tools: [],
-    catalogueDigest: catalogue.schemaDigest, policyRevision, reviewedBy: AccessRole.Admin,
-  });
-  reviewed.principal = { kind: MessageField.Human, id: AccessRole.Admin };
-  const published = envelope(installation, registered.subject, 'mcp.server_published',
-    { serverId, publishedBy: AccessRole.Admin });
-  await nats.seed([reviewed, published]);
-  const url = `/api/integrations/${serverId}/members/alice/profiles/${profileId}`;
-  return { serverId, profileId, subject, event, data, revision, url };
-}
 
 /** Submit the change and check that no private credential reached the response or logs. */
 async function post(url: string, payload: object | string, requestHeaders = headers())
