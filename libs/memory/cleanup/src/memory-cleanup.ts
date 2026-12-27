@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { memoryCleanupQueue } from '@opencrane/events/handlers';
+import { HandlerQueue } from '@opencrane/events/handlers';
 import {
   memoryForgottenEventSchema,
   memoryCorrectedEventSchema,
@@ -274,7 +274,7 @@ export function memoryCleanupHandler(store: EventStore, keys: Keys, contentDb: Q
     await appendRecord(store, state.saved, outcomes.unavailable, sequence);
     return true;
   }
-  return { ...registerHandler(memoryCleanupQueue, cleanup), exhausted };
+  return { ...registerHandler(HandlerQueue.CleanupMemory, cleanup), exhausted };
 }
 
 /** Restore missing jobs separately from failed jobs that still have a queue id. */
@@ -294,11 +294,11 @@ async function restoreCleanupBatch(
       const existing = await tx.query<{ id: string; state: string }>(
         "SELECT id, state FROM pgboss.job " +
         "WHERE name=$1 AND data->>'id'=$2 LIMIT 1",
-        [memoryCleanupQueue, event.id],
+        [HandlerQueue.CleanupMemory, event.id],
       );
       const receipt = await tx.query(
         'SELECT 1 FROM handler_receipts WHERE handler=$1 AND event_id=$2',
-        [memoryCleanupQueue, event.id],
+        [HandlerQueue.CleanupMemory, event.id],
       );
       const original = existing.rows[0];
       if (original?.state === failedJob) {
@@ -356,7 +356,7 @@ export async function recoverMemoryCleanup(
   /** Skip recovery when this dispatcher does not run Memory cleanup. */
   function isCleanup(candidate: typeof runtime.options.handlers[number])
   {
-    return candidate.name === memoryCleanupQueue;
+    return candidate.name === HandlerQueue.CleanupMemory;
   }
   const handler = runtime.options.handlers.find(isCleanup);
   if (!handler)
@@ -364,7 +364,7 @@ export async function recoverMemoryCleanup(
   const cleanupHandler = handler;
   const failedJobs = await runtime.options.db.query<{ event_id: string }>(
     "SELECT data->>'id' AS event_id FROM pgboss.job WHERE name=$1 AND state=$2",
-    [memoryCleanupQueue, failedJob],
+    [HandlerQueue.CleanupMemory, failedJob],
   );
   const failedChanges = new Set<string>();
   for (const job of failedJobs.rows)

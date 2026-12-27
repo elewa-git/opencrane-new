@@ -20,7 +20,7 @@ import {
   welcomeAnswerRecordedDataSchema,
   welcomeStartedDataSchema,
 } from '@opencrane/events-agents-onboarding';
-import { welcomeCompletionQueue } from '@opencrane/events/handlers';
+import { HandlerQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   computerLifecyclePrincipal,
@@ -298,5 +298,5 @@ export function welcomeCompletionHandler(store: Store)
   {
     await completeWelcome(store, event);
   }
-  return registerHandler(welcomeCompletionQueue, handle);
+  return registerHandler(HandlerQueue.CompleteWelcome, handle);
 }

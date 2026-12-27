@@ -1,7 +1,7 @@
 /** @file Recover welcome answers whose completion jobs are missing or need another delivery. */
 import { isDeepStrictEqual } from 'node:util';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
-import { welcomeCompletionQueue } from '@opencrane/events/handlers';
+import { HandlerQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Handler } from '@opencrane/handlers/registration';
@@ -15,7 +15,7 @@ const recoveryBatchSize = 256;
 /** Skip recovery when the dispatcher has no welcome handler. */
 function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number])
 {
-  return handler.name === welcomeCompletionQueue;
+  return handler.name === HandlerQueue.CompleteWelcome;
 }
 
 /** Keep only an answer that still needs a completion check. */

@@ -2,7 +2,7 @@ import { handlerJobKey } from './job-key.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
-import { memoryCleanupQueue, welcomeCompletionQueue } from '@opencrane/events/handlers';
+import { HandlerQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability-handlers';
@@ -78,6 +78,7 @@ export class HandlerRuntime {
     }
   }
 
+  /** Create each handler queue and reload its retry settings before workers begin polling. */
   async start(): Promise<void> {
     await this.startBoss();
     await this.options.db.query(`CREATE TABLE IF NOT EXISTS handler_receipts (
@@ -95,7 +96,7 @@ export class HandlerRuntime {
         retryDelay: this.options.retryDelay ?? 1,
         retryBackoff: true,
         expireInSeconds: this.options.expireInSeconds ??
-          (handler.name === 'check-hosted-image' ? 1_200 : 60),
+          (handler.name === HandlerQueue.CheckHostedImage ? 1_200 : 60),
       });
     }
     // Reload settings once after queue creation empties pg-boss's cache. Otherwise
@@ -225,7 +226,7 @@ export class HandlerRuntime {
     originalId: string,
     expectedData: unknown = event,
   ): Promise<boolean> {
-    if (handler.name !== memoryCleanupQueue ||
+    if (handler.name !== HandlerQueue.CleanupMemory ||
         (event.type !== 'memory.forgotten' && event.type !== 'memory.corrected') ||
         event.silo !== this.options.silo) {
       throw new Error('Invalid cleanup original');
@@ -289,18 +290,19 @@ export class HandlerRuntime {
     async function perform() {
       await database.transaction(transactionWork);
     }
-    if (handler.name === memoryCleanupQueue || handler.name === 'cleanup-connection') {
+    if (handler.name === HandlerQueue.CleanupMemory ||
+        handler.name === HandlerQueue.CleanupConnection) {
       // Keep custody errors out of logs and the job queue's saved error output.
       try {
         await perform();
       } catch {
-        const failure = handler.name === memoryCleanupQueue
+        const failure = handler.name === HandlerQueue.CleanupMemory
           ? 'Memory cleanup attempt failed' : 'Connection cleanup attempt failed';
         throw new Error(failure);
       }
       return;
     }
-    if (handler.name === welcomeCompletionQueue) {
+    if (handler.name === HandlerQueue.CompleteWelcome) {
       // Keep the personal stream id and any private failure out of logs and failed jobs.
       try {
         await perform();

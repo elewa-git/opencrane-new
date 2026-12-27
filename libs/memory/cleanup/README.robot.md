@@ -20,7 +20,7 @@ use separate jobs and content databases. Offline replay never runs cleanup.
 Use `MemoryChangeEventType.CleanupRecorded` from
 [Memory change events](../../events/memory/changes/README.robot.md)
 for the receipt and its stable identifier.
-Select jobs and receipts with `memoryCleanupQueue` from
+Select jobs and receipts with `HandlerQueue.CleanupMemory` from
 `@opencrane/events/handlers`. The cleanup record must identify
 `EventSource.Worker` as the source and system principal.
 

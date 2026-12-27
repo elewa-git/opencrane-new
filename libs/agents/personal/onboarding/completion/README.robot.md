@@ -2,7 +2,7 @@
 
 ## Delivery
 
-Use `welcomeCompletionQueue` from `@opencrane/events/handlers` to register
+Use `HandlerQueue.CompleteWelcome` from `@opencrane/events/handlers` to register
 `complete-welcome` for `onboarding.welcome_answer_recorded`. Use the registered name
 for both job and receipt queries so retries find the original queue. Read the
 personal history within ten seconds before starting the two-second access check.

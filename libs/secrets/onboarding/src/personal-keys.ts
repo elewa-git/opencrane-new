@@ -4,19 +4,28 @@ import {
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
+import { HandlerQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { currentMembership } from '@opencrane/people/ownership/state';
-import type { conversationKeys } from '@opencrane/projections/keys';
+import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections/keys';
 
+/** Limit the membership lookup after a delayed delivery or a replay. */
+const membershipDeadlineMs = 10_000;
+
+/** Read the member identifier from a join or the creation of the installation’s first owner. */
 const membershipData = memberJoinedDataSchema.or(siloOwnerBootstrappedDataSchema);
-/** Prepare a private conversation key for each current member when the worker is enabled. */
+
+/** Prepare the same key that the survey and welcome steps use for this member. */
 export function personalKeyHandler(store: Pick<EventStore, 'readStream'>,
-  keys: ReturnType<typeof conversationKeys>) {
+  keys: ReturnType<typeof conversationKeys>)
+{
   /** Refuse a mismatched event and skip a past join when the member has since left. */
-  async function preparePersonalKey(event: EventEnvelope): Promise<void> {
-    if (!parseEventByType(event).success) {
+  async function preparePersonalKey(event: EventEnvelope): Promise<void>
+  {
+    const parsed = parseEventByType(event);
+    if (!parsed.success) {
       throw new Error('Invalid membership event');
     }
     const fields = membershipData.parse(event.data);
@@ -24,12 +33,14 @@ export function personalKeyHandler(store: Pick<EventStore, 'readStream'>,
       throw new Error('Invalid member subject');
     }
     // Check current membership before handling an old join. Never restore access or an assistant.
+    const deadline = performance.now() + membershipDeadlineMs;
     const membership = await currentMembership(store, event.silo, fields.memberId,
-      undefined, performance.now() + 10_000);
+      undefined, deadline);
     if (!membership.role) {
       return;
     }
-    keys.provision(event.silo, `personal:${fields.memberId}`);
+    const key = onboardingKeyIdentity(fields.memberId);
+    keys.provision(event.silo, key);
   }
-  return registerHandler('prepare-personal-key', preparePersonalKey);
+  return registerHandler(HandlerQueue.PreparePersonalKey, preparePersonalKey);
 }
