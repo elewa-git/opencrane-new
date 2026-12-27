@@ -1,44 +1,77 @@
 /** @file Recognise fields that may hold credentials while keeping usage counts and references. */
 import type { LogValue } from './sanitize.types.ts';
 
-/** Hide names ending in these words, such as `authorization` or `set-cookie`. */
-const SENSITIVE_ENDINGS = ['authorization', 'cookie', 'cookies'];
+/** Hide these endings even when the field name has a prefix such as proxy-. */
+const sensitiveEndings = ['authorization', 'cookie', 'cookies'];
 
-/** Hide names containing these parts after lower-casing and removing `-` and `_`. */
-const SENSITIVE_PARTS = ['secret', 'password', 'passwd', 'token', 'apikey', 'masterkey', 'providerkey', 'privatekey', 'databaseurl', 'connectionstring'];
+/** Match these parts of a name after ignoring case, hyphens and underscores. */
+const sensitiveParts = [
+  'secret', 'password', 'passwd', 'token', 'apikey', 'masterkey',
+  'providerkey', 'privatekey', 'databaseurl', 'connectionstring',
+];
 
-/** Keep these endings because they name references or counts, not secrets. */
-const REFERENCE_WORDS = new Set(['ref', 'id', 'name', 'count', 'type']);
+/** Keep a final word that identifies a reference, label or count. */
+const referenceWords = new Set(['ref', 'id', 'name', 'count', 'type']);
 
-/** Split names into lower-case words so `accessToken` and `ACCESS-TOKEN` both match. */
-function splitWords(name: string): string[] {
-  return name
-    .replace(/([a-z\d])([A-Z])/gu, '$1 $2')
-    .replace(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2')
-    .split(/[^A-Za-z\d]+/u)
-    .filter((word) => word.length > 0)
-    .map((word) => word.toLowerCase());
+/** The plural form can identify a numeric usage count. */
+const usageSuffix = 'tokens';
+
+/** Ignore empty words from adjacent separators or punctuation at either end. */
+function nonEmpty(word: string): boolean
+{
+  return word.length > 0;
+}
+
+/** Compare complete words without changing where the original capitals split the name. */
+function lowerCase(word: string): string
+{
+  return word.toLowerCase();
+}
+
+/** Split camel case, acronyms and punctuation before checking the final word. */
+function splitWords(name: string): string[]
+{
+  const camelCase = name.replace(/([a-z\d])([A-Z])/gu, '$1 $2');
+  const acronyms = camelCase.replace(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2');
+  const parts = acronyms.split(/[^A-Za-z\d]+/u);
+  const words = parts.filter(nonEmpty);
+  return words.map(lowerCase);
+}
+
+/** Identify credential names that still need the reference and usage checks. */
+function containsSensitivePart(name: string): boolean
+{
+  for (const part of sensitiveParts)
+  {
+    if (name.includes(part))
+      return true;
+  }
+  return false;
 }
 
 /**
- * Check whether to hide the value of a log field called `name`.
- *
- * Keep one exception: a number under a name ending in `tokens`
- * (`input_tokens: 120`) is a usage count, which the budget logs need. The same
- * name holding a string or a list of tokens is still redacted.
+ * Decide whether the service logger should hide this field.
+ * Keep a numeric token count for budget logs. A string or list under the
+ * same name can hold credentials and must still be hidden.
  */
 export function isSensitiveFieldName(name: string, value?: LogValue): boolean
 {
-  const flat = name.toLowerCase().replace(/[-_]/gu, '');
-  if (SENSITIVE_ENDINGS.some((ending) => flat.endsWith(ending))) {
-    return true;
+  const lower = name.toLowerCase();
+  const flat = lower.replace(/[-_]/gu, '');
+  for (const ending of sensitiveEndings)
+  {
+    if (flat.endsWith(ending))
+      return true;
   }
-  if (!SENSITIVE_PARTS.some((part) => flat.includes(part))) {
+
+  if (!containsSensitivePart(flat))
     return false;
-  }
-  if (typeof value === 'number' && flat.endsWith('tokens')) {
+  if (typeof value === 'number' && flat.endsWith(usageSuffix))
     return false;
-  }
+
   const words = splitWords(name);
-  return !REFERENCE_WORDS.has(words[words.length - 1] ?? '');
+  const last = words.at(-1);
+  if (last === undefined)
+    return true;
+  return !referenceWords.has(last);
 }

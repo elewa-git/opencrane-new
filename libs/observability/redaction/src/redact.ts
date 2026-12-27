@@ -3,15 +3,26 @@
 /** Mark a hidden value so operators can tell redaction from a missing log field. */
 export const REDACTED_VALUE = '[Redacted]';
 
+/** Fastify ends a missing route message with this fixed text. */
+const missingRoute = ' not found';
+
+/** Keep the fixed Fastify suffix only when removing private text from a route message. */
+function routeSuffix(text: string, path: string): string
+{
+  if (path !== text && /^Route [A-Z]+:/u.test(text) && text.endsWith(missingRoute))
+    return missingRoute;
+  return '';
+}
+
 /**
- * Remove the whole query and fragment without parsing parameters. Keep
- * Fastify's fixed fallback text and hide ids in conversation history and
- * member change and organisation history detail paths. Remove other text
- * after a query as well.
+ * Drop everything from the first query or fragment marker, even in a malformed URL.
+ * Keep the shape of a history or member change path while masking its private ids.
  */
-export function redactUrl(text: string): string {
-  const path = text.split(/[?#]/u, 1)[0] ?? '';
-  const suffix = path !== text && /^Route [A-Z]+:/u.test(text) && text.endsWith(' not found') ? ' not found' : '';
+export function redactUrl(text: string): string
+{
+  const marker = text.search(/[?#]/u);
+  const path = marker === -1 ? text : text.slice(0, marker);
+  const suffix = routeSuffix(text, path);
   const safeConversationPath = path.replace(
     /\/api\/conversations\/[^/\s"'\\]+\/history(\/*)(?=[\s"'\\]|$)/gu,
     '/api/conversations/:conversationId/history$1',
