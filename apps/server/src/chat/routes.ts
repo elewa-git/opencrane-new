@@ -397,7 +397,8 @@ async function write(
       if (!assistantId) throw new MemberRefusal(403, 'refused');
       // The client must recheck chat access before restoring a refused personal draft.
       if (!offerId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
-        throw new PersonalPlanFailure(new MemberAccessRefused());
+        const refusal = new MemberAccessRefused();
+        throw new PersonalPlanFailure({ cause: refusal });
       }
       chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input, offerId);
     }

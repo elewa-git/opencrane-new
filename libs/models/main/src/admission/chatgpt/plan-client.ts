@@ -118,16 +118,14 @@ export async function availableChatGptPlan(service: Verification, member: Member
 export class PersonalPlanFailure extends Error
 {
   /** Let Server distinguish a permission refusal from an unavailable plan. */
-  readonly reason: typeof PlanFailure[keyof typeof PlanFailure];
+  readonly reason = this.cause instanceof MemberAccessRefused
+    ? PlanFailure.Refused
+    : PlanFailure.Unavailable;
 
   /** Keep the original cause private even when a failed request rejects with a non-error value. */
-  constructor(failure: Error | ErrorOptions)
+  constructor(options: ErrorOptions)
   {
-    const options = failure instanceof Error ? { cause: failure } : failure;
     super('Personal plan confirmation failed', options);
-    this.reason = this.cause instanceof MemberAccessRefused
-      ? PlanFailure.Refused
-      : PlanFailure.Unavailable;
   }
 }
 
@@ -149,8 +147,7 @@ export async function confirmChatGptPlan(
       throw reply.error;
     return reply.data.chatGptPlanRef;
   } catch (cause) {
-    const options: ErrorOptions = { cause };
-    throw new PersonalPlanFailure(options);
+    throw new PersonalPlanFailure({ cause });
   }
 }
 
