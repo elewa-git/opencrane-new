@@ -10,6 +10,7 @@ import { pgDb } from "@opencrane/projections/postgres";
 import type { Query } from "@opencrane/projections/db";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { event, natsFixture } from "@opencrane/event-store/testing";
+import type { QueueRow, QueueValue } from '../src/queue.types.ts';
 import { HandlerRuntime } from "../src/queue.ts";
 import type { Handler, HandlerAttempt } from "../src/registration.ts";
 import { dispatch } from "../src/dispatcher.ts";
@@ -17,10 +18,6 @@ import { sessionDiagnostics } from "./session-diagnostics.ts";
 
 /** Keep ordinary test output quiet while exercising the real job handlers. */
 export const logger = createLogger("handler-tests", { level: "silent" });
-
-/** Use PostgreSQL's scalar, array and JSON values when forwarding queue statements. */
-type QueueValue = string | number | boolean | Date | null | QueueValue[] | QueueRow;
-type QueueRow = { [column: string]: QueueValue };
 
 /**
  * Apply the pg-boss test clock on the same connection as each queue statement.

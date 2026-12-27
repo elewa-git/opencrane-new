@@ -6,8 +6,8 @@ import { HandlerQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability-handlers';
-import type { Logger } from '@opencrane/observability/service-logger.types';
-import type { Db, Query } from "@opencrane/projections/db";
+import type { Query } from "@opencrane/projections/db";
+import type { RuntimeOptions } from './queue.types.ts';
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
@@ -33,16 +33,6 @@ async function retainJob(
       "WHERE name = $1 AND id = $2",
     [name, id],
   );
-}
-
-export interface RuntimeOptions {
-  db: Db;
-  logger: Logger;
-  silo: string;
-  handlers: readonly Handler[];
-  retryLimit?: number;
-  retryDelay?: number;
-  expireInSeconds?: number;
 }
 
 /** Use a dedicated pg-boss schema in the supplied silo database. */
