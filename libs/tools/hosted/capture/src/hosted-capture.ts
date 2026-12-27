@@ -22,12 +22,11 @@ import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events-tools-images';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { foldHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { databaseLifetimeMs } from '@opencrane/tools-images-contracts/settings';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
-import { foldHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
-
-import type { HostedCaptureTransport, HostedRun } from './hosted-capture.types.ts';
+import type { HostedCapture, HostedCaptureTransport, HostedRun } from './hosted-capture.types.ts';
 
 /** Name only the two catalogue changes this worker may record. */
 type CaptureEvent =
@@ -38,11 +37,13 @@ type ImageChecks = z.infer<typeof hostedImageCheckedSchema>['checks'];
 
 const admitted = hostedAdmissionSchema.shape.status.enum.admitted;
 const admissionUnavailable = 'Hosted image admission unavailable';
+const replacedRun = 'Hosted run was replaced';
 const uncertainStart = 'Hosted start outcome unknown';
 const captureTimeoutMs = 30_000;
 
 /** Identify a single Pod run across retries and lost replies. */
-function hostedStartId(silo: string, serverId: string, run: HostedRun) {
+function hostedStartId(silo: string, serverId: string, run: HostedRun)
+{
   // Include the Pod UID so a new workload attempt cannot reuse an earlier event ID.
   // Keep the ID stable so a lost reply can be found after the worker restarts.
   const identity = JSON.stringify([silo, serverId, run.podUid, run.runGeneration]);
@@ -70,14 +71,16 @@ function savedStart(rows: StoredEvent[], startId: string, serverId: string, run:
   // Replay checks the writer, stream and generation of every start, including this one.
   const current = toolPolicyFromRows(rows);
   if (!sameHostedRun(current.hostedRun, run))
-    throw new Error('Hosted run was replaced');
+    throw new Error(replacedRun);
   return saved;
 }
 
 /** Recover the original list only if the event belongs to the same trusted run. */
-function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRun) {
+function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRun)
+{
   /** Accept either event that could have saved the requested tool list. */
-  function matches(row: StoredEvent) {
+  function matches(row: StoredEvent)
+  {
     return row.event.commandId === captureId &&
       (row.event.type === ToolDiscoveryEventType.Discovered ||
        row.event.type === ToolDiscoveryEventType.ToolsChanged);
@@ -99,7 +102,8 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
 }
 
 /** Require current image checks for the exact registered workload. */
-function requireAdmission(rows: StoredEvent[], silo: string, serverId: string, run: HostedRun) {
+function requireAdmission(rows: StoredEvent[], silo: string, serverId: string, run: HostedRun)
+{
   // Admission already requires the original human registration and a credential-free installation.
   const admission = foldHostedAdmission(rows, silo, serverId);
   if (!admission || admission.status !== admitted ||
@@ -111,7 +115,8 @@ function requireAdmission(rows: StoredEvent[], silo: string, serverId: string, r
 }
 
 /** Limit a capture to the shortest remaining image check. */
-function earliestAdmissionExpiry(checks: ImageChecks) {
+function earliestAdmissionExpiry(checks: ImageChecks)
+{
   let expiresAt = Infinity;
   for (const check of Object.values(checks)) {
     if (check.verdict !== HostedImageVerdict.Pass) {
@@ -127,12 +132,14 @@ function earliestAdmissionExpiry(checks: ImageChecks) {
 }
 
 /** Read the registration and admission history under one deadline. */
-async function readRows(store: EventStore, silo: string, serverId: string) {
+async function readRows(store: EventStore, silo: string, serverId: string)
+{
   return history(store, `mcp-${serverId}`, silo, performance.now() + 10_000);
 }
 
 /** Refuse a response from a workload that replaced the observed run. */
-function checkedIdentity(observed: HostedRun, expected: HostedRun) {
+function checkedIdentity(observed: HostedRun, expected: HostedRun)
+{
   const checked = mcpHostedRunSchema.parse(observed);
   if (!sameHostedRun(checked, expected)) {
     throw new Error('Hosted workload changed');
@@ -140,8 +147,15 @@ function checkedIdentity(observed: HostedRun, expected: HostedRun) {
 }
 
 /** Record the observed start before requesting any tool definitions. */
-async function appendStart(store: EventStore, silo: string, serverId: string,
-  run: HostedRun, rows: StoredEvent[], startId: string, admissionExpiresAt: string) {
+async function appendStart(
+  store: EventStore,
+  target: HostedCapture,
+  rows: StoredEvent[],
+  startId: string,
+  admissionExpiresAt: string,
+)
+{
+  const { silo, serverId, run } = target;
   const prior = savedStart(rows, startId, serverId, run);
   if (prior)
     return prior.sequence;
@@ -153,12 +167,13 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
   const event = envelope(silo, `mcp-${serverId}`,
     ToolDiscoveryEventType.HostedStartObserved, data, startId);
   try {
-    const result = await store.append({ event, expectedSequence: policy.sequence });
+    const command = { event, expectedSequence: policy.sequence };
+    const result = await store.append(command);
     if (result.status === AppendStatus.Appended) {
       return result.sequence;
     }
   } catch {
-    // Read the original command after an uncertain reply; never issue a second start.
+    // Read the original command after an uncertain reply. Never issue a second start.
   }
   const recovered = await readRows(store, silo, serverId);
   requireAdmission(recovered, silo, serverId, run);
@@ -169,8 +184,15 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
 }
 
 /** Recheck admission and the recorded start before saving the tool list. */
-async function appendCatalogue(store: EventStore, silo: string, serverId: string,
-  run: HostedRun, catalogue: Catalogue, startSequence: number, captureId: string) {
+async function appendCatalogue(
+  store: EventStore,
+  target: HostedCapture,
+  catalogue: Catalogue,
+  startSequence: number,
+  captureId: string,
+)
+{
+  const { silo, serverId, run } = target;
   const rows = await readRows(store, silo, serverId);
   requireAdmission(rows, silo, serverId, run);
   const prior = capturedCatalogue(rows, captureId, run);
@@ -186,12 +208,17 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
   let data: EventPayload = catalogue;
   if (policy.catalogue && policy.catalogue.schemaDigest !== catalogue.schemaDigest) {
     type = ToolDiscoveryEventType.ToolsChanged;
-    data = { serverId, previousSchemaDigest: policy.catalogue.schemaDigest,
-      newSchemaDigest: catalogue.schemaDigest, catalogue };
+    data = {
+      serverId,
+      previousSchemaDigest: policy.catalogue.schemaDigest,
+      newSchemaDigest: catalogue.schemaDigest,
+      catalogue,
+    };
   }
   const event = envelope(silo, `mcp-${serverId}`, type, data, captureId);
   try {
-    const result = await store.append({ event, expectedSequence: startSequence });
+    const command = { event, expectedSequence: startSequence };
+    const result = await store.append(command);
     if (result.status === AppendStatus.Appended) {
       return catalogue;
     }
@@ -208,16 +235,18 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
 
 /** Bind every discovery request and the resulting snapshot to the same run. */
 async function capture(store: EventStore, silo: string, serverId: string,
-  rawRun: HostedRun, transport: HostedCaptureTransport) {
+  rawRun: HostedRun, transport: HostedCaptureTransport)
+{
   const run = mcpHostedRunSchema.parse(rawRun);
   const signal = AbortSignal.timeout(captureTimeoutMs);
   const rows = await readRows(store, silo, serverId);
   const admissionExpiresAt = requireAdmission(rows, silo, serverId, run);
-  checkedIdentity(await transport.observe(signal), run);
+  const firstObservation = await transport.observe(signal);
+  checkedIdentity(firstObservation, run);
   const current = toolPolicyFromRows(rows);
   if (current.hostedRun && !sameHostedRun(current.hostedRun, run) &&
       run.runGeneration <= current.hostedRun.runGeneration) {
-    throw new Error('Hosted run was replaced');
+    throw new Error(replacedRun);
   }
   const startId = hostedStartId(silo, serverId, run);
   const captureId = `${startId}-catalogue`;
@@ -225,26 +254,34 @@ async function capture(store: EventStore, silo: string, serverId: string,
   if (previous) {
     return { schemaDigest: previous.schemaDigest };
   }
-  const startSequence = await appendStart(store, silo, serverId, run, rows, startId,
-    admissionExpiresAt);
+  const target: HostedCapture = { silo, serverId, run };
+  const startSequence = await appendStart(store, target, rows, startId, admissionExpiresAt);
+
   /** Use the checked transport for discovery and each page of results. */
-  async function request(method: InventoryMethod, cursor?: string) {
+  async function request(method: InventoryMethod, cursor?: string)
+  {
     signal.throwIfAborted();
     return transport.request(method, cursor, signal);
   }
   const inventory = await discoverInventory(request);
-  checkedIdentity(await transport.observe(signal), run);
+  const lastObservation = await transport.observe(signal);
+  checkedIdentity(lastObservation, run);
   signal.throwIfAborted();
-  const catalogue = { serverId, ...inventory, hostedRun: run,
-    connectionId: `installed-${serverId}`, accountMode: ToolAccountMode.None };
-  const saved = await appendCatalogue(store, silo, serverId, run, catalogue,
-    startSequence, captureId);
+  const catalogue = {
+    serverId,
+    ...inventory,
+    hostedRun: run,
+    connectionId: `installed-${serverId}`,
+    accountMode: ToolAccountMode.None,
+  };
+  const saved = await appendCatalogue(store, target, catalogue, startSequence, captureId);
   return { schemaDigest: saved.schemaDigest };
 }
 
 /** Keep rejected tool replies and workload details out of caller errors. */
 export async function captureHostedStart(store: EventStore, silo: string, serverId: string,
-  run: HostedRun, transport: HostedCaptureTransport) {
+  run: HostedRun, transport: HostedCaptureTransport)
+{
   try {
     return await capture(store, silo, serverId, run, transport);
   } catch {

@@ -15,3 +15,14 @@ export interface HostedCaptureTransport
   /** Ask Gateway for the review description or one page of tool definitions. */
   request(method: InventoryMethod, cursor: string | undefined, signal: AbortSignal): Promise<string>;
 }
+
+/** Keep both writes and the intervening discovery tied to one run of one installation. */
+export interface HostedCapture
+{
+  /** Identify the customer that owns the registration. */
+  readonly silo: string;
+  /** Name the registered server in that silo. */
+  readonly serverId: string;
+  /** Match the Pod and image seen before and after discovery. */
+  readonly run: HostedRun;
+}

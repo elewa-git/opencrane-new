@@ -95,11 +95,6 @@
       "count": 1
     }
   },
-  "libs/tools/hosted/capture/src/hosted-capture.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/server/src/integrations/routes.ts": {
     "max-params": {
       "count": 2

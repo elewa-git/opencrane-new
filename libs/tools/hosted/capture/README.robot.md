@@ -18,7 +18,9 @@ the exact image and platform. Use the earliest expiry, including the
 Start the 30 second capture deadline before the first read. Each history
 read has its own ten second limit.
 
-Use the silo, server, Pod UID and generation to identify the start. Save it
+Use the same `HostedCapture` target for both writes. It holds the silo,
+registered server and checked run. The Pod UID and generation distinguish
+successive starts of that server. Save the observed start
 before requesting any definitions. After a lost start reply, check admission
 and replay the saved policy before making a request. Reject a changed writer,
 a replaced run or an older generation. Check the Pod after discovery and

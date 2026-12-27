@@ -24,7 +24,7 @@ in the server’s advertised capabilities stops a previously permitted call befo
 The [tool catalogue](../README.md) supplies saved definitions. The Agent Gateway loads the
 reviewed configuration. Tests use an isolated MCP server to count requests and verify
 that a blocked call never reaches it. Hosted checks supply observations of a Pod and
-its tools through the [capture transport](../../../../../../libs/tools/catalogue/src/hosted/README.md).
+its tools through the [capture transport](../../../../../../libs/tools/hosted/capture/README.md).
 They use an isolated event log and do not run the image.
 
 ## How to run or test it
