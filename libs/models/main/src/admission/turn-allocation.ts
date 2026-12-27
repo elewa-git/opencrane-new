@@ -32,15 +32,12 @@ const preparationWindowMs = 10_000;
 const allocationUnavailable = 'Budget append unavailable';
 const recordedAllowance = budgetRootAllowanceSetDataSchema.strip();
 
-/** Preserve storage and timeout failures separately from a final refusal of permission. */
-function refuseAllocation(options: ErrorOptions): never
+/** Preserve an existing refusal and keep storage and timeout failures distinguishable. */
+function isKnownAllocationFailure(failure: Error): boolean
 {
-  if (options.cause instanceof TurnOriginRefused)
-    throw options.cause;
-  if (options.cause instanceof Error &&
-      (isEventStoreUnavailable(options.cause) || options.cause.message === allocationUnavailable))
-    throw options.cause;
-  throw new TurnOriginRefused(options);
+  if (failure instanceof TurnOriginRefused)
+    return true;
+  return isEventStoreUnavailable(failure) || failure.message === allocationUnavailable;
 }
 
 /** Load the original claim and budget proof before starting the short access check. */
@@ -56,7 +53,9 @@ export async function prepareTurnAllocation(
     const evidence = load(source, claims, origin, turn, deadline);
     return await withinBudgetDeadline(evidence, deadline);
   } catch (cause) {
-    refuseAllocation({ cause });
+    if (cause instanceof Error && isKnownAllocationFailure(cause))
+      throw cause;
+    throw new TurnOriginRefused({ cause });
   }
 }
 
@@ -75,7 +74,9 @@ async function load(
       const check = evidence.confirm(accessDeadline);
       await withinBudgetDeadline(check, accessDeadline);
     } catch (cause) {
-      refuseAllocation({ cause });
+      if (cause instanceof Error && isKnownAllocationFailure(cause))
+        throw cause;
+      throw new TurnOriginRefused({ cause });
     }
   }
   return { confirm };
