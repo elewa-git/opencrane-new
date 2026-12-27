@@ -300,8 +300,11 @@ async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
   await fresh();
   const preparedPayload = { ...memory.payload, ...preparation };
   const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
-  permits.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
-    fresh.deadline, budget, memorySend);
+  const permit = {
+    policy, body: raw, requestId, confirmAccess: fresh, accessDeadline: fresh.deadline,
+    budget, memory: memorySend,
+  };
+  permits.setPermit(res, DecisionOutcome.Allow, permit);
   res.setHeader(DecisionRefusal.RequestIdHeader, requestId);
   res.end('{}');
 }
@@ -397,9 +400,11 @@ async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
     access = personalToolAccess(actor.store, binding, personalRequest);
   }
   await fresh();
-  permits.setPermit(res, outcome, policy, raw, requestId,
-    access, policy.personal ? Infinity : fresh.deadline,
-    budget, undefined, release);
+  const accessDeadline = policy.personal ? Infinity : fresh.deadline;
+  const permit = {
+    policy, body: raw, requestId, confirmAccess: access, accessDeadline, budget, release,
+  };
+  permits.setPermit(res, outcome, permit);
   res.setHeader(DecisionRefusal.RequestIdHeader, requestId);
   markRefusedDecision(res, allowed);
   res.writeHead(allowed ? 200 : 403);

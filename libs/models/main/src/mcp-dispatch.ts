@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
-  BudgetBinding, McpAccessCheck, McpDispatchOptions, McpPermitRequest, MemorySend, Permit,
+  McpDispatchOptions, McpPermitRequest, Permit,
   PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
@@ -162,9 +162,11 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Sign one request for the approved route and retain its unused permit in memory. */
-  function issue(policy: Policy, body: string, requestId: string,
-    confirmAccess: McpAccessCheck, accessDeadline: number, budget: BudgetBinding,
-    memory?: MemorySend, release?: PersonalCredentialRelease) {
+  function issue(approved: McpPermitRequest)
+  {
+    const {
+      policy, body, requestId, confirmAccess, accessDeadline, budget, memory, release,
+    } = approved;
     const route = requireContract(policy, options);
     if (policy.gatewayBinding) {
       requireGatewayAcknowledgement(policy.gatewayBinding, acknowledged);
@@ -204,15 +206,12 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Attach a single-use permit only when the tool call was authorised. */
-  function setPermit(res: ServerResponse, outcome: string, policy: Policy, body: string,
-    requestId: string, confirmAccess: McpAccessCheck, accessDeadline: number,
-    budget: BudgetBinding, memory?: MemorySend,
-    release?: PersonalCredentialRelease) {
+  function setPermit(res: ServerResponse, outcome: Policy['outcome'], approved: McpPermitRequest)
+  {
     if (outcome !== 'allow') {
       return;
     }
-    const permit = issue(policy, body, requestId, confirmAccess, accessDeadline,
-      budget, memory, release);
+    const permit = issue(approved);
     res.setHeader('x-opencrane-mcp-permit', permit);
   }
 
