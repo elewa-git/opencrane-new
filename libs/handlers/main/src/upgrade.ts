@@ -4,15 +4,10 @@ import type { Db, Query } from "@opencrane/projections/db";
 import type { EventSource } from "@opencrane/projections/runner";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
-import { scanUpgrade, requireOnlySession, type UpgradeProgress } from "./upgrade-scan.ts";
+import type { DispatcherState, UpgradeProgress, UpgradeReport } from './dispatcher.types.ts';
+import { scanUpgrade, requireOnlySession } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { checkHandlers } from "./registration.ts";
-
-export interface DispatcherState extends Record<string, unknown> {
-  silo: string;
-  manifest: string;
-  sequence: string;
-}
 
 async function checkedSequence(source: EventSource, row: DispatcherState): Promise<number> {
   const sequence = Number(row.sequence);
@@ -31,12 +26,6 @@ async function requireStoppedDispatcher(tx: Query): Promise<void> {
   if (!result.rows[0]?.acquired) {
     throw new Error("The dispatcher is running; stop it before upgrading handlers");
   }
-}
-
-export interface UpgradeReport {
-  manifestChanged: boolean;
-  plan: SubscriptionChange[];
-  failedJobs: FailedJob[];
 }
 
 /**

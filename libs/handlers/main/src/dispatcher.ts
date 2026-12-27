@@ -15,7 +15,7 @@ import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
 import { checkHandlers } from "./registration.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
-import type { DispatcherState } from "./upgrade.ts";
+import type { DispatcherState } from './dispatcher.types.ts';
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type {
   JetStreamRecoveryOptions, JetStreamRecoveryReporter,
@@ -170,7 +170,9 @@ const pullExpiryMs = 1000;
 // Allow the installed client's two-second reconnect delay and its TLS jitter.
 const reconnectWaitMs = 3000;
 
-function isPullUnavailable(error: unknown) {
+/** Retry an interrupted pull only when the event store or its consumer is unavailable. */
+function isPullUnavailable(error: Error)
+{
   if (isEventStoreUnavailable(error)) {
     return true;
   }

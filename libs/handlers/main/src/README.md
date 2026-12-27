@@ -11,6 +11,7 @@ interruptions.
 ## Main files
 
 - [Subscription checks](../../subscriptions/README.md) identify jobs affected by an upgrade.
+- [Dispatcher records](dispatcher.types.ts) describe checkpoints, interrupted scans and reports.
 - [Queue settings](queue.types.ts) define worker limits and values sent to PostgreSQL.
 - [Dispatcher settings](../../selection/README.md) select enabled reactions for startup and upgrades.
 - The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.

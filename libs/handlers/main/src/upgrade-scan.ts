@@ -3,6 +3,7 @@ import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
+import type { UpgradeProgress } from './dispatcher.types.ts';
 import type { HandlerRuntime } from './queue.ts';
 const safeMaintenanceBackends = new Set([
   // Start vacuum workers without applying application changes.
@@ -35,14 +36,6 @@ export async function requireOnlySession(db: Query): Promise<void> {
   }
 }
 
-export interface UpgradeProgress extends Record<string, unknown> {
-  manifest: string;
-  previous: string;
-  target: string;
-  sequence: string;
-  counts: SubscriptionChange[];
-  jobs: string;
-}
 const chunkSize = 256;
 
 function canRetryHistoryRead(error: unknown) {
