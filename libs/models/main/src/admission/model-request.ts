@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { chatOutputLimit } from '../selection/routing.ts';
 import { models } from '@opencrane/models-pricing';
 
@@ -22,7 +23,7 @@ const reasoningItem = z.object({ type: z.literal('reasoning'), id: z.string(),
   content: z.array(z.object({ type: z.literal('reasoning_text'), text: z.string() }).strict()).nullable().optional(),
   status: z.enum(['in_progress', 'completed', 'incomplete']).optional() }).strict();
 const functionTool = z.object({ type: z.literal('function'), name: z.string(), description: z.string().optional(),
-  parameters: z.record(z.string(), z.unknown()), strict: z.boolean().optional() }).strict();
+  parameters: z.record(z.string(), messageJsonSchema), strict: z.boolean().optional() }).strict();
 const tool = z.union([functionTool, z.object({ type: z.literal('custom'), name: z.string(), description: z.string().optional(),
   format: z.object({ type: z.literal('grammar'), syntax: z.literal('lark'), definition: z.string() }).strict() }).strict()]);
 const localTool = z.union([tool, z.object({ type: z.literal('namespace'), name: z.string(), description: z.string().optional(),

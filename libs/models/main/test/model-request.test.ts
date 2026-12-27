@@ -71,3 +71,29 @@ function preparesPersonalFollowUp()
 }
 it('streams a personal tool follow-up without storage and keeps the organisation output bound',
   preparesPersonalFollowUp);
+
+const exampleFunction = 'function';
+
+function preservesJsonParameters()
+{
+  const wire = '{"__proto__":true,"options":[{"__proto__":null},false,null,1e999]}';
+  const parameters = messageObjectSchema.parse(JSON.parse(wire));
+  const tool = { type: exampleFunction, name: 'lookup', parameters };
+  const request = { ...continuation(call), tools: [tool] };
+  const result = requestSchema.parse(request);
+  const expected = { options: [{ ['__proto__']: null }, false, null, Infinity] };
+  const checked = [{ ...tool, parameters: expected }];
+  assert.deepStrictEqual(result.tools, checked);
+}
+it('retains nested JSON in function parameters and omits the reserved top-level key',
+  preservesJsonParameters);
+
+function rejectsNonJsonParameters()
+{
+  const parameters = { options: [Symbol('not JSON')] };
+  const tool = { type: exampleFunction, name: 'lookup', parameters };
+  const request = { ...continuation(call), tools: [tool] };
+  const result = requestSchema.safeParse(request);
+  assert.strictEqual(result.success, false);
+}
+it('rejects a non-JSON value supplied directly inside a tool parameter', rejectsNonJsonParameters);
