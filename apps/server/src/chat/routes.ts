@@ -19,7 +19,7 @@ import {
   ConversationListChanged,
   ConversationListIncomplete }
   from '@opencrane/conversations/list-cursor';
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
@@ -53,6 +53,8 @@ import { withPersonalSetup } from './commands/personal-chat-setup.ts';
 import { stateCommand, stateChange } from '@opencrane/conversations/state';
 import { closeCommand } from '@opencrane/conversations/close';
 
+type ChatMember = Awaited<ReturnType<typeof requireMember<ChatOptions>>>;
+type ChatParameters = z.infer<typeof parameters>;
 type ReviewedGroup = Awaited<ReturnType<typeof reviewedGroup>>;
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
@@ -66,8 +68,8 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
   app.get('/api/chat/groups', handler);
   app.get('/api/chat/groups/:groupId', handler);
   app.get('/api/conversations/:conversationId/changes/:commandId', handler);
-  const conversationsRoute = {
-    method: ['GET', 'POST'] as ('GET' | 'POST')[],
+  const conversationsRoute: RouteOptions = {
+    method: ['GET', 'POST'],
     url: '/api/conversations',
     bodyLimit: 32 * 1024,
     handler,
@@ -80,8 +82,8 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
   app.route(conversationsRoute);
   app.route(messagesRoute);
   app.get(messagesRoute.url, historyHandler);
-  const participantsRoute = {
-    method: ['GET', 'POST'] as ('GET' | 'POST')[],
+  const participantsRoute: RouteOptions = {
+    method: ['GET', 'POST'],
     url: '/api/conversations/:conversationId/participants',
     bodyLimit: 4096,
     handler,
@@ -111,12 +113,12 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     try {
-      const { conversationId, commandId } = parameters.parse(request.params);
+      const { conversationId, commandId }: ChatParameters = parameters.parse(request.params);
       const participants = request.routeOptions.url === participantsRoute.url;
       const origin = request.routeOptions.url === '/api/conversations/:conversationId/origin';
       if (origin) {
         const checks = { write: false };
-        const context = await requireMember(request, reply, config, chat, checks);
+        const context: ChatMember = await requireMember(request, reply, config, chat, checks);
         const result = await childOrigin(context.options, context.memberId,
           idSchema.parse(conversationId));
         return reply.send(result);
@@ -128,7 +130,7 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       if (participants || preferences || closing) accessConversationId = undefined;
       const checks = { write: request.method === 'POST', conversationId: accessConversationId,
         allowApplying: commandId !== undefined };
-      const context = await requireMember(request, reply, config, chat, checks);
+      const context: ChatMember = await requireMember(request, reply, config, chat, checks);
       // Preserve organisation and session refusals before validating command input.
       validatePublicCommandIds(request);
       const { memberId, access } = context;
