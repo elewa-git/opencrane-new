@@ -34,7 +34,8 @@ The surrounding event and the caller’s current access are checked separately.
 
 ## Verification
 
-The [group](../../../../tests/events/people/test/group-mode.test.ts) and
+The [preference tests](test/preferences.test.ts) require a join ID for both archive
+and read records. The [group](../../../../tests/events/people/test/group-mode.test.ts) and
 [child](../../../../tests/events/children/test/shared-child.test.ts) examples
 exercise the registered formats. The [registry tests](../../../../tests/events/registry/README.md)
 also check strictness and payload examples.

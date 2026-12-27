@@ -57,6 +57,7 @@ From the repository root, check the package and shared examples.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-conversations-membership
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/conversations/membership/test
 nice -n 10 npx vitest run --maxWorkers=1 tests/events/people/test/group-mode.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 tests/events/children/test/shared-child.test.ts
 ```
@@ -64,5 +65,6 @@ nice -n 10 npx vitest run --maxWorkers=1 tests/events/children/test/shared-child
 ## Where to read more
 
 - [Membership contracts](README.robot.md) lists the named checks.
+- [Preference checks](test/README.md) show which fields belong to a particular join.
 - [Source guide](src/README.md) links the implementation and its callers.
 - [Conversation fields](../main/README.md) explains conversation IDs and modes.
