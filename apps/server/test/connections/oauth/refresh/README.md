@@ -11,8 +11,10 @@ member changes account while a provider request is in flight.
 ## Main files
 
 [Refresh checks](personal-oauth-refresh.test.ts) exercise expiry, reconnect and competing
-updates. They verify that renewal takes only the required store methods and profile
-lock, and that the database connection is free before the provider replies.
+updates. They run renewal with the same event operations and clock as the
+two service launchers. They check that renewal takes only the required
+credential operations and profile lock, and frees the database connection
+before the provider replies.
 
 ## How it connects
 

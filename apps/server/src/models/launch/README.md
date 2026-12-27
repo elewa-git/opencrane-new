@@ -25,8 +25,9 @@ Memory destination before starting the services.
 The [private launcher](../../models-main.ts) uses these settings to start the
 services provided by the [development stack](../../../../../infra/dev-stack/private-services.ts).
 For [personal dispatch](../../../../agent-gateway/src/credentials/personal-dispatch.ts),
-supply the bound profile lock from a separate pool and the silo event store.
-The budget writer stays with the lease owner. Gateway prepares the reader
+supply the bound profile lock from a separate pool. Renewal can read
+account history, check stream positions and append events using the silo's
+existing clock. The budget writer stays with the lease owner. Gateway prepares the reader
 and renewal callback for permitted tool calls.
 The [Server reference](../../../README.robot.md) lists the settings and limits.
 The route checks do not send model or tool requests.

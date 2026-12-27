@@ -7,9 +7,23 @@ import { runInNewContext } from 'node:vm';
 import { it, onTestFinished } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
+import { natsFixture } from '@opencrane/event-store/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
-import { profileLock } from '@opencrane/tools-accounts/personal/setup';
+import type { PersonalOAuthRefreshOptions, RenewalEvents } from '@opencrane/tools-accounts/options';
+import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';
+
+/** Check the real service inputs before a worker sees the connection to NATS. */
+function assertRenewalStore(original: RenewalEvents, supplied: RenewalEvents)
+{
+  const keys = Reflect.ownKeys(supplied);
+  keys.sort();
+  assert.deepEqual(keys, ['append', 'clock', 'head', 'readStream']);
+  assert.equal(supplied.clock, original.clock);
+  const forbidden = ['ensureStream', 'readEvent', 'subscribe', 'subjectCount'];
+  for (const name of forbidden)
+    assert.equal(name in supplied, false);
+}
 
 /** Hold an account lock while another account and a chat issue queries. */
 async function keepsOtherChatWorkDuringPersonalCredentialWork()
@@ -35,23 +49,26 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
   const construction = selection.exec(source);
   assert.ok(construction?.[2]);
   const expression = construction[1] + construction[2];
-  const store = {};
-  const actor = { store, writer: {} };
+  const nats = await natsFixture();
+  onTestFinished(nats.close.bind(nats));
+  const actor = { store: nats.store, writer: {} };
   let coordination: Pick<Db, 'lock'> | undefined;
 
   /** Reject any database commands or spending operations in the dispatch settings. */
-  function personalDispatchOptions(selected: Pick<Db, 'lock'>, budget: Pick<typeof actor, 'store'>)
+  function personalDispatchOptions(
+    selected: Pick<Db, 'lock'>, budget: Pick<PersonalOAuthRefreshOptions, 'store'>,
+  )
   {
     const supplied = { database: Object.keys(selected), budget: Object.keys(budget) };
     assert.deepEqual(supplied, { database: ['lock'], budget: ['store'] });
-    assert.equal(budget.store, store);
+    assertRenewalStore(nats.store, budget.store);
     coordination = selected;
     return {};
   }
 
   // Use the real settings expression with a synthetic writer and no stored credentials.
   const context = {
-    db: database, personalDb, actor, binding: {}, profileLock, personalDispatchOptions,
+    db: database, personalDb, actor, binding: {}, profileLock, renewalStore, personalDispatchOptions,
   };
   runInNewContext(expression, context);
   if (!coordination) {
@@ -109,14 +126,19 @@ async function serverSharesOrdinaryPoolForRenewal()
   const construction = /const refreshOptions\s*=\s*(\{[^;]+\});/u.exec(executable);
   assert.ok(construction?.[1]);
   const expression = construction[1];
-  let coordination: Db | undefined;
-  /** Observe the database passed to the renewal service. */
-  function personalOAuthRefresh(options: Pick<typeof modelDb, 'db'>)
+  const nats = await natsFixture();
+  onTestFinished(nats.close.bind(nats));
+  let coordination: Pick<Db, 'lock'> | undefined;
+  /** Check the event operations and the pool supplied to ordinary renewal. */
+  function personalOAuthRefresh(options: Pick<PersonalOAuthRefreshOptions, 'db' | 'store'>)
   {
+    assertRenewalStore(nats.store, options.store);
     coordination = options.db;
   }
-  const context = { chat: { store: {}, binding: {} }, modelDb,
-    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile, personalOAuthRefresh };
+  const context = {
+    chat: { store: nats.store, binding: {} }, modelDb, renewalStore,
+    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile, personalOAuthRefresh,
+  };
   /** Leave real account configuration untouched. */
   function oauthConfigurationFromFile()
   {

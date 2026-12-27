@@ -461,8 +461,17 @@ admin block, claim deadline and reply expiry. Private reads precede short access
 
 Pass `PersonalOAuthRefreshOptions` from `@opencrane/tools-accounts/options`
 to `personalOAuthRefresh` from `@opencrane/tools-accounts/oauth/refresh`.
-Supply the event store, permission binding, profile lock, custody and provider
-settings reader. Only the remote network client is optional.
+Supply the event operations, permission binding, profile lock, custody and
+provider settings reader. Only the remote network client is optional.
+
+At startup, [Server](../../../apps/server/src/main.ts) and
+[the private launcher](../../../apps/server/src/models-main.ts) select
+`renewalStore` from [account setup](src/personal-connection-setup.ts).
+Keep one object for the worker so account reads share the same cache.
+Use the existing store clock and bind `readStream`, `head` and `append` to
+the original store. These methods read saved account and membership changes,
+confirm current positions and save a conditional renewal. Do not pass
+the NATS client, stream managers, subscriptions or single-event lookup.
 
 The sign-in route's store interface covers consent attempts, one send claim
 and staging the verified result. Renewal has a separate interface. Its worker
@@ -470,8 +479,8 @@ can read the exact refresh token. When saving a replacement, it can read the
 old generation through `readRevocationMaterial` to retain the previous access
 token until expiry. Neither interface supplies the broker's `readAccessMaterial`.
 
-[Renewal setup](src/oauth/oauth-refresh-runtime.ts) binds the following store
-methods once when Server or Models creates the worker. It checks availability
+[Renewal setup](src/oauth/oauth-refresh-runtime.ts) binds the following credential
+methods once when Server or Gateway creates the worker. It checks availability
 with `hasRefreshMaterial`, reads with `readRefreshMaterial` and claims the send
 with `claimSend`. It uses `stage`, `recover` and `readAttempt` for the reply.
 Preserving the earlier token and removing its old copy require

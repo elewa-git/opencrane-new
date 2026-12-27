@@ -27,7 +27,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
-import { profileLock } from '@opencrane/tools-accounts/personal/setup';
+import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 
@@ -246,7 +246,7 @@ async function runAsLeader(
         qualification: readDeploymentQualification });
   }
   const credentialLock = profileLock(personalDb.db);
-  const renewalEvents = { store: actor.store };
+  const renewalEvents = { store: renewalStore(actor.store) };
   const credentialOptions = await personalDispatchOptions(credentialLock, renewalEvents, binding);
   const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
     requireCatalogue: watch.requireCurrent, childStart };

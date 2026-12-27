@@ -242,13 +242,12 @@ use `MCP_OAUTH_CONFIGURATION_FILE` for the sign-in settings reader.
 its own operations to update a saved account. Only the final MCP adapter
 attaches a credential to a request.
 
-Startup receives the profile lock bound to the separate pool and the
-[installation's event store](../../libs/event-store/main/src/jetstream.ts).
-The shared renewal code needs this store to check account history, access
-and expected stream positions, append refresh events and confirm uncertain
-writes. It requires the existing `EventStore` class, which also exposes
-stream setup and subscription methods. Renewal uses neither of those.
-The caller keeps the budget writer and the database's general query methods.
+Startup receives a bound profile lock from the separate pool and
+[the renewal operations](../../libs/tools/accounts/README.robot.md#personal-renewal).
+Read account changes with `readStream`, check stream positions with `head`
+and record a conditional renewal with `append`. Use the original store clock
+for deadlines. The caller keeps the budget writer, general database queries,
+stream provisioning and subscriptions.
 [Dispatch tests](test/credentials/personal-dispatch.test.ts) check the exact
 reader and lock before and after a renewal check.
 

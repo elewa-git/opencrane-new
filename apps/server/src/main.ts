@@ -9,6 +9,7 @@ import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import type {
   AccountRouteOptions, AccountSetupCustody, PersonalOAuthRefreshOptions,
 } from '@opencrane/tools-accounts/options';
+import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { seedOwnership } from '@opencrane/people/ownership/state';
@@ -160,7 +161,7 @@ function installedAccountRoutes()
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
   const refreshOptions: PersonalOAuthRefreshOptions =
-    { store: chat.store, binding: chat.binding, db: modelDb.db,
+    { store: renewalStore(chat.store), binding: chat.binding, db: modelDb.db,
       custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
 }

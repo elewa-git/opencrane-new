@@ -11,18 +11,17 @@ can still confirm the current Memory policy.
 ## Main files
 
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
-  and a short OAuth renewal. They check that personal dispatch starts with a
-  bound profile lock and the event store. Database queries and the budget writer
-  stay with the caller. The renewal check removes the Server type annotations
-  before checking which pool it supplies.
+  and a short OAuth renewal. They check the profile lock, database pool and
+  four event store properties that renewal receives at startup. General
+  queries and the budget writer stay outside personal dispatch.
 - [Catalogue checks](models-catalogue-capacity.test.ts) hold the spare connection while the
   catalogue watcher verifies a revision.
 
 ## How it connects
 
 The tests read the configuration from the [model service](../../../src/models-main.ts)
-and [Server](../../../src/main.ts). They run those expressions against temporary PostgreSQL
-databases. The catalogue test replays the Memory policy from NATS before
+and [Server](../../../src/main.ts). They use a real event store in local NATS
+and temporary PostgreSQL databases. The catalogue test replays the Memory policy from NATS before
 taking the lock. [Gateway tests](../../../../agent-gateway/test/credentials/README.md)
 check the operations available to dispatch before and after renewal.
 

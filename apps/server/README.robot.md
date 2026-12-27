@@ -6784,9 +6784,10 @@ configured and retains its previous access to stored generations.
 
 [Gateway dispatch](../agent-gateway/README.robot.md#personal-dispatch-startup) stays disabled without
 a configured custody file. Startup receives the profile lock bound to its
-separate database pool and the silo event store. It cannot use that lock to
-run an unrelated query outside a profile session. The budget writer stays
-with the lease owner. When configured, dispatch gets a bound
+separate database pool. Server and Gateway both prepare
+[renewal](../../libs/tools/accounts/README.robot.md#personal-renewal)
+with only the original clock, `head`, `readStream` and `append` from the
+event store. The budget writer stays with the lease owner. When configured, dispatch gets a bound
 `readAccessMaterial` operation and the profile lock.
 It passes the settings reader and the
 [renewal callback](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)

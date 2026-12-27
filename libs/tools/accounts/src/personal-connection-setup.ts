@@ -9,7 +9,7 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 
 import { matchesOAuthSetup, personalOAuthConfigured } from './oauth/oauth-attempt.ts';
 import type {
-  ConnectionCatalogue, ConnectionServices, ConnectionSetup, GroupOptions, Target,
+  ConnectionCatalogue, ConnectionServices, ConnectionSetup, GroupOptions, RenewalEvents, Target,
 } from './options.types.ts';
 import { personalOAuthCallbackPath } from './oauth/callback-path.ts';
 
@@ -31,6 +31,15 @@ export function profileLock(db: Pick<Db, 'lock'>): Pick<Db, 'lock'>
     return {};
   const lock = db.lock.bind(db);
   return { lock };
+}
+
+/** Preserve the event store's clock and receiver without passing its administration methods. */
+export function renewalStore(source: RenewalEvents): RenewalEvents
+{
+  const readStream = source.readStream.bind(source);
+  const head = source.head.bind(source);
+  const append = source.append.bind(source);
+  return { readStream, head, append, clock: source.clock };
 }
 
 /** Copy the availability checks without carrying key or provider operations into a read. */

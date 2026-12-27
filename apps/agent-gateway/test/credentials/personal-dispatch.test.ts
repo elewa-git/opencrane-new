@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { fixture } from '@opencrane/models/testing';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
@@ -17,6 +18,8 @@ function personalDispatchContract()
   coordination.toEqualTypeOf<'lock'>();
   const budget = expectTypeOf<keyof Inputs[1]>();
   budget.toEqualTypeOf<'store'>();
+  const events = expectTypeOf<Inputs[1]['store']>();
+  events.toEqualTypeOf<Pick<EventStore, 'readStream' | 'head' | 'clock' | 'append'>>();
   type Options = Awaited<ReturnType<typeof personalDispatchOptions>>;
   type Dispatch = NonNullable<Options['credentialDispatch']>;
   const credential = expectTypeOf<keyof Dispatch['custody']>();

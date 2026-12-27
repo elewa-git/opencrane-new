@@ -31,6 +31,8 @@ For company accounts, check that the verified profile still has its saved creden
   The key settings route uses the same history to show which account the member chose.
 - [Sign-in availability](personal-connection-setup.ts) checks which method to offer.
   It copies the lock and configuration checks without forwarding the credential store.
+  For renewal it keeps the original event clock and binds the methods that
+  read streams, check positions and save changes.
 - [Chat notices](personal-connection-needs.ts) check which services the member can use.
   [The sign-in hint](personal-connection-hint.ts) checks the settings for one eligible service.
 - [Account options](options.types.ts) separate key submission and OAuth sign-in from

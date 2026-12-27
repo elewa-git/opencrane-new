@@ -11,6 +11,7 @@ import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import * as stages from '@opencrane/secrets/connection-stage-lock';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
@@ -52,7 +53,7 @@ async function connectedFixture(refreshable = true, beforeRefresh?: () => Promis
   registerMyTools(fixture.app, fixture.config, options, catalogue);
   await controls(fixture, { expiresIn: 60, refuseRefresh: false, refreshable });
   const connection = await connect(fixture);
-  const settings = { store: options.store, binding: options.binding,
+  const settings = { store: renewalStore(options.store), binding: options.binding,
     ...options.personalOAuth, loadConfiguration: options.loadOAuthConfiguration };
   const refresh = personalOAuthRefresh(settings);
 
