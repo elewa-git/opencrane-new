@@ -11,7 +11,8 @@ of refused requests separate from the events that change membership.
 ## Main files
 
 - [Groups](groups/README.md) handles group creation and membership changes.
-- [paying-group.ts](paying-group.ts) checks access to group spending.
+- [paying-group.ts](paying-group.ts) checks group spending and refuses desktop access
+  after a member leaves the silo, even while earlier grants remain in OpenFGA.
 - [Ownership](ownership/README.md) checks owner appointments and confirmations.
 - [admission.ts](admission.ts) finds current accounts and selects fresh member IDs.
 - [personal-assistant-id.ts](personal-assistant-id.ts) derives the assistant ID

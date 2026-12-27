@@ -8,7 +8,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stre
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
-  payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
+  activeSiloMembershipRequiredMessage, payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
 } from '@opencrane/people/paying-group';
 import { ChatRefused } from '@opencrane/conversations/access';
 import { hasSavedGroupMember } from '@opencrane/conversations/groups';
@@ -21,8 +21,6 @@ export const sharedDesktopResource = 'shared_desktop';
 const cachedDesktops = 64;
 const cachedGrantLimit = 8192;
 
-// Refuse a removed member even if the permissions service still has its old record.
-const activeSiloMembershipRequiredMessage = 'Active silo membership required';
 type Grant = ReturnType<typeof grantGivenDataSchema.parse>;
 type Grants = Map<Grant['granteeKind'], Map<string, string>>;
 

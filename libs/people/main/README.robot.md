@@ -34,6 +34,9 @@ Import both checks from `@opencrane/people/paying-group`.
 `groupMembership` checks the requester and group creation. `payingGroupAuthority`
 also checks all changes to the group. Its final check uses the earlier caller
 deadline or two seconds from the start. A change to either position refuses use.
+When a member has left the silo, `activeSiloMembershipRequiredMessage` identifies
+the refusal. [Desktop control](../../computers/control/main/README.md) must
+honour it even when OpenFGA still grants the team permission.
 
 ## Effective access
 

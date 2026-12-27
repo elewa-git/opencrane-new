@@ -9,7 +9,8 @@ active.
 
 ## Main files
 
-- [takeover-desktop-access.test.ts](takeover-desktop-access.test.ts)
+- [takeover-desktop-access.test.ts](takeover-desktop-access.test.ts) checks saved membership
+  and grants that OpenFGA has yet to withdraw.
 - [takeover-http.test.ts](takeover-http.test.ts) checks request order and safe error replies.
 - [takeover.test.ts](takeover.test.ts)
 - [writer-lease.test.ts](writer-lease.test.ts)

@@ -5,6 +5,7 @@ import {
   changesTeamMembership,
   teamCreated,
 } from '@opencrane/events-people-membership';
+import { MemberEvent } from '@opencrane/events-people-membership/records';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -12,8 +13,19 @@ import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';
 
-export class PayingGroupRefused extends Error {}
-export class AuthorityApplying extends Error {}
+/** Refuse a group operation when the person is no longer a member of the silo. */
+export const activeSiloMembershipRequiredMessage = 'Active silo membership required';
+
+/** Reject a group operation that lacks the required membership or spending authority. */
+export class PayingGroupRefused extends Error
+{
+}
+
+/** Ask callers to wait until the permission service has applied a saved change. */
+export class AuthorityApplying extends Error
+{
+}
+
 /** Include changes that decide whether the payer is an active member. */
 function isMemberState(row: StoredEvent) {
   const memberStateTypes = [
@@ -39,14 +51,16 @@ async function readMembership(store: EventStore, silo: string, requesterId: stri
 }
 /** Require current membership in both the silo and the selected group. */
 function requireMembership(groupRows: StoredEvent[], memberRows: StoredEvent[],
-  requesterId: string, groupId: string) {
+  requesterId: string, groupId: string)
+{
   const live = memberRows.findLast(isMemberState);
-  if (!live || live.event.type === 'member.removed') {
-    throw new PayingGroupRefused('Active silo membership required');
+  if (!live || live.event.type === MemberEvent.Removed) {
+    throw new PayingGroupRefused(activeSiloMembershipRequiredMessage);
   }
   const created = groupRows.find(isCreated);
   /** Select changes concerning this member of the paying group. */
-  function matchesMembership(row: StoredEvent) {
+  function matchesMembership(row: StoredEvent)
+  {
     const membershipEvent = changesTeamMembership(row.event.type);
     return membershipEvent && data(row.event)['memberId'] === requesterId;
   }

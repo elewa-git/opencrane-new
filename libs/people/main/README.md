@@ -50,7 +50,8 @@ flowchart LR
 ## What it is responsible for
 
 - Check and save requests to appoint an owner or step down.
-- Check whether the member can spend from a paying group.
+- Check whether the member can spend from a paying group. [Desktop control](../../computers/control/main/README.md)
+  also uses this check when a group grants access.
 - Identify the people listed in a saved chat creation event.
 - Check whether a person still has access through the original chat or a direct invitation.
 - Require the saved role and current permission for a member operation.
