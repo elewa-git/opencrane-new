@@ -112,7 +112,15 @@ marker, including an empty marker, before Helm. A marked installer refuses ordin
 provider mode and passes the marker directly to the models container. An unmarked
 installer refuses a runtime Secret prepared by a fleet task.
 
-## Website permission tests
+## Website permission certificates
+
+[websiteInstallation](key-check-certificates.ts) prepares two authorities offline.
+The namespace and its UID select both issuer names and the staging directory.
+One signs the Admin API client and Gateway listener. The other signs the
+Gateway client and Approver listener. The four roles and both authorities
+must use different keys. Each listener certificate names only its Service
+in the checked namespace. The caller must first verify namespace ownership.
+These certificates do not enable a packaged route.
 
 The [website tests](test/website-permission.ts) use the same issuance and role
 checks on two pairs of disposable certificates. `temporaryWebsiteCredentials`

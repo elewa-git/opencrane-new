@@ -1,6 +1,6 @@
-/** @file Issue separate TLS identities for personal keys, spending changes, usage and settlement. */
+/** @file Issue separate TLS identities for personal keys, websites and Budget operations. */
 import assert from 'node:assert/strict';
-import { X509Certificate } from 'node:crypto';
+import { createHash, type KeyObject, X509Certificate } from 'node:crypto';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -69,8 +69,7 @@ const usage = {
   host: 'budget',
   local: true,
 };
-const adminWebsiteTest = {
-  issuer: 'CN=opencrane-test-website-request',
+const websiteRequest = {
   directory: 'website-request',
   client: WebsiteRole.Admin,
   clientName: 'admin',
@@ -79,8 +78,7 @@ const adminWebsiteTest = {
   host: WebsiteService.Gateway,
   local: true,
 } as const;
-const approvalWebsiteTest = {
-  issuer: 'CN=opencrane-test-website-approval',
+const websiteApproval = {
   directory: 'website-approval',
   client: WebsiteRole.Reviewer,
   clientName: 'gateway',
@@ -89,6 +87,15 @@ const approvalWebsiteTest = {
   host: WebsiteService.Approver,
   local: true,
 } as const;
+const adminWebsiteTest = {
+  ...websiteRequest,
+  issuer: 'CN=opencrane-test-website-request',
+} as const;
+const approvalWebsiteTest = {
+  ...websiteApproval,
+  issuer: 'CN=opencrane-test-website-approval',
+} as const;
+type WebsiteRoles = typeof websiteRequest | typeof websiteApproval;
 type BudgetRoles = typeof budgetCommand | typeof settlement | typeof usage;
 type WebsiteTestRoles = typeof adminWebsiteTest | typeof approvalWebsiteTest;
 type Roles = typeof submission | typeof approval | BudgetRoles | ReturnType<typeof websiteRoles>;
@@ -336,9 +343,71 @@ function websiteRoles(roles: WebsiteTestRoles, namespace?: string)
 {
   if (namespace === undefined)
     return roles;
+  return websiteService(roles, namespace, roles.issuer);
+}
+
+/** Keep service names and role purposes identical across disposable and offline certificates. */
+function websiteService(roles: WebsiteRoles, namespace: string, issuer: string)
+{
   const target = { service: roles.host, namespace };
   const host = websiteAddress(target);
-  return { ...roles, host, local: false } as const;
+  return { ...roles, issuer, host, local: false } as const;
+}
+
+/** Require independent keys for both authorities and each of the four private roles. */
+function separateWebsiteKeys(certificates: Buffer[])
+{
+  const checked: KeyObject[] = [];
+  for (const bytes of certificates)
+  {
+    const key = certificate(bytes).publicKey;
+    for (const previous of checked)
+    {
+      assert(!key.equals(previous), refused);
+    }
+    checked.push(key);
+  }
+}
+
+/** Scope the website authorities to a verified namespace, including after slot reuse. */
+export function websiteInstallation(namespace: string, namespaceUid: string)
+{
+  assert(typeof namespace === 'string', refused);
+  assert(typeof namespaceUid === 'string' && namespaceUid.trim().length > 0, refused);
+  const identity = createHash('sha256');
+  identity.update(namespace + ':' + namespaceUid);
+  const id = identity.digest('hex');
+  // Leave room for the role in the certificate's common name.
+  const issuerSuffixLength = 32;
+  const suffix = id.slice(0, issuerSuffixLength);
+  const requestIssuer = 'CN=opencrane-website-request-' + suffix;
+  const approvalIssuer = 'CN=opencrane-website-approval-' + suffix;
+  const request = websiteService(websiteRequest, namespace, requestIssuer);
+  const approval = websiteService(websiteApproval, namespace, approvalIssuer);
+
+  /** Give the two Gateway roles independent keys, signers and permitted peers. */
+  async function issue(directory: string)
+  {
+    const submission = await provision(directory, request);
+    const review = await provision(directory, approval);
+    return { submission, approval: review };
+  }
+
+  /** Check the installed roles together before accepting the earliest expiry. */
+  function verify(pairs: Awaited<ReturnType<typeof issue>>)
+  {
+    const sender = pairs.submission;
+    const reviewer = pairs.approval;
+    const submitted = verifyPair(request, sender.client, sender.listener);
+    const reviewed = verifyPair(approval, reviewer.client, reviewer.listener);
+    const certificates = [
+      sender.client.ca, sender.client.cert, sender.listener.cert,
+      reviewer.client.ca, reviewer.client.cert, reviewer.listener.cert,
+    ];
+    separateWebsiteKeys(certificates);
+    return Math.min(submitted, reviewed);
+  }
+  return { id, issue, verify };
 }
 
 /** Issue two separate test authorities. Delete all files before handing any roles to a test. */

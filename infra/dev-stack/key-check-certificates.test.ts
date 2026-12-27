@@ -13,7 +13,8 @@ import { budgetCommandTls, settlementTls, usageTls } from '@opencrane/budgets-co
 
 import {
   ensureApprovalCredentials, ensureBudgetCommandCredentials, ensureKeyCheckCredentials,
-  ensureSettlementCredentials, ensureUsageCredentials, verifyApprovalCredentials,
+  ensureSettlementCredentials, ensureUsageCredentials, temporaryWebsiteCredentials,
+  verifyApprovalCredentials, websiteInstallation,
 } from './key-check-certificates.ts';
 
 type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
@@ -416,3 +417,49 @@ async function usageRoles()
 }
 
 test('refuses every cross-use of usage, spending and settlement identities', usageRoles);
+
+/** Refuse both a disposable pair and a real pair left behind by an earlier namespace. */
+async function distinctWebsiteIssuers()
+{
+  const namespace = 'opencrane-website';
+  const first = 'first-namespace';
+  const second = 'second-namespace';
+  const invalidHost = 'other.namespace';
+  const blank = ' ';
+  function foreignHost()
+  {
+    return websiteInstallation(invalidHost, first);
+  }
+  function missingUid()
+  {
+    return websiteInstallation(namespace, blank);
+  }
+  assert.throws(foreignHost);
+  assert.throws(missingUid);
+  const root = await mkdtemp(join(tmpdir(), 'website-certificate-'));
+  try
+  {
+    const installation = websiteInstallation(namespace, first);
+    const replacement = websiteInstallation(namespace, second);
+    const disposable = await temporaryWebsiteCredentials(namespace);
+    const original = await installation.issue(root);
+    assert(installation.verify(original) > Date.now());
+    function fixtureIssuer()
+    {
+      return installation.verify(disposable);
+    }
+    function staleOriginal()
+    {
+      return replacement.verify(original);
+    }
+    assert.throws(fixtureIssuer);
+    assert.throws(staleOriginal);
+    await assert.rejects(replacement.issue(root));
+  }
+  finally
+  {
+    await rm(root, { force: true, recursive: true });
+  }
+}
+
+test('website issuers must belong to this installation', distinctWebsiteIssuers);
