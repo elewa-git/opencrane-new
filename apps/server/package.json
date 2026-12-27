@@ -145,7 +145,6 @@
     "@opencrane/tools-approvals": "0.1.0",
     "@opencrane/tools-addons": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
-    "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-credentials-consent": "0.1.0",
     "@opencrane/tools-credentials-history": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
@@ -168,6 +167,7 @@
     "@opencrane/tools-review": "0.1.0"
   },
   "devDependencies": {
+    "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/agents-personal-onboarding-completion": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/computers-destinations": "0.1.0",

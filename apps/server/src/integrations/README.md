@@ -76,7 +76,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Add-on requests](requests/README.md) | Check membership, list requests and send checked changes to Tools. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Hosted registration review](../../../../libs/tools/credentials/startup/src/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
-| [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [inventory.ts](../../../../libs/tools/discovery/src/inventory.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
+| [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [catalogue agent](../../../../libs/agents/catalogue/src/discover.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/registry/src/registry-search.ts) check its reply. |
 | [Remote checks](../../../agent-gateway/src/discovery/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |

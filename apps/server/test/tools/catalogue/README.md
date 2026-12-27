@@ -10,7 +10,7 @@ Check discovery replies, publication and safe errors before members can use a to
 
 - [Tool review](review/README.md) checks prices and permissions before a call can leave the gateway.
 - [Installer checks](installation/README.md) cover startup credentials and monitoring after publication.
-- [inventory.test.ts](inventory.test.ts)
+- [Catalogue agent examples](../../../../../libs/agents/catalogue/test/README.md) cover each page.
 - [mcp-discovery.test.ts](mcp-discovery.test.ts)
 - [registry-search.test.ts](registry-search.test.ts)
 - [integration-publication.test.ts](integration-publication.test.ts)

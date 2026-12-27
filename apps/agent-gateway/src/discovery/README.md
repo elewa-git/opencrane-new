@@ -1,6 +1,6 @@
 # Catalogue installation
 
-An administrator registers a tool server. The installation agent checks its
+An administrator registers a tool server. The catalogue agent checks its
 description before anyone can approve tools for use.
 
 ## What it is responsible for
@@ -22,8 +22,9 @@ servers for their tool lists. Losing the lease stops further requests.
 
 [Server](../../../server/src/integrations/README.md) saves a registration.
 The [gateway listener](../tool-listener.ts) supplies the same event store and
-network settings used for this silo. [Discovery](../../../../libs/tools/discovery/README.md)
-checks the reply. A conditional write lets only one result follow the registration.
+network settings used for this silo. The [catalogue agent](../../../../libs/agents/catalogue/README.md)
+requests a description and each page. [Discovery](../../../../libs/tools/discovery/README.md)
+checks replies and contacts the registered service through Gateway. A conditional write lets only one result follow the registration.
 
 ## How to run or test it
 

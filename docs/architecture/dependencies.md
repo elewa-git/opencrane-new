@@ -175,7 +175,8 @@ The app then supplies an answer or operation.
    [private request checks](../../libs/models/decision-request/README.md),
    [refusal audits](../../libs/models/decision-audit/README.md),
    [Budgets](../../libs/budgets/README.md), then the other Models packages
-5. Remaining Conversations packages, Agents, Computers, Files, remaining Tools packages, Admin
+5. Remaining Conversations packages, [tool discovery](../../libs/tools/discovery/README.md),
+   Agents, Computers, Files, remaining Tools packages, Admin
 6. Memory History, [change access](../../libs/memory/change-access/README.md)
    and Recall. [Command recovery](../../libs/memory/command-recovery/README.md)
    and [write admission](../../libs/memory/write-admission/README.md) also
@@ -236,6 +237,13 @@ These packages run without a gateway process or permission store. They cannot
 import Models or the later Tools packages. Catalogue publication and approval
 checks depend on Models. Importing either back into Models would make each
 side depend on the other.
+
+The [catalogue agent](../../libs/agents/catalogue/README.md) chooses the next page
+and asks Gateway to fetch it. Tool Discovery checks replies and cannot import
+Agents or the catalogue worker. Only Gateway's [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts)
+and [refresh worker](../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts)
+may use the [HTTPS transport](../../libs/tools/discovery/src/remote.ts) in production.
+Isolated tests exercise it in Tool Discovery and the local development stack.
 
 Models and Conversations can check the facts recorded for a turn before
 a call. The recorded facts package cannot import either caller or another

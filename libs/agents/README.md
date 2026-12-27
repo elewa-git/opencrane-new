@@ -28,6 +28,7 @@ individual calls and spending. Creating an assistant does not call a model.
 | [Persona](personal/onboarding/persona/README.md) | Build drafts or read approved instructions. |
 | [Welcome](personal/onboarding/welcome/README.md) | Choose a question and check personal chat access. |
 | [Completion](personal/onboarding/completion/README.md) | Confirm saved answers and recover jobs. |
+| [Catalogue agent](catalogue/README.md) | Ask Gateway for a complete list of tools before review. |
 | [Personal verification](personal/verification/README.md) | Ask the reviewed tool which account a member has connected. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
 | [Provider verification agent](verification/README.md) | Send the fixed model test after an administrator consents and Budget reserves the cost. |
@@ -37,8 +38,7 @@ flowchart LR
   server["Server"] -.->|checks answers| welcome["Personal onboarding"]
   ops["Ops"] -.->|recovers unfinished welcomes| welcome
   server -.->|creates an assistant| shared["Shared assistants"]
-  personal["Personal verification"] -->|identity request| gateway
-  verification["Provider verification"] -->|paid connection test| gateway["Agent Gateway"]
+  agents["Catalogue and verification agents"] -->|fixed requests| gateway["Agent Gateway"]
   welcome -.->|checks membership and assistant ID| people["People"]
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]
@@ -47,6 +47,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Request a server description and each page of tools through Gateway.
 - Ask the reviewed identity tool for a member’s account through Gateway.
 - Check which assistants a member can see and use.
 - Record the group, payer and access choices for a new shared assistant.

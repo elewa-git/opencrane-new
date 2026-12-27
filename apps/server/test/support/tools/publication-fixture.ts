@@ -29,7 +29,7 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 import { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import {

@@ -14,7 +14,7 @@ const libraries = [
   'tools/credentials/release', 'tools/credentials/selection',
   'tools/dispatch', 'tools/local', 'tools/remote',
   'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
-  'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
+  'conversations', 'tools/discovery', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];
 
@@ -221,6 +221,15 @@ const registrationReview = _restrictedEntry('hosted-registration-review-only-in-
     'apps/agent-gateway/src/discovery/install-worker.ts',
   ]);
 
+// Agents validate replies. Keep network access in Gateway and the two isolated transport tests.
+const catalogueTransport = _restrictedEntry('catalogue-transport-only-in-gateway-workers',
+  'libs/tools/discovery/src/remote.ts', [
+    'apps/agent-gateway/src/discovery/install-worker.ts',
+    'apps/agent-gateway/src/discovery/remote-catalogue-watch.ts',
+    'libs/tools/discovery/test/remote.test.ts',
+    'infra/dev-stack/stage-b-local.test.ts',
+  ]);
+
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
@@ -398,6 +407,7 @@ module.exports = {
     hostedCommand,
     hostedAdmission,
     registrationReview,
+    catalogueTransport,
     approvalRequests,
     computerDestinations,
     destinationTypes,

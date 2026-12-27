@@ -7,7 +7,7 @@ import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

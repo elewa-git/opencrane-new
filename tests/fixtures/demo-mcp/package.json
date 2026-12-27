@@ -17,6 +17,6 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@opencrane/tools-discovery": "0.1.0"
+    "@opencrane/agents-catalogue": "0.1.0"
   }
 }

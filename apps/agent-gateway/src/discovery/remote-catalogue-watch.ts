@@ -16,7 +16,7 @@ import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import type { Query } from '@opencrane/projections/db';
 import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 

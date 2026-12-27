@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read a tool server\u2019s capabilities and collect every page of its catalogue for review.",
+  "description": "Validate MCP discovery replies and tool definitions, and send approved requests over HTTPS.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./inventory": "./src/inventory.ts",
+    "./definitions": "./src/inventory.ts",
     "./remote": "./src/remote.ts",
     "./types": "./src/inventory.types.ts",
     "./validation": "./src/inventory.validator.ts"
@@ -17,7 +17,6 @@
   "dependencies": {
     "@opencrane/events-json": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
-    "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-tools-requests": "0.1.0",

@@ -12,7 +12,7 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';

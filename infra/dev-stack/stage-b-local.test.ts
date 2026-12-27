@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';
 import { demoRemoteFixture, demoLocator } from './test/demo-remote.ts';

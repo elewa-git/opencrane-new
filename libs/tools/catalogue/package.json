@@ -33,6 +33,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
@@ -64,7 +65,6 @@
     "@opencrane/protocol-people-inventory": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/tools-credentials-startup": "0.1.0",
-    "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
     "zod": "4.6.6",
     "@opencrane/tools-review": "0.1.0"

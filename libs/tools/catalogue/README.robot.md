@@ -60,7 +60,7 @@ request id. The caller receives `resultJson`.
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) runs on the current budget leader.
 Agent Gateway supplies the monitor to the private launcher.
-See the [inventory tests](../../../apps/server/test/tools/catalogue/inventory.test.ts)
+See the [inventory tests](../../../libs/agents/catalogue/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 ## Personal tool choices
@@ -255,7 +255,7 @@ qualification is NOT RUN. The approval journey prints SKIP until rows 4, 5 and 1
 
 ## Reviewing a catalogue
 
-Import [discoverInventory](../discovery/src/inventory.ts) from `@opencrane/tools-discovery/inventory`
+Import [discoverInventory](../../agents/catalogue/src/discover.ts) from `@opencrane/agents-catalogue/discover`
 and [remoteRequest](../discovery/src/remote.ts) from `@opencrane/tools-discovery/remote` for
 a remote catalogue. The reader checks at most ten pages. The first request
 sets the start for every expiry, capped at five minutes. Repeated cursors,

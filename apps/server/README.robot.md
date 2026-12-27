@@ -602,7 +602,7 @@ already prepares its NATS stream before creating the fixture.
 `test/conversations/turns/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
 report writer and browser transcript. Other integration tests use the computer and
 operator test helpers. The demo tool and development stack tests read the
-[public catalogue](../../libs/tools/discovery/src/inventory.ts) directly.
+[public catalogue](../../libs/agents/catalogue/src/discover.ts) directly.
 Tests cannot import another application’s source directly.
 
 `test/identity/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
@@ -2311,7 +2311,7 @@ Fresh-install qualification remains NOT RUN.
 Discovery leaves tools blocked and unpublished. A sign-in challenge stops discovery
 before publication or grants. The local HTTPS,
 DNS rebinding and browser fixtures use no external MCP endpoints. Run
-`PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run apps/server/test/tools/catalogue/inventory.test.ts apps/server/test/tools/catalogue/mcp-discovery.test.ts apps/server/test/tools/integrations/administration/registration.test.ts --maxWorkers=2`.
+`PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run libs/agents/catalogue/test/inventory.test.ts apps/server/test/tools/catalogue/mcp-discovery.test.ts apps/server/test/tools/integrations/administration/registration.test.ts --maxWorkers=2`.
 See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
@@ -4260,8 +4260,8 @@ The shared policy summary keeps the latest saved registration and credential-fre
 connection. Renewal and capture read only events after its saved position. The
 registration still identifies the server and checks the bundled Memory installation.
 `remoteRequest` checks public DNS, pins addresses and verifies the TLS hostname.
-[`discoverInventory`](../../libs/tools/discovery/src/inventory.ts) checks each page and
-the complete tool list. The install worker imports it from `@opencrane/tools-discovery/inventory`.
+[`discoverInventory`](../../libs/agents/catalogue/src/discover.ts) checks each page and
+the complete tool list. The install worker imports it from `@opencrane/agents-catalogue/discover`.
 Production injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
 one capture per server and shortest discovery/page TTL, capped at 300000 ms.
 Checks start after one quarter of short TTLs, with the existing 30-second margin for longer TTLs.

@@ -34,7 +34,7 @@ proof for the saved scan. A missing proof leaves the image without a decision.
 [Ops](../../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies the [image files](../../../images/inputs/README.md) and
 operator settings. The checker uses the [Computer licence policy](../../../../../apps/computer/check-licences.py).
 These checks do not launch the image. The [capture tests](../../../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts)
-supply a trusted transport to the [inventory reader](../../../discovery/src/inventory.ts).
+supply a trusted transport to the [catalogue agent](../../../../agents/catalogue/src/discover.ts).
 Production hosted discovery remains unavailable.
 
 ## How to run or test it

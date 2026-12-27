@@ -2,7 +2,7 @@
 
 ## What this is
 
-Read a tool server’s capabilities and collect every page of its catalogue for review.
+Validate MCP discovery replies and tool definitions, and send approved requests over HTTPS.
 An administrator needs the whole list before deciding what an assistant may use.
 A tool that fails a check stays out of the usable list. Its recorded revision
 lets a reviewer identify the exact definition that failed.
@@ -14,35 +14,34 @@ The [installation worker](../../../apps/agent-gateway/src/discovery/install-work
 and the [catalogue monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) supply
 a registered address. [Isolation](../../isolation/README.md) checks the address
 and opens the HTTPS connection. A [hosted run](../catalogue/src/hosted/hosted-capture.ts)
-supplies its own transport. Only the caller can save the resulting catalogue.
+supplies its own transport. The [catalogue agent](../../agents/catalogue/README.md)
+decides when to request each page. Only the caller can save the resulting list.
 
 ```mermaid
 flowchart LR
   gateway["Agent Gateway<br/>installation worker"] -.-> client["Discovery<br/>remote reader"]
   refresh["Catalogue<br/>scheduled review"] -.-> client
   client -.-> isolation["Isolation<br/>HTTPS checks"]
-  gateway -.-> inventory["Discovery<br/>complete list"]
-  refresh -.-> inventory
-  hosted["Hosted capture<br/>checked workload"] -.-> inventory
-  inventory -.-> events["Events<br/>catalogue rules"]
-  inventory -.-> ajv["Ajv<br/>JSON Schema checks"]
+  gateway -.-> agent["Catalogue agent"]
+  refresh -.-> agent
+  agent -.-> checks["Discovery<br/>reply and tool checks"]
+  checks -.-> events["Events<br/>catalogue rules"]
+  checks -.-> ajv["Ajv<br/>JSON Schema checks"]
 ```
 
 ## What it is responsible for
 
 - Ask for server details and tool definitions without sending a member's credentials.
-- Use the earliest expiry across the replies, up to
-  [five minutes](../../events/tools/catalogue/README.md) from the first request.
+- Check the result type, server identity and version for each response.
 - Check each definition against the event fields and its declared JSON schemas.
-- Refuse incomplete lists, repeated pages and conflicting names.
+- Reject incomplete replies and requests with an invalid page cursor.
 - Keep the exact submitted numbers when reviewing the declared cost.
 
 ## Processes it handles
 
-A server can return a cursor with one page. The reader uses it to request
-the next page. If a cursor repeats, the reader refuses the list so the
-administrator never reviews a partial catalogue. Discovery cannot run a tool
-or grant an assistant access.
+A server can return a cursor with one page. The catalogue agent uses it to request
+the next page. Gateway checks that the request asks for a list before it sends
+a cursor. Discovery cannot run a tool or grant an assistant access.
 
 ## How to run or test it
 
@@ -54,15 +53,16 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/tools/discovery/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/mcp-discovery.test.ts
 ```
 
-A reader supplies the operation that contacts the registered server.
+Gateway checks a page request before sending it.
 
 ```ts
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
 
-export async function inspectTools(call: Parameters<typeof discoverInventory>[0])
+export function nextPage(cursor: string)
 {
-  const catalogue = await discoverInventory(call);
-  return catalogue.toolCount;
+  const request = { method: InventoryMethod.List, cursor };
+  return discoveryRequestSchema.parse(request);
 }
 ```
 

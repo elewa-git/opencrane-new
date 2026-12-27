@@ -172,6 +172,10 @@ function toolPackages()
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/local', '@opencrane/tools-local');
   library('tools/remote', '@opencrane/tools-remote');
+  const discovery = { './definitions': './src/inventory.ts', './remote': './src/remote.ts' };
+  library('tools/discovery', '@opencrane/tools-discovery', discovery);
+  write('libs/tools/discovery/src/inventory.ts', 'export const validateTool = 1;');
+  write('libs/tools/discovery/src/remote.ts', 'export const remoteRequest = 1;');
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/approvals', '@opencrane/tools-approvals');
   library('models/main', '@opencrane/models');
@@ -267,6 +271,8 @@ test.each([
   ['tools/local', 'tools-approvals', 'library-order-tools-local'],
   ['tools/remote', 'models', 'library-order-tools-remote'],
   ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
+  ['tools/discovery', 'agents', 'library-order-tools-discovery'],
+  ['tools/discovery', 'tools-catalogue', 'library-order-tools-discovery'],
   ['tools/dispatch', 'tools-catalogue', 'library-order-tools-dispatch'],
   ['models/main', 'tools-catalogue', 'library-order-models'],
   ['models/main', 'tools-approvals', 'library-order-models'],
@@ -826,6 +832,37 @@ function _refusesRegistrationReview()
   expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
 }
 test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
+
+const catalogueTransport = "import '@opencrane/tools-discovery/remote';";
+
+/** The agent validates replies. Only the two Gateway workers and isolated tests send requests. */
+function allowsCatalogueWorkers()
+{
+  toolPackages();
+  const definitions = "import '@opencrane/tools-discovery/definitions';";
+  write('libs/agents/src/discover.ts', definitions);
+  write('libs/tools/catalogue/src/hosted.ts', "import '@opencrane/agents';");
+  write('apps/agent-gateway/src/discovery/install-worker.ts', catalogueTransport);
+  write('apps/agent-gateway/src/discovery/remote-catalogue-watch.ts', catalogueTransport);
+  write('libs/tools/discovery/test/remote.test.ts', "import '../src/remote.ts';");
+  write('infra/dev-stack/stage-b-local.test.ts', catalogueTransport);
+  expect(ruleNames(['libs', 'apps', 'infra'])).toEqual([]);
+}
+test('allows catalogue validation in the agent and transport in Gateway', allowsCatalogueWorkers);
+
+/** Refuse any other service, a new worker, direct agent access or a published shortcut. */
+function refusesCatalogueTransport()
+{
+  toolPackages();
+  write('apps/server/src/discovery.ts', catalogueTransport);
+  write('apps/approver/src/discovery.ts', catalogueTransport);
+  write('apps/agent-gateway/src/discovery/other.ts', catalogueTransport);
+  write('libs/agents/src/discover.ts', catalogueTransport);
+  write('libs/tools/discovery/src/index.ts', "export * from './remote.ts';");
+  const rule = 'catalogue-transport-only-in-gateway-workers';
+  expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule, rule]);
+}
+test('restricts catalogue transport to the two Gateway workers', refusesCatalogueTransport);
 
 const policySource = 'libs/tools/catalogue/src/policy/';
 const instanceSource = 'libs/tools/instances/main/src/';

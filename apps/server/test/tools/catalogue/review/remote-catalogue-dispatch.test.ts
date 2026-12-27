@@ -19,7 +19,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { gatewayServices } from '../../../../../../infra/dev-stack/private-gateway.ts';
 import { AccessRole, ActorId, GrantResource, SharedEvent, WorkStatus } from '../../../conversations/examples.ts';

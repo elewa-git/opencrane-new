@@ -14,7 +14,7 @@ import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 /** Name only the two catalogue changes this worker may record. */
 type CaptureEvent =

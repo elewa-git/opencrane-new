@@ -123,6 +123,12 @@
           ]
         },
         {
+          "name": "Catalogue agent",
+          "paths": [
+            "libs/agents/catalogue/src/"
+          ]
+        },
+        {
           "name": "Provider verification agent",
           "paths": [
             "libs/agents/verification/src/"

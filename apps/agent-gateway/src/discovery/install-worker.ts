@@ -16,7 +16,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { maximumRequestBytes, remoteRequest } from '@opencrane/tools-discovery/remote';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { InventoryFailure } from '@opencrane/tools-discovery/types';

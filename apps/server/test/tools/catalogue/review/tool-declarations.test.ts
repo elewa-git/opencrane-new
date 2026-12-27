@@ -9,7 +9,7 @@ import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencr
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { AccessRole, MessageField } from '../../../conversations/examples.ts';
 import { Discovery, readReview as review, ToolExample } from './examples.ts';

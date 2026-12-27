@@ -101,6 +101,7 @@
                 "@opencrane/admin-permissions",
                 "@opencrane/admin-requests",
                 "@opencrane/agent-gateway",
+                "@opencrane/agents-catalogue",
                 "@opencrane/agents-personal-onboarding",
                 "@opencrane/agents-personal-onboarding-completion",
                 "@opencrane/agents-personal-onboarding-persona",
