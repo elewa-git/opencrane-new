@@ -13,6 +13,9 @@ also start independently without a budget lease.
 [main.types.ts](main.types.ts) describes which silo credentials and services the caller supplies.
 [main.ts](main.ts) binds the port and returns a private address and a close function.
 
+[Catalogue approval](permissions/catalogue.ts) checks a single page in the private
+launcher. It opens no listener and accepts no tool credentials.
+
 [Personal key approval](personal-key.ts) checks the member and the saved catalogue.
 Gateway must confirm access again just before sending the credential.
 The [approval listener](approval.ts) checks both steps over the same TLS

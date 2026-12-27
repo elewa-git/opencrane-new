@@ -2,13 +2,13 @@
 import Fastify, { LogController, type FastifyBaseLogger } from 'fastify';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { createLogger } from '@opencrane/observability';
 
+import type { CatalogueAccess } from './approval.types.ts';
 import { installWorker } from './install-worker.ts';
 
 /** Read registrations from one silo without exposing the installation route on a socket. */
-export async function startDiscovery(store: EventStore, silo: string, network?: RemoteNetwork)
+export async function startDiscovery(store: EventStore, silo: string, access: CatalogueAccess)
 {
   const loggerInstance: FastifyBaseLogger = createLogger('gateway-discovery');
   const logging = { disableRequestLogging: true };
@@ -17,7 +17,7 @@ export async function startDiscovery(store: EventStore, silo: string, network?: 
   const installation = Fastify(options);
   try
   {
-    const worker = installWorker(installation, store, silo, network);
+    const worker = installWorker(installation, store, silo, access);
     worker.start();
     await installation.ready();
   }

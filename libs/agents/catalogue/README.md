@@ -37,8 +37,9 @@ flowchart LR
 For a new registration the [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 checks its temporary permission before each page. The
 [refresh worker](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts)
-supplies a reader for an existing registration. Both use the same limits and
-duplicate checks. A failed request gives the caller no list to publish.
+supplies a reader for an existing registration. Both workers require a fresh
+[decision](../../tools/catalogue-approval/README.md) before each remote request.
+A failed request gives the caller no list to publish.
 
 ## How to run or test it
 

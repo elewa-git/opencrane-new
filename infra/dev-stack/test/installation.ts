@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
+import { catalogueAccess } from '../private-gateway.ts';
 import { installWorker as registerInstallation } from '../../../apps/agent-gateway/src/discovery/install-worker.ts';
 
 /** Refuse unexpected name lookups in tests that exercise only stored or hosted registrations. */
@@ -21,5 +22,6 @@ export function installWorker(
 )
 {
   const transport = { ...network, resolve: network.resolve ?? refuseLookup };
-  return registerInstallation(app, store, silo, transport);
+  const access = catalogueAccess(store, silo, transport);
+  return registerInstallation(app, store, silo, access);
 }

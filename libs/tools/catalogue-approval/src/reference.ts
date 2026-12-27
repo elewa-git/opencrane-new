@@ -17,15 +17,20 @@ export const catalogueDecisionWindowMs = 2_000;
 
 const sequence = z.int();
 const position = sequence.positive();
-const fields = z.strictObject({
-  requestId: z.uuidv4(),
+
+/** Keep these values fixed from the start of discovery through the last page. */
+export const catalogueJob = z.strictObject({
   operation: z.enum(CatalogueOperation),
-  method: z.enum(InventoryMethod),
   silo: recordIdSchema,
   serverId: recordIdSchema,
   registrationId: recordIdSchema,
   registrationSequence: position,
   policyRevision: position,
+});
+
+const fields = catalogueJob.extend({
+  requestId: z.uuidv4(),
+  method: z.enum(InventoryMethod),
 });
 
 /** Keep installation separate from the review of an inventory saved later. */

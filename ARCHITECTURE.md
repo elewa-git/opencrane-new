@@ -422,6 +422,48 @@ checks permission before forwarding an agent's request. Requesting permission
 never grants Web Server, a worker or Routines a way to call a model or tool.
 Web Server keeps its WebSocket to the bridge on the agent's computer.
 
+### How the catalogue agent discovers a remote MCP
+
+[Server](apps/server/src/integrations/README.md) saves the registration.
+Gateway runs the [installation and refresh workers](apps/agent-gateway/src/discovery/README.md).
+The [catalogue agent](libs/agents/catalogue/README.md) can request a server
+description and pages of tool names and definitions. It cannot choose a URL,
+supply a key or call one of the tools it discovers.
+
+```mermaid
+sequenceDiagram
+    participant Server
+    participant Log as Silo event log
+    participant Agent as Catalogue agent
+    participant Gateway as Agent Gateway
+    participant Approver
+    participant MCP as Registered MCP
+    Server->>Log: Save registration
+    Log-->>Gateway: Registration and current policy
+    Gateway->>Agent: Start installation or refresh
+    loop Description and each page of tools
+        Agent->>Gateway: Request description or list with optional cursor
+        Gateway->>Approver: Method, job, revision and fresh request ID
+        Approver->>Log: Check current registration and policy
+        Approver-->>Gateway: Permission or refusal for this request
+        alt Current approval matches and worker still holds the lease
+            Gateway->>MCP: Resolve the registered address and request one page
+            MCP-->>Gateway: Return inventory data
+            Gateway-->>Agent: Supply response for validation
+        else Refused, stale, cancelled or late
+            Gateway-->>Agent: Stop before looking up the address
+        end
+    end
+```
+
+The [private launcher](infra/dev-stack/private-gateway.ts) currently supplies
+the [Approver check](apps/approver/src/permissions/catalogue.ts) in the same
+process. [Gateway](apps/agent-gateway/src/discovery/approval.ts) checks every
+field of the reply within two seconds. If the policy changes between pages,
+the next request stops. A later refresh starts from the latest saved policy.
+The built-in Memory catalogue uses local definitions and makes no remote
+request. Permission to read a catalogue grants no access to its tools.
+
 ### Who sets a personal MCP key and who uses it
 
 The member sets a key on **Server**. An administrator separately decides which

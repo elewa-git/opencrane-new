@@ -9,12 +9,17 @@ a refusal before releasing the event store.
 
 ## Main files
 
+[Approval tests](approval.test.ts) check the echoed reference, cancellation,
+the two-second deadline and a fresh ID for each page.
+
 [installation.test.ts](installation.test.ts) records a remote registration,
 supplies a private DNS answer and stops the listener during discovery.
+A refused page never starts the lookup.
 
 [Catalogue monitoring](remote-catalogue-watch.test.ts) covers stale reviews, lease loss,
 a delayed database read and local renewal of the built-in Memory policy.
-The tests check every page sent to the saved host, cancel a listing and
+The tests check every page sent to the saved host, change the policy
+between pages, cancel a listing and
 refuse a remote service that borrows the Memory name.
 
 ## How it connects

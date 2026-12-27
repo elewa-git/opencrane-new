@@ -10,7 +10,7 @@ Leave the address and cursor with the Gateway worker.
 ## Main files
 
 [Reference validation](reference.ts) checks the installation and refresh
-positions. [Reference types](reference.types.ts) define the callback that
+positions. [Reference types](reference.types.ts) pin the job and define the callback that
 returns a decision for the same request. The [decision](decision.ts)
 compares it with the current registration and policy on every read.
 

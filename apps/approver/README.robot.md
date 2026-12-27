@@ -1,5 +1,14 @@
 # Approver listener contract
 
+## Catalogue reads
+
+The [private launcher](../../infra/dev-stack/private-gateway.ts) injects
+[catalogue approval](src/permissions/catalogue.ts) for both Gateway workers.
+Only this operation imports the [read-only decision](../../libs/tools/catalogue-approval/README.robot.md#read-only-decision).
+Check cancellation before and after the read. Never treat a catalogue reply
+as permission to use a tool or release a credential. No key approval socket
+or new listener handles this operation.
+
 ## Website permission tests
 
 [Website approval](src/permissions/websites.ts) accepts a request for the

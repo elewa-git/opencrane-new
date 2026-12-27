@@ -5,7 +5,8 @@
 Pass one `InventoryCall` from `@opencrane/tools-discovery/types`.
 The callback accepts only `server/discover` or `tools/list` and the optional
 cursor for the next page. Bind the saved source, deadline and cancellation
-signal in Gateway. Keep credentials and addresses out of the callback arguments.
+signal in Gateway. Use the local [page approval](../../tools/catalogue-approval/README.robot.md)
+before each remote request. Keep credentials and addresses out of the callback arguments.
 Do not retry or append an event inside the agent.
 
 ## Reviewing a catalogue

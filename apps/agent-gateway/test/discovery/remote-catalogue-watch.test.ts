@@ -15,7 +15,12 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
-import { remoteCatalogueWatch } from '../../src/discovery/remote-catalogue-watch.ts';
+import type { CatalogueReference } from '@opencrane/tools-catalogue-approval/reference.types';
+
+import { catalogueAccess, gatewayServices } from '../../../../infra/dev-stack/private-gateway.ts';
+import { remoteCatalogueWatch as watchWithApproval } from '../../src/discovery/remote-catalogue-watch.ts';
+
+const { remoteCatalogueWatch } = gatewayServices;
 
 
 // Keep the wire examples independent of the production catalogue.
@@ -130,7 +135,7 @@ async function fixture(ttlMs = 600_000)
       description = 'Changed';
     }
   }
-  return { nats, db, remote, watch, register, requireLeader, change, reply };
+  return { nats, db, remote, watch, register, requireLeader, change, reply, append };
 }
 
 function expectHeld(watch: ReturnType<typeof remoteCatalogueWatch>, serverId: string)
@@ -464,6 +469,44 @@ async function keepsRegisteredTarget()
   }
 }
 it('uses the registered host and sends only discovery and list requests', keepsRegisteredTarget);
+
+async function revokesBeforeNextPage()
+{
+  const setup = await fixture();
+  setup.watch.close();
+  const serverId = 'changing';
+  await setup.register(serverId);
+  const network = setup.remote.network;
+  const access = catalogueAccess(setup.nats.store, wire.Silo, network);
+  const requests: CatalogueReference[] = [];
+
+  async function approve(request: CatalogueReference, signal: AbortSignal)
+  {
+    requests.push(request);
+    if (request.method === wire.List)
+    {
+      const data = { serverId, unpublishedBy: 'admin' };
+      await setup.append(serverId, 'mcp.server_unpublished', data);
+    }
+    return access.approve(request, signal);
+  }
+
+  const checking = { approve, network };
+  const watch = watchWithApproval(
+    setup.db, setup.nats.store, wire.Silo, setup.requireLeader, checking,
+  );
+  onTestFinished(watch.close);
+  await rejects(watch.check(), /Catalogue permission unavailable/u);
+  expectHeld(watch, serverId);
+  assert.lengthOf(requests, 2);
+  assert.strictEqual(requests[0]?.method, wire.Discover);
+  assert.strictEqual(requests[1]?.method, wire.List);
+  assert.strictEqual(requests[0]?.policyRevision, requests[1]?.policyRevision);
+  assert.notStrictEqual(requests[0]?.requestId, requests[1]?.requestId);
+  assert.lengthOf(setup.remote.calls, 1);
+  assert.strictEqual(setup.remote.calls[0]?.method, wire.Discover);
+}
+it('refuses the next page when policy changes during refresh', revokesBeforeNextPage);
 
 async function stopsBeforeNextPage()
 {

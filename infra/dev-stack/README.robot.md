@@ -1500,7 +1500,12 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 
 [Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
 to the process holding the budget lease. It starts the gateway and checks remote
-catalogues on the same lease. `installedApproverSettings` selects each listener
+catalogues on the same lease. Gateway calls [Approver](../../apps/approver/src/permissions/catalogue.ts)
+in that process before each remote catalogue request. `catalogueAccess` pairs
+the private network with the installed silo's read-only decision. The
+[page contract](../../libs/tools/catalogue-approval/README.robot.md) carries no
+credentials and opens no new listener.
+`installedApproverSettings` selects each listener
 field explicitly. For tool calls it passes the permit issuer and the current
 sign-in operations. Only Gateway receives the full tool dispatch settings.
 The local network rehearsal replaces the network

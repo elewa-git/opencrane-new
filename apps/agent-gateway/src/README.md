@@ -26,7 +26,8 @@ For a personal tool it lets Approver check sign-in settings or request renewal.
 The listener keeps the operation that reads the credential for delivery.
 [Discovery](discovery/README.md) checks registered tool descriptions on a separate,
 in-memory route that no browser or Computer can reach.
-It refuses permission requests and does not serve signing keys.
+The [page check](discovery/approval.ts) waits for a matching decision from
+Approver before DNS. This route cannot issue a permission or serve signing keys.
 [The listener](relay-listener.ts) asks the operating system for a free port.
 It returns the address only after the port opens. On shutdown it releases the port.
 

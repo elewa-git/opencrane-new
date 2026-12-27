@@ -5,7 +5,9 @@
 Import `catalogueReference`, `CatalogueOperation` and `catalogueReply` from
 `@opencrane/tools-catalogue-approval/reference`. Use
 `@opencrane/tools-catalogue-approval/reference.types` for the request, reply
-and callback types. Neither message accepts fields outside its schema.
+and callback types. `CatalogueJob` holds the fixed registration and revision.
+`CheckCataloguePage` adds the local cancellation signal to the callback.
+Neither message accepts fields outside its schema.
 
 | Field | Required value |
 | --- | --- |

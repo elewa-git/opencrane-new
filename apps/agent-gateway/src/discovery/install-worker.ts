@@ -6,14 +6,15 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history, wrongSilo } from '@opencrane/event-store/event-history';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import type { AppendResult } from '@opencrane/event-store/contract';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { losslessJson } from '@opencrane/events-json';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { CatalogueOperation } from '@opencrane/tools-catalogue-approval/reference';
+import type { CatalogueJob } from '@opencrane/tools-catalogue-approval/reference.types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
@@ -21,6 +22,9 @@ import { maximumRequestBytes, remoteRequest } from '@opencrane/tools-discovery/r
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { InventoryFailure } from '@opencrane/tools-discovery/types';
 import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
+
+import { requireCataloguePage } from './approval.ts';
+import type { CatalogueAccess } from './approval.types.ts';
 
 const reasons = new Set([
   'unsafe_address', 'invalid_endpoint', 'discovery_sign_in', 'discovery_denied',
@@ -61,7 +65,7 @@ const parseRequest: FastifyBodyParser<string> = function parseRequest(_request, 
 };
 
 type InstallationLease = {
-  serverId: string;
+  job: CatalogueJob;
   signal: AbortSignal;
 };
 
@@ -70,7 +74,7 @@ function registerInstallationRoute(
   app: FastifyInstance,
   store: EventStore,
   silo: string,
-  network: RemoteNetwork,
+  access: CatalogueAccess,
   leases: ReadonlyMap<string, InstallationLease>,
 )
 {
@@ -80,7 +84,7 @@ function registerInstallationRoute(
     const authorization = req.headers.authorization;
     const lease = authorization ? leases.get(authorization) : undefined;
     const { serverId } = serverParams.parse(req.params);
-    if (!lease || lease.serverId !== serverId || lease.signal.aborted)
+    if (!lease || lease.job.serverId !== serverId || lease.signal.aborted)
     {
       reply.code(403);
       return { reason: installationRequired };
@@ -93,8 +97,14 @@ function registerInstallationRoute(
       if (rows.length !== 1 || rows[0]?.event.type !== ToolRegistrationEventType.Registered)
         throw new Error(InventoryFailure.Protocol);
 
+      const { job, signal } = lease;
+      if (rows[0].event.id !== job.registrationId || rows[0].sequence !== job.registrationSequence)
+        throw new Error(InventoryFailure.Protocol);
+
       const data = remoteAddress.parse(rows[0].event.data);
-      return await remoteRequest(data.locator, command.method, command.cursor, network, lease.signal);
+      await requireCataloguePage(access.approve, job, command.method, signal);
+      signal.throwIfAborted();
+      return await remoteRequest(data.locator, command.method, command.cursor, access.network, signal);
     }
     catch (error)
     {
@@ -144,17 +154,30 @@ async function readCataloguePage(
   return checked.resultJson;
 }
 
+/** Start every page from the registration that issued this installation lease. */
+function installationJob(silo: string, serverId: string, saved: StoredEvent): CatalogueJob
+{
+  return {
+    operation: CatalogueOperation.Install,
+    silo,
+    serverId,
+    registrationId: saved.event.id,
+    registrationSequence: saved.sequence,
+    policyRevision: saved.sequence,
+  };
+}
+
 /** Limit each temporary installation identity to one registered server and live request. */
 export function installWorker(
   app: FastifyInstance,
   store: EventStore,
   silo: string,
-  network: RemoteNetwork = {},
+  access: CatalogueAccess,
 )
 {
   const leases = new Map<string, InstallationLease>();
 
-  registerInstallationRoute(app, store, silo, network, leases);
+  registerInstallationRoute(app, store, silo, access, leases);
 
   /** Ignore a completed registration and send hosted installations to their image reviewer. */
   async function discover(serverId: string): Promise<void>
@@ -172,7 +195,8 @@ export function installWorker(
     const nonce = randomBytes(installationKeyBytes);
     const authorization = `Bearer ${nonce.toString('hex')}`;
     const controller = new AbortController();
-    const lease = { serverId, signal: controller.signal };
+    const job = installationJob(silo, serverId, rows[0]);
+    const lease = { job, signal: controller.signal };
     leases.set(authorization, lease);
     const deadline = Promise.withResolvers<never>();
 
@@ -187,7 +211,7 @@ export function installWorker(
     let timer: ReturnType<typeof setTimeout> | undefined;
     try
     {
-      timer = setTimeout(expire, network.deadlineMs ?? defaultDeadlineMs);
+      timer = setTimeout(expire, access.network.deadlineMs ?? defaultDeadlineMs);
       const pending = [discoverInventory(requestPage), deadline.promise];
       const inventory = await Promise.race(pending);
       // Keep the credential-free connection stable across worker retries and replay.

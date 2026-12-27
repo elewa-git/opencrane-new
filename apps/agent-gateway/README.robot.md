@@ -1,5 +1,15 @@
 # Agent Gateway connections
 
+## Catalogue page permission
+
+[Installation](src/discovery/install-worker.ts) keeps the first registration on the
+private lease. [Refresh](src/discovery/remote-catalogue-watch.ts) keeps the current
+policy revision. For each description or list page, [check the reply](src/discovery/approval.ts)
+from the local Approver. Use a new request ID and match every field in the
+[reference](../../libs/tools/catalogue-approval/README.robot.md) before DNS.
+The page cursor stays in Gateway. Cancellation or a two-second timeout stops
+the read. The exact built-in Memory registration renews locally.
+
 ## Website permission tests
 
 [Website checks](src/permissions/websites.ts) use only the injected Approver

@@ -26,9 +26,10 @@ flowchart LR
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
   gateway ---|Personal reference over mutual TLS| personal["Standalone Approver"]
-  gateway -.->|Website permission in tests| website["Website approval"]
+  gateway -->|Catalogue page| website["Read-only checks"]
+  gateway -.->|Website change in tests| website
   website -->|Check membership| rights
-  website -->|Read saved role| events
+  website -->|Read registration, policy or role| events
   personal -->|Read registration| events["NATS JetStream"]
   personal -->|Check access| rights["OpenFGA"]
 ```
@@ -38,6 +39,11 @@ to Agent Gateway. Approver rejects those paths. Ops sends saved event references
 to Budget and Agent Gateway. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 keeps policy changes with Admin API. The gateway and Approver
 still need to handle single-use permissions across replicas before that split.
+
+[Catalogue approval](src/permissions/catalogue.ts) checks one remote read in the
+shared private process. Gateway sends the saved registration and revision for
+each page. Replacing the registration or changing the policy stops the current
+listing. No address, cursor or credential is required.
 
 [Website approval](src/permissions/README.md) checks the saved role and current
 permission of an administrator. Only tests connect this operation to Gateway.

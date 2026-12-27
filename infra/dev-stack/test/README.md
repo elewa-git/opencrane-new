@@ -56,7 +56,8 @@ path under test. A live account still requires a separate check.
 See the [dev-stack guide](../README.md) for the wider context.
 
 [installation.ts](installation.ts) connects Server integration tests to the gateway
-installer and refuses DNS lookups without a test resolver.
+installer, supplies the local [Approver](../private-gateway.ts) check for every
+page and refuses DNS lookups without a test resolver.
 
 ## How to run or test it
 

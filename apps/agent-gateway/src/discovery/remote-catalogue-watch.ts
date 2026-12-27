@@ -11,7 +11,7 @@ import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { CatalogueOperation } from '@opencrane/tools-catalogue-approval/reference';
 import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import type { Query } from '@opencrane/projections/db';
 import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check';
@@ -19,6 +19,9 @@ import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+
+import { requireCataloguePage } from './approval.ts';
+import type { CatalogueAccess } from './approval.types.ts';
 
 const membershipIntervalMs = 1000;
 const membershipDeadlineMs = 1000;
@@ -42,14 +45,14 @@ const registration = z.object(registrationFields);
 
 /** Check the current silo’s remote tools while this process holds leadership. */
 export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
-  requireLeader: () => Promise<void>, network: RemoteNetwork = {})
+  requireLeader: () => Promise<void>, access: CatalogueAccess)
 {
   const lifecycle = new AbortController();
   let active: Promise<string[]> | undefined;
   let nextRead = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let reportError: ((error: Error) => void) | undefined;
-  const capture = captureRemoteCatalogue.bind(undefined, store, silo, network);
+  const capture = captureRemoteCatalogue.bind(undefined, store, silo, access);
   const initialServers: string[] = [];
   const options = { serverIds: initialServers, capture, requireLeader };
   const watch = mcpCatalogueWatch(store, silo, options);
@@ -156,7 +159,7 @@ async function refreshMembership(
 }
 
 /** Use the saved installation to choose local Memory definitions or remote discovery. */
-async function captureRemoteCatalogue(store: EventStore, silo: string, network: RemoteNetwork,
+async function captureRemoteCatalogue(store: EventStore, silo: string, access: CatalogueAccess,
   serverId: string, signal: AbortSignal)
 {
   const deadline = performance.now() + catalogueDeadlineMs;
@@ -175,16 +178,27 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
   }
   const policy = state.policy;
   const accountMode = policy.accountMode;
-  if (source.serverId !== serverId || !policy.connectionId ||
+  if (!saved || source.serverId !== serverId || !policy.connectionId ||
       (accountMode !== ToolAccountMode.None && accountMode !== ToolAccountMode.Personal)) {
     throw new Error('Remote catalogue unavailable');
   }
 
-  /** Check cancellation before sending the next page request. */
+  const job = {
+    operation: CatalogueOperation.Refresh,
+    silo,
+    serverId,
+    registrationId: saved.event.id,
+    registrationSequence: saved.sequence,
+    policyRevision: policy.policyRevision,
+  };
+
+  /** Ask for the next page only while this registration and policy are still current. */
   async function call(method: InventoryMethod, cursor?: string)
   {
     signal.throwIfAborted();
-    const reply = await remoteRequest(source.locator, method, cursor, network, signal);
+    await requireCataloguePage(access.approve, job, method, signal);
+    signal.throwIfAborted();
+    const reply = await remoteRequest(source.locator, method, cursor, access.network, signal);
     return reply.resultJson;
   }
   const inventory = await discoverInventory(call);

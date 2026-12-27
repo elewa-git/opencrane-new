@@ -23,7 +23,7 @@ flowchart LR
   dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
   server["Server"] -->|Signed commands| gateway
   server -->|Separate TLS socket for a key check| gateway
-  gateway -->|Check a turn or a personal reference| approver["Approver"]
+  gateway -->|Check a turn, personal reference or catalogue page| approver["Approver"]
   gateway -.->|Check website changes in tests| approver
   approver -->|Check personal sign-in| gateway
   events["Silo event log"] -->|Registration| gateway
@@ -83,14 +83,17 @@ gateway first binds the installed destination and sends the signed
 [preparation](../../libs/tools/dispatch/src/memory.ts) there. This lets
 Memory load history before the short access check starts.
 
-The [installation agent](src/discovery/README.md) reads registrations from the
+The [installation worker](src/discovery/README.md) reads registrations from the
 silo event log. For a hosted tool it asks [Tools](../../libs/tools/credentials/startup/README.md)
 to check the declared credentials before proceeding. For a remote service
 it checks the registered address and saves the list for review.
 The [refresh worker](src/discovery/remote-catalogue-watch.ts) checks the list
 again while the budget leader holds its lease. A changed list puts calls on
 hold until the new description has been reviewed.
-Server reads the result from the log. Discovery cannot run a tool.
+The [catalogue agent](../../libs/agents/catalogue/README.md) asks for each page.
+Before looking up a remote address, Gateway needs a fresh decision from
+[Approver](../approver/src/permissions/catalogue.ts) for that registration and
+policy revision. Server reads the result from the log. Discovery cannot run a tool.
 
 ## Processes it handles
 

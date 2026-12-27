@@ -11,8 +11,9 @@ import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
-import { installedApproverSettings } from '../../../infra/dev-stack/private-gateway.ts';
-import { startToolListener } from '../src/tool-listener.ts';
+import {
+  installedApproverSettings, startToolListener,
+} from '../../../infra/dev-stack/private-gateway.ts';
 
 const temporaryPort = 0;
 
