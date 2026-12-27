@@ -25,7 +25,6 @@ flowchart LR
   server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
   models["libs/models<br/>access history"] -.-> memory
   memory -.-> issuer["libs/memory/tools<br/>trusted issuer settings"]
-  memory -.-> timings["libs/memory/operations<br/>read timings"]
   memory -.-> people["libs/people<br/>group membership"]
   memory -.-> authz["libs/authz<br/>applied grants"]
   memory -.-> log["libs/event-store<br/>saved events"]
