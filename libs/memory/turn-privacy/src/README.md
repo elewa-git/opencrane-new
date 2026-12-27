@@ -16,6 +16,7 @@ not by itself prove that someone lost access.
 - [stop.ts](stop.ts) matches the saved event to the original private turn.
 - [invalidation.ts](invalidation.ts) checks corrections, deletions and expiry.
   It records withdrawal and recovers a receipt after a lost reply.
+  [Receipt choices](../README.robot.md#receipts) explain when the watcher can advance.
 
 ## How it connects
 

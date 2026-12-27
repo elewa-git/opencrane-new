@@ -122,7 +122,8 @@ flowchart LR
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
   memory -->|saves changes and checks revisions| changes["Memory changes"]
-  memory -->|prepares reads and checks withdrawal| recall["Memory Recall"]
+  memory -->|prepares reads and records the returned revisions| recall["Memory Recall"]
+  memory -->|confirms a withdrawal before sending Stop| privacy["Memory turn privacy"]
   memory -->|requests one authorised page| history["Memory history"]
   history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]

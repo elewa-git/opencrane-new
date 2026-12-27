@@ -2,9 +2,8 @@
 import { WebSocket } from 'ws';
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import {
-  memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
-} from '@opencrane/events-memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
+import { MemoryContextAction } from '@opencrane/events-memory-context/values';
 import { confirmedBinding } from '@opencrane/memory-turn-privacy/stop';
 
 import {
@@ -12,7 +11,6 @@ import {
   type StopCandidate, type StopResult,
 } from './stop.types.ts';
 
-const memoryAction = memoryContextRecordedDataSchema.shape.action.enum;
 const stopFrame = 'stop';
 
 /** Send Stop only over the live connection for this computer generation and turn. */
@@ -28,14 +26,14 @@ function matches(active: ActiveTurn, silo: string, saved: Binding)
 }
 
 // Consume saved withdrawal only. Detection and subscriptions belong to the caller.
-/** Clear the affected reply after Recall confirms the saved withdrawal. */
+/** Clear the affected reply after confirming the saved withdrawal. */
 export async function stopInvalidatedMemory<Payload>(
   options: Options, input: StopCandidate<Payload>,
 ): Promise<StopResult>
 {
   const parsed = memoryContextRecordedEventSchema.safeParse(input);
   if (!parsed.success || parsed.data.silo !== options.silo ||
-      parsed.data.data.action !== memoryAction.invalidated) {
+      parsed.data.data.action !== MemoryContextAction.Invalidated) {
     return StopDelivery.Ignored;
   }
   const candidate = parsed.data;
@@ -53,7 +51,7 @@ export async function stopInvalidatedMemory<Payload>(
       return StopDelivery.Ignored;
     // Retain the terminal refusal unless this connection still owes private buffer clearance.
     // An exact saved invalidation remains withdrawal evidence after completion.
-    if ((chat.memoryContext?.status !== memoryAction.invalidated || chat.turnEnded ||
+    if ((chat.memoryContext?.status !== MemoryContextAction.Invalidated || chat.turnEnded ||
         chat.conversationClosed) && !active.pendingClearance)
       return StopDelivery.Ignored;
     // Send without yielding after checking the live binding. Saved invalidation

@@ -21,6 +21,7 @@ flowchart LR
   privacy -.-> chat["libs/conversations<br/>saved turn"]
   privacy -.-> models["libs/models<br/>current grants"]
   privacy -.-> people["libs/people<br/>membership"]
+  privacy -.-> events["libs/events/memory/context<br/>checked private input"]
   privacy -.-> facts["libs/memory/recorded-facts<br/>loaded revisions"]
   privacy -.-> store["libs/event-store<br/>withdrawal records"]
 ```
@@ -70,4 +71,5 @@ function watchTurn(store: EventStore, silo: string)
 
 - [Source guide](src/README.md) covers the watcher, report check and Stop check.
 - [Implementation guide](README.robot.md) describes the read limits and withdrawal receipt.
-- [Recall](../recall/README.md) records which facts the assistant received.
+- [Initial delivery](../initial-delivery/README.md) records the input used at the start.
+- [Recall](../recall/README.md) records later pages supplied to the same turn.

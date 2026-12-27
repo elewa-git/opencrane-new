@@ -51,6 +51,19 @@ used to match the active connection. It matches
 the live connection to the saved turn and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory/requests/memory-invalidation.test.ts)
 and the [access checks](../../../apps/server/test/memory/delivery/access/README.md).
 
+## Receipts
+
+Use `WithdrawalReceipt` from `@opencrane/memory-turn-privacy/withdrawal`.
+An `invalidated` result includes the saved event id and the original input
+generation. Reuse the receipt when the same request arrives again.
+An `unchanged` result allows the watcher to advance. A `refused` or
+`unavailable` result establishes no withdrawal. For `reload_required`,
+read the updated turn and its events before trying to make a decision.
+
+Check the saved record through the [turn record reader](../../events/memory/context/README.md).
+Match the event order and the selected revisions on both reads of the turn.
+A correction or deletion is relevant only if it changes a loaded revision.
+
 ## Tests
 
 Start the [Server test services](../../../apps/server/README.robot.md#test-dependencies).
