@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import { scannerTokenAudience, tokenIssuer, tokenVerifier } from '../src/tokens.ts';
 
 const issuerName = 'https://scanner-issuer.invalid/';
-const request = { purpose: 'upload', requestId: '6be4d239-cb0e-4db2-b5aa-9fa70ff9a681' };
+const request = { purpose: 'upload', requestId: '6be4d239-cb0e-4db2-b5aa-9fa70ff9a681' } as const;
 const directories: string[] = [];
 const effects: MockInstance[] = [];
 let now = 1_800_000_000;
@@ -68,7 +68,7 @@ async function fixture(service: 'server' | 'image-worker' = 'server') {
   return { tokens, verifier, options, services, key };
 }
 
-async function acceptsConfiguredIdentity(service: 'server' | 'image-worker', purpose: string) {
+async function acceptsConfiguredIdentity(service: 'server' | 'image-worker', purpose: ExamplePurpose) {
   const { tokens, verifier } = await fixture(service);
   const input = { ...request, purpose };
   const pass = await tokens.scanner(input);
@@ -82,6 +82,7 @@ async function acceptsConfiguredIdentity(service: 'server' | 'image-worker', pur
 }
 
 const identities = [['server', 'upload'], ['image-worker', 'image']] as const;
+type ExamplePurpose = typeof identities[number][1];
 it.each(identities)('accepts the configured %s identity for %s', acceptsConfiguredIdentity);
 
 async function signClaims(payload: JWTPayload, pem: string) {
@@ -91,7 +92,8 @@ async function signClaims(payload: JWTPayload, pem: string) {
   return token.sign(key);
 }
 
-const invalidClaims: [string, unknown][] = [
+type ClaimChange = string | string[] | number | undefined;
+const invalidClaims: [string, ClaimChange][] = [
   ['iss', 'https://foreign-issuer.invalid/'],
   ['aud', 'agentgateway'], ['aud', ['scanner', 'agentgateway']],
   ['typ', 'computer'], ['service', 'unknown-service'], ['silo', 'silo-two'],
@@ -101,7 +103,7 @@ const invalidClaims: [string, unknown][] = [
   ['jti', undefined], ['canary-field', 'canary-claim-value'],
 ];
 
-async function refusesChangedClaim(field: string, value: unknown) {
+async function refusesChangedClaim(field: string, value: ClaimChange) {
   const { tokens, verifier, key } = await fixture();
   const pass = await tokens.scanner(request);
   const claims = decodeJwt(pass.value);
@@ -143,7 +145,7 @@ async function checksTrustReplacement() {
 it('uses public keys alone and rejects the old signer after trust replacement',
   checksTrustReplacement);
 
-async function checksMappedService(service: 'server' | 'image-worker', purpose: string) {
+async function checksMappedService(service: 'server' | 'image-worker', purpose: ExamplePurpose) {
   const { tokens, services } = await fixture(service);
   const input = { ...request, purpose };
   const pass = await tokens.scanner(input);
@@ -159,11 +161,11 @@ async function checksMappedService(service: 'server' | 'image-worker', purpose: 
 }
 it.each(identities)('requires the configured mapping for %s/%s', checksMappedService);
 
-async function checksServicePurpose(service: 'server' | 'image-worker', purpose: string) {
+async function checksServicePurpose(service: 'server' | 'image-worker', purpose: ExamplePurpose) {
   const { tokens, verifier, key } = await fixture(service);
   const input = { ...request, purpose };
   const pass = await tokens.scanner(input);
-  const wrong = { ...request, purpose: 'image' };
+  const wrong: { requestId: string; purpose: ExamplePurpose } = { ...request, purpose: 'image' };
   if (service === 'image-worker') {
     wrong.purpose = 'upload';
   }
@@ -181,7 +183,7 @@ const extraInputs = [
   { issuer: 'canary-issuer' }, { 'canary-field': 'canary-input-value' },
   { purpose: 'canary-purpose' }, { requestId: 'canary-request' },
 ];
-async function refusesRequestOverrides(extra: Record<string, unknown>) {
+async function refusesRequestOverrides(extra: Record<string, string | number>) {
   const { tokens, verifier } = await fixture();
   const pass = await tokens.scanner(request);
   const input = { ...request, ...extra };
@@ -195,7 +197,7 @@ it.each(extraInputs)('refuses request overrides and unknown input: %j', refusesR
 async function checksExpectedRequest() {
   const { tokens, verifier } = await fixture();
   const pass = await tokens.scanner(request);
-  const otherPurpose = { ...request, purpose: 'image' };
+  const otherPurpose = { ...request, purpose: 'image' } as const;
   const otherRequest = { ...request, requestId: '3eb757d2-9d4f-439f-8d18-7619e279eb1d' };
   for (const expected of [otherPurpose, otherRequest]) {
     await expect(verifier.verifyScanner(pass.value, expected)).rejects.toEqual(
@@ -263,7 +265,9 @@ async function hidesMalformedInput() {
   const { tokens, verifier, services, options } = await fixture();
   const pass = await tokens.scanner(request);
   for (const input of [null, {}, 'canary-input', { purpose: 'upload' }]) {
+    // @ts-expect-error A JavaScript caller may omit the complete scan request.
     await expect(tokens.scanner(input)).rejects.toEqual(new Error('Scanner pass refused'));
+    // @ts-expect-error Verification requires the same two fields as signing.
     await expect(verifier.verifyScanner(pass.value, input)).rejects.toEqual(
       new Error('Scanner pass refused'),
     );
@@ -290,7 +294,7 @@ const invalidIdentities = [
   { service: 'server', silo: 'canary/invalid-silo' },
   { service: 'server', silo: 'silo-one', purpose: 'image' },
 ];
-async function refusesInvalidDeployment(identity: unknown) {
+async function refusesInvalidDeployment(identity: typeof invalidIdentities[number]) {
   const { options } = await fixture();
   Object.assign(options, { scannerIdentity: identity });
   await expect(tokenIssuer(options)).rejects.toEqual(new Error('Scanner pass refused'));

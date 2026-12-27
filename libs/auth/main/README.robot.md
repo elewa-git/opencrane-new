@@ -357,6 +357,9 @@ the [shared scanner contract](../../../docs/specs/phase-5/spec.md#shared-scanner
 deployment settings. Its silo is 1–200 letters, digits, underscores or hyphens.
 Issuance requires an identity. A pass lasts at most 120 seconds.
 
+`scanner` and `verifyScanner` take the same `ScannerRequest` inferred from the
+strict runtime schema. Both check the supplied fields again at runtime because
+JavaScript clients can omit fields or supply extra claims.
 `scanner({ purpose, requestId })` accepts exactly those two fields. Only
 `server` can request `upload`. Only `image-worker` can request `image`. The trusted
 caller generates a fresh UUID for every scan attempt, including retries. This

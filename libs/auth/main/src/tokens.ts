@@ -71,6 +71,10 @@ const scannerClaimsSchema = scannerIdentitySchema.extend({
   iat: z.int(),
   exp: z.int(),
 });
+/** Bind both signing and verification to the same scan purpose and request identifier. */
+type ScannerRequest = z.infer<typeof scannerRequestSchema>;
+
+/** Identify the workload and silo trusted to request the scan. */
 type ScannerIdentity = z.infer<typeof scannerIdentitySchema>;
 type ScannerServices = Partial<Record<ScannerIdentity['service'], string>>;
 
@@ -156,7 +160,8 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   }
 
   /** Require the trusted service, silo and purpose for the exact pending scan. */
-  async function verifyScanner(value: string, expected: unknown) {
+  async function verifyScanner(value: string, expected: ScannerRequest)
+  {
     try {
       const request = scannerRequestSchema.parse(expected);
       const payload = await verifySigned(value, scannerTokenAudience);
@@ -211,8 +216,9 @@ function commandSigner(audience: typeof commandAudiences[number],
 }
 
 /** Check the issuing service once and refuse a scan request if no identity was configured. */
-function scannerSigner(identity: unknown,
-  issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
+function scannerSigner(identity: ScannerIdentity | undefined,
+  issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>)
+{
   let scannerIdentity: ScannerIdentity | undefined;
   try {
     if (identity !== undefined) {
@@ -223,7 +229,8 @@ function scannerSigner(identity: unknown,
   }
 
   /** Sign one request only when its purpose matches the configured service. */
-  return async function scanner(input: unknown) {
+  return async function scanner(input: ScannerRequest)
+  {
     try {
       const request = scannerRequestSchema.parse(input);
       if (!scannerIdentity || request.purpose !== scannerPurpose(scannerIdentity.service)) {

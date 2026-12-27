@@ -33,8 +33,8 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
   ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
   models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  files["libs/files/storage<br/>file transfers"] -.->|checks storage credentials| auth
-  setup["infra/package<br/>readiness and recovery"] -.->|checks storage credentials| auth
+  storage["File transfers, readiness and recovery"] -.->|check storage credentials| auth
+  scans["File and image clients"] -.->|request a pass for one scan| auth
   auth -->|verifies sign-in| zitadel["Zitadel<br/>sign-in service"]
   auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
@@ -62,8 +62,10 @@ flowchart LR
 - Make one-minute passes for a computer to reach an approved outside service.
   The gateway issues them to the trusted bridge for supervised web requests.
 - Check the shape and expiry of short-lived storage credentials before use.
-- Make scanner passes for a configured server or image worker, and check the
-  service, silo, purpose and request. Scanner connections do not use them yet.
+- Give the [file client](../../files/scanning/src/scanner.ts) a pass for one upload
+  or the [image client](../../tools/images/malware/src/image-client.ts) a pass for one
+  image part. Both send the pass over HTTPS. Check the service, silo, purpose and
+  request identifier before accepting a pass.
 
 ## Processes it handles
 

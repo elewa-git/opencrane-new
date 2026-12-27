@@ -15,7 +15,8 @@ and credentials issued for a specific service.
 - [`config.test.ts`](config.test.ts) checks sign-in settings and the public provider name.
 - [`flow.test.ts`](flow.test.ts) checks sign-in from start to return.
 - [`return-to.test.ts`](return-to.test.ts) covers redirect destinations.
-- [`scanner-tokens.test.ts`](scanner-tokens.test.ts) checks scanner credentials.
+- [Scanner passes](scanner-tokens.test.ts) check that both the compiler and the running
+  service reject incomplete scan requests. They also check expiry and service identity.
 
 ## How it connects
 
