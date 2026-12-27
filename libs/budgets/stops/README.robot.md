@@ -52,6 +52,6 @@ owns retries.
 
 [Server tests](../../../apps/server/test/budgets/stops/README.md) check delivery,
 missing references, reconnection and charges. Test [admission races](../../../apps/server/test/budgets/admission/budget-admission-races.test.ts)
-and both [personal](../../models/main/test/descendant-admission.test.ts)
-and [shared](../../models/main/test/shared-descendant-admission.test.ts)
+and both [personal](../../../tests/integration/models/delegation/test/descendant-admission.test.ts)
+and [shared](../../../tests/integration/models/delegation/test/shared-descendant-admission.test.ts)
 delegated work with disposable services.

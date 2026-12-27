@@ -17,6 +17,9 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
-    "@opencrane/models-runtime-fixture": "0.1.0"
+    "@opencrane/models-decisions-retries": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
   }
 }

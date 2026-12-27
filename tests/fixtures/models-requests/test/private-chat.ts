@@ -14,10 +14,10 @@ import { BudgetActor } from '@opencrane/budgets-actor';
 import type { ChatGptLink } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptResponses } from '@opencrane/models-chatgpt-link/responses.types';
 import type { PersonalPlanOptions } from '@opencrane/models-chatgpt-account-routes/types';
-import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-commands.ts';
+import { commandRoutes, gatewayCommands } from '@opencrane/models/gateway-commands';
 import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';
-import { decisionHandler } from '../../src/decision.ts';
-import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
+import { decisionHandler } from '@opencrane/models/decision';
+import type { DecisionServiceIdentity } from '@opencrane/models/decision-types';
 import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { legacyTurnSchema } from '@opencrane/models-decisions-turn-claims/token';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
@@ -25,9 +25,9 @@ import { gatewayConfig } from '@opencrane/models-gateway-runtime';
 import { modelForTask, modelGatewayRequest } from '@opencrane/models-routing';
 import { registration, rotatedReply, session, testIssuer } from '@opencrane/models-chatgpt-fixture/issuer';
 import { privateChatHistory } from './model-admission.ts';
-import { developmentReply, managedProvider, modelIssuer, send } from '@opencrane/models-requests-fixture/request';
-export { readModelEvents, send } from '@opencrane/models-requests-fixture/request';
-import { testSpending } from '@opencrane/models-requests-fixture/spending';
+import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';
+export { readModelEvents, send } from './model-request.ts';
+import { testSpending } from './spending.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
 type ConfigurePlan = (environment: NodeJS.ProcessEnv, responses?: ChatGptResponses) =>

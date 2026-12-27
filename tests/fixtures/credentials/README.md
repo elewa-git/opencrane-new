@@ -28,7 +28,7 @@ Accounts tests use these services for renewal, while Models tests use them for r
 cleanup and checking the identity of a saved copy.
 
 [Accounts](../../../libs/tools/accounts/oauth/renewal/test/README.md) tests renewal.
-[Models](../../../libs/models/main/test/connection-custody.test.ts) checks
+[Models](../../integration/models/credential-custody/test/connection-custody.test.ts) checks
 revocation, cleanup and the identity of a saved private copy. Both use
 temporary directories, real permissions and a local test event store.
 

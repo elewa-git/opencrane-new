@@ -16,6 +16,10 @@
     "@opencrane/models-accounts-fixture": "0.1.0",
     "@opencrane/models-mcp-fixture": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/protocol-tools-permissions": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "@opencrane/tools-approval-decisions": "0.1.0",
+    "@opencrane/tools-catalogue-access": "0.1.0",
     "zod": "4.6.6"
   }
 }

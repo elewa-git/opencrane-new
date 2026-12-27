@@ -212,7 +212,7 @@ unavailable; a fresh connect needs a new id.
 
 ## Cleanup test fixtures in Models
 
-The [saved profile tests](../test/connection-custody.test.ts) exercise
+The [saved profile tests](../../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) exercise
 [scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans)
 and the cleanup handler. See the [profile lock](../../../secrets/connections/staging/src/connection-stage-lock.ts)
 for the current lock deadline. The earlier timings below describe the original tests.
@@ -321,7 +321,7 @@ Both run the full file with `nice -n 10`, one Vitest worker and separate service
 
 ```sh
 nice -n 10 node node_modules/vitest/vitest.mjs run \
-  libs/models/main/test/connection-custody.test.ts --maxWorkers=1 \
+  tests/integration/models/credential-custody/test/connection-custody.test.ts --maxWorkers=1 \
   --reporter=default --reporter=json --outputFile.json=<per-run-file>
 ```
 

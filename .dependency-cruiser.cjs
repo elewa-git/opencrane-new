@@ -144,6 +144,15 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
+// Only the existing plan and Memory tests may read a private model conversation.
+const privateChatFixture = _restrictedEntry('private-chat-fixture-only-in-plan-and-memory-tests',
+  'tests/fixtures/models-requests/test/private-chat.ts', [
+    'apps/computer/test/gateway/personal-model.test.ts',
+    'apps/server/test/models/plans/personal-plan-turn.test.ts',
+    'apps/server/test/support/memory/private/private-recall-provider.ts',
+    'apps/server/test/support/models/private-plan-chats.ts',
+  ]);
+
 // Keep the test Gateway's credentials inside the suites that exercise its delivery.
 const gatewayDeliveryFixture = _restrictedEntry('gateway-delivery-only-in-its-tests',
   'tests/fixtures/models-gateway/test/gateway-delivery-fixture.ts', [
@@ -236,7 +245,7 @@ const providerExchange = _accountOperations('oauth-exchange-only-in-accounts-and
 ], 'tests/fixtures/credentials/src/provider.ts');
 const consentAttempt = _accountOperations('oauth-attempt-only-in-accounts-and-custody', [
   'start/src/oauth-attempt.ts',
-], 'libs/models/main/test/connection-custody.test.ts');
+], 'tests/integration/models/credential-custody/test/connection-custody.test.ts');
 
 // Keep private test operations with their existing callers when using direct package paths.
 const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
@@ -247,20 +256,20 @@ const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
 
 const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
   'libs/tools/accounts/company/src/company-oauth.ts', [
-    'libs/models/main/test/connection-custody.test.ts',
+    'tests/integration/models/credential-custody/test/connection-custody.test.ts',
   ]);
 
 const providerRevocation = _restrictedEntry('provider-revocation-only-in-custody-tests',
   'libs/tools/accounts/oauth/revocation/src/oauth-revoke-worker.ts', [
-    'libs/models/main/test/connection-custody.test.ts',
+    'tests/integration/models/credential-custody/test/connection-custody.test.ts',
   ]);
 
 const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
   'libs/tools/accounts/maintenance/src/connection-reconciliation.ts', [
     'libs/tools/accounts/maintenance/src/connection-cleanup.ts',
     'libs/tools/accounts/maintenance/src/connection-scan.ts',
-    'libs/models/main/test/connection-custody.test.ts',
-    'libs/models/main/test/bearer-connections.test.ts',
+    'tests/integration/models/credential-custody/test/connection-custody.test.ts',
+    'tests/integration/models/credential-custody/test/bearer-connections.test.ts',
   ]);
 
 // Only the image walk may send package contents to the private scanner.
@@ -447,7 +456,7 @@ const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route
   'libs/tools/catalogue/access/src/tool-permissions.ts', [
     'apps/server/src/integrations/access/tool-permissions.ts',
     'apps/server/test/tools/approvals/approval-tool-choices.test.ts',
-    'libs/models/main/test/personal-tool-execution.test.ts',
+    'tests/integration/models/personal-mcp/test/personal-tool-execution.test.ts',
   ]);
 
 // Only the authenticated route may pass a checked viewer's role to the explanation reader.
@@ -516,6 +525,7 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    privateChatFixture,
     gatewayDeliveryFixture,
     accessBackfill,
     handlerAttempt,

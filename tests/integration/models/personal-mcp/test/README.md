@@ -15,5 +15,7 @@ misapplied.
   dispatch checks
 - [personal-requester.ts](personal-requester.ts) — Build one requester with the local identity
   and account setup a check needs
+- [personal-tool-execution.test.ts](personal-tool-execution.test.ts) — Stop blocked personal
+  tools from dispatching and require approval for those set to ask
 
 [Verification](../README.robot.md#verification)

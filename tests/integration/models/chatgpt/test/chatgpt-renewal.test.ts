@@ -20,7 +20,7 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import * as storage from '@opencrane/secrets-files/provider-secrets';
 import { CallRetryRefused } from '@opencrane/budgets-root';
 import { inspectTestConsent } from '@opencrane/models-chatgpt-fixture/grant';
-import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
+import { modelAdmissionFixture, type AdmissionScenario } from '@opencrane/models-requests-fixture/admission';
 import { developmentReply, readModelEvents, signedModelRequest } from '@opencrane/models-requests-fixture/request';
 
 const status = { ...session, action: 'status' } as const;

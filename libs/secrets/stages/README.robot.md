@@ -39,7 +39,7 @@ grants no permission by itself.
 
 ## Verification
 
-Run the [connection tests](../../models/main/test/connection-custody.test.ts)
+Run the [connection tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts)
 for retries, damaged metadata, version changes and removal. The
 [refresh tests](../../tools/accounts/oauth/renewal/test/refresh.test.ts) exercise
 rotation after an interrupted exchange. Both use disposable services.

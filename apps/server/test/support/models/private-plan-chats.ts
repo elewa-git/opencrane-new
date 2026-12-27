@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth-sessions';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
+import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models-requests-fixture/private-chat';
 import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { chatDisplayData } from '@opencrane/conversations-history-public/display';

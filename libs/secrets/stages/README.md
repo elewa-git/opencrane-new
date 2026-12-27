@@ -70,7 +70,7 @@ Run the type check locally. The recovery tests also need the
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/secrets-stages
-nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
+nice -n 10 npx vitest run tests/integration/models/credential-custody/test/connection-custody.test.ts
 ```
 
 For example, check a personal change before deriving its recovery reference.

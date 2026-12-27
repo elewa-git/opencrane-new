@@ -39,13 +39,13 @@ import { z } from 'zod';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts-oauth-start/attempt';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { runningScan } from '../../../../tests/fixtures/credentials/src/maintenance/scan.ts';
+import { runningScan } from '../../../../fixtures/credentials/src/maintenance/scan.ts';
 import {
   closeServers,
   fixture,
   material,
   keyring,
-} from '../../../../tests/fixtures/credentials/src/custody.ts';
+} from '../../../../fixtures/credentials/src/custody.ts';
 import {
   nextCandidate,
   useDuplicateExpiryBroker,
@@ -55,17 +55,17 @@ import {
   storage,
   startReconciliation,
   stopReconciliation,
-} from '../../../../tests/fixtures/credentials/src/runtime.ts';
+} from '../../../../fixtures/credentials/src/runtime.ts';
 import {
   callbackFixture,
   changeConsentAccess,
   consentStartFixture,
   oauthFixture,
-} from '../../../../tests/fixtures/credentials/src/consent.ts';
+} from '../../../../fixtures/credentials/src/consent.ts';
 import {
   exchangeFixture,
   confirmAccount,
-} from '../../../../tests/fixtures/credentials/src/provider.ts';
+} from '../../../../fixtures/credentials/src/provider.ts';
 import {
   refreshFixture,
   claimRefresh,

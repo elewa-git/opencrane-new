@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantStream } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
-import { privateChatHistory } from '@opencrane/models/testing/admission';
+import { privateChatHistory } from '@opencrane/models-requests-fixture/admission';
 
 import { personalKeyApproval } from '../src/personal-key.ts';
 

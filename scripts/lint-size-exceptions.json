@@ -1,6 +1,6 @@
 [
   {
-    "file": "libs/models/main/test/connection-custody.test.ts",
+    "file": "tests/integration/models/credential-custody/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 4658
   },

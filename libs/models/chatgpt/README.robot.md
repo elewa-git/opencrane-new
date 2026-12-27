@@ -222,7 +222,7 @@ At startup and after catalogue changes, this route requires the computer JWT and
 rewrites the path to `/v1/responses` on the local Models listener. It forwards
 the verified computer pass, turn pass and session id with fixed content headers.
 It has no AI backend or provider key. Models verifies both passes again.
-The [server fixture](../main/test/support/private-chat.ts) follows the generated route in
+The [server fixture](../../../tests/fixtures/models-requests/test/private-chat.ts) follows the generated route in
 memory. It stops company sends at the paid decision and uses the simulated provider
 for personal replies. It does not run the gateway binary.
 
@@ -251,7 +251,7 @@ The provider's message, details and retry time stay private. After the budget ac
 restarts, a new request to `/authorize` for the same turn still returns HTTP 403
 without a reservation. The original personal dispatch is the only one on record.
 
-The [signed request test](../main/test/chatgpt-renewal.test.ts) gives the serialised body
+The [signed request test](../../../tests/integration/models/chatgpt/test/chatgpt-renewal.test.ts) gives the serialised body
 without headers to the [development provider](../../../infra/dev-stack/model-stub.ts).
 It checks that the computer receives one complete message for `gpt-6.1-sol` with the
 personal payer and no simulated usage report. It opens no listener and does not
@@ -301,7 +301,7 @@ saved first, [the dispatch check](../../budgets/root/src/root-budget.ts) refuses
 checks match the conversation and turn within the silo. A new turn can use the
 organisation budget, and another chat can use the same turn id.
 
-The [two-member test](../main/test/chatgpt-renewal.test.ts) uses one actor for both payers.
+The [two-member test](../../../tests/integration/models/chatgpt/test/chatgpt-renewal.test.ts) uses one actor for both payers.
 Without plan consent the second member must obtain a reservation through `grantModelCall`.
 The test supplies a usage report for that reservation. Only the second member records
 spending, and the next paid call stops at the organisation's monthly limit.

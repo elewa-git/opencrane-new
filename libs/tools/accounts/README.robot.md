@@ -357,7 +357,7 @@ account selection and local revoke.
 ## Private company OAuth preparation
 
 [prepareCompanyOAuthAttempt](company/src/company-oauth.ts) has no application caller.
-Only the [custody test](../../models/main/test/connection-custody.test.ts) imports it through
+Only the [custody test](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) imports it through
 `@opencrane/tools-accounts-company/testing/preparation`. The dependency checks block
 product imports, including through the published test path.
 Trusted context supplies the silo and admin custodian; strict input names a new profile,
@@ -416,7 +416,7 @@ There is no automatic provider revocation after this command.
 
 ## Provider revocation and token retirement
 
-Only the [custody test](../../models/main/test/connection-custody.test.ts)
+Only the [custody test](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts)
 calls [finishPersonalOAuthRevoke](oauth/revocation/src/oauth-revoke-worker.ts) through
 `@opencrane/tools-accounts-oauth-revocation/testing/worker`. Both [dependency checks](../../../.dependency-cruiser.cjs)
 limit the worker to this test. No HTTP route, background process or
@@ -625,7 +625,7 @@ both check a recovered reply against its original claim. Moving only renewal wou
 make the packages depend on one another. The tests share setup and the compiler
 checks both the renewal cases and their fixtures. Check the
 [turn tests](../../../apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts) and
-[credential tests](../../models/main/test/connection-custody.test.ts).
+[credential tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts).
 
 ## Signed identity from private custody
 
@@ -731,9 +731,9 @@ no state or verifier.
 scope format. Registration checks supply the same [endpoint digest](../credentials/registration/src/server.ts)
 used for a saved selection. Only Tools checks which permissions to request.
 The [attempt entry](oauth/start/src/oauth-attempt.ts) lets the
-[custody tests](../../models/main/test/connection-custody.test.ts) call preparation
+[custody tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) call preparation
 directly.
-Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
+Run `nice -n 10 npx vitest run tests/integration/models/credential-custody/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
 with the [Models test services](../../models/main/README.robot.md#run-and-test).
 
 ## Personal sign-in request
@@ -746,7 +746,7 @@ then recovers a saved activation before exchanging a code.
 Only after confirmation does it save the account choice.
 `personalOAuthStatus` requires a current grant and the same selected profile.
 `cancelPersonalOAuth` checks the provider’s cancellation against the original attempt.
-The [custody tests](../../models/main/test/connection-custody.test.ts) exercise the individual steps.
+The [custody tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) exercise the individual steps.
 Their [exchange](oauth/consent/src/oauth-worker.ts) and [confirmation](oauth/consent/src/oauth-confirmation.ts)
 imports use separate testing entries that production code must not import.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
@@ -881,8 +881,8 @@ and `retire` to one private store for both jobs. Only the scan receives `candida
 Neither job receives the keyring or a credential reader. The scan starts after
 subscription checks. Replay never starts the loop.
 
-The [custody tests](../../models/main/test/connection-custody.test.ts)
-and [key tests](../../models/main/test/bearer-connections.test.ts)
+The [custody tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts)
+and [key tests](../../../tests/integration/models/credential-custody/test/bearer-connections.test.ts)
 use the test entry point `@opencrane/tools-accounts-maintenance/testing/reconciliation`
 for individual stages and pages. The dependency checks limit the source to
 these tests, the cleanup handler and the scanner.

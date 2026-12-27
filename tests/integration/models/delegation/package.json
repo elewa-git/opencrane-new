@@ -10,12 +10,18 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
     "@opencrane/budgets-accounting": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models-decisions-native-delegation": "0.1.0",
     "@opencrane/models-mcp-fixture": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",

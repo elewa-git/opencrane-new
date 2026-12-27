@@ -26,7 +26,7 @@ Keep the public counts for every completed page in order.
 Credential tests run the account scan through these controls and read the page counts in the
 order they were completed.
 
-The [credential tests](../../../../../libs/models/main/test/connection-custody.test.ts)
+The [credential tests](../../../../integration/models/credential-custody/test/connection-custody.test.ts)
 start the [account scan](../../../../../libs/tools/accounts/maintenance/src/connection-scan.ts).
 They can reopen [storage](../custody.ts) without losing the private journal.
 

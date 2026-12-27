@@ -581,6 +581,16 @@ it.each([
 const accountSource = 'libs/tools/accounts/';
 const restrictedCases = [
   {
+    rule: 'private-chat-fixture-only-in-plan-and-memory-tests',
+    target: 'tests/fixtures/models-requests/test/private-chat.ts',
+    allowed: [
+      'apps/computer/test/gateway/personal-model.test.ts',
+      'apps/server/test/models/plans/personal-plan-turn.test.ts',
+      'apps/server/test/support/memory/private/private-recall-provider.ts',
+      'apps/server/test/support/models/private-plan-chats.ts',
+    ],
+  },
+  {
     rule: 'gateway-delivery-only-in-its-tests',
     target: 'tests/fixtures/models-gateway/test/gateway-delivery-fixture.ts',
     allowed: [
@@ -611,12 +621,12 @@ const restrictedCases = [
   {
     rule: 'company-oauth-only-in-custody-tests',
     target: accountSource + 'company/src/company-oauth.ts',
-    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+    allowed: ['tests/integration/models/credential-custody/test/connection-custody.test.ts'],
   },
   {
     rule: 'provider-revocation-only-in-custody-tests',
     target: accountSource + 'oauth/revocation/src/oauth-revoke-worker.ts',
-    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+    allowed: ['tests/integration/models/credential-custody/test/connection-custody.test.ts'],
   },
   {
     rule: 'account-maintenance-only-in-cleanup-and-proof',
@@ -624,8 +634,8 @@ const restrictedCases = [
     allowed: [
       accountSource + 'maintenance/src/connection-cleanup.ts',
       accountSource + 'maintenance/src/connection-scan.ts',
-      'libs/models/main/test/connection-custody.test.ts',
-      'libs/models/main/test/bearer-connections.test.ts',
+      'tests/integration/models/credential-custody/test/connection-custody.test.ts',
+      'tests/integration/models/credential-custody/test/bearer-connections.test.ts',
     ],
   },
 ];
@@ -696,7 +706,7 @@ const consentFixtureRules = [
   ['oauth-exchange-only-in-accounts-and-provider', 'consent/src/oauth-worker.ts',
     'tests/fixtures/credentials/src/provider.ts'],
   ['oauth-attempt-only-in-accounts-and-custody', 'start/src/oauth-attempt.ts',
-    'libs/models/main/test/connection-custody.test.ts'],
+    'tests/integration/models/credential-custody/test/connection-custody.test.ts'],
 ];
 
 /** Reject copied fixtures and callers that skip the member’s sign-in checks. */

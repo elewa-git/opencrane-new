@@ -46,7 +46,7 @@ write was absent. Resolve a retry against its original event.
 
 [Profile checks](test/profile.test.ts) compare issuer, subject and the original
 command fields without opening a credential.
-[Bearer connection tests](../../../models/main/test/bearer-connections.test.ts)
+[Bearer connection tests](../../../../tests/integration/models/credential-custody/test/bearer-connections.test.ts)
 exercise the real conditional write and its recovery.
 [Personal account tests](../selection/test/personal-account.test.ts)
 check that a changed identity cannot take over a saved selection.

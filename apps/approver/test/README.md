@@ -48,7 +48,7 @@ Maintainers use the results to spot unsafe changes to the approval service, with
 a running gateway, PostgreSQL or a paid provider.
 
 The test runs the [application entry point](../src/main.ts) with an in-memory
-[model history](../../../libs/models/main/test/support/model-admission.ts).
+[model history](../../../tests/fixtures/models-requests/test/model-admission.ts).
 The independent process tests use temporary [NATS credentials](../../../libs/event-store/main/README.md)
 and an isolated OpenFGA container. Neither test path needs PostgreSQL or a provider.
 

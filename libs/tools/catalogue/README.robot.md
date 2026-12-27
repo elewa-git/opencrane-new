@@ -86,7 +86,7 @@ already needs its own approval.
 
 [Approval tests](../../../apps/server/test/tools/approvals/approval-tool-choices.test.ts)
 exercise the admin rule and existing approval. The
-[execution test](../../models/main/test/personal-tool-execution.test.ts)
+[execution test](../../../tests/integration/models/personal-mcp/test/personal-tool-execution.test.ts)
 checks that a saved Block prevents dispatch and Ask requires approval.
 
 ## Gateway preparation

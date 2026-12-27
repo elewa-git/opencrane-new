@@ -1314,14 +1314,14 @@ function _personalToolPermissions()
   write('libs/tools/catalogue/access/src/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
   write('apps/server/src/integrations/access/tool-permissions.ts', personalToolChoice);
   write('apps/server/test/tools/approvals/approval-tool-choices.test.ts', personalToolChoice);
-  write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
+  write('tests/integration/models/personal-mcp/test/personal-tool-execution.test.ts', personalToolChoice);
 }
 
 /** Allow the same callers when checking app tests separately from production. */
 function _allowsPersonalToolChoice()
 {
   _personalToolPermissions();
-  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['libs', 'apps', 'tests/integration'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
 test('allows personal tool choices in the route and both direct tests', _allowsPersonalToolChoice);
@@ -1332,10 +1332,12 @@ function _refusesPersonalToolChoice()
   _personalToolPermissions();
   write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution-copy.test.ts', personalToolChoice);
+  const copiedTest = 'tests/integration/models/personal-mcp/test/personal-tool-execution-copy.test.ts';
+  write(copiedTest, personalToolChoice);
   write('libs/tools/catalogue/access/src/other.ts', "import './tool-permissions.ts';");
   write('libs/tools/catalogue/access/src/index.ts', "export * from './tool-permissions.ts';");
   const rule = 'personal-tool-choices-only-in-route-and-tests';
-  expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
+  expect(ruleNames(['libs', 'apps', 'tests/integration'])).toEqual([rule, rule, rule, rule, rule]);
 }
 test('refuses personal tool choices from other callers', _refusesPersonalToolChoice);
 

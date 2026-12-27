@@ -8,7 +8,9 @@
   "exports": {
     "./spending": "./test/spending.ts",
     "./request": "./test/model-request.ts",
-    "./decision": "./test/test-decision.ts"
+    "./decision": "./test/test-decision.ts",
+    "./admission": "./test/model-admission.ts",
+    "./private-chat": "./test/private-chat.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -18,16 +20,39 @@
     "@opencrane/auth-computers": "0.1.0",
     "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/authz-turns": "0.1.0",
     "@opencrane/budgets-actor": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-chatgpt-account-routes": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
+    "@opencrane/models-chatgpt-fixture": "0.1.0",
     "@opencrane/models-chatgpt-link": "0.1.0",
     "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
     "@opencrane/models-decisions-commands": "0.1.0",
     "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-decisions-model-admission": "0.1.0",
+    "@opencrane/models-decisions-retries": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
+    "@opencrane/models-providers-policy": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
     "@opencrane/observability": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
     "@opencrane/secrets-files": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",
-    "jose": "6.2.12"
+    "jose": "6.2.12",
+    "zod": "4.6.6"
   }
 }

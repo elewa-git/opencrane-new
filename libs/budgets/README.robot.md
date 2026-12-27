@@ -61,13 +61,13 @@ confirmation reads only later activity. No additional stream is watched.
 Shared calls require the saved shared-only class. Parent leave/rejoin cannot restore
 an inherited child join; a new explicit child join can. The personal-assistant test
 uses a team payer saved only on the turn records, so another team cannot substitute.
-`libs/models/main/test/native-call-access.test.ts` proves both depths reach the disabled refusal on the
+`tests/integration/models/native-calls/test/native-call-access.test.ts` proves both depths reach the disabled refusal on the
 model, MCP and memory routes, then refuse stale revocations and lost participation or
 payer membership. Invalid JSON and observed reads prove these checks precede body,
 policy and approval handling. Budget positions, holds and dispatches stay unchanged.
 Native admission and calls now require the saved allowance described above.
 Minting, bridge work and Stop execution remain separate.
-`libs/models/main/test/native-call-check.test.ts` uses admissions made by `admitDescendant`, real fixtures,
+`tests/integration/models/native-calls/test/native-call-check.test.ts` uses admissions made by `admitDescendant`, real fixtures,
 individual changed claims, unavailable reads and exact final refusals on model, MCP
 and memory decision routes. Native credentials remain disabled. Live qualification: NOT RUN.
 The delegation records themselves grant no spending authority.
@@ -665,7 +665,7 @@ check for the actor's switch-on retry. Saved commands still check current caller
 access, but skip scope validation and return their original receipt. Changed scope,
 scope id or default payer with the same command id conflicts. Checks add no events.
 
-`libs/models/main/test/budget-scope.test.ts` uses real NATS, PostgreSQL and OpenFGA. Barriers cover
+`tests/integration/models/authority/test/budget-scope.test.ts` uses real NATS, PostgreSQL and OpenFGA. Barriers cover
 deactivation, retirement and demotion after loading and during access checking.
 It checks refusal positions, exact retries, no substitution and identical replay.
 The existing server budget tests now use real groups and a shared assistant.

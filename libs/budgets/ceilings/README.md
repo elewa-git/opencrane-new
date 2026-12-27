@@ -82,7 +82,7 @@ PostgreSQL and OpenFGA in Docker.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-ceilings
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/budget-scope.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/authority/test/budget-scope.test.ts
 ```
 
 Use the migration only with the writer stopped or its lease held. Supply the

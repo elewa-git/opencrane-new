@@ -13,7 +13,7 @@ or [connection locks](#connection-lock-acquisition-checks).
 
 ## OAuth recovery tests under load
 
-The [callback and company rotation tests](connection-custody.test.ts) and
+The [callback and company rotation tests](../../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) and
 [five renewal cases](../../../tools/accounts/oauth/renewal/test/refresh.test.ts) that wait for a
 duplicate event ID to expire each use a fresh [NATS fixture](../../../../tests/fixtures/credentials/src/runtime.ts).
 They set its duplicate window to 100 ms before publishing any event.

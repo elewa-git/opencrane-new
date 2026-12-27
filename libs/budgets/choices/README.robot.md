@@ -42,5 +42,5 @@ command 400 and other failures 503. The caller retains the cause.
 
 The [Server suite](../../../apps/server/test/budgets/admission/budget-choices.test.ts) covers
 paging, lost access, slow queries and invalid limits. The
-[save tests](../../models/main/test/budget-scope.test.ts) cover changes
+[save tests](../../../tests/integration/models/authority/test/budget-scope.test.ts) cover changes
 during the access check and recovery after a lost reply.

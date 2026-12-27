@@ -11,5 +11,9 @@ records as fresh authority.
   carry no call authority
 - [delegations.test.ts](delegations.test.ts) — Rebuild nested tasks, final outcomes and
   spending from saved events
+- [descendant-admission.test.ts](descendant-admission.test.ts) — Prevent delegated descendants
+  from exceeding count, depth or scope limits across competing replicas
+- [shared-descendant-admission.test.ts](shared-descendant-admission.test.ts) — Keep shared chat
+  descendants within the root's payer, scope and access limits
 
 [Verification](../README.robot.md#verification)

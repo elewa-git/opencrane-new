@@ -17,7 +17,6 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-json": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-requests-fixture": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",

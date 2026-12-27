@@ -12,7 +12,7 @@ import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { decisionHandler } from '@opencrane/models/decision';
 import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
-import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from '@opencrane/models/testing/admission';
+import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 
 /** Give the development provider only the serialised body and collect its events without a socket. */
 export async function developmentReply(request: Request) {

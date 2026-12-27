@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { event } from '@opencrane/nats-broker-fixture';
 import { modelAdmission } from '@opencrane/models-decisions-model-admission';
-import { modelAdmissionFixture } from './support/model-admission.ts';
+import { modelAdmissionFixture } from '@opencrane/models-requests-fixture/admission';
 
 const body = { model: 'gpt-6.1-sol', input: 'Say hello.', stream: true, max_output_tokens: 2000 };
 const raw = JSON.stringify(body);

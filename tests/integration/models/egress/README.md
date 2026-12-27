@@ -4,15 +4,16 @@
 
 **Opening a limited outbound connection and keeping a record of how it ended**
 
-A relay is registered for an approved destination and time limit → **These checks probe its address checks, closure and recovery** → A developer compares the saved receipt with the connection's outcome
+A relay is registered for an approved destination and time limit → **These checks cover its destination permission, gateway, relay and closing record** → A developer compares the saved receipt with the connection's outcome
 
 A destination name can resolve to a private address after approval. Without a reliable closing
 record, an investigator cannot tell where a connection went or when it stopped.
 
 ## Where it fits
 
-Work on the egress guard, relay or startup recovery calls for this suite. Its results help the
-developer locate a gap in address checking, connection limits or saved evidence.
+Work on the egress guard, gateway or relay calls for this suite. Its results help the developer
+locate a gap in destination permission, connection limits or closing records. The
+[managed startup tests](../startup/README.md) check how relay receipts are recovered during startup.
 
 ### Business logic
 

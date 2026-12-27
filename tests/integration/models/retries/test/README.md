@@ -12,5 +12,9 @@ Repeated requests can duplicate spending or blur which decision applied to a cal
   replay incurs a second charge
 - [retry-diagnostics.ts](retry-diagnostics.ts) — Supply diagnostic support for investigating
   retry checks
+- [call-retry-guards.test.ts](call-retry-guards.test.ts) — Refuse altered or stopped call
+  retries while preserving unsent calls and their recorded evidence
+- [native-retry-identity.test.ts](native-retry-identity.test.ts) — Bind native retries to their
+  original identity and access expiry to prevent duplicate calls
 
 [Verification](../README.robot.md#verification)

@@ -15,5 +15,7 @@ incompletely.
   activity
 - [native-request-authority.test.ts](native-request-authority.test.ts) — Check that decision
   access remains after a native refusal with no IAM receipt
+- [budget-scope.test.ts](budget-scope.test.ts) — Refuse budget changes with unknown groups,
+  stale access or unsaved payers while preserving exact retries
 
 [Verification](../README.robot.md#verification)

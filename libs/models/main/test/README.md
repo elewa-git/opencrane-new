@@ -2,21 +2,25 @@
 
 [OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Models and spending](../../README.md) › [Models](../README.md) › Model and tool access tests
 
-**Paying for an assistant's work**
+**Checking access before an assistant makes a call**
 
-Check access and budget → **Test calls and payment choices** → Stop paid calls at the limit
+Choose an account and check access → **Test whether the call can proceed** → Send the call or refuse it
 
-An assistant's paid call can finish long after it was allowed, and its usage report may
-arrive late or twice. The tests in this folder check permissions, payment choices and spending
-limits for personal and shared calls. Related integration suites check the final usage report.
-A failure could mean that someone is charged twice, a removed member can still spend, or a
-private error reaches a reply.
+An assistant needs the right account, connection and permission before it uses a model or tool.
+The tests in this folder check those choices, access to credentials and Memory, and the start
+of a call. Related integration suites check payment choices, spending limits and the final
+usage report. A failure in these checks could mean that someone is charged twice, a removed
+member can still spend, or a private error reaches a reply.
 
 ## What it is responsible for
 
-Exercise personal and shared access separately. Check that a retry cannot spend twice and that
-the next paid call stops at the limit. The related usage suite checks late reports and
-concurrent calls.
+Check [sign-in selection](oauth-selection.test.ts), [connection selection](connection-selection.test.ts)
+and the [credential broker](credential-broker.test.ts). Check saved
+[catalogue renewal history](catalogue-renewal-history.test.ts) and [Memory rights](memory-rights.test.ts).
+The dispatch tests listed below check whether a call can start and proceed.
+
+Related integration suites cover linked ChatGPT plan renewal, payer decisions, native retries,
+delegated access and relay startup. The usage suite checks late reports and concurrent calls.
 
 ## Main files
 
@@ -24,13 +28,14 @@ This index includes tests in this folder and related work elsewhere. A path begi
 leads to another package or test suite. Most checks that span packages are in the
 [model integration tests](../../../../tests/integration/models/README.md).
 
-- [Credential checks](connection-custody.test.ts) share the local
-  [provider](../../../../tests/fixtures/credentials/README.md) with the
+- [Credential checks](../../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) belong to the
+  [credential custody suite](../../../../tests/integration/models/credential-custody/README.md), which protects account secrets.
+  They share the local [provider](../../../../tests/fixtures/credentials/README.md) with the
   [renewal tests](../../../tools/accounts/oauth/renewal/test/README.md).
   The [scan controls](../../../../tests/fixtures/credentials/src/maintenance/README.md) let a test
   interrupt a cleanup pass and check the next page after restart.
 
-- [Relay startup](../../../../tests/integration/models/egress/test/egress-startup.test.ts) checks that cancellation stops new permits in the
+- [Relay startup](../../../../tests/integration/models/startup/test/egress-startup.test.ts) checks that cancellation stops new permits in the
   [network relay library](../../../isolation/network/relay/README.md) while shutdown records
   each interrupted connection once.
 - [Provider retries](../../providers/changes/test/provider-change.test.ts) live in
@@ -43,9 +48,10 @@ leads to another package or test suite. Most checks that span packages are in th
   If a write fails, the reader retries that line before processing later reports.
 - [Tool follow-ups](../../../../tests/integration/models/codex/test/gateway-follow-up.test.ts) send a captured Codex request through the gateway.
   Invalid tool results must stop before a second upstream call or budget reservation.
-- [Native call checks](native-call-check.test.ts) exercise the signed turn, saved delegation
-  and original deadline. [Access checks](native-call-access.test.ts) cover revoked group
-  spending and shared participation. [Native budget tests](native-budget.test.ts) check that
+- [Native call checks](../../../../tests/integration/models/native-calls/test/native-call-check.test.ts) belong to the
+  [native calls suite](../../../../tests/integration/models/native-calls/README.md). They exercise the signed turn, saved delegation
+  and original deadline. [Access checks](../../../../tests/integration/models/native-calls/test/native-call-access.test.ts) cover revoked group
+  spending and shared participation. [Native budget tests](../../../../tests/integration/models/native-calls/test/native-budget.test.ts) check that
   the public route refuses before reading the body and a retry cannot spend twice.
   Private turn caller credentials are covered in Computer's own
   [Private turn callers](../../../computers/private-callers/README.md) package.
@@ -59,7 +65,7 @@ leads to another package or test suite. Most checks that span packages are in th
 - [Personal plan commands](../../../../tests/integration/models/chatgpt/test/personal-plan-route.test.ts) check the signed member and saved
   membership. Invalid replies block a send. Bad usage alone leaves an offer available.
 - [`chatgpt-link.test.ts`](../../../../tests/integration/models/chatgpt/test/chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
-- [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
+- [`chatgpt-renewal.test.ts`](../../../../tests/integration/models/chatgpt/test/chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
   Disconnecting during renewal stops a pending send. Signing in again also stops it after
   the budget log records permission to send, even if both tokens and their expiry match.
@@ -111,16 +117,17 @@ leads to another package or test suite. Most checks that span packages are in th
   stops the credential and the request body before either reaches the tool.
   A successful call or a lost reply records one result against the approved request.
 - [fixtures](../../../../tests/fixtures/models-mcp/test/README.md) holds sample requests from a specific Codex version.
-- [support](support/README.md) builds reusable scenarios for these tests.
+- [Models request fixtures](../../../../tests/fixtures/models-requests/test/README.md) set up private chat, plan linking,
+  turn checks and signed requests. They serve only tests and start no production services.
 
 ## How it connects
 
 Developers run these tests against the models code to find out whether a change has weakened
-access checks, payment choices or recovery after a restart.
+access checks, account selection or the rules for starting a call.
 
 The tests in this folder exercise the [main implementation](../src/README.md),
-including personal plan renewal, native calls and tool dispatch. They share scenarios with
-other suites through the [test fixtures](../../../../tests/fixtures/README.md).
+including connection selection, credential access, Memory rights and tool dispatch. They share
+scenarios with other suites through the [test fixtures](../../../../tests/fixtures/README.md).
 Peer package suites live beside their own libraries in
 [Model routing](../../routing/README.md), [Model requests](../../requests/README.md),
 [Model access](../../access/README.md),
@@ -137,6 +144,8 @@ Tests for [conversation history](../../decisions/conversation/README.md),
 [approval records](../../../tools/approval-record/README.md),
 [gateway publication](../../../tools/gateway/publication/README.md) and
 [tool policy](../../../tools/mcp/policy/README.md) also live with their owners.
+The packages under `models/decisions` own the unit checks for refusals, outbound access during
+a turn and tool permission routes.
 The [budget actor](../../../budgets/actor/README.md) keeps the root budget and root stop tests.
 [Reconciliation](../../../budgets/reconciliation/README.md) keeps the accounting and charge review tests.
 
@@ -150,7 +159,7 @@ See the [detailed guide](README.robot.md) for test dependencies, timing and veri
 
 ## How to run or test it
 
-Run this from the repository root.
+Run this example from the repository root to check the related usage suite.
 
 ```sh
 nice -n 10 npm test -- tests/integration/models/usage/test/post-event.test.ts

@@ -33,7 +33,7 @@ the recorded behaviour to judge sign-in, renewal, revocation and cleanup.
 The [event store fixture](../../nats-broker/test/testing.ts) sets a
 short duplicate window only on a new, empty test broker.
 The [account tests](../../../../libs/tools/accounts/oauth/renewal/test/README.md) and
-[credential tests](../../../../libs/models/main/test/connection-custody.test.ts)
+[credential tests](../../../integration/models/credential-custody/test/connection-custody.test.ts)
 each register their own setup and cleanup hooks. They use the same local
 [HTTPS fixture](../../models-mcp/test/remote-mcp.ts).
 

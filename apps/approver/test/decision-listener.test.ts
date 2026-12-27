@@ -5,7 +5,7 @@ import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import type { DecisionServiceIdentity } from '@opencrane/models/decision-types';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
-import { privateChatHistory } from '@opencrane/models/testing/admission';
+import { privateChatHistory } from '@opencrane/models-requests-fixture/admission';
 
 import { startDecision } from '../src/main.ts';
 

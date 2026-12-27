@@ -37,7 +37,7 @@ at the observed sequence. A conflict fails the migration.
 
 ## Checks
 
-[Scope tests](../../models/main/test/budget-scope.test.ts) cover migration and
+[Scope tests](../../../tests/integration/models/authority/test/budget-scope.test.ts) cover migration and
 [recovery tests](../../../tests/integration/models/recovery/test/budget-recovery.test.ts) exercise a writer
 restart. [Server tests](../../../apps/server/test/budgets/administration/spending.test.ts) check
 receipts against current membership and OpenFGA permission.

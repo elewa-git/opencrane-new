@@ -50,6 +50,6 @@ identity rules separately from projection behaviour.
 [Server tests](test/server.test.ts) distinguish a replacement catalogue from
 an unchanged inspection. They check both account modes with a fixed address digest.
 The
-[personal save tests](../../../models/main/test/bearer-connections.test.ts)
+[personal save tests](../../../../tests/integration/models/credential-custody/test/bearer-connections.test.ts)
 and [company account tests](../../../../tests/integration/models/accounts/test/company-opt-in.test.ts)
 exercise the readers with the real policy.

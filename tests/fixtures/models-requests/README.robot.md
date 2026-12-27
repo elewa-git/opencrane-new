@@ -9,6 +9,8 @@
 | `@opencrane/models-requests-fixture/request` | [test/model-request.ts](test/model-request.ts) |
 | `@opencrane/models-requests-fixture/spending` | [test/spending.ts](test/spending.ts) |
 | `@opencrane/models-requests-fixture/decision` | [test/test-decision.ts](test/test-decision.ts) |
+| `@opencrane/models-requests-fixture/admission` | [test/model-admission.ts](test/model-admission.ts) |
+| `@opencrane/models-requests-fixture/private-chat` | [test/private-chat.ts](test/private-chat.ts) |
 
 ## Contract
 

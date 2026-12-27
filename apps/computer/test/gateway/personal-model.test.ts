@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { Server, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
-import { send } from '@opencrane/models/testing/private-chat';
+import { send } from '@opencrane/models-requests-fixture/private-chat';
 import { expect, it, vi } from 'vitest';
 import { proxy } from '../../src/gateway/proxy.ts';
 
