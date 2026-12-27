@@ -16,6 +16,8 @@ that saved conversation data keeps private text out of records that must omit it
   settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
   check refused turns and the event that stopped a root.
 
+- [Registered servers](registry.test.ts) keep a registration and later discovery on the
+  stream named by the saved server ID.
 - [Tool registry tests](../../../../tests/events/tools/README.md) compare requests,
   Computer profiles, service starts, credential releases and dispatches with their checks.
 

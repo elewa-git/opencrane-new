@@ -16,6 +16,7 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
+import { parseEventByType } from '../src/parse.ts';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 
@@ -47,6 +48,34 @@ const record = {
   data: installation,
 };
 const image = { ...record, principal: humanOperator };
+
+/** Use a registration and a later discovery to exercise the rule on the server stream. */
+function checksServerSubject()
+{
+  const discovered = 'mcp.server_discovered';
+  const data = { serverId: 'server', toolCount: 3, schemaDigest: digest };
+  const discovery = { ...image, type: discovered, data };
+  for (const saved of [image, discovery]) {
+    const misplaced = { ...saved, subject: 'mcp-other' };
+    assert.isTrue(parseEventByType(saved).success);
+    assert.isFalse(parseEventByType(misplaced).success);
+  }
+}
+
+it('requires the saved server ID to match its stream on registration and discovery',
+  checksServerSubject);
+
+/** A stream name cannot supply a missing server ID or correct a malformed payload. */
+function rejectsMissingServerIdentity()
+{
+  const malformed = [null, false, [], {}, { ...installation, serverId: 1 }];
+  for (const data of malformed) {
+    const saved = { ...image, data };
+    assert.isFalse(parseEventByType(saved).success);
+  }
+}
+
+it('rejects a missing or malformed server identity', rejectsMissingServerIdentity);
 
 /** Require a validated first installation and the same principal who registered it. */
 function checkInstallation()
