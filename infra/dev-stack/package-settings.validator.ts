@@ -67,6 +67,8 @@ const secretNames = z.object({
   runtimeFiles: text.exactOptional(),
 });
 const savedSecrets = secretNames.catchall(text);
+const runtimeSettings = z.record(text, extension);
+const savedRuntimeSettings = runtimeSettings.nullable();
 const settings = z.object({
   keyCheckFingerprint: text.exactOptional(),
   keyCheckRevision: text.exactOptional(),
@@ -77,7 +79,7 @@ const settings = z.object({
   pilotRestore: savedFlag.exactOptional(),
   images: names.exactOptional(),
   secrets: savedSecrets.exactOptional(),
-  runtimeSettings: z.record(text, extension).nullable().exactOptional(),
+  runtimeSettings: savedRuntimeSettings.exactOptional(),
   scanner: savedScanner.exactOptional(),
   models: savedProvider.exactOptional(),
 });
