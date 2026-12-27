@@ -1,6 +1,6 @@
 /** @file Check chat commands, guard retries and append the authorised change to the conversation. */
 import { createLogger } from '@opencrane/observability';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { isDeepStrictEqual } from 'node:util';
 import { chatInput } from '@opencrane/conversations-commands';
 import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-commands/types';

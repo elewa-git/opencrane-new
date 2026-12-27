@@ -17,7 +17,7 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { pendingBudgetStops } from '@opencrane/budgets-stops/pending';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
 import { watchTakeoverDeadline } from '../bridge/bridge-deadline.ts';

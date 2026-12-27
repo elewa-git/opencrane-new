@@ -2,7 +2,7 @@
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { ReportFlushFailure, TelemetryOptions } from './telemetry.types.ts';
 
 /** Check whether telemetry should start without using the network or changing global state. */

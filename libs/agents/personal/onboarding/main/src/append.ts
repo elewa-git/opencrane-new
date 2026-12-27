@@ -2,7 +2,7 @@
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { isChatRefused } from '@opencrane/conversations/access';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 import { savedCommand, surveyHistory, type surveyReceipt } from './history.ts';

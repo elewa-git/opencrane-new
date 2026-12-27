@@ -15,6 +15,8 @@ It writes structured logs to the process output. The hosting system collects the
 [Handler recording](handlers/README.md) uses that logger to follow one attempt
 to handle a saved event. [Redaction rules](redaction/README.md) help Server
 and the logger decide which details to hide.
+[Log sanitisation](sanitisation/README.md) checks causes and applies
+those rules to every finished log line.
 [Request context](context/README.md) keeps concurrent requests separate
 when handlers share a logger.
 
@@ -30,7 +32,7 @@ flowchart LR
   attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
   obs -.-> context
   attempts -.-> obs
-  attempts -.-> rules["Redaction rules"]
+  attempts -.-> rules["Log sanitisation<br/>and redaction rules"]
   server -.-> rules
   obs -.-> rules
   obs -->|writes structured logs| output["Process output<br/>service logs"]

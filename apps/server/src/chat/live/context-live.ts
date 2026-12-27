@@ -9,7 +9,7 @@ import { memberBudgetSummary } from '@opencrane/budgets-pages/member';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
 import { personalContext } from '@opencrane/conversations/context';
 import { validChatSession } from '@opencrane/conversations/session-auth';
-import { serviceLogCause } from '@opencrane/observability/sanitize';
+import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import type { ChatContext } from '@opencrane/protocol/chat';
 import { ContextMessage } from '@opencrane/protocol-connection-socket/context';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';

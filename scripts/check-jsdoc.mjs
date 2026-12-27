@@ -24,6 +24,7 @@ const reviewedModules = [
   'libs/observability/handlers/src',
   'libs/observability/main/src',
   'libs/observability/redaction/src',
+  'libs/observability/sanitisation/src',
   'tests/fixtures/demo-mcp/src',
   'tests/fixtures/logging/src',
 ];

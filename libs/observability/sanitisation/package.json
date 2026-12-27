@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/observability-sanitisation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check rejected values and remove sensitive details before a service writes a log line.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/sanitize.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability-redaction": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/logging-fixture": "0.1.0"
+  }
+}

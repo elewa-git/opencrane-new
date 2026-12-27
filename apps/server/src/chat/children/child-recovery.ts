@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { recoverPage } from '@opencrane/conversations/child-recovery';
 import type { ChildRequestOptions } from '@opencrane/conversations/children/requests/types';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
 const pageIntervalMs = 1_000;

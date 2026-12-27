@@ -229,6 +229,7 @@
                 "@opencrane/observability-context",
                 "@opencrane/observability-handlers",
                 "@opencrane/observability-redaction",
+                "@opencrane/observability-sanitisation",
                 "@opencrane/ops",
                 "@opencrane/people",
                 "@opencrane/projections",

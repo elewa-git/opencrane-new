@@ -1,6 +1,6 @@
 /** @file Check the diagnostics that survive redaction of a rejected value. */
 import { assert, expect, it } from 'vitest';
-import { logCauseSchema, serviceLogCause } from '../src/sanitize.ts';
+import { logCauseSchema, serviceLogCause } from '@opencrane/observability-sanitisation';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
 import { recordingLogger } from './recording-logger.ts';
 

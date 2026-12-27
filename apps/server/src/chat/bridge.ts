@@ -30,7 +30,7 @@ import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections/conversations';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { bridgeControl } from './bridge/bridge-control.ts';

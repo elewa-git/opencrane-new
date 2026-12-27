@@ -20,7 +20,7 @@ trailing slashes. Plain text outside these rules can pass through unchanged.
 ## Field names
 
 Import `isSensitiveFieldName` from `@opencrane/observability-redaction/names`.
-The result tells the [logger](../main/src/sanitize.ts) whether to replace
+The result tells the [log sanitiser](../sanitisation/src/sanitize.ts) whether to replace
 the value. For the first comparison, ignore case, hyphens and underscores.
 Fields ending in `authorization`, `cookie` or `cookies` always match.
 

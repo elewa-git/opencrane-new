@@ -30,7 +30,7 @@ import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { RootBudgetRefused } from '@opencrane/models/root-budget';
 import { modelForTask } from '@opencrane/models/routing';
 import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';

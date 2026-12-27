@@ -24,7 +24,8 @@ records the outcome. Each line includes `handler`, `event_id`, `event_type`,
 milliseconds. A valid trace adds `trace_id`. With no tracer, omit the
 all-zero id. The trace scope stays `@opencrane/observability`.
 
-Pass `logCauseSchema` output to the [service logger](../main/README.robot.md)
+Pass [`logCauseSchema`](../sanitisation/README.robot.md) output
+to the [service logger](../main/README.robot.md)
 as `err`. Record the original Error in the span. Use the [redaction marker](../redaction/README.robot.md) `[Redacted]`
 for a plain object to avoid invoking custom conversions. The span ends on success and
 failure. Rethrow the original rejection unchanged, even for a non-Error.

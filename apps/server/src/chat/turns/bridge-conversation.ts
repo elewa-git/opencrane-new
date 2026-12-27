@@ -34,7 +34,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { pendingBudgetStops } from '@opencrane/budgets-stops/pending';
 import { createLogger } from '@opencrane/observability';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { buildTurnTools, turnToolLogTag } from '@opencrane/tools-offers/turn-tools';

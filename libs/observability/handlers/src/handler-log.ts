@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { getContext, runWithContext } from '@opencrane/observability-context';
 import type { HandlerRun } from './handler-log.types.ts';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 
 const tracer = trace.getTracer('@opencrane/observability');
 

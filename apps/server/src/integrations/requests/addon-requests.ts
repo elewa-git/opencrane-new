@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';

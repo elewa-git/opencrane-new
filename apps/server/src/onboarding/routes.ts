@@ -40,7 +40,7 @@ import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events-agents-onboarding';
-import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 import { OnboardingState } from '@opencrane/protocol-agents-progress';
 import {

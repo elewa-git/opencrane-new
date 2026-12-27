@@ -14,7 +14,7 @@ trace.
   and checks that each non-empty line contains a JSON object.
 - [`recording-logger.ts`](recording-logger.ts) sends the shared logger's output to memory.
 - [`cause.test.ts`](cause.test.ts) checks error details and redaction of nested causes.
-- [`sanitize.test.ts`](sanitize.test.ts) covers headers, nested fields and malformed log lines.
+- [Sanitisation tests](../../sanitisation/test/README.md) cover headers, nested fields and malformed log lines.
 - [Context tests](../../context/test/README.md) check how request details reach the logger.
 
 ## How it connects
@@ -33,5 +33,5 @@ See the [observability guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/observability/main/test/sanitize.test.ts
+nice -n 10 npm test -- libs/observability/main/test
 ```

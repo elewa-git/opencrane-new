@@ -2,7 +2,7 @@
 import pino, { type Logger } from 'pino';
 
 import { contextMixin } from '@opencrane/observability-context';
-import { sanitizeLogLine } from './sanitize.ts';
+import { sanitizeLogLine } from '@opencrane/observability-sanitisation';
 
 import type { CreateLoggerOptions } from './logger.types.ts';
 

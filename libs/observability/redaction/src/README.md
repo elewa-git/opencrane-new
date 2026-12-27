@@ -17,7 +17,7 @@ the caller can pass.
 ## How it connects
 
 [Server](../../../../apps/server/src/runtime/logging.ts) filters each request
-address. The [shared logger](../../main/src/sanitize.ts) supplies nested
+address. The [log sanitiser](../../sanitisation/src/sanitize.ts) supplies nested
 fields and chooses what to write. The rules have no network or storage access.
 
 ## How to run or test it

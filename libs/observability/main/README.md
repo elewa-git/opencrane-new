@@ -18,8 +18,8 @@ to the program's console. The hosting system collects that output. Server also
 starts tracing and sends timings to a collector when one is configured.
 [Handler recording](../handlers/README.md) uses the same logger and
 [request context](../context/README.md) when a worker processes an event.
-The [redaction rules](../redaction/README.md)
-identify sensitive fields and filter addresses in the final output.
+[Log sanitisation](../sanitisation/README.md) checks the finished line
+using the [redaction rules](../redaction/README.md) for field names and addresses.
 
 ```mermaid
 flowchart LR
@@ -28,11 +28,13 @@ flowchart LR
   attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
   obs -.-> context
   attempts -.-> obs
-  obs -.-> rules["Redaction rules"]
+  obs -.-> clean["Log sanitisation"]
+  clean -.-> rules["Redaction rules"]
+  attempts -.-> clean
+  server -.-> clean
   server -.-> rules
   attempts -.-> rules
   obs -->|writes logs| output["Console output<br/>collected by hosting"]
-  server -->|sends timing records| collector["Trace collector<br/>optional service"]
 ```
 
 ## What it is responsible for
