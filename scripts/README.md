@@ -90,7 +90,10 @@ checks when moving a responsibility between packages.
   `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.
   Renaming an import still identifies the same recorded event and its owner.
   A shadowed name, a different module or a missing field stays unresolved.
-  When departure cleanup moves, each recorded read and writer can follow its operation once.
+  The [departure check](whole-stream-departure.mjs) compares the original Ops handler with
+  the code moved into People and Computers. Each read and writer allowance must move with
+  its operation. It checks every later revision, including changes to the counts alone.
+  Ops can adopt the shared team event names in a separate commit after the move.
   The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
   the original Server handlers. Each read must have one owner after the split.
 - [ci](ci/README.md) contains the continuous integration runners and test selection.

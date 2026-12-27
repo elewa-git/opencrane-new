@@ -37,7 +37,12 @@ const suspend = [
   "  return [{ type: 'computer.lost', data, resource }];",
   '}',
 ].join('\n');
-const receipt = "function requiresPermissionReceipt(data) { return field(data, 'memberId'); }";
+const receipt = [
+  'function requiresPermissionReceipt(data, membership) {',
+  "  if (membership?.type !== 'team.member_added') return [];",
+  "  if (data.type === 'team.member_removed') return field(data, 'memberId');",
+  '}',
+].join('\n');
 const register = 'function departureCleanupHandler() { return savedDeparture(); }';
 const shared = '  actor, type Change, readHistory, savedDeparture, cleanupInputs, personalAssistants,\n' +
   '  grantChanges, appendChanges, cleanupId,\n';
@@ -183,3 +188,81 @@ function rejectsDifferentWriter() {
 }
 
 test('cannot lend the departure writer allowance to a renamed operation', rejectsDifferentWriter);
+
+const oldCondition = "if (membership?.type !== 'team.member_added') return [];";
+const namedCondition = 'if (membership?.type !== TeamMembershipEvent.Added) {\n    return [];\n  }';
+const namedCheck = handlerBody.replace(oldCondition, namedCondition);
+const namedHandler = [
+  "import { TeamMembershipEvent } from '@opencrane/events-people-membership';",
+  namedCheck.replace("'team.member_removed'", 'TeamMembershipEvent.Removed'),
+].join('\n');
+
+function permitsLaterNames(script)
+{
+  commitBase(repository);
+  write(handler, namedHandler);
+  commitBase(repository);
+  acceptsDepartureMove(script);
+}
+
+test.each([reads, writers])('checks the original split before later team names %#', permitsLaterNames);
+
+function refusesCombinedMove(script)
+{
+  write(handler, namedHandler);
+  commitBase(repository);
+  const result = runCheck(script);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(people);
+}
+
+test.each([reads, writers])('rejects a team rewrite in the move itself %#', refusesCombinedMove);
+
+function refusesTemporaryEdit(script, from, to)
+{
+  commitBase(repository);
+  write(people, operations.replace(from, to));
+  commitBase(repository);
+  write(people, operations);
+  commitBase(repository);
+  const result = runCheck(script);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(people);
+}
+
+test.each([
+  [reads, '1, deadline', '1, Infinity'],
+  [writers, 'type: change.type, data', 'type: change.type, data: other'],
+])('rejects a temporary operation change even after repair %#', refusesTemporaryEdit);
+
+function refusesAlteredNames(script, from, to)
+{
+  commitBase(repository);
+  write(handler, namedHandler);
+  rejectsAlteredMove(script, handler, from, to);
+}
+
+test.each([
+  [reads, 'TeamMembershipEvent.Added', 'TeamMembershipEvent.Removed'],
+  [writers, 'TeamMembershipEvent.Removed', 'TeamMembershipEvent.Added'],
+  [reads, 'events-people-membership', 'another-library'],
+  [writers, 'savedDeparture()', 'true'],
+])('still checks team meaning, imports and delegation after the split %#', refusesAlteredNames);
+
+function refusesSpareAllowance(script, ledger, altered)
+{
+  commitBase(repository);
+  const saved = readFileSync(join(repository, ledger), 'utf8');
+  write(ledger, JSON.stringify(altered));
+  commitBase(repository);
+  write(ledger, saved);
+  commitBase(repository);
+  const result = runCheck(script);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(people);
+}
+
+test.each([
+  [reads, readCounts, { known: { [people]: 1, [handler]: 1 }, rebuild }],
+  [writers, writerCounts, { [people + exception]: 2 }],
+])('rejects a spare allowance even if only the ledger changed %#', refusesSpareAllowance);

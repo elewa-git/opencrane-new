@@ -19,11 +19,12 @@ function git(args)
 }
 
 /** Follow each version on the branch, including edits before a pull request merge. */
-function revisions(start, file, end = 'HEAD')
+export function revisions(start, file, end = 'HEAD')
 {
+  const paths = Array.isArray(file) ? file : [file];
   const args = [
     'log', '--full-history', '--reverse', '--no-renames', '--format=%H',
-    start + '..' + end, '--', file,
+    start + '..' + end, '--', ...paths,
   ];
   const history = git(args).trim();
   if (!history)
