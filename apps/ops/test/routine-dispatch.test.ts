@@ -17,8 +17,8 @@ import { routines } from '@opencrane/projections/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/nats-broker-fixture';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/process/events/duplicate-window.ts';
 import * as gateway from '@opencrane/models/gateway';

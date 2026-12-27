@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { recoveryHomes } from '../support/recovery/recovery-homes.ts';
 import { stalledStorage } from '../support/recovery/stalled-storage.ts';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';

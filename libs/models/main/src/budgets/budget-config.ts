@@ -2,7 +2,7 @@
 
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
 import { budgetCommandAudience } from '@opencrane/auth/tokens';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budgets-choices/refusal';
 import { budgetScope } from '@opencrane/budgets-choices/scope';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';

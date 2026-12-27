@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineDueSchema } from '@opencrane/events/routines';

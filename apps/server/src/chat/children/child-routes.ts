@@ -20,7 +20,7 @@ import {
   staleChildReviewSchema,
 } from '@opencrane/protocol-conversations-children';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
 import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';

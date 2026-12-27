@@ -4,7 +4,7 @@ import type {
   memoryForgottenDataSchema,
   memoryWrittenDataSchema,
 } from '@opencrane/events/memory';
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { history } from '@opencrane/event-store/event-history';

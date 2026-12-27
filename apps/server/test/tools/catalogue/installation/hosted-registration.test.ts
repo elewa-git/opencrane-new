@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { parseEventByType } from '@opencrane/events/parse';

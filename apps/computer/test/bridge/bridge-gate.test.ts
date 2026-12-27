@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { z } from 'zod';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { fixture } from './bridge-gate-fixture.ts';

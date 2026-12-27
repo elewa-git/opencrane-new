@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { type AppendCommand, type AppendResult, type StoredEvent } from '@opencrane/event-store/contract';
 import { members } from '@opencrane/projections-people-members';
 import { conversations } from '@opencrane/projections-conversations-feed';

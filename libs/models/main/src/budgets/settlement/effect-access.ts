@@ -1,5 +1,5 @@
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import type { EffectAccessOptions as EffectOptions } from './effect-access.types.ts';

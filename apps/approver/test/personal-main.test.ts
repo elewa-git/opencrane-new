@@ -13,7 +13,7 @@ import { it, onTestFinished, vi } from 'vitest';
 
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { openfga, until } from '@opencrane/authz/testing';
+import { openfga, until } from '@opencrane/authz-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { freePort } from '@opencrane/nats-network-fixture/ports';

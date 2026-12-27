@@ -3,7 +3,7 @@ import { assert, it } from 'vitest';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { openComputerBridge } from '../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';

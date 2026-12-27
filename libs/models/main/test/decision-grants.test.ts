@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
-import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { envelope } from '@opencrane/event-store/model-event';
 
 async function keepsOneHundredThousandGranteesWarm() {

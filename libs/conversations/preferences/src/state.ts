@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { conversationAccessFence } from '@opencrane/authz/checks/authority';
+import { conversationAccessFence } from '@opencrane/authz-checks/authority';
 import { activeChatMember, conversationParticipation } from '@opencrane/conversations-participation/access';
 import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';
 import { ChatConflict } from '@opencrane/conversations-writes';

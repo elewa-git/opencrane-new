@@ -10,7 +10,7 @@ import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';

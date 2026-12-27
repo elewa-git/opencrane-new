@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { MemberRefusal } from '@opencrane/events-people-membership/records';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/people/group-options';

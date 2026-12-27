@@ -7,12 +7,12 @@ import { z } from 'zod';
 
 import { computerCredentials } from '@opencrane/auth/credentials';
 import { tokenVerifier } from '@opencrane/auth/tokens';
-import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz/checks/authority';
-import { isScheduledTurn, TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
-import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz-checks/authority';
+import { isScheduledTurn, TurnOriginRefused } from '@opencrane/authz-turns/origin';
+import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import type { Binding } from '@opencrane/authz/client';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
-  from '@opencrane/authz/checks/turn-binding-check';
+  from '@opencrane/authz-turns/binding';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { readEventFields } from '@opencrane/events-envelope/fields';

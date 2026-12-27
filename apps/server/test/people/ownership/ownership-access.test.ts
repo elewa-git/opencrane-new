@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   activeMember, MemberAccessRefused, readActiveMember,

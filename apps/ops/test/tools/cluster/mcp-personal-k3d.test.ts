@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema }

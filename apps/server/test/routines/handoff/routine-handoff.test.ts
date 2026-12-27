@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 
 import { grantStream } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -31,7 +31,7 @@ import {
 } from '../../support/routines/delivery/routine-spending.ts';
 import { expectRoutineStreamProse } from '../../support/routines/delivery/routine-prose.ts';
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
-import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { routine } from '@opencrane/authz-fixture/routines';
 import * as credentials from '../../../src/chat/credentials/turn-credentials.ts';
 import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
 import { stopUnconfirmedRoutine } from '../../../src/routines/delivery/routine-delivery-stop.ts';

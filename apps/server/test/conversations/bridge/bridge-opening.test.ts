@@ -4,7 +4,7 @@ import type { Socket } from 'node:net';
 import { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import { expect, it, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 

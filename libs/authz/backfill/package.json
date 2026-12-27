@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/authz-backfill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check earlier membership and chat changes before applying an event to OpenFGA.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/backfill.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

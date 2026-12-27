@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
@@ -20,6 +20,7 @@
     "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/agents-personal-verification": "0.1.0",
     "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
     "@opencrane/budgets-choices": "0.1.0",
     "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/computers-website-permissions": "0.1.0",

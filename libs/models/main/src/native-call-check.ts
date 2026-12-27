@@ -11,7 +11,7 @@ import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns
 import {
   requireCurrentComputer,
   requireTurnDelegation,
-} from '@opencrane/authz/checks/turn-binding-check';
+} from '@opencrane/authz-turns/binding';
 import { priceTableId } from '@opencrane/models-pricing';
 
 import {

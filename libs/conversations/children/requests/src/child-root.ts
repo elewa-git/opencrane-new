@@ -7,7 +7,7 @@ import type { ChildRequest } from '@opencrane/events-conversations-children/requ
 import { modelForTask } from '@opencrane/models-routing';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { isActiveModel } from '@opencrane/models-pricing';
-import { currentAuthority } from '@opencrane/authz/checks/authority';
+import { currentAuthority } from '@opencrane/authz-checks/authority';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';
 

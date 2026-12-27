@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { Client } from 'minio';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { storageClient } from '@opencrane/files-storage';
 import { issueObjectLease } from '../infra/package/object-credentials.mjs';
 

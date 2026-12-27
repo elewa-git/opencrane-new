@@ -16,7 +16,7 @@ import { z } from 'zod';
 import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

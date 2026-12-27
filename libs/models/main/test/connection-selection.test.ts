@@ -16,8 +16,8 @@ import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections-database/postgres';

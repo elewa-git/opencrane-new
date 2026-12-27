@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol-chat-feed';
 

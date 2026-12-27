@@ -21,7 +21,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { grantStream } from '@opencrane/authz/members';
 
 import { routineEvent as record } from '../../support/routines/history/routine-event.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
   GrantResource,

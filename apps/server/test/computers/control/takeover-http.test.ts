@@ -4,7 +4,7 @@ import { Duplex, PassThrough } from 'node:stream';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import * as access from '@opencrane/conversations-participation/access';
 import { encodeSession } from '@opencrane/auth/session';
 import { computerSummary } from '@opencrane/auth/computer-summary';

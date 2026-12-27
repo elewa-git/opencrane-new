@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { it, onTestFinished } from 'vitest';
 
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

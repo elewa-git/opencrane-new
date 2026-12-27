@@ -1,6 +1,6 @@
 /** @file Check the requester and the selected tool before saving an add-on command. */
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { serverEvent, type ServerEventFields } from '@opencrane/event-store-commands/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';

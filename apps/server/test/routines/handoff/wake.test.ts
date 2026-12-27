@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { resumeComputer } from '@opencrane/computers-lifecycle';
 

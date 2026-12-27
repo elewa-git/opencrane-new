@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/authz-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verify the recorded turn, its requester and any later Stop before spending or sending.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./origin": "./src/turn-origin.ts",
+    "./binding": "./src/turn-binding-check.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events-definitions": "0.1.0"
+  }
+}

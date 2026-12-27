@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';

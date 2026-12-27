@@ -445,7 +445,7 @@ async function checksIndependentReads()
   approvals.receive({ ...waiting, approvalId: blocked });
   approvals.poll(await nats.store.head());
   try {
-    const { until } = await import('@opencrane/authz/testing');
+    const { until } = await import('@opencrane/authz-fixture');
 
     /** Detect delivery of the independent reply. */
     function replied()
@@ -531,7 +531,7 @@ async function acceptsSocketSignals()
     await seedRequest();
     await append(`approval-${approvalId}`, cancelledEvent, { approvalId });
     const head = await nats.store.head();
-    const { until } = await import('@opencrane/authz/testing');
+    const { until } = await import('@opencrane/authz-fixture');
 
     /** Wait for the expected Computer message before proceeding. */
     function received()

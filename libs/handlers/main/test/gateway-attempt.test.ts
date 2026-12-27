@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';

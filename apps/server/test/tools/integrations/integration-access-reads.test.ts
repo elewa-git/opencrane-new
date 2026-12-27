@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';

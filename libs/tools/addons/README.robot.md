@@ -21,7 +21,7 @@ A decline needs a reason. For an addition, load the current policy from
 
 ## Access and replay
 
-Use `authorityFence` from `@opencrane/authz/checks/authority` to check the member
+Use `authorityFence` from `@opencrane/authz-checks/authority` to check the member
 stream again at the conditional append. A request requires an active member.
 A decision requires administrator access. If the accepted tool has changed,
 throw before saving `addon.decided`. The request stays open.

@@ -4,7 +4,7 @@ import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/n
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
-import { outputReportTypes } from '@opencrane/authz/checks/authority';
+import { outputReportTypes } from '@opencrane/authz-checks/authority';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { envelope } from '@opencrane/event-store/model-event';

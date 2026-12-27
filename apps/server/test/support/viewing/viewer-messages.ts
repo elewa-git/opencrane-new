@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import type { RawData, WebSocket } from 'ws';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { viewLeaseNoticeSchema } from '@opencrane/protocol-computers-viewing';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 

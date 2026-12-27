@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { encodeSession } from '@opencrane/auth/session';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { envelope } from '@opencrane/event-store/model-event';

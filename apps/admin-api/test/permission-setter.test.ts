@@ -9,7 +9,7 @@ import { loadAuthConfig } from '@opencrane/auth/config';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { configuredWebsiteClient } from '@opencrane/computers-website-permissions/configuration';
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import type { WebsiteConnection } from '@opencrane/computers-website-permissions/transport.types';

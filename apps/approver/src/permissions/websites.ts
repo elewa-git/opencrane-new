@@ -1,6 +1,6 @@
 /** @file Check the administrator's saved role and live permission without writing a website policy. */
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { RequiredMemberPermission } from '@opencrane/people/member-permissions';

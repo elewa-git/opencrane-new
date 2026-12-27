@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 
 import { openComputerBridge } from '../../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../../../tests/fixtures/computer/src/upload-computer.ts';

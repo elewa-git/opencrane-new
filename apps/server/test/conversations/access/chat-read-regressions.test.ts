@@ -16,7 +16,7 @@ import { chatFeedSchema } from '@opencrane/protocol-chat-feed';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import { expect } from 'vitest';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';

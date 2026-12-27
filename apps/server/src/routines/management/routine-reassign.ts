@@ -13,7 +13,7 @@ import type { RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { sharedAssistantAuthority } from '@opencrane/conversations-sessions-access/private';
 import { RoutineEventType } from '@opencrane/events/routines';

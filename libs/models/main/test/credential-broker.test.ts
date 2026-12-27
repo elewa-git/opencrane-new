@@ -8,13 +8,13 @@ import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from '
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import type { PrepareCredentialAccess } from '../src/credential-release.types.ts';

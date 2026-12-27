@@ -7,7 +7,7 @@ import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { wireSubject } from '@opencrane/event-store/contract';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { envelope } from '@opencrane/event-store/model-event';

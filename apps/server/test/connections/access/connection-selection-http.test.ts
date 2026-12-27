@@ -9,7 +9,7 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';

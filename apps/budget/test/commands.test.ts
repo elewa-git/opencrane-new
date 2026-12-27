@@ -9,7 +9,7 @@ import { it, onTestFinished, vi } from 'vitest';
 
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { budgetReply } from '@opencrane/budgets-commands';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { createEventStore } from '@opencrane/event-store/jetstream';

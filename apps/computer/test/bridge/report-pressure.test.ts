@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';

@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import type { AuthorityPermissions, authorityFence } from '@opencrane/authz/checks/authority';
+import type { AuthorityPermissions, authorityFence } from '@opencrane/authz-checks/authority';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';

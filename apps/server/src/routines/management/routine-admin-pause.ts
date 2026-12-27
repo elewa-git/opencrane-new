@@ -10,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { RequiredMemberPermission } from '@opencrane/people/member-permissions';

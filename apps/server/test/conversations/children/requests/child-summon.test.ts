@@ -4,7 +4,7 @@ import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import * as authz from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
 import { allocateChildRoot } from '@opencrane/conversations-children-requests/root';
 import { recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';

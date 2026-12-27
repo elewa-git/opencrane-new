@@ -6,14 +6,14 @@ import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { countReads, expectNoWholeReads } from '@opencrane/nats-broker-fixture';
 import { grantStream } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestDecision } from './support/test-decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

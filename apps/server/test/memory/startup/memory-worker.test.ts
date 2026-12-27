@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { buildServer } from '../../../src/server.ts';

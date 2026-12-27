@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { rootTotals } from '@opencrane/models/root-budget';
@@ -18,7 +18,7 @@ import { foldConnectionSelection } from '@opencrane/tools-credentials-history/se
 import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 
-import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { routine } from '@opencrane/authz-fixture/routines';
 import { holdFixtureClock } from '../../../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from '../../support/routines/delivery/routine-prose.ts';
 import * as routineSession from '../../../src/routines/preparation/routine-session.ts';

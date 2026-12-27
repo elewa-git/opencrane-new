@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { HandlerRuntime } from '@opencrane/handlers/queue';

@@ -86,7 +86,7 @@ it('creates and posts with event-id retries, rejects changed retries, and stores
 
 async function rebuildChatFromEvents()
 {
-  const { databases } = await import('@opencrane/authz/testing');
+  const { databases } = await import('@opencrane/authz-fixture');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
   const { conversations, readConversation } = await import('@opencrane/projections-conversations-feed');
@@ -134,7 +134,7 @@ type AccessChange =
 /** Give every role a membership, then grant conversation access only to its creator. */
 async function checkParticipantAccess()
 {
-  const { openfga } = await import('@opencrane/authz/testing');
+  const { openfga } = await import('@opencrane/authz-fixture');
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
   const fga = await openfga();
@@ -287,7 +287,7 @@ async function bindPayingGroup()
   const { history } = await import('@opencrane/event-store/event-history');
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
-  const { openfga, databases } = await import('@opencrane/authz/testing');
+  const { openfga, databases } = await import('@opencrane/authz-fixture');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { readEvents } = await import('@opencrane/projections/runner');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-budget-`);

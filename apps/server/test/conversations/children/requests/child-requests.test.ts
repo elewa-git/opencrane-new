@@ -8,7 +8,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { reviewChildRequest, requestChild, createRequestedChild }
   from '@opencrane/conversations-children-requests';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';

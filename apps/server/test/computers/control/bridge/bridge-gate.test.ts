@@ -14,7 +14,7 @@ import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { computerTokenAudience } from '@opencrane/auth/tokens';
 import { readComputerControl, computerSummary } from '@opencrane/auth/computer-summary';
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';

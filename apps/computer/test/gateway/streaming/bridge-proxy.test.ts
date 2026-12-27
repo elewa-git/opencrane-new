@@ -11,7 +11,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { computerCredentials } from '@opencrane/auth/credentials';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';

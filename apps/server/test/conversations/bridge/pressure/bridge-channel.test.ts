@@ -7,7 +7,7 @@ import { assert, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { artifactListSchema } from '@opencrane/events-files';

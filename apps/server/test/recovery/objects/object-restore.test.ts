@@ -13,7 +13,7 @@ import { collectEventBackup } from '../../../../../infra/package/event-backup.ts
 import { restoreEventBackup } from '../../../../../infra/package/event-restore.ts';
 import { collectObjectBackup } from '../../../../../infra/package/object-backup.ts';
 import { restoreObjectBackup } from '../../../../../infra/package/object-restore.ts';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { stalledStorage } from '../../support/recovery/stalled-storage.ts';
 import { restoreStorage } from '../../support/recovery/restore-storage.ts';
 import { provisionDisposableObjectTarget } from '../../../../../infra/package/disposable-object-target.ts';

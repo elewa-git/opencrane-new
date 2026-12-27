@@ -1,5 +1,5 @@
 /** @file Read a server's saved tool choices for account, turn and Gateway checks. */
-import { readCataloguePolicy } from '@opencrane/authz/checks/catalogue-renewal';
+import { readCataloguePolicy } from '@opencrane/authz-grants/catalogue-renewal';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable }

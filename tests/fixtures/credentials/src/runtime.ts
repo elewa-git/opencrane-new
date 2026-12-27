@@ -1,7 +1,7 @@
 /** @file Start isolated stores for account tests and restore the shared broker after each expiry check. */
 import { onTestFinished } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture, shortenDuplicateWindow } from '@opencrane/nats-broker-fixture';
 

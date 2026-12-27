@@ -1,7 +1,7 @@
 /** @file Confirm saved membership before checking and caching access for one private load. */
 
-import type { AuthorityPermissions } from '@opencrane/authz/checks/authority';
-import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
+import type { AuthorityPermissions } from '@opencrane/authz-checks/authority';
+import { confirmCatalogueRenewal } from '@opencrane/authz-grants/catalogue-renewal';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';

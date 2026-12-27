@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { z } from 'zod';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';

@@ -7,7 +7,7 @@ import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';

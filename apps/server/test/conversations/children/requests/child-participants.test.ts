@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { OpenFgaClient } from '@openfga/sdk';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';

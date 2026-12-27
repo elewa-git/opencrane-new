@@ -27,7 +27,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations } from '@opencrane/projections-conversations-feed';

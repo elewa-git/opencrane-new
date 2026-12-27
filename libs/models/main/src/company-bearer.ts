@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { CompanyProfileStatus } from '@opencrane/events-connections/profiles';

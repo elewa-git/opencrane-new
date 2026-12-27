@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { AuthorityPermissions } from '@opencrane/authz/checks/authority';
+import type { AuthorityPermissions } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import type { Scope } from '@opencrane/memory/access/types';

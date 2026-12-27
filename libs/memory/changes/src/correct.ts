@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';

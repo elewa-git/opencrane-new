@@ -9,7 +9,7 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import {
   AuthorityApplying, groupMembership,
 } from '@opencrane/people/paying-group';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';

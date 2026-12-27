@@ -11,14 +11,14 @@ import { id as threadIdSchema } from '@opencrane/events-fields';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
@@ -27,7 +27,7 @@ import {
   startOAuthConfigurationChange, finishOAuthConfigurationChange,
 } from '@opencrane/tools-accounts-oauth-settings/change';
 
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import {

@@ -13,7 +13,7 @@ import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
-import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { routine } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
 import { pauseRoutineAfterDeactivation } from '../../../src/routines/restrictions/routine-assistant-pause.ts';

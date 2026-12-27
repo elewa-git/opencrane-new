@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { deleteStoreById } from '@opencrane/authz/client';
 import { wireSubject } from '@opencrane/event-store/contract';

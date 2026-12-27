@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, onTestFinished } from 'vitest';
 
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { natsFixture, tcpProxy } from '@opencrane/nats-broker-fixture';

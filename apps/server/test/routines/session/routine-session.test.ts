@@ -13,7 +13,7 @@ import { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { summary } from '@opencrane/conversations-history-public/list-summary';
 import { chatSubscriptionAccess } from '@opencrane/conversations-participation/access';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
@@ -34,7 +34,7 @@ import {
 import { buildServer } from '../../../src/server.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { chatRows } from '../../../src/chat/live/history.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { claimScheduledRoutine } from '../../../../ops/test/support/routine-claim.ts';

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';

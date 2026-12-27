@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth/session';
 import { files } from '@opencrane/projections-files';
 import { conversations } from '@opencrane/projections-conversations-feed';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { buildServer } from '../../../src/server.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';

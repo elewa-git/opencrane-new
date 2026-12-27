@@ -20,7 +20,7 @@ import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart, MemoryAccessWindow,
-  type RememberWriteStart } from '@opencrane/authz/checks/authority';
+  type RememberWriteStart } from '@opencrane/authz-checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';

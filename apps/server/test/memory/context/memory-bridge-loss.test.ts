@@ -11,7 +11,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

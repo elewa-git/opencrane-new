@@ -136,6 +136,14 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
+// Only permission replay and its tests may look behind the current access record.
+const accessBackfill = _restrictedEntry('authz-backfill-only-in-replay-and-tests',
+  'libs/authz/backfill/src/backfill.ts', [
+    'libs/authz/main/src/members.ts',
+    'libs/authz/backfill/test/backfill.test.ts',
+    'tests/integration/authz/routines/test/routine-guards.test.ts',
+  ]);
+
 // Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
 const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
   'libs/files/storage/src/storage-lease.ts', [
@@ -463,6 +471,7 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    accessBackfill,
     storageLease,
     accountOperations,
     consentStart,

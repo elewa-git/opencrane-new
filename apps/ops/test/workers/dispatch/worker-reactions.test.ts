@@ -1,7 +1,7 @@
 /** @file Check nightly scheduling, connection cleanup and dispatcher shutdown together. */
 import { expect, it, vi } from 'vitest';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { event as fixtureEvent } from '@opencrane/nats-broker-fixture';

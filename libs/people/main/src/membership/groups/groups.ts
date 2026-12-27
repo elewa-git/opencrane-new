@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';

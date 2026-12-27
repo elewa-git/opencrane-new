@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/conversations-sessions-access": "0.1.0",
     "@opencrane/conversations-writes": "0.1.0",

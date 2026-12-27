@@ -6,7 +6,7 @@ import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import { z } from 'zod';
 
 import { envelope } from '@opencrane/event-store/model-event';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { connectBridge } from '../../../../src/chat/bridge.ts';

@@ -2,7 +2,7 @@
 
 import {
   AuthorityRefused, authorityFence, ownershipWriteAccess,
-} from '@opencrane/authz/checks/authority';
+} from '@opencrane/authz-checks/authority';
 import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';

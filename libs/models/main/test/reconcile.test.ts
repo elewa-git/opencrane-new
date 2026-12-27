@@ -71,7 +71,7 @@ const replayExample = {
 async function checksResolutionReplay()
 {
   const { budgets } = await import('@opencrane/budgets-accounting');
-  const { databases } = await import('@opencrane/authz/testing');
+  const { databases } = await import('@opencrane/authz-fixture');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { createLogger } = await import('@opencrane/observability');

@@ -8,7 +8,7 @@ import { loadAuthConfig } from '@opencrane/auth/config';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga, until } from '@opencrane/authz/testing';
+import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';

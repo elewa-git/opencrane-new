@@ -4,7 +4,7 @@ import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership,

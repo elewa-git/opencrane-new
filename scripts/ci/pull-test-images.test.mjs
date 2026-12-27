@@ -199,7 +199,7 @@ function usesHelperPins() {
     'apps/server/test/support/recovery/restore-storage.ts',
     'apps/server/test/support/bridge-pod.ts',
     'apps/server/test/recovery/objects/object-restore.test.ts',
-    'libs/authz/main/test/services.ts',
+    'tests/fixtures/authz/test/services.ts',
     'infra/package/disposable-object-target.ts',
     'infra/clamav/Dockerfile',
   ];

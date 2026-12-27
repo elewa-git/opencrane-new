@@ -24,7 +24,7 @@ import { registerHandler } from "@opencrane/handlers/registration";
 
 import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
-  memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
+  memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from '@opencrane/authz-backfill';
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
 
 /** Identify which grant to check before a member or assistant can use a resource. */

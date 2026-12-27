@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { PgBoss, TestClock } from 'pg-boss';
 import { onTestFinished, vi } from 'vitest';
 
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';

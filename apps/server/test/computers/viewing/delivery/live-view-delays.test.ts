@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import { history } from '@opencrane/event-store/event-history';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { viewFixture } from '../../../support/viewing/view-fixture.ts';
 import { viewHeaders } from '../../../support/viewing/view-requests.ts';

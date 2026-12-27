@@ -19,7 +19,7 @@ an answer.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests"] -.->|checks assistant access| authz["libs/authz/main<br/>permission checks and updates"]
-  models["libs/models<br/>AI access rules"] -.->|checks active turns| authz
+  models["libs/models<br/>AI access rules"] -.->|checks resource access| authz
   ops["apps/ops<br/>background workers"] -.->|runs permission updates| authz
   authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
   authz -.-> store["libs/event-store<br/>saved access changes"]
@@ -35,7 +35,6 @@ flowchart TD
   decision -->|No| noPath["The caller refuses the request"]
 ```
 
-- A scheduled turn can run only while it has the same owner, payer and permission to run.
 - People named in a side chat get access to it, but that access does not let them manage its
   participants.
 - Routine owners can manage their routines, while current admins can read only the metadata
@@ -70,14 +69,6 @@ change is still waiting for permission updates.
 
 ## What it is responsible for
 
-- Match a signed turn to the recorded request and the computer that started it.
-- Check that a scheduled turn still has the same owner, payer and permission to run.
-- Check the latest model grants for a person, assistant or team. Read earlier
-  references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
-- Check each [catalogue inspection](../../events/tools/catalogue/README.md) before
-  letting a pending tool request continue.
-- Recheck access when a write or a turn starts.
-- Identify membership changes that can affect a pending access check.
 - Turn saved membership, ownership, conversation, group and access changes into
   permission records.
 - Answer whether a person, assistant or group may use a resource. The desktop viewer
@@ -94,6 +85,19 @@ change is still waiting for permission updates.
   Retired routines keep permitted metadata readers, but cannot be managed.
   Retirement reads the saved owner even when earlier permission jobs arrive late.
 
+Other Authz packages own these related checks.
+
+- [Turns](../turns/README.md) matches a signed turn to the recorded request and the
+  computer that started it. A scheduled turn must still have the same owner, payer
+  and permission to run.
+- [Grants](../grants/README.md) checks the latest model grants for a person, assistant
+  or team. It reads earlier references using the
+  [original conversion](../../events/grants/src/legacy-identifier.ts). It also checks each
+  [catalogue inspection](../../events/tools/catalogue/README.md) before a pending tool
+  request continues.
+- [Checks](../checks/README.md) rechecks saved authority before a write and lists the
+  membership changes that can affect a pending access check.
+
 ## Processes it handles
 
 1. **A person's access changes.** A worker passes the saved
@@ -108,7 +112,7 @@ change is still waiting for permission updates.
    management or execution rights.
    Repeated completion records must match the original run. They keep its first outcome,
    even after another run finishes. Routine claims use the same history check.
-   Failed history still checks read permission. Non-readers receive a refusal;
+   Failed history still checks read permission. Non-readers receive a refusal and
    permitted readers receive unavailable. Incomplete history never grants access.
    A completed membership read that shows removal keeps its refusal, even when
    ownership history is unavailable.
@@ -125,7 +129,9 @@ change is still waiting for permission updates.
 ## How to run or test it
 
 Tests can create a store and its permission handler together with `permissionStore`
-from `@opencrane/authz/testing`.
+from `@opencrane/authz-fixture`. The [test fixtures](../../../tests/fixtures/authz/README.md)
+also hold the shared Routine fixture. The first command below runs the tests in every
+Authz package.
 
 ```sh
 nice -n 10 npm test -- libs/authz

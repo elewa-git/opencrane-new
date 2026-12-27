@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { DispatchOptions } from '@opencrane/models/decision-types';
 import { fixture } from '@opencrane/models/testing';

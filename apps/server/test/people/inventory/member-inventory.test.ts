@@ -9,7 +9,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';

@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { history } from '@opencrane/event-store/event-history';

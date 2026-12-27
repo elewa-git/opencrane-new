@@ -2,26 +2,27 @@
 
 Use `memberAuthorisation` from `@opencrane/authz/members` for the current
 access check. Where a change also depends on a saved role, import
-`authorityFence` from `@opencrane/authz/checks/authority` and check the
+`authorityFence` from `@opencrane/authz-checks/authority` and check the
 relevant streams again before appending the change.
 
 For tool offers, call `use` once for `ResourceSubject.Person` and once for
 `ResourceSubject.Assistant`. Each check needs its own subject id. A grant
 for the requester cannot substitute for a grant to the assistant.
 
-`memberStateTypes` lists events that can affect the membership check used by
-ownership and model access. Keep `member.ownership_confirmed` in this list.
+`memberStateTypes` from `@opencrane/authz-checks/member-state-types` lists events
+that can affect the membership check used by ownership and model access. Keep
+`member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
 
-[Turn checks](src/checks/turn-binding-check.ts) use only the records supplied
+[Turn checks](../turns/src/turn-binding-check.ts) use only the records supplied
 by the caller. Require a server start and no earlier close. Match thread, chat,
 requester, task, provider, binding sequence and sharing class. Match the model
-when the saved start names one. The [saved start tests](test/turn-binding-check.test.ts)
+when the saved start names one. The [saved start tests](../turns/test/turn-binding-check.test.ts)
 check the source and closure before reading the signed fields. The computer must still have the same
 `computer.ready` position. A delegation starts with the requester. Only native
 descendants carry more than one identity. Shared turns cannot use tools.
 
-[Turn origin](src/checks/turn-origin.ts) checks the original conversation creation,
+[Turn origin](../turns/src/turn-origin.ts) checks the original conversation creation,
 its exact due claim, owner, assistant, paying group and admitted run. The reader
 accepts only the same silo and subject, advances by the last applied position
 and refuses a gap at the captured end. It folds repeated older completions
@@ -37,9 +38,9 @@ The Grants domain owns the event fields. The reader reconstructs a subset of a s
 record and has no append operation. Both readers pass their own schemas to
 [`readEventFields`](../../events/envelope/src/fields.ts). Keep a malformed event
 record distinct from a refusal for a changed signed field.
-The [grant tests](test/decision-grants.test.ts)
+The [grant tests](../grants/test/decision-grants.test.ts)
 keep the [older identifier conversion](../../events/grants/src/legacy-identifier.ts).
-[Team access checks](src/checks/authority.ts) use that same conversion when
+[Team access checks](../checks/src/authority.ts) use that same conversion when
 looking up a shared assistant's owner and the recipients of earlier grants.
 A revocation without a recipient kind still removes the matching team grant.
 Check the model stream before using the
@@ -59,7 +60,7 @@ Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same
 `catalogueAuthoritySummary` and copy the policy before checking availability.
 
-The [Memory access window](src/checks/authority.ts) selects the limit for an
+The [Memory access window](../checks/src/authority.ts) selects the limit for an
 initial read or a Remember write. Both keep an earlier caller deadline.
 
 `authorityFence` uses the earlier of the caller deadline and two seconds from the
@@ -102,7 +103,7 @@ that DSL in tests. Teams, assistants and grants use separate object and relation
 types in the current model. The reaction applies their registered subscriptions.
 Invitations do not grant membership. The projection checks the event and silo before
 reading a receipt. Read only the required string fields of a supported event, in
-the same order as its subject and access checks. The [grant fixture](test/member-fields.test.ts)
+the same order as its subject and access checks. The [grant fixture](../../../tests/integration/authz/order/test/member-fields.test.ts)
 checks a malformed identifier, a different stream and receipt replay.
 
 `member.joined` writes membership and an optional owner/admin role.
@@ -120,7 +121,7 @@ returns false for a missing receipt or an unavailable OpenFGA check.
 error. Egress uses this method to distinguish an outage from a missing receipt.
 Desktop views keep using `applied`: a false result cannot renew a lease, but an
 overlapping timeout does not cancel a lease renewed by a healthy check.
-Do not return the internal error to an API caller. `test/receipts.test.ts` covers
+Do not return the internal error to an API caller. `../../../tests/integration/authz/order/test/receipts.test.ts` covers
 both receipt methods against real OpenFGA, including an outage and recovery.
 
 The handler uses higher-consistency reads, then one atomic OpenFGA write of the
@@ -150,9 +151,11 @@ mid-stream. Rebuild does not run other reactions or mutate the old store.
 
 ## Real-service tests and licences
 
-`@opencrane/authz/testing` exports `permissionStore(fga, silo)`. It creates the
+`@opencrane/authz-fixture` exports `permissionStore(fga, silo)`. It creates the
 OpenFGA store and model through `createStore`, then returns `{ binding, auth }`
 with the matching `memberAuthorisation` handler. It applies no events itself.
+The [fixture package](../../../tests/fixtures/authz/README.md) also holds the test
+services and the shared Routine fixture.
 
 Run `npm test -- libs/authz/main/test/projection.test.ts` on Linux with Docker and Node
 22. `pretest` installs pinned NATS. Tests own OpenFGA containers (memory by default),
@@ -268,7 +271,7 @@ changes on the other stream. A role change waits for the ownership seed and earl
 for that member. An appointment waits for earlier membership and role changes for its target.
 An unmet requirement throws before changing tuples or recording a receipt. The existing
 worker retries the job; exhausted retries use its existing dead-letter repair process.
-Rebuilds apply events in saved order and need no such wait. `test/role-order.test.ts`
+Rebuilds apply events in saved order and need no such wait. `../../../tests/integration/authz/order/test/role-order.test.ts`
 covers both saved orders and both delivery orders, retries, repeated delivery and full
 tuple/receipt comparison against replay.
 
@@ -316,13 +319,13 @@ for readers and workers before restarting. Omit `--verify` when upgrading an old
 its tuples cannot yet include routines. After the upgrade, `--verify` compares all tuples
 and receipts against a stopped current store. Retain queue state and existing receipts.
 
-`test/routines.test.ts` uses real NATS/OpenFGA for owner/admin separation, stale access,
+`../../../tests/integration/authz/routines/test/routines.test.ts` uses real NATS/OpenFGA for owner/admin separation, stale access,
 missing receipts, IAM outage, transfers, retirement and replay. No execution is enabled.
-`test/routine-order.test.ts` covers all six delivery orders of creation, reassignment
+`../../../tests/integration/authz/routines/test/routine-order.test.ts` covers all six delivery orders of creation, reassignment
 and retirement, repeated delivery, missing history and complete tuple/receipt equality
-with replay. `test/routine-guards.test.ts` isolates history deadlines, history identity,
+with replay. `../../../tests/integration/authz/routines/test/routine-guards.test.ts` isolates history deadlines, history identity,
 required receipts, saved membership, legacy definitions and safe error replies.
-`test/routine-model.test.ts` checks membership and owner requirements directly in OpenFGA.
+`../../../tests/integration/authz/routines/test/routine-model.test.ts` checks membership and owner requirements directly in OpenFGA.
 Fresh-install execution qualification remains NOT RUN.
 
 `memberAuthorisation(...).loadRoutineAccess(memberId, routineId)` separates history

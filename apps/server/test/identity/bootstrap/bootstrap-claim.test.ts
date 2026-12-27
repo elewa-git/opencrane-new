@@ -15,7 +15,7 @@ import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';

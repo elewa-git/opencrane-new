@@ -15,10 +15,10 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
 import type { Db, Query } from '@opencrane/projections/db';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { buildServer } from '../../../src/server.ts';
 import {

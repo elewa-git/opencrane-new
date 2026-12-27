@@ -8,8 +8,8 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';

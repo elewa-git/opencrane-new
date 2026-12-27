@@ -11,7 +11,7 @@ import { WebSocket, type RawData } from 'ws';
 import { z } from 'zod';
 
 import { encodeSession } from '@opencrane/auth/session';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connection-checks';

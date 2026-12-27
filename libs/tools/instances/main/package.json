@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/event-store-reads-positions": "0.1.0",
@@ -32,6 +33,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/observability": "0.1.0",

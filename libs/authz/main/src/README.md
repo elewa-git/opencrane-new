@@ -7,8 +7,8 @@
 Load the permission rules → **Apply saved changes to OpenFGA** → Answer access checks
 
 Services need live answers about who may read or change a resource, and OpenFGA must stay
-aligned with saved events. This source folder holds the runtime code that connects to
-OpenFGA, applies membership and routine updates, checks grants and rebuilds permission data.
+aligned with saved events. This source folder holds the code that connects to OpenFGA,
+applies membership and routine updates, checks access and rebuilds permission data.
 
 ## What it is responsible for
 
@@ -17,18 +17,22 @@ relationships from saved events when needed.
 
 ## Main files
 
-- [Checks](checks/README.md) check membership, model grants and tool access.
 - [`client.ts`](client.ts) connects to OpenFGA and loads the permission rules.
   Tests import `@opencrane/authz/client` to check access while the test store
   lacks a receipt for a saved change.
-- [`members.ts`](members.ts) handles changes to membership.
-- [`routines.ts`](routines.ts) tracks access to routines.
-- [`rebuild.ts`](rebuild.ts) reconstructs the permission data.
+- [`members.ts`](members.ts) applies member relationships and checks access in the bound silo.
+- [`routines.ts`](routines.ts) applies routine changes and checks saved facts before
+  permissions. Its result never authorises execution.
+- [`rebuild.ts`](rebuild.ts) reconstructs the permission data. Stop access checks and the
+  OpenFGA worker before using the binding it returns.
 
 ## How it connects
 
 The [model](../model/README.md) defines which relationships grant access.
 [Authentication](../../../auth/README.md) establishes who is asking.
+[Checks](../../checks/README.md) covers saved authority,
+[Grants](../../grants/README.md) covers model grants and
+[Turns](../../turns/README.md) checks signed turns.
 
 See the [authz guide](../README.md) for the wider context.
 

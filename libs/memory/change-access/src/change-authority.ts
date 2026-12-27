@@ -1,7 +1,7 @@
 /** @file Confirm access to a saved fact before correcting or hiding it. */
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz-checks/authority';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 

@@ -24,7 +24,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { tokenVerifier } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import type { Binding } from '@opencrane/authz/client';
-import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz/checks/authority';
+import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
@@ -36,7 +36,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-read
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { invalidStoredEventMessage, type StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
-import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store/event-history';

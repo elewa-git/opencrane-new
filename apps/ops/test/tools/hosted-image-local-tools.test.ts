@@ -13,7 +13,7 @@ import { it } from 'vitest';
 import { z } from 'zod';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { PrincipalKind } from '@opencrane/events-envelope';

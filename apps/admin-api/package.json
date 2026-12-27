@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-people-members": "0.1.0",

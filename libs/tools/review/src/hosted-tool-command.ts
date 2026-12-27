@@ -1,5 +1,5 @@
 /** @file Save a tool policy or hosted registration once after checking current administrator access. */
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { AppendStatus } from '@opencrane/event-store-receipts';

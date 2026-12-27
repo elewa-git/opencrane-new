@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childResultPublishedDataSchema }
   from '@opencrane/events-conversations-children/publication';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { chatAccess, conversationParticipation, ChatRefused } from '@opencrane/conversations-participation/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';

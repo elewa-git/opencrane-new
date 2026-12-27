@@ -11,6 +11,7 @@
   "devDependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-json": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",

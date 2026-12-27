@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { manualClock, natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { payingGroupAuthority } from '@opencrane/people/paying-group';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';

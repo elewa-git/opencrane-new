@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { assert, expect, it, vi } from 'vitest';
-import { until as waitUntil } from '@opencrane/authz/testing';
+import { until as waitUntil } from '@opencrane/authz-fixture';
 import { bridgeChannel } from '../../../src/bridge/channel.ts';
 import { reportJournal } from '../../../src/reports/report-journal.ts';
 import type { BridgeReport } from '../../../src/reports/report-journal.types.ts';

@@ -2,7 +2,7 @@
 import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { decisionAuthorityFence, authorityFence } from '@opencrane/authz/checks/authority';
+import { decisionAuthorityFence, authorityFence } from '@opencrane/authz-checks/authority';
 import type { TurnHistoryOptions } from '@opencrane/conversations-admission/types';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { requireAdmission, savedBinding } from '@opencrane/conversations-history-replies/private';

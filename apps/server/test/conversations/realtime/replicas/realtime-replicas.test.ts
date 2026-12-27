@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, type TestContext } from 'vitest';
 import { WebSocket } from 'ws';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';

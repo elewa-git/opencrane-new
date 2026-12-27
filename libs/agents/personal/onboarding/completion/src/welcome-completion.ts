@@ -29,7 +29,7 @@ import {
 } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentMembership } from '@opencrane/people/ownership/state';
 

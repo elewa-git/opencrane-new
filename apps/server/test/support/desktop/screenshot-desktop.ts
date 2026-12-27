@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { Duplex } from 'node:stream';
 import { resolve } from 'node:path';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 
 /** A fresh Kasm desktop in an ordinary disposable container on the existing daemon. */
 export async function screenshotDesktop() {

@@ -7,8 +7,8 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineMissedSchema } from '@opencrane/events/routines';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../../server/test/support/process/events/duplicate-window.ts';
 import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';

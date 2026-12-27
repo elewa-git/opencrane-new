@@ -7,7 +7,7 @@ import { request } from 'node:http';
 import { z } from 'zod';
 import { promisify } from 'node:util';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

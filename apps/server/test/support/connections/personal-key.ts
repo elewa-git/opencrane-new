@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { writeToolAccess } from '@opencrane/admin-permissions/tool-changes';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { freePort } from '@opencrane/nats-network-fixture/ports';

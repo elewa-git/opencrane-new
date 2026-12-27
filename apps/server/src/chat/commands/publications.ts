@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { staleChildReview } from '@opencrane/protocol-conversations-children';
 import { requireMember } from '../../members/guard.ts';

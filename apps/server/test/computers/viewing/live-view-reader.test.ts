@@ -2,7 +2,7 @@ import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { objectId, TupleClient } from '@opencrane/authz/client';

@@ -1,7 +1,7 @@
 /** @file Check a member’s saved role and current permissions before reading or writing. */
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 

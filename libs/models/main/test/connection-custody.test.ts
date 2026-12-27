@@ -27,7 +27,7 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import { rm, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { databases, until } from '@opencrane/authz/testing';
+import { databases, until } from '@opencrane/authz-fixture';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Db, Query } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';

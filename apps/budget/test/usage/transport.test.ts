@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 import { afterEach, it, onTestFinished, vi } from 'vitest';
 
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { history } from '@opencrane/event-store/event-history';
 import { natsFixture } from '@opencrane/nats-broker-fixture';

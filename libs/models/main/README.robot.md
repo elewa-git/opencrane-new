@@ -424,7 +424,7 @@ The recorded ready computer must match the one that supplied the token check.
 Other conversations' computer turn events, file uploads/deliveries/rejections,
 posted messages and output reports leave ordinary call access unchanged.
 Both activity checks and the shared access check use `outputReportTypes` from
-`libs/authz/main/src/checks/authority.ts`, including `agent.output_lost`, so their output rules stay in step.
+`libs/authz/checks/src/authority.ts`, including `agent.output_lost`, so their output rules stay in step.
 
 `decisionAuthorityFence` checks only the small member, ownership, assistant,
 resource-grant, discovered team and MCP policy streams. It ignores member

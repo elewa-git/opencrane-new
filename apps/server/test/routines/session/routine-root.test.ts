@@ -23,7 +23,7 @@ import { routineEvent as record } from '../../support/routines/history/routine-e
 import {
   holdFixtureClock, withRoutineFixtureClock,
 } from '../../../../ops/test/support/routine-clock.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';

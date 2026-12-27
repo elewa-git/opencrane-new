@@ -3,7 +3,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

@@ -4,7 +4,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';

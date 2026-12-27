@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { event } from '@opencrane/nats-broker-fixture';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';

@@ -1,6 +1,6 @@
 /** @file Hide a reviewed Memory revision and recover correction or deletion receipts. */
 
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';

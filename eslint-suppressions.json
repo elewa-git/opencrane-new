@@ -200,7 +200,7 @@
       "count": 5
     }
   },
-  "libs/authz/main/src/checks/authority.ts": {
+  "libs/authz/checks/src/authority.ts": {
     "max-params": {
       "count": 4
     }

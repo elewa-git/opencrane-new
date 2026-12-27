@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
@@ -23,7 +23,7 @@ import { finishRoutine } from '../../../src/routines/recovery/routine-finish.ts'
 import { routineLifecycle } from '../../../src/routines/recovery/routine-lifecycle.ts';
 import { routineBridge } from '../../../src/routines/delivery/routine-bridge.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
-import { joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember } from '@opencrane/authz-fixture/routines';
 import * as credentials from '../../../src/chat/credentials/turn-credentials.ts';
 import {
   nats, binding, actor, preparedComputer, frameSchema, restartBudgetActor, loseWorker,

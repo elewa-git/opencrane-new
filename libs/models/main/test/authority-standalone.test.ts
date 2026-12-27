@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { payingGroupAuthority } from '@opencrane/people/paying-group';
-import { currentAuthority } from '@opencrane/authz/checks/authority';
+import { currentAuthority } from '@opencrane/authz-checks/authority';
 import { fixture } from './fixture.ts';
 
 const memberSubject = 'member-alice';

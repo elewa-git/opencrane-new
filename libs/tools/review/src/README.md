@@ -29,7 +29,7 @@ Membership and permission checks confirm that the administrator can still make t
 Once saved, the choice is applied to the tables that other parts of OpenCrane read.
 
 [Projections](../../../projections/tools/policy/src/tool-policy.ts) applies the saved choices.
-[Membership](../../../people/main/src/membership/ownership/ownership.ts) and [Authz](../../../authz/main/src/checks/authority.ts)
+[Membership](../../../people/main/src/membership/ownership/ownership.ts) and [Authz](../../../authz/checks/src/authority.ts)
 confirm that the administrator can still make a change.
 
 ### Business logic

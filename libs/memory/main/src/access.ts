@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import type { authorityFence } from '@opencrane/authz/checks/authority';
+import type { authorityFence } from '@opencrane/authz-checks/authority';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import {

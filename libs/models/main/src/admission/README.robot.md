@@ -96,7 +96,7 @@ interpreting fields or dropping unexpected ones.
 
 ## Recorded turns
 
-Models supplies the saved facts to [Authz](../../../../authz/main/src/checks/turn-binding-check.ts).
+Models supplies the saved facts to [Authz](../../../../authz/turns/src/turn-binding-check.ts).
 `requireRecordedActiveTurn` checks the first start and any close. `requireCurrentComputer`
 checks the computer generation. The caller retains the original access deadline.
 
@@ -986,7 +986,7 @@ before verifying the signature. `descendantAccess` checks the original
 to confirm shared participation and loads the model grants within that deadline.
 Private work skips the shared check.
 
-[Authz](../../../../authz/main/src/checks/authority.ts) uses the earlier of the
+[Authz](../../../../authz/checks/src/authority.ts) uses the earlier of the
 caller's deadline and two seconds after the start of the authority check.
 [`checkNativeCall`](../native-call-check.ts) already has the original start
 and [two-second deadline](../decision.ts) for preparation. The native call
@@ -1316,7 +1316,7 @@ one invalidation per context. Other terminal transitions retain their existing r
 
 ## Permission to use a scheduled turn
 
-[Authz](../../../../authz/main/src/checks/turn-origin.ts) verifies the trusted
+[Authz](../../../../authz/turns/src/turn-origin.ts) verifies the trusted
 conversation creation marker and the exact claim and frozen run.
 [Turn allocation](turn-allocation.ts) matches that admission to the allocated
 budget root and recorded computer turn. Approver has no scheduler or delivery

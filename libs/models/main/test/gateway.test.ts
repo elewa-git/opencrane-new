@@ -13,7 +13,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { grantStream } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';

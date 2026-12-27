@@ -38,4 +38,5 @@ From the repository root, run
 nice -n 10 npx vitest run tests/fixtures
 nice -n 10 npx vitest run --maxWorkers=1 tests/events
 nice -n 10 npx vitest run --maxWorkers=1 tests/integration/event-store
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/authz
 ```

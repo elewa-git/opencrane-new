@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 
-import { until, databases } from '@opencrane/authz/testing';
+import { until, databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { connectionOperationClosedDataSchema } from '@opencrane/events-connections/profiles';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';

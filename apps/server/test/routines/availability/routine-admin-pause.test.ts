@@ -8,8 +8,8 @@ import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
 import { pauseRoutineAsAdmin } from '../../../src/routines/management/routine-admin-pause.ts';

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 
 import { chatCommand } from '@opencrane/conversations-writes';

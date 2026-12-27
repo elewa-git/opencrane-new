@@ -363,7 +363,7 @@ id (`conversation-<id>`), retaining creation's key. Other handlers keep subject 
 Live enqueue, historical batch enqueue and worker validation use `handlerJobKey`
 for exact current and legacy subjects. The real PostgreSQL and NATS checks in
 `test/conversation-jobs.test.ts` cover historical creation, removal and re-addition
-in saved order. `libs/authz/main/test/conversation-order.test.ts` holds creation open
+in saved order. `tests/integration/authz/order/test/conversation-order.test.ts` holds creation open
 while removal is queued, then checks permissions and a complete OpenFGA rebuild.
 
 Before upgrading, stop writers and dispatch. Drain queued and running IAM jobs with

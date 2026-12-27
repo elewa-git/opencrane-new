@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { budgets } from '@opencrane/budgets-accounting';

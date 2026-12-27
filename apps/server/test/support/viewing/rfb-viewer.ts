@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import type { Duplex } from 'node:stream';
 import { WebSocket, type RawData } from 'ws';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 
 const protocolVersion = 'RFB 003.008\n';
 const versionBytes = 12;

@@ -2,7 +2,7 @@
 
 import type { ServerResponse } from 'node:http';
 
-import { TurnOriginRefused } from '@opencrane/authz/checks/turn-origin';
+import { TurnOriginRefused } from '@opencrane/authz-turns/origin';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { knownAccessDeadline } from '@opencrane/budgets-writer';
 import { history } from '@opencrane/event-store/event-history';

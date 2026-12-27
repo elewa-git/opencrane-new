@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';

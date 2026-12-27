@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 import { dirname } from 'node:path';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { history } from '@opencrane/event-store/event-history';

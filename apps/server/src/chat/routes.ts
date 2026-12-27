@@ -8,7 +8,7 @@ import {
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import {
   chatCommandFields,
   InvalidChatRequest,

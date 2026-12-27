@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 
-import { AuthorityRefused } from '@opencrane/authz/checks/authority';
+import { AuthorityRefused } from '@opencrane/authz-checks/authority';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
 import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';

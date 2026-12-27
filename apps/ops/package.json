@@ -27,6 +27,7 @@
     "@opencrane/agents-personal-onboarding-completion": "0.1.0",
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/computers-lifecycle": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
@@ -87,6 +88,7 @@
   },
   "devDependencies": {
     "@nats-io/transport-node": "3.4.0",
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections-tools-instances": "0.1.0",

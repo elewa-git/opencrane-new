@@ -10,6 +10,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
   const permissions = {
     dependencies: {
       '@opencrane/authz': '0.1.0',
+      '@opencrane/authz-turns': '0.1.0',
       '@opencrane/events': '0.1.0',
       '@opencrane/routines': '0.1.0',
       '@opencrane/routines-schedule': '0.1.0',
@@ -17,6 +18,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
   };
   const tree = new Map([
     ['libs/authz/main/package.json', '{}'],
+    ['libs/authz/turns/package.json', JSON.stringify({ dependencies: { '@opencrane/authz': '0.1.0' } })],
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
     ['libs/handlers/selection/package.json', '{}'],
@@ -520,11 +522,11 @@ function deniesRoutineDependencies()
       assert.deepEqual(violations(source, path), ['approver-routines'], path + ' ' + source);
     const forward = "export { wake } from '../../server/src/routines/recovery/routine-lifecycle.ts';";
     assert.deepEqual(violations(forward, path), ['barrel', 'approver-routines']);
-    const policy = "import { readTurnOrigin } from '@opencrane/authz/checks/turn-origin';";
+    const policy = "import { readTurnOrigin } from '@opencrane/authz-turns/origin';";
     assert.deepEqual(violations(policy, path), []);
   }
-  const history = "import { foldRoutineHistory } from '../routines.ts';";
-  assert.deepEqual(violations(history, 'libs/authz/main/src/checks/turn-origin.ts'), []);
+  const history = "import { foldRoutineHistory } from '@opencrane/authz/routines';";
+  assert.deepEqual(violations(history, 'libs/authz/turns/src/turn-origin.ts'), []);
   const call = "import { prepareRoutineDispatch } from './admission/turn-allocation.ts';";
   const retired = call + ' prepareRoutineDispatch(actor, claims);';
   assert.deepEqual(violations(retired, 'libs/models/main/src/decision.ts'), ['routine-dispatch']);

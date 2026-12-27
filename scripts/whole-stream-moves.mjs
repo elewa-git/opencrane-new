@@ -245,7 +245,7 @@ const optInCommandImports = `import { serverEvent } from '@opencrane/event-store
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 ${optInId}
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';

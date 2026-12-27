@@ -8,7 +8,7 @@ import { teamCreated } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 import { models } from '@opencrane/models-pricing';

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { artifactListSchema } from '@opencrane/events-files';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 

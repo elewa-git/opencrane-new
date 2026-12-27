@@ -16,3 +16,4 @@ shows which behaviour to investigate.
 ## Main files
 
 - [Event Store](event-store/README.md) — Writes, retries, recovery, backups and the loss of a cluster leader or quorum
+- [Authz](authz/README.md) — Permission changes, replay order and routine behaviour while routine scheduling is parked

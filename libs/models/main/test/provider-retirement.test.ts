@@ -8,7 +8,7 @@ import { decisionProvider } from '../src/admission/providers/decision-provider.t
 import { envelope } from '@opencrane/event-store/model-event';
 import { managedFixture, provider, credential } from './managed-fixture.ts';
 import { data } from '@opencrane/events-envelope/fields';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 
 const choice = { kind: 'assistant', dependantId: 'assistant', task: 'chat_turn',
   old: { providerId: 'primary', model: 'gpt-6-luna', state: 'active', bindingSequence: 42 },

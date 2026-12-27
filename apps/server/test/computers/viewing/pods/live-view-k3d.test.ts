@@ -10,7 +10,7 @@ import * as access from '@opencrane/computers-viewing/access';
 import { chromium } from 'playwright';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { desktopPod } from '../../../support/desktop/desktop-pod.ts';
 import { viewFixture } from '../../../support/viewing/view-fixture.ts';

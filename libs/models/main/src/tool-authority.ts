@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionAuthorityFence, prepareAuthorityFacts, checkAuthorityPermissions, requirePermissions,
   type authorityFence }
-  from '@opencrane/authz/checks/authority';
+  from '@opencrane/authz-checks/authority';
 
 export interface ToolAuthorityRequest {
   requesterId: string;

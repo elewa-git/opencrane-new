@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { vi } from 'vitest';
 import { z } from 'zod';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 
 import type { UsageFixture } from './fixture.types.ts';

@@ -7,7 +7,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { generateKeyPairSync } from 'node:crypto';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import {
@@ -20,8 +20,8 @@ import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
 import { prepareRoutineComputer } from '../../../src/routines/preparation/routine-computer.ts';
 

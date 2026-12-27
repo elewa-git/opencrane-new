@@ -1,7 +1,7 @@
 import { rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import * as observability from '@opencrane/observability';
 import { SandboxClient } from '../../src/worker/sandbox.ts';

@@ -13,7 +13,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';

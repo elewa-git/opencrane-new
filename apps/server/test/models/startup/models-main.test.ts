@@ -19,7 +19,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { ObservationOutcome } from '@opencrane/events-effects/values';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { publicationDigest } from '@opencrane/tools-review/publication';
-import { databases } from '@opencrane/authz/testing';
+import { databases } from '@opencrane/authz-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

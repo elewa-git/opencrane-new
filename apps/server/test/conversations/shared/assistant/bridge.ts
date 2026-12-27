@@ -9,7 +9,7 @@ import { expect, vi } from 'vitest';
 
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections-database/postgres';

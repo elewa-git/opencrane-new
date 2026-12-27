@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { personalContext } from '@opencrane/conversations-sessions-context';
 import { chatContextFixture } from '../../support/conversations/chat-context-fixture.ts';
 

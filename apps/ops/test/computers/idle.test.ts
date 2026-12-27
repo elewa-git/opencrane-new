@@ -2,7 +2,7 @@ import { computerFixture } from './computer-fixture.ts';
 import { rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as observability from '@opencrane/observability';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { envelope } from '@opencrane/event-store/model-event';
 import { event } from '@opencrane/nats-broker-fixture';

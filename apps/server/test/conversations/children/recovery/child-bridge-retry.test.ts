@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { afterEach, assert, it, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';

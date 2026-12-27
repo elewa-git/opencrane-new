@@ -10,7 +10,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import * as access from '@opencrane/computers-viewing/access';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 
 const realAccess = access.viewAccess;
 type Mode = 'real' | 'unavailable' | 'deny';

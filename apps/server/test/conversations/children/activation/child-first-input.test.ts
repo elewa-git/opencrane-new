@@ -5,7 +5,7 @@ import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations-children-requests';
 import { chatHistory, ChatConflict } from '@opencrane/conversations-writes';

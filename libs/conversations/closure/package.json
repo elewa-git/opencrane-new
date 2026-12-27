@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/conversations-bridge": "0.1.0",
     "@opencrane/conversations-history-summary": "0.1.0",
     "@opencrane/conversations-participation": "0.1.0",

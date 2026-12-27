@@ -6,8 +6,8 @@ import { z } from 'zod';
 
 import {
   type InitialMemoryReadStart, decisionAuthorityFence, MemoryAccessWindow,
-} from '@opencrane/authz/checks/authority';
-import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
+} from '@opencrane/authz-checks/authority';
+import { confirmCatalogueRenewal } from '@opencrane/authz-grants/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import type { StoredEvent } from '@opencrane/event-store/contract';

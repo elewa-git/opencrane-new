@@ -10,7 +10,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { event } from '@opencrane/nats-broker-fixture';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -22,7 +22,7 @@ import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { memorySink } from '@opencrane/logging-fixture';
-import { openfga } from '@opencrane/authz/testing';
+import { openfga } from '@opencrane/authz-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 
@@ -30,7 +30,7 @@ import {
   reportDispatchFailure, traceRoutineAppends, type RoutineDispatchObservation,
 } from '../../support/routines/delivery/routine-dispatch-observation.ts';
 import { shortDuplicateWindowFixture } from '../../support/process/events/duplicate-window.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import * as routineSession from '../../../src/routines/preparation/routine-session.ts';

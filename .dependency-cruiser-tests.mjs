@@ -7,7 +7,8 @@ const { options } = production;
 /** Apply the same restrictions on sensitive operations to separate app test folders. */
 function _checksRestrictedOperations(rule)
 {
-  return rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||
+  return rule.name === 'authz-backfill-only-in-replay-and-tests' ||
+    rule.name === 'storage-lease-only-in-client-readiness-and-pilot-storage' ||
     rule.name === 'image-part-client-only-in-walk' ||
     rule.name === 'image-walk-only-in-worker-and-proof' ||
     rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||

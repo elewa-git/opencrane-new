@@ -23,7 +23,7 @@
           "name": "Grants",
           "paths": [
             "libs/people/main/src/grants/",
-            "libs/authz/main/src/checks/decision-grants.ts"
+            "libs/authz/grants/src/decision-grants.ts"
           ]
         }
       ],
@@ -548,13 +548,16 @@
         {
           "name": "Applied changes",
           "paths": [
-            "libs/authz/main/src/applied/"
+            "libs/authz/main/src/",
+            "libs/authz/backfill/src/"
           ]
         },
         {
           "name": "Checks at use",
           "paths": [
-            "libs/authz/main/src/checks/"
+            "libs/authz/checks/src/",
+            "libs/authz/grants/src/catalogue-renewal.ts",
+            "libs/authz/turns/src/"
           ]
         }
       ],

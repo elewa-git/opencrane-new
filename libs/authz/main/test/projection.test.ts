@@ -17,7 +17,7 @@ import { grantStream, memberAuthorisation } from "../src/members.ts";
 import { rebuildMembers } from "../src/rebuild.ts";
 import { objectId } from "../src/client.ts";
 import model from "../model/v1.json" with { type: "json" };
-import { databases, openfga, until } from "./services.ts";
+import { databases, openfga, until } from "@opencrane/authz-fixture";
 
 let dbs: Awaited<ReturnType<typeof databases>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

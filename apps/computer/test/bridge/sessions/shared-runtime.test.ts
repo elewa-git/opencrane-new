@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { assert, it } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { bridgeChannel } from '../../../src/bridge/channel.ts';
 import type { JsonObject } from '../../../src/json/message.types.ts';
 import { BridgeExample } from '../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';

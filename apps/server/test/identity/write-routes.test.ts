@@ -2,7 +2,7 @@ import Fastify, {
   type FastifyReply, type FastifyRequest, type InjectOptions, type RouteOptions,
 } from 'fastify';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
+import { databases, openfga, permissionStore } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { connectMcpCatalogue, pgDb } from '@opencrane/projections-database/postgres';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';

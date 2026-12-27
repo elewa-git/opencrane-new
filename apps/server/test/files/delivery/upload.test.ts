@@ -97,7 +97,7 @@ it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive
 async function rebuildScannedUploads()
 {
   const { natsFixture } = await import('@opencrane/nats-broker-fixture');
-  const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
+  const { databases, openfga, until: wait } = await import('@opencrane/authz-fixture');
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { pgDb, connectMemberFeed } = await import('@opencrane/projections-database/postgres');
@@ -418,7 +418,7 @@ async function rebuildScannedUploads()
     const { generateKeyPairSync } = await import('node:crypto');
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');
-    const { until } = await import('@opencrane/authz/testing');
+    const { until } = await import('@opencrane/authz-fixture');
     const directory = await mkdtemp(`${tmpdir()}/upload-codex-`), computer = await uploadComputer();
     const pkcs8 = 'pkcs8';
     const spki = 'spki';

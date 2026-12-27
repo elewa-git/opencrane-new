@@ -3,7 +3,7 @@ import type { Serializable } from 'node:child_process';
 import { Pool } from 'pg';
 import { z } from 'zod';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { connectNats } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { lostReplyStore } from '@opencrane/nats-broker-fixture';

@@ -33,6 +33,7 @@
     "pg-boss": "12.35.0"
   },
   "devDependencies": {
+    "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-people-members": "0.1.0",

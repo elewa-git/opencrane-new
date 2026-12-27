@@ -4,7 +4,7 @@ import { spawn, type SpawnOptionsWithStdioTuple } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { tcpProxy } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';

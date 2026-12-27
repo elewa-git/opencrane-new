@@ -70,6 +70,9 @@ servers are ready to work together before a test begins. Both use the
 [local connection helpers](nats-network/README.md) for disposable credentials
 and ports.
 
+[Access check fixtures](authz/README.md) prepare permission stores, databases
+and routine histories.
+
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
 

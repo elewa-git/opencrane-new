@@ -1,6 +1,6 @@
 /** @file Bind a personal profile change to the member's access and reviewed server revision. */
 
-import type { authorityFence } from '@opencrane/authz/checks/authority';
+import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 

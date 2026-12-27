@@ -2,7 +2,7 @@
 
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, vi } from 'vitest';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import type { expiryChannel } from './expiry.ts';
 import { textInputTag } from './replay.ts';

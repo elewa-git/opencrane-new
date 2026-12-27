@@ -18,6 +18,7 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
     "@opencrane/budgets-stops": "0.1.0",
     "@opencrane/conversations-admission-authority": "0.1.0",
     "@opencrane/conversations-history-summary": "0.1.0",

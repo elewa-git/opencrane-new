@@ -51,14 +51,17 @@ flowchart TD
 Authz implements the [Permission domain](../../docs/architecture/areas.md#permission).
 [Auth](../auth/README.md) identifies the caller. [People](../people/README.md)
 owns membership and roles. [Server](../../apps/server/README.md) and
-[Models](../models/README.md) use the [main package](main/README.md)
-to check whether an action may proceed. The [settings package](settings/README.md)
-checks which silo, permission store and model a private service uses.
-[Tool access](tools/README.md) checks which changes can safely occur between
-an agent’s approval and its use of a tool.
+[Models](../models/README.md) use Authz to check whether an action may proceed.
+The [main package](main/README.md) checks member and routine access in
+[OpenFGA](../../GLOSSARY.md#openfga-permissions-service), the permission service.
+[Checks](checks/README.md) covers the saved authority needed before a write.
+[Grants](grants/README.md) covers model grants, and [Turns](turns/README.md)
+matches a signed turn to its recorded request. The
+[settings package](settings/README.md) checks which silo, permission store and
+model a private service uses. [Tool access](tools/README.md) checks which changes
+can safely occur between an agent’s approval and its use of a tool.
 
-[Ops](../../apps/ops/src/worker.ts) uses the same package to apply saved changes
-to [OpenFGA](../../GLOSSARY.md#openfga-permissions-service), the permission service.
+[Ops](../../apps/ops/src/worker.ts) uses the main package to apply saved changes to OpenFGA.
 Each applied change has a receipt that identifies the event. Operators can
 rebuild those permissions from the event log.
 
@@ -83,19 +86,21 @@ rebuild those permissions from the event log.
 
 ## How to run or test it
 
-Run from the repository root. The [membership event test](main/test/member-state-types.test.ts)
-checks the list of changes that can affect a permission decision.
+Run from the repository root. The [membership event test](checks/test/member-state-types.test.ts)
+checks the list of changes that can affect a permission decision. Integration tests cover
+[event order](../../tests/integration/authz/order/README.md) and [routines](../../tests/integration/authz/routines/README.md).
+Their shared services and Routine fixture are in the [test fixtures](../../tests/fixtures/authz/README.md).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/authz
-nice -n 10 npx vitest run libs/authz/main/test/member-state-types.test.ts
+nice -n 10 npx vitest run libs/authz/checks/test/member-state-types.test.ts
 ```
 
 Check whether confirming ownership can affect a membership decision. The result
 is `true`. This lookup describes the event and grants no access.
 
 ```ts
-import { memberStateTypes } from '@opencrane/authz/checks/member-state-types';
+import { memberStateTypes } from '@opencrane/authz-checks/member-state-types';
 
 const affectsMembership = memberStateTypes.includes('member.ownership_confirmed');
 ```

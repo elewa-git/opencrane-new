@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
-import { databases, openfga } from '@opencrane/authz/testing';
+import { databases, openfga } from '@opencrane/authz-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';

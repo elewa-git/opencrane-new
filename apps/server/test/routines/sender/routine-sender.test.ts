@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import type { ManualClock } from '@opencrane/nats-broker-fixture';
 import { routineActivationSchema } from '@opencrane/events/routines';
 import { rootTotals } from '@opencrane/models/root-budget';

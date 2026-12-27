@@ -474,7 +474,16 @@ it.each([
 ])('%s also rejects model and future backend imports', checksLibraryBoundary);
 
 const accountSource = 'libs/tools/accounts/';
-const accountCases = [
+const restrictedCases = [
+  {
+    rule: 'authz-backfill-only-in-replay-and-tests',
+    target: 'libs/authz/backfill/src/backfill.ts',
+    allowed: [
+      'libs/authz/main/src/members.ts',
+      'libs/authz/backfill/test/backfill.test.ts',
+      'tests/integration/authz/routines/test/routine-guards.test.ts',
+    ],
+  },
   {
     rule: 'account-hint-only-in-needs-and-proof',
     target: accountSource + 'personal/src/personal-connection-hint.ts',
@@ -506,7 +515,7 @@ const accountCases = [
 ];
 
 /** Check both the named test callers and attempts to bypass them from product code. */
-function restrictAccountImports(example)
+function restrictImports(example)
 {
   function matches(candidate)
   {
@@ -539,7 +548,7 @@ function restrictAccountImports(example)
   expect(account).toBe(false);
 }
 
-it.each(accountCases)('limits direct imports of $target', restrictAccountImports);
+it.each(restrictedCases)('limits direct imports of $target', restrictImports);
 
 /** Confirm that a public package path still cannot expose a private provider request. */
 function checkAccountSteps()

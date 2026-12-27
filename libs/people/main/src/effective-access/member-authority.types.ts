@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz/client';
-import type { authorityFence } from '@opencrane/authz/checks/authority';
+import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { memberAuthorisation } from '@opencrane/authz/members';
 
 import type { currentMembership } from '../membership/ownership/ownership.ts';

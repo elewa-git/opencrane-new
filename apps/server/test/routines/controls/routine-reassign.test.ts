@@ -19,8 +19,8 @@ import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild
 import { routines } from '@opencrane/projections/routines';
 import { history } from '@opencrane/event-store/event-history';
 
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { joinedMember, routine } from '@opencrane/authz-fixture/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { reassignRoutine } from '../../../src/routines/management/routine-reassign.ts';

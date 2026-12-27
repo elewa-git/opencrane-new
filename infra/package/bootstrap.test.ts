@@ -16,7 +16,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
-import { openfga, permissionStore, until } from '@opencrane/authz/testing';
+import { openfga, permissionStore, until } from '@opencrane/authz-fixture';
 import { clusterFixture } from '@opencrane/nats-cluster-fixture';
 import { waitForClusterStream } from '@opencrane/nats-cluster-fixture/stream';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

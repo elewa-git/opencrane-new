@@ -1,7 +1,7 @@
 /** @file Check current administrator access before reading or changing the allowed websites. */
 import { randomUUID } from 'node:crypto';
 
-import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
+import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';

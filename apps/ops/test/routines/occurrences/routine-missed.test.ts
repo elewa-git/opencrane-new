@@ -12,8 +12,8 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../../server/test/support/process/events/duplicate-window.ts';
 import { routineAsk } from '../../../../server/test/support/routine-ask.ts';

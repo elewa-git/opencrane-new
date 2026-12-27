@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { authorityFence } from '@opencrane/authz/checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import { until } from '@opencrane/authz/testing';
+import { until } from '@opencrane/authz-fixture';
 import { auditTrail } from '@opencrane/projections-audit-history';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { ProjectionRunner } from '@opencrane/projections/runner';

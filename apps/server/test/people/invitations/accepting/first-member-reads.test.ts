@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { type SessionData } from '@opencrane/auth/session';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { openfga, permissionStore } from '@opencrane/authz/testing';
+import { openfga, permissionStore } from '@opencrane/authz-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import {
   checkTurnOrigin, readTurnOrigin, TurnOriginRefused,
-} from '@opencrane/authz/checks/turn-origin';
+} from '@opencrane/authz-turns/origin';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 import type { StoredEvent } from '@opencrane/event-store/contract';

@@ -25,7 +25,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
-import { authorityFence, isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { authorityFence, isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { priceTableId } from '@opencrane/models-pricing';
 
 import { egressHistory } from './egress-history.ts';

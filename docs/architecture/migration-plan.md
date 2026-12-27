@@ -295,7 +295,7 @@ Conversations. Recording a start does not enable the native call.
 
 ### Checking a signed turn and its network access
 
-The [signed turn check](../../libs/authz/main/src/checks/turn-binding-check.ts)
+The [signed turn check](../../libs/authz/turns/src/turn-binding-check.ts)
 compares a token with the saved start and the current computer. The current
 Decisions handler and native model calls both need this check. Putting it in Conversations as originally
 planned would make Models depend on a library that already uses Models.
