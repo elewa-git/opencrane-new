@@ -77,6 +77,8 @@ export interface BudgetLease
   locked: Db;
   /** Use the writer whose replay completed under this lease. */
   actor: BudgetActor;
+  /** Let Budget check its session between local delivery, the period change and expiry. */
+  poll: BudgetPoll;
 }
 
 /** Run the local reader under the writer lease before changing periods or expiring holds. */

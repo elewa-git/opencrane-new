@@ -168,6 +168,37 @@ it.each(finalReports)(
   checkFinalUsage, processTimeoutMs,
 );
 
+const pollPreload = resolve('apps/server/test/models/startup/poll-lease.ts');
+const lostProbe = 'probe failed';
+
+/** A failed lease probe must stop admission before expiry, even on a broker timeout. */
+async function exitsAfterLostLease()
+{
+  const nats = await natsFixture();
+  const dbs = await databases();
+  const environment = { NODE_OPTIONS: `--import=${pollPreload}` };
+  const fixture = await runningModelsFixture(nats, await dbs.postgres(), environment);
+  try
+  {
+    await waitForUsageEvent(nats.store, fixture.initialUsageId);
+    const trace = resolve(fixture.directory, 'poll-lease');
+    await writeFile(trace, '');
+    await waitForProcessExit(fixture.child);
+    const result = await readFile(trace, 'utf8');
+    assert.equal(result, lostProbe);
+    assert.equal(fixture.child.exitCode, 1);
+  }
+  finally
+  {
+    await stopModelsFixture(fixture);
+    await nats.close();
+    await dbs.close();
+  }
+}
+
+it('stops on lease loss before expiry without retrying the outage', exitsAfterLostLease,
+  processTimeoutMs);
+
 /** Reject a malformed usage line after the first valid line has reached NATS. */
 async function exitsAfterMalformedUsage()
 {

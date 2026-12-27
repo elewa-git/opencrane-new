@@ -291,6 +291,13 @@ async function runAsLeader(
   const usageWriter = gatewayUsageWriter(actor);
   let finalPollCompleted = false;
 
+  /** Require the installed provider mode before advancing the Gateway file cursor. */
+  async function readUsage(): Promise<void>
+  {
+    await requireCurrentMode();
+    await ingestUsage(usageWriter, usageFile, usageCursor);
+  }
+
   /** Stop the catalogue check before closing the sockets it uses. */
   function stopWatch()
   {
@@ -374,12 +381,7 @@ async function runAsLeader(
         throw new Error('Gateway stopped');
       let budgetTickSucceeded = false;
       try {
-        // Check NATS availability even when no new usage needs recording.
-        await events.store.head();
-        await requireCurrentMode();
-        await ingestUsage(usageWriter, usageFile, usageCursor);
-        await actor.period();
-        await actor.expire();
+        await lease.poll(readUsage);
         if (!stop.signal.aborted)
           await routines.poll();
         budgetTickSucceeded = true;
@@ -416,9 +418,9 @@ export async function runPrivateServices(
   const { db, personalDb, events, silo } = resources;
 
   /** Finish shutting down the private services before Budget releases the lease. */
-  async function serve(locked: Db, actor: BudgetActor)
+  async function serve(locked: Db, actor: BudgetActor, poll: BudgetLease['poll'])
   {
-    const lease = { locked, actor };
+    const lease = { locked, actor, poll };
     await runAsLeader(lease, resources, startListeners, relayHost, gateway);
   }
 

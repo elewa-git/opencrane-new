@@ -14,7 +14,8 @@ Memory destination before starting the services.
   Personal account linking uses its own settings.
 - [Memory route](models-memory.ts) checks the destination and generation together.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
-  services that the launcher supplies.
+  services that the launcher supplies. Budget checks the writer session
+  between reading local usage, changing month and expiring reservations.
 
 ## How it connects
 

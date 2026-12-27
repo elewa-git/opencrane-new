@@ -24,7 +24,7 @@ flowchart LR
   budget -->|holds the lease| db["PostgreSQL<br/>session lock"]
   budget -.-> actor["libs/models<br/>budget rules"]
   actor -->|replays spending and saves changes| events["NATS JetStream<br/>silo event log"]
-  budget -->|supplies the started writer| process
+  budget -->|supplies the writer and usage check| process
 ```
 
 The [private listener](src/settlement.ts) accepts references to saved events.
@@ -47,6 +47,8 @@ change. Installed gateways still use their existing writer.
 - Check each saved effect or Computer loss before changing what a call costs.
 - Check the Gateway certificate, signed command and current access before
   changing a limit over the private connection.
+- Read local Gateway reports before changing month or expiring reservations.
+  Stop if the writer loses its original database session.
 - Test a [separate connection for usage](src/usage/README.md) that accepts
   counts and failures. The writer uses the price saved with the permit.
   The test checks overdue calls only after the Gateway finishes reporting.

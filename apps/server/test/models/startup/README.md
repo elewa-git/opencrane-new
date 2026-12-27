@@ -12,6 +12,8 @@ the latest saved configuration and ignores outdated routes.
 
 - [Service recovery](models-main.test.ts) exercises startup, budget upgrades, usage ingestion
   and recovery from a delayed NATS reply.
+- [The lease check](poll-lease.ts) fails one database query with a broker timeout
+  after the month check. The process must exit before expiring any reservations.
 - [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
   failed query on the writer’s original connection. Check the exit status and saved events.
 - [Key location](model-key-location.test.ts) checks how the launcher selects the default
