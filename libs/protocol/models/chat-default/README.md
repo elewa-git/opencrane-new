@@ -1,12 +1,22 @@
 # Default model for chat
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Default model for chat
+
+**Setting up chat for an organisation**
+
+Save a default model → **Review the revision and pause** → Ask Server to enable calls
+
 ## What this is
 
-Check the saved chat default before switching on managed model calls.
-An administrator can select a provider while another person changes its settings.
-The command identifies the exact revision and pause the administrator reviewed.
+An administrator may be about to switch on chat while a colleague changes the same provider.
+The command must therefore name the revision and pause the administrator reviewed. This
+package checks that those details are present and valid, so Models can later spot settings
+that have changed.
 
 ## Where it fits
+
+Web and the setup clients use these checks to read the saved default, then Server checks the
+command before Models compares it with current records.
 
 These [model contracts](../README.md) run in [Web](../../../../apps/web/state/models/providers/README.md),
 [Server](../../../../apps/server/src/providers/README.md) and the development
@@ -23,6 +33,16 @@ flowchart LR
   setup -.-> receipts["Provider replies<br/>saved changes"]
   setup -.-> fields["Event fields<br/>command ID"]
 ```
+
+### Business logic
+
+- A missing default may mean the worker has yet to record it, so direct setup waits for the
+  saved choice.
+- The switch-on command must carry the provider revision, the provider position and the
+  position of the last pause.
+- Commands with missing, extra or invalid fields are rejected.
+- Passing these checks does not switch on calls, because Models decides whether they can
+  begin.
 
 ## What it is responsible for
 

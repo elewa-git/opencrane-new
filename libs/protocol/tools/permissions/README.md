@@ -1,12 +1,21 @@
 # Personal tool settings
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Personal tool settings
+
+**Choosing how an assistant may use a tool**
+
+Read the current choices → **Check the member's change** → Reload the saved setting
+
 ## What this is
 
-Check a member’s choice for one tool and the saved choices shown in settings.
-The member can select a mode for a tool on a server. A missing choice leaves
-the organisation's policy in force.
+A member may want an assistant to ask before using one particular tool. Personal settings
+let them choose Allow, Ask or Block for a tool on a server. This package checks that choice
+and the saved settings shown afterwards.
 
 ## Where it fits
+
+Web checks the saved choices it displays, while Server and the tool catalogue check the same
+command when a member makes a change.
 
 These [tool messages](../README.md) connect the
 [settings store](../../../../apps/web/state/tools/personal/tool-permissions.store.ts)
@@ -23,6 +32,22 @@ flowchart LR
   rows["Projections<br/>saved settings"] -.-> checks
   checks -.-> events["Tool events<br/>choice fields"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the member chosen?"} -->|Yes| yesPath["Show Allow, Ask or Block"]
+  decision -->|No| noPath["Show that no choice is saved"]
+```
+
+- A member without a saved choice remains under the organisation's policy.
+- Server takes the member from the session and the tool server from the route, so a command
+  containing either identity is rejected.
+- Every change must carry a command ID and the position in the saved history that the member
+  reviewed.
+- After a save, Web can reload the list to show the mode and its latest position.
+- Passing these checks does not give an assistant permission to run the tool.
 
 ## What it is responsible for
 

@@ -1,13 +1,21 @@
 # Spending report contracts
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Spending report contracts
+
+**Reviewing model spending**
+
+Choose a spending report → **Check its filters and rows** → Read a page of results
+
 ## What this is
 
-Check the filters and public rows for three spending reports.
-An administrator can look up original call costs, see each recorded change to a
-charge or review the latest amount. A missing final amount differs from a
-confirmed charge of zero.
+An administrator may want to know what an assistant spent in October, how a charge changed
+or what the latest amount is. Each question has its own report. This package checks the
+filters going in and the public details coming back.
 
 ## Where it fits
+
+Server routes check requests and replies here, Models reads the matching rows from
+PostgreSQL, and Web uses the shared names for stops and outcomes.
 
 The [Web stores](../../../../apps/web/state/models/spending/README.md) and
 the [Protocol](../../README.md) checks use the same names for stopped work
@@ -32,6 +40,22 @@ flowchart LR
   values -.-> zod
   contracts -.-> zod["Zod<br/>field checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is there a final amount?"} -->|Yes| yesPath["Show it, including zero"]
+  decision -->|No| noPath["Mark it as missing"]
+```
+
+- The call cost report uses the month when the cost was reserved, even if the charge arrives
+  the following month.
+- The history gives every recorded change its own time and position.
+- The current charge report shows the latest amount and flags disagreements between reports.
+- A missing final amount is kept separate from a confirmed charge of zero.
+- Replies contain only public fields and whole euro cents.
+- These checks grant no permission, and Server checks access again after the lookup.
 
 ## What it is responsible for
 

@@ -1,12 +1,21 @@
 # Tool approval cards
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Tool approval cards
+
+**Approving an assistant's action**
+
+Assistant proposes a call → **Member reviews the card** → Server confirms the decision
+
 ## What this is
 
-Check a tool request, the choices a member can make and the reply after a decision.
-For example, a member can review the account and destination before letting
-an assistant send a note to a customer.
+An assistant may want to send a note to a customer, and a member should see the account and
+destination first. This package checks the card they review, the choices they can make and
+the reply after they decide.
 
 ## Where it fits
+
+Web uses the checks to show cards and keep the token needed for a reply, while Server checks
+who is acting and whether the request is still open.
 
 This [Tools contract](../README.md) runs in the browser and on the server.
 The [Web store](../../../../apps/web/state/tools/approvals/README.md) checks
@@ -24,6 +33,22 @@ flowchart LR
   contract -.-> status["Call status<br/>message names and request id"]
   contract -.-> record["Record<br/>save confirmation"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has Server checked the evidence?"} -->|Yes| yesPath["Retry may be available"]
+  decision -->|No| noPath["Retry stays unavailable"]
+```
+
+- The review shows which tool, account and data the request would use.
+- Approving, refusing or asking to retry requires the id of the reviewed request.
+- The member's choices stay separate from the history of earlier attempts.
+- After a lost reply the outcome may be uncertain, and a retry is available only once Server
+  has checked the evidence for that call.
+- Web refreshes the cards after Server confirms the decision, and these checks grant no
+  permission on their own.
 
 ## What it is responsible for
 

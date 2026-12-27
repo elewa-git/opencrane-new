@@ -1,12 +1,21 @@
 # Website settings
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about computers](../README.md) › Website settings
+
+**Controlling which websites assistants may visit**
+
+Open the current website list → **Check and save the edited list** → Use the new sequence for the next edit
+
 ## What this is
 
-Check the organisation’s website list before an administrator saves it or reads it back.
-An empty list removes the organisation's restriction on public websites.
-It does not grant an assistant permission to open a connection.
+An administrator may want assistants to visit only certain public websites. These checks
+read the organisation's list and confirm that an edit is complete before it is saved. Each
+list carries a sequence number that shows which version the administrator was editing.
 
 ## Where it fits
+
+The website settings screen and the administration service both use these checks, so they
+agree on the list and its version.
 
 This [Protocol](../../README.md) package defines the messages shared by the
 [Web settings store](../../../../apps/web/state/tools/access/web/web-domains.store.ts)
@@ -27,6 +36,23 @@ flowchart LR
   protocol -.-> events["Egress<br/>public website checks"]
   commands -->|appends a change| store["Event Store<br/>saved policy"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the website list empty?"} -->|Yes| yesPath["Remove the organisation's restriction"]
+  decision -->|No| noPath["Limit visits to the listed websites"]
+```
+
+- An empty list removes the organisation's restriction on public websites.
+- A website list never gives an assistant permission to open a connection.
+- Each edit carries a command ID and the sequence last seen, which the server compares with
+  the saved one.
+- The signed-in member is recorded as the author, and the server checks their administrator
+  access.
+- A private permission reply applies to one caller, one change and one attempt, and carries
+  no cookies or website names.
 
 ## What it is responsible for
 

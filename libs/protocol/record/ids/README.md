@@ -1,12 +1,21 @@
 # Record identifiers
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Record messages](../README.md) › Record identifiers
+
+**Returning to a saved record**
+
+Open a link or reload a tab → **Check the record identifier** → Ask Server for the record
+
 ## What this is
 
-Check record identifiers before a browser sends them to the silo.
-For example, a member can reload a tab while a tool is waiting for review.
-An invalid reference in that tab must never become a status request.
+A member may reload a tab while a tool is still waiting for review. The browser then relies
+on a saved reference to ask for the latest result. This check catches a missing or damaged
+reference before it can become a request.
 
 ## Where it fits
+
+The website runs this check on references from links and browser storage, then decides
+whether to send a request.
 
 [Web](../../../../apps/web/state/tools/publication/publication-reference.ts) owns browser storage.
 [Account navigation](../../../../apps/web/state/navigation/personal-pages.ts) reads query parameters.
@@ -18,6 +27,21 @@ flowchart LR
   web["Web<br/>stored reference"] -.-> check["Protocol<br/>identifier check"]
   check -.-> events["Events<br/>record ID pattern"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the saved tool reference valid?"} -->|Yes| yesPath["Ask for the latest result"]
+  decision -->|No| noPath["Remove it from the tab"]
+```
+
+- Missing identifiers and characters that would change a request path are rejected.
+- The browser follows the same identifier format as the saved records.
+- An invitation link needs both of its IDs checked.
+- A malformed tool reference is removed from the tab.
+- A valid identifier grants no access, because only Server can decide whether the member may
+  read the record.
 
 ## What it is responsible for
 

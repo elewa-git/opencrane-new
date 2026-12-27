@@ -1,12 +1,21 @@
 # Ownership messages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Ownership messages
+
+**Changing who owns an organisation**
+
+Review the current owners → **Check the ownership request and reply** → Wait for confirmation and permission updates
+
 ## What this is
 
-Check appointments, step-downs and the owner list shown in People.
-An appointment can be saved before the new owner confirms it. The
-website needs to know which step the reply describes.
+An organisation needs a clear record of who its owners are, even while an appointment is
+still waiting for the new owner to confirm it. These checks cover appointments, step-downs
+and the owner list in People. They tell the website which step a reply describes.
 
 ## Where it fits
+
+The website uses these checks before it sends an ownership request and again when it reads
+the reply, while People authorises and saves the change.
 
 [Web](../../../../apps/web/state/people/ownership/ownership-api.ts) uses this part
 of [Protocol](../../README.md) to check commands before sending them and
@@ -26,6 +35,21 @@ flowchart LR
   checks -.-> progress["Record receipts<br/>list and permission updates"]
   checks -.-> events["Events<br/>saved appointment fields"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the receipt complete?"} -->|Yes| yesPath["Show the recorded step"]
+  decision -->|No| noPath["Leave the change unconfirmed"]
+```
+
+- An appointment must name a proposed successor, while a step-down must leave the successor
+  out.
+- Every request carries the position of the owner list the person reviewed.
+- Confirmation by the new owner and updates to permissions are tracked as separate steps.
+- If a reply is lost, the website checks the original command ID to find out what happened.
+- An incomplete receipt cannot confirm a change.
 
 ## What it is responsible for
 

@@ -1,11 +1,21 @@
 # Shared status messages
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Protocol](../README.md) › Shared status messages
+
+**Checking an integration**
+
+Service reports its status → **Recognise the status name** → Web shows a notice
+
 ## What this is
 
-Check the status of a service before Web displays its explanation. A missing setup, an
-unfinished check and a completed check need different explanations.
+An integration may still need setup, be part-way through a check or have finished one.
+People need a different explanation for each case. This package checks the status name in a
+reply before Web displays its explanation.
 
 ## Where it fits
+
+Web uses the checked status for account, group and approval notices, and the integration
+register uses it before replacing its last successful list.
 
 The [catalogue projection](../../projections/main/src/mcp-catalogue.ts) names the
 status shown beside an integration. [Web](../../../apps/web/src/app/core/presentation.types.ts)
@@ -18,6 +28,20 @@ flowchart LR
   web["Web<br/>notices"] -.-> status
   register["Integration rows<br/>reply checks"] -.-> status
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the status recognised?"} -->|Yes| yesPath["Use the checked status"]
+  decision -->|No| noPath["Reject the reply"]
+```
+
+- Nine service statuses are recognised, and any other name is rejected.
+- The service that supplies a result chooses its wording, while each screen decides whether
+  to offer a retry.
+- An unconfirmed result has its own status, so Web can offer a fresh check without assuming
+  success.
 
 ## What it is responsible for
 

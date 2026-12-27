@@ -1,12 +1,21 @@
 # Model usage
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Model usage
+
+**Reviewing enabled models**
+
+Open the model table → **Check choices and assistant counts** → Compare counts with visible names
+
 ## What this is
 
-Check model choices and assistant counts for the enabled model table.
-A saved choice can apply to one assistant or set the default for the silo.
-The model table needs both the count and the names it may show.
+Before changing a model, an administrator may want to know which assistants use it. A saved
+choice can cover one assistant or set the default for the whole silo. This package checks
+the choices, counts and names needed to show that in the model table.
 
 ## Where it fits
+
+The Web table uses these checks to read two Server replies, then compares each count with
+the assistant names it can see.
 
 These [model contracts](../README.md) run in memory. The
 [Web table](../../../../apps/web/state/models/providers/table/README.md)
@@ -22,6 +31,20 @@ flowchart LR
   usage -.-> json["Protocol JSON<br/>extra fields"]
   usage -.-> zod["Zod<br/>row checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do visible names match the count?"} -->|Yes| yesPath["Show the matching assistants"]
+  decision -->|No| noPath["Treat the access check as incomplete"]
+```
+
+- Server decides who can see the information.
+- A personal assistant may count towards the total without appearing in the shared list.
+- When the count and visible names differ, Web knows its access check is incomplete.
+- When a display name is missing, the assistant ID is kept.
+- New fields on a row are accepted only when they contain valid JSON.
 
 ## What it is responsible for
 

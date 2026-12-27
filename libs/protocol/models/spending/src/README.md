@@ -1,6 +1,14 @@
 # Spending report fields
 
-Check which filters and rows can cross the organisation's spending API.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Model and spending contracts](../../README.md) › [Spending report contracts](../README.md) › Spending report fields
+
+**Reviewing model spending**
+
+Choose report filters → **Check the query and rows** → Return a page of results
+
+A cost reserved in October may be charged or corrected later. This folder keeps reservation
+dates, recorded changes and current amounts separate so each report answers the right
+question. It checks both the requested filters and the returned rows.
 
 ## What it is responsible for
 
@@ -17,9 +25,23 @@ Check all monetary amounts as whole euro cents.
 
 ## How it connects
 
+Server routes select the matching query and response, while the Models reader selects rows
+and signs the next page position.
+
 The [routes](../../../../../apps/server/src/models/README.md) select the correct
 query and response. The [Models reader](../../../../models/spending/pages/README.md)
 selects the rows and signs the next position.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does this report support the filter?"} -->|Yes| yesPath["Continue to the lookup"]
+  decision -->|No| noPath["Reject the query"]
+```
+
+- Each report accepts only its supported filters.
+- Amounts must be whole euro cents, and replies follow the same page limit as requests.
 
 ## How to run or test it
 

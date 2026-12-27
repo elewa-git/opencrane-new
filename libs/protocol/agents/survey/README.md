@@ -1,12 +1,22 @@
 # Welcome survey answers
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about assistants](../README.md) › Welcome survey answers
+
+**Setting up a personal assistant**
+
+Open the welcome survey → **Save or restore an answer** → Review the persona
+
 ## What this is
 
-Check welcome survey answers and changes to the survey or persona.
-A member can return to a draft after signing out. The browser needs to
-recognise each saved answer before it can fill in a form again.
+The welcome survey asks for a person's name, work details, writing preferences and tasks.
+Someone may sign out partway through and expect their answers to be there later. These
+checks recognise each saved answer before it goes back into a form, and check any request to
+change it.
 
 ## Where it fits
+
+The website uses the answer checks to refill forms, while the personal onboarding service
+uses the command checks before saving a change.
 
 These [assistant messages](../README.md) run in memory. The
 [Web survey store](../../../../apps/web/state/onboarding/survey/README.md)
@@ -22,6 +32,21 @@ flowchart LR
   command -.-> events["Events<br/>answer and ID rules"]
   fields -.-> choices["Events<br/>saved survey choices"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Answer belongs to this step?"} -->|Yes| yesPath["Restore the answer"]
+  decision -->|No| noPath["Leave the form empty"]
+```
+
+- Each answer must belong to the step being restored, otherwise the form stays empty so the
+  member can correct it.
+- Pronouns may be left blank, and the preferred name is still restored.
+- The result of a save can still be recognised when the member checks it later.
+- Every change to the survey or persona needs a valid command ID and expected position.
+- The onboarding service checks who may make a change before it is saved.
 
 ## What it is responsible for
 

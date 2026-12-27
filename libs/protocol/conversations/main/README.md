@@ -1,13 +1,21 @@
 # Chat list checks
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Conversation messages](../README.md) › Chat list checks
+
+**Opening recent conversations**
+
+Server selects the member's conversations → **Web checks each row** → Chat list opens with the right modes
+
 ## What this is
 
-Check the conversation rows that Server sends to the chat list.
-A direct chat needs two different participants. An assistant session identifies
-the assistant and can name the group paying for it. Web uses the kind
-of assistant on that row to choose the initial mode for the next message.
+Someone opening the chat list expects to see who each conversation is with and what kind it
+is. Web therefore checks that the details on each row belong together before showing it. A
+direct chat, for example, must name two different people.
 
 ## Where it fits
+
+Web checks the reply from Server, then uses each accepted row to show current and archived
+conversations and to choose the initial mode for the next message.
 
 This [Protocol package](../../README.md) checks messages in the process
 that reads them. The [chat list](../../main/src/chat.ts) also includes welcome
@@ -26,6 +34,22 @@ flowchart LR
   rows -.-> agents["Assistant records<br/>personal or shared"]
   rows -.-> events["Conversation events<br/>ID and participant checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the fields fit one conversation mode?"} -->|Yes| yesPath["Web can show the row"]
+  decision -->|No| noPath["The row fails validation"]
+```
+
+- A direct conversation needs two different participants, and one of them must be its
+  creator.
+- An assistant session identifies its assistant and can name the group paying for it.
+- A row that mixes direct chat fields with assistant session fields fails validation.
+- Earlier assistant sessions that never recorded a mode remain readable.
+- The assistant kind suggests the initial Memory choice, and Server still checks permission
+  before a turn starts.
 
 ## What it is responsible for
 

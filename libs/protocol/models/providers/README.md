@@ -1,12 +1,22 @@
 # Provider replies
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Provider replies
+
+**Managing model providers**
+
+Change a provider setting → **Check the reply and receipt** → Show progress or the refusal
+
 ## What this is
 
-Check provider settings, saved changes and the reasons a request can fail.
-An administrator can see which models a connection enables. If a request fails,
-the page can tell a missing price apart from a lack of permission.
+An administrator changing a provider needs to know what was saved and which models are
+enabled. When something fails, the reason should point to the actual problem, such as a
+missing price or a lack of permission. This package checks those settings, receipts and
+refusal reasons.
 
 ## Where it fits
+
+Web checks replies from the provider routes here, then uses them to show settings, progress
+and failures to the administrator.
 
 These [model contracts](../README.md) belong to [Protocol](../../README.md).
 [Web](../../../../apps/web/state/models/providers/README.md) checks replies
@@ -24,6 +34,19 @@ flowchart LR
   contracts -.-> receipts["Receipts<br/>saved changes"]
   contracts -.-> zod["Zod<br/>check values"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the refusal reason recognised?"} -->|Yes| yesPath["Show the specific reason"]
+  decision -->|No| noPath["Keep the HTTP refusal"]
+```
+
+- A saved change has a receipt that shows its reported progress.
+- A change that cannot be found is kept separate from a recorded check still awaiting an
+  answer.
+- When a reason is unfamiliar, the caller keeps the original HTTP refusal.
 
 ## What it is responsible for
 

@@ -1,6 +1,14 @@
 # Tool publication examples
 
-These checks protect the evidence Web uses to show that a tool is ready.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Tool publication](../README.md) › Tool publication examples
+
+**Making a reviewed tool available**
+
+Supply a saved policy → **Test the publication evidence** → Confirm when Web may show ready
+
+Web should show a tool as ready only when the evidence supports it. These examples cover
+first publication, ordinary updates, stale reviews and observations dated in the future.
+They also reject commands that name a reviewer or claim an invalid position.
 
 ## What it is responsible for
 
@@ -15,6 +23,10 @@ They reject stale reviews and future observations. Commands cannot name
 a reviewer or claim an invalid revision or position.
 
 ## How it connects
+
+The tests check a saved policy in memory, while separate Web tests cover late replies, and a
+failure here could mean that an administrator is told a tool is ready without valid
+evidence.
 
 The examples pass a [saved policy](../../policy/src/integrations.ts)
 to the [publication checks](../src/tool-publication.ts) in memory.

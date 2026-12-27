@@ -1,7 +1,15 @@
 # Record messages
 
-These messages describe evidence a reader can see for a saved action.
-A decision, a reported result and a charge may arrive at different times.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Protocol](../README.md) › Record messages
+
+**Understanding what happened to a saved action**
+
+Save an action → **Describe the evidence a reader may see** → Show the action's progress
+
+A decision, a reported result and a charge for the same action may arrive at different
+times. These messages give the website a safe way to explain what is known so far. They
+cover save receipts, record references and history, while keeping private event contents out
+of replies.
 
 ## What it is responsible for
 
@@ -21,9 +29,17 @@ evidence for one entry.
 
 ## How it connects
 
+Projections reads the saved facts, Server checks the reader's access and the website checks
+each reply before showing it.
+
 [Projections](../../projections/main/src/audit.ts) reads the saved facts.
 [Server](../../../apps/server/src/audit/routes.ts) checks the reader's access.
 [Web](../../../apps/web/state/record/README.md) checks each reply before showing it.
+
+### Business logic
+
+- A receipt needs a saved position, and an upload receipt also needs a file ID.
+- References from links, forms and browser storage are checked before a request is sent.
 
 ## How to run or test it
 

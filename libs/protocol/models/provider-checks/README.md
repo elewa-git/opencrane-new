@@ -1,11 +1,21 @@
 # Provider check receipts
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Provider check receipts
+
+**Connecting a model provider**
+
+Ask to test a connection → **Match the receipt to the request** → Show the result in settings
+
 ## What this is
 
-Confirm the provider and revision named in a private gateway receipt.
-A saved request alone cannot confirm that the provider answered.
+An administrator testing a provider needs to know that the right connection answered. A
+saved request alone cannot confirm that. This package compares the private gateway receipt
+with the provider and revision named in the signed request.
 
 ## Where it fits
+
+Server calls this package after a signed check and uses the result to update what the
+provider settings page can show.
 
 These [model contracts](../README.md) protect the provider settings page.
 [Server](../../../../apps/server/src/providers/README.md) calls this package
@@ -20,6 +30,22 @@ flowchart LR
   checks -.-> settings["Provider replies"]
   checks -.-> events["Provider events"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the receipt match the request?"} -->|Yes| yesPath["Pass the receipt to settings"]
+  decision -->|No| noPath["Leave the result unconfirmed"]
+```
+
+- The provider, saved revision and operation must all match the signed request.
+- An incomplete reply, or one for another connection, leaves the result unconfirmed, and the
+  administrator can look up the command.
+- A refused check is reported separately from a saved request.
+- Private fields stay out of settings.
+- This package only reads the reply, so contacting providers, reading keys and reserving
+  money happen elsewhere.
 
 ## What it is responsible for
 

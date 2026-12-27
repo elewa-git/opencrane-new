@@ -1,12 +1,22 @@
 # Desktop viewing messages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about computers](../README.md) › Desktop viewing messages
+
+**Watching an assistant's desktop**
+
+Request a viewing ticket → **Check viewing permission** → Show or hide the picture
+
 ## What this is
 
-Check the ticket and time limit for viewing an assistant’s desktop.
-Web needs to hide the picture when permission expires, even if the desktop
-connection stays open.
+Someone watching an assistant's desktop should see it only while they have permission. The
+connection can stay open after that permission ends, so the browser needs a clear time limit
+for the picture. These messages carry the ticket, the time limit and the reason viewing
+stopped.
 
 ## Where it fits
+
+Server sends permission notices after Computers checks access, and Web uses them to pause,
+resume or hide the picture.
 
 [Computers](../../../computers/viewing/README.md) checks access inside
 Server. The [Web store](../../../../apps/web/state/computers/live-view/README.md)
@@ -21,6 +31,21 @@ flowchart LR
   server -->|sends permission notices| web["Web<br/>desktop display"]
   web -.-> shared
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does a valid notice allow viewing?"} -->|Yes| yesPath["Show the picture until its deadline"]
+  decision -->|No| noPath["Do not extend the viewing time"]
+```
+
+- Web needs both a ticket and a viewing session before it opens the connection.
+- A notice that allows viewing carries two times from Server's clock, which tell Web how
+  long the picture may stay visible.
+- A period longer than Server's maximum is refused.
+- When Server closes the connection, Web can tell whether access changed or could not be
+  checked.
 
 ## What it is responsible for
 

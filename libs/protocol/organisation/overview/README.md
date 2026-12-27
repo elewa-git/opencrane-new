@@ -1,12 +1,21 @@
 # Organisation overview replies
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Organisation messages](../README.md) › Organisation overview replies
+
+**Running an organisation**
+
+Open the organisation overview → **Check tasks and sources** → Follow a permitted link
+
 ## What this is
 
-Check the tasks, source status and menu permissions in an organisation overview.
-Help owners and administrators see where they need to act and which
-information may be missing.
+Owners and administrators open the overview to find the tasks waiting for them. An empty
+list can mislead if one of its sources was unavailable. These checks keep the tasks, the
+state of each source and the menu permissions clear before anything appears.
 
 ## Where it fits
+
+The server sends a page of saved results after checking access, and the website uses these
+checks to decide what it can safely display.
 
 [Server](../../../../apps/server/src/overview/README.md) reads a limited number
 of saved results from PostgreSQL and checks access before returning a page.
@@ -20,6 +29,30 @@ flowchart LR
   web -.-> checks["Protocol Organisation<br/>overview reply"]
   checks -.-> members["Membership events<br/>viewer role"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do role and read permission allow it?"} -->|Yes| yesPath["Menu link shown"]
+  decision -->|No| noPath["Menu link hidden"]
+```
+
+- Unsupported tasks, actions, sources and page positions are rejected.
+- The viewer and menu fields must be present even when their values are empty.
+- A missing or invalid permission keeps its menu link closed.
+- A result is described as current only after its time has been verified, and an unavailable
+  source stays visible even when no tasks are listed.
+- The server checks access again when someone opens a destination.
+
+<details>
+<summary>Technical details</summary>
+
+Check the tasks, source status and menu permissions in an organisation overview.
+Help owners and administrators see where they need to act and which
+information may be missing.
+
+</details>
 
 ## What it is responsible for
 

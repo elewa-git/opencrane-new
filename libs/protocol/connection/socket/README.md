@@ -1,13 +1,22 @@
 # Browser WebSocket messages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Connection messages](../README.md) › Browser WebSocket messages
+
+**Keeping a member's screen current**
+
+Open the budget card → **Request assistant updates** → Show the latest amounts
+
 ## What this is
 
-Check WebSocket messages between the browser and Server.
-A single connection carries replies about membership, chat activity and the
-member’s own assistant. Web and Server need to agree on which messages can
-travel in each direction.
+A member may have chat activity, membership changes and budget details arriving in the same
+browser. One connection carries them all, so both ends must agree on what each side can
+send. For example, opening the budget card asks for assistant updates with the budget
+included.
 
 ## Where it fits
+
+Server uses these checks to read requests, and Web checks each reply before updating the
+rest of the app.
 
 The [Web connection store](../../../../apps/web/state/connection/README.md)
 checks replies before it tells the rest of the app. [Server](../../../../apps/server/src/realtime/README.md)
@@ -25,6 +34,19 @@ flowchart LR
   socket -.-> members["People<br/>membership changes"]
   socket -.-> budget["Budgets<br/>member totals"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the member ask for the budget?"} -->|Yes| yesPath["Request assistant updates and a budget summary"]
+  decision -->|No| noPath["Request assistant updates only"]
+```
+
+- Requests from Web and replies from Server have separate lists of allowed messages.
+- Server checks the session and each subscription, then decides what the member may see.
+- A budget summary may be included when the member asks for it.
+- The message checks do not open connections or read the event log.
 
 ## What it is responsible for
 

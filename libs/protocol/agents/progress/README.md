@@ -1,13 +1,21 @@
 # Saved survey progress
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about assistants](../README.md) › Saved survey progress
+
+**Setting up a personal assistant**
+
+Save a survey answer → **Restore progress on another device** → Continue with the next step
+
 ## What this is
 
-Check the saved answers returned by the welcome survey.
-A member can leave setup and resume it on another device. The survey needs
-each answer it can restore. Persona review and welcome chat need only the step
-numbers, so their replies can leave out private answers.
+Someone may give their name on a phone and finish setup on a laptop. The survey then needs
+the saved answers, while later screens only need to know which steps are done. These checks
+read the saved progress and give each screen the part it needs.
 
 ## Where it fits
+
+The website's progress store, persona review and welcome chat use these checks after the
+server has confirmed access.
 
 This package belongs to [assistant messages](../README.md).
 [Server](../../../../apps/server/src/onboarding/routes.ts) checks access.
@@ -27,6 +35,22 @@ flowchart LR
   checks -.-> survey["Survey<br/>answer fields"]
   checks -.-> entry["Onboarding<br/>pages and welcome states"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the saved answer be read?"} -->|Yes| yesPath["Restore the fields"]
+  decision -->|No| noPath["Offer a fresh draft"]
+```
+
+- Saved steps must be in the right order, and one out-of-order step fails the whole progress
+  check.
+- A readable answer is restored to its form so the member can carry on.
+- An unreadable answer keeps its step number, and the website can offer a fresh draft for
+  correction.
+- Persona review and welcome chat receive only step numbers, so their replies can leave out
+  private answers.
 
 ## What it is responsible for
 

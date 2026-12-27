@@ -1,12 +1,21 @@
 # Reading Memory
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Memory messages](../README.md) › Reading Memory
+
+**Reading saved memory**
+
+Choose a collection → **Check the returned facts** → Open a fact's details
+
 ## What this is
 
-Check the Memory facts a member may read and the sources they may open.
-A member can lose access to a conversation while keeping a fact saved from
-it. The panel must then hide the link to that conversation.
+A member may still read a fact after losing access to the conversation it came from. The
+Memory panel can show the fact, but it must hide the link to that conversation. These checks
+remove hidden links and refuse incomplete replies before the panel uses them.
 
 ## Where it fits
+
+Server checks access before replying, then the Web reader applies these checks and compares
+the reply with what the member requested.
 
 This [Protocol](../../README.md) package runs inside the browser.
 [Server](../../../../apps/server/src/memory/README.md) checks access before
@@ -21,6 +30,21 @@ flowchart LR
   store -.-> reads["Protocol<br/>Memory reads"]
   reads -.-> zod["Zod<br/>reply validation"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the source still visible?"} -->|Yes| yesPath["Keep the source link"]
+  decision -->|No| noPath["Discard the source link"]
+```
+
+- A page fails the check if its collection is missing or its row count differs from the
+  number Server reported.
+- References to hidden sources and any text in removal notices are discarded.
+- An unavailable fact must come with a reason.
+- The store may retry a read only during the specific delay while new permissions take
+  effect.
 
 ## What it is responsible for
 

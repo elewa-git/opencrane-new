@@ -1,12 +1,22 @@
 # WebSocket checks
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Connection messages](../README.md) › WebSocket checks
+
+**Testing a live connection**
+
+Open a connection → **Send a greeting or event** → Read the checked reply
+
 ## What this is
 
-Check WebSocket greetings, error replies and requests to validate an event.
-For example, a client can send a greeting and check that it receives the
-same text and a timestamp through a development proxy.
+Before relying on a live connection, someone may want to confirm that messages arrive and
+come back. A greeting returns the same text with a timestamp, even through a development
+proxy. A client can also ask whether an event matches its definition before using it
+elsewhere.
 
 ## Where it fits
+
+Server uses these checks to read each request. It then returns a greeting, an error or a
+result from the event catalogue, which compares an event with its definition.
 
 [Server](../../../../apps/server/src/realtime/websocket.ts) checks the session and
 handles the connection. The [message list](../../connection/socket/src/messages.ts)
@@ -23,6 +33,14 @@ flowchart LR
   checks -.-> json["JSON<br/>preserve event fields"]
   server -.-> events["Events<br/>catalogue checks"]
 ```
+
+### Business logic
+
+- A greeting must contain text, and its reply must include a timestamp.
+- An error must include a message the client can read.
+- The original event is kept intact so the catalogue can check every field.
+- The result must say whether the event passed.
+- A pass confirms validation only, and the event is not added to the event log.
 
 ## What it is responsible for
 

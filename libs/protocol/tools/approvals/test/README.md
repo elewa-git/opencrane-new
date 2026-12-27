@@ -1,6 +1,15 @@
 # Approval message examples
 
-Show when a browser can offer a decision and recognise a saved reply.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Tool approval cards](../README.md) › Approval message examples
+
+**Approving an assistant's action**
+
+Load a sample card → **Test choices and replies** → Refuse damaged messages
+
+A member should be offered a decision only when the card can be read properly. These tests
+cover older cards, damaged evidence, incomplete pages and decisions with extra fields. A
+failure could mean that a valid old card becomes unreadable, or that a malformed message is
+accepted.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ The [approval suite](approvals.test.ts) covers dates, permit uses,
 cancellation, the request digest and the save confirmation.
 
 ## How it connects
+
+Developers use the examples to check dates, permit uses, cancellation and save confirmation
+without a running gateway or event store, while Server checks access and replay separately.
 
 The tests exercise the [message checks](../src/approvals.ts) without a
 running gateway or event store. [Server](../../../../../apps/server/test/tools/approvals/decisions/approvals.test.ts)

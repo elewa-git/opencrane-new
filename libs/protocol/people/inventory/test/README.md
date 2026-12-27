@@ -1,6 +1,15 @@
 # Member review examples
 
-Check which details an administrator may receive when access cannot be confirmed.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about people](../../README.md) › [Member access reviews](../README.md) › Member review examples
+
+**Reviewing a member's access**
+
+Prepare a review example → **Test what is revealed** → Correct any exposed detail
+
+Sometimes a review cannot confirm that a member has access, and the reply must avoid giving
+away private details. These examples compare a full explanation with a missing grant. They
+also fix the page size and the fields a departure review must include. A failure could mean
+that private details leak, or that an administrator receives an incomplete departure review.
 
 ## What it is responsible for
 
@@ -12,6 +21,9 @@ required departure fields independent of the implementation.
 [Member examples](member-inventory.test.ts) cover both accepted and refused replies.
 
 ## How it connects
+
+Contributors run these accepted and refused replies through the review checks, with no
+account or database needed.
 
 Vitest passes the examples to the [review checks](../src/member-inventory.ts).
 No identity service, database or account is needed.

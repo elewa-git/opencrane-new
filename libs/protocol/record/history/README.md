@@ -1,12 +1,21 @@
 # Change history
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Record messages](../README.md) › Change history
+
+**Reviewing what happened in an organisation**
+
+Choose a history filter → **Check entries and evidence** → Open an entry for more detail
+
 ## What this is
 
-Check the history entries, filters and supporting evidence a member may read.
-For example, giving permission to use a tool and hearing that it ran are
-two separate facts. History can show one while the other is still missing.
+Giving permission to use a tool and hearing that it ran are two separate facts. Change
+history lets a member see one while the other is still missing. These checks cover the
+filters, entries and supporting evidence that a member may read.
 
 ## Where it fits
+
+Server checks the reader's access before Projections reads the history, and the website
+checks each reply before showing it.
 
 This [Record](../README.md) package runs inside its callers. The
 [Server routes](../../../../apps/server/src/audit/routes.ts) check the reader's
@@ -26,6 +35,21 @@ flowchart LR
   checks -.-> fields["Events<br/>request references"]
   checks -.-> spending["Spending contract<br/>charge states"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a charge present?"} -->|Yes| yesPath["Show the known amount, even zero"]
+  decision -->|No| noPath["Treat the amount as unknown"]
+```
+
+- Searches are checked, and each page has a limited number of entries.
+- Private fields and unverified claims about who acted are rejected.
+- Saved decisions, observed results and current charges stay separate.
+- A missing charge can mean that accounting is still catching up, while a zero charge is a
+  known amount.
+- The list and the evidence for one entry are checked as separate pages.
 
 ## What it is responsible for
 

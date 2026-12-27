@@ -1,6 +1,14 @@
 # Chat setup checks
 
-Setup needs the provider revision and positions an administrator reviewed.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Model and spending contracts](../../README.md) › [Default model for chat](../README.md) › Chat setup checks
+
+**Setting up chat for an organisation**
+
+Read the saved default → **Check revision and positions** → Send the switch-on command
+
+Before chat can use managed model calls, setup must know which saved settings the
+administrator reviewed. These checks read the current choice, the last pause and the
+provider revision. They also check the command that asks for calls to start.
 
 ## What it is responsible for
 
@@ -15,8 +23,15 @@ Check the request fields and the saved replies used before enabling calls.
 
 ## How it connects
 
+Setup clients use the checked revision and positions to prepare the command for Server.
+
 The [provider records](../../../../events/models/providers/README.md) supply revision checks.
 [Settings replies](../../providers/README.md) describe the saved change.
+
+### Business logic
+
+- Saved replies and request fields must pass their checks before they are used to enable
+  calls.
 
 ## How to run or test it
 

@@ -1,13 +1,22 @@
 # Side conversation requests
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Conversation messages](../README.md) › Side conversation requests
+
+**Asking an assistant about a group message**
+
+Choose a group message → **Review people and cost** → Start a side conversation
+
 ## What this is
 
-Check the review, start, status and retry messages for a side conversation.
-A member can ask a team assistant about an earlier group message. Before
-starting a separate chat, the member checks who will join it, which group
-pays and how much the assistant may spend.
+A member may want a team assistant's help with an earlier group message in a separate chat.
+Before it starts, they need to see who will join, which group pays and how much the
+assistant may spend. These messages carry that review, the start request and any later
+status or retry.
 
 ## Where it fits
+
+Web uses them to show the review, while Server checks the session and Conversations checks
+current access before saving the choices.
 
 These [conversation messages](../README.md) run in memory in the
 [Web review store](../../../../apps/web/state/conversations/direct/review/README.md),
@@ -27,6 +36,15 @@ flowchart LR
   messages -.-> fields["Conversation events<br/>allowance and failures"]
   commands -->|record one change| log["Event log"]
 ```
+
+### Business logic
+
+- A review request covers the source message, assistant, audience and allowance.
+- The reply must include the selected payer, a signed review and an expiry.
+- If a start reply is lost, Web can ask for the request's status.
+- A request the member cannot see returns no identifiers.
+- A retry supplies a new retry ID and the original failure reference, leaving the reviewed
+  choices unchanged.
 
 ## What it is responsible for
 

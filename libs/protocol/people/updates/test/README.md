@@ -1,7 +1,15 @@
 # Member feed examples
 
-These examples exercise the messages a client sends and receives while
-following directory changes.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about people](../../README.md) › [Live member updates](../README.md) › Member feed examples
+
+**Keeping the member list up to date**
+
+Connect or reconnect → **Test the feed messages** → Receive reliable list changes
+
+A first connection and a resumed one ask for different things, so the member feed must tell
+them apart. These tests cover both, along with role names and the public fields in replies.
+A failure could mean that a reader resumes from a bad position or receives member details
+nobody checked.
 
 ## What it is responsible for
 
@@ -14,6 +22,9 @@ Reject unchecked member details and malformed positions.
 requests, the role names and the public fields on replies.
 
 ## How it connects
+
+The tests run example messages through the member checks, while separate socket examples
+cover them alongside other topics.
 
 Vitest checks messages with the [member schemas](../src/realtime.ts).
 [Socket examples](../../../connection/socket/test/messages.test.ts) also check these

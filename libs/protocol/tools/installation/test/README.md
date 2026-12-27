@@ -1,6 +1,15 @@
 # Installation examples
 
-Use independent requests and replies to check search limits and older server details.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Tool installation](../README.md) › Installation examples
+
+**Adding a tool server to an organisation**
+
+Supply an example message → **Check its limits and details** → Confirm it is accepted or rejected
+
+Installing a tool server depends on safe searches and complete registration details. These
+examples try hidden characters, ambiguous searches, unsafe addresses and incomplete
+registrations. They also check that older tools remain visible without claiming a complete
+definition.
 
 ## What it is responsible for
 
@@ -15,6 +24,10 @@ ambiguous parameters and hidden characters before any public request.
 search, discovery, remote registration and hosted changes.
 
 ## How it connects
+
+The tests run example messages through the installation checks without a registry or
+network, and a failure could mean that an unsafe search leaves the organisation or an admin
+sees incorrect installation details.
 
 Vitest checks example messages with the [installation schemas](../src/tool-installation.ts).
 The checks need no registry, network connection or running package.

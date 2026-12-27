@@ -1,6 +1,14 @@
 # Assistant administration and session replies
 
-Choose which fields the current screen can keep after reading an assistant list.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about assistants](../../README.md) › [Shared assistant messages](../README.md) › Assistant administration and session replies
+
+**Sharing an assistant with a team**
+
+Receive the assistant list → **Keep the fields this screen needs** → Show the list or session choices
+
+An administrator managing assistants needs more detail than a member starting a
+conversation. This code checks each list and receipt, then keeps the fields that suit the
+screen. For example, a member's choices leave out the grants given to the assistant.
 
 ## What it is responsible for
 
@@ -15,10 +23,23 @@ starting a session.
 
 ## How it connects
 
+The administration screen and the session picker each call the check that matches what they
+need to show.
+
 Use the [assistant and resource kinds](../../../../events/agents/main/src/kinds.ts)
 and [progress checks](../../../record/receipts/src/progress.ts).
 Reuse the [Computer status](../../../computers/inventory/src/status-schema.ts)
 and [extra JSON field](../../../json/README.md) checks in the browser.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this the administrator's list?"} -->|Yes| yesPath["Keep grants"]
+  decision -->|No| noPath["Leave grants out"]
+```
+
+- Administrators can read grants and follow saved changes.
 
 ## How to run or test it
 

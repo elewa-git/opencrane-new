@@ -1,13 +1,21 @@
 # Shared assistant messages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about assistants](../README.md) › Shared assistant messages
+
+**Sharing an assistant with a team**
+
+Administrator submits the new assistant → **Administrator follows its saved status** → Member chooses it for a private conversation
+
 ## What this is
 
-Check the assistants a member can choose and the changes an administrator can follow.
-A team can share an assistant without sharing the member’s conversation.
-The person starting a session needs to see which group pays. The administrator
-also needs the models and tools granted to the assistant.
+A team can share an assistant while each member's conversation stays private. Administrators
+need to see its models, tools and progress after creating it. Members need to see which
+group pays before they start a session.
 
 ## Where it fits
+
+The People screen and the session picker use these checks to read replies, while the server
+commands decide who may act.
 
 These [assistant messages](../README.md) are used in the
 [People store](../../../../apps/web/state/people/shared-assistants/README.md) and
@@ -24,6 +32,17 @@ flowchart LR
   checks -.-> computers["Computer inventory<br/>status"]
   checks -.-> json["JSON<br/>extra fields"]
 ```
+
+### Business logic
+
+- A new assistant is submitted with an owning group and a paying group.
+- A receipt shows that the change was saved, and lists and permissions may still be catching
+  up.
+- The website can ask for the same receipt again by reusing the original command ID.
+- Progress in the directory and in permissions is reported separately, so an administrator
+  can see which one is still pending.
+- Administrators can see grants, while members receive only the details needed to choose an
+  assistant.
 
 ## What it is responsible for
 

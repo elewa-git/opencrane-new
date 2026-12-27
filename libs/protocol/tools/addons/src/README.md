@@ -1,7 +1,14 @@
 # Fields for add-on requests
 
-The [add-on package](../README.md) checks what a member can send and
-what an administrator can return.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Add-on requests and decisions](../README.md) › Fields for add-on requests
+
+**Requesting a new tool**
+
+Member fills in a request → **Check and trim fields** → Send to Server
+
+When a member asks for a calendar, Web and Server must read the request in the same way.
+Both sides use the same addresses, field checks and recognised replies. Callers receive
+tidied text with surrounding spaces removed.
 
 ## What it is responsible for
 
@@ -16,9 +23,25 @@ the checked fields so callers receive trimmed text.
 
 ## How it connects
 
+Web and Server use the checked fields and replies, while identity and permission checks stay
+in Server and Tools.
+
 [Request events](../../../../events/tools/requests/README.md) supply command
 fields. [Receipts](../../../record/receipts/README.md) name the saved result.
 Neither check makes a request or saves an event.
+
+### Business logic
+
+- Commands, lists and results are all checked against recognised fields.
+- Checking a message neither sends a request nor saves an event.
+
+<details>
+<summary>Technical details</summary>
+
+The [add-on package](../README.md) checks what a member can send and
+what an administrator can return.
+
+</details>
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Model usage examples
 
-Pin the target and state names that Web reads from saved model choices.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Model and spending contracts](../../README.md) › [Model usage](../README.md) › Model usage examples
+
+**Choosing models for assistants**
+
+Save a model choice → **Test the agreed names** → Show the model table
+
+A saved model choice names its target, which is an assistant or the silo, and says whether
+it is active or paused. These examples write those names out by hand, separately from the
+checking code. A failure means the website could misread a saved choice, for instance by
+failing to recognise a paused one.
 
 ## What it is responsible for
 
@@ -12,6 +21,9 @@ Keep the expected wire names independent of the validator.
 and the active and paused states.
 
 ## How it connects
+
+Contributors run these examples after changing the usage checks, and related message tests
+cover extra fields on assistant rows and saved choices.
 
 The tests exercise the [public checks](../src/README.md).
 [Message field tests](../../../main/test/message-fields.test.ts) also check

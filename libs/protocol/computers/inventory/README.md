@@ -1,11 +1,21 @@
 # Computer inventory
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about computers](../README.md) › Computer inventory
+
+**Using an assistant's computer**
+
+Create an assistant → **Check its computer's status** → Request separate permission to view
+
 ## What this is
 
-Check the computer list that owners and admins can read for their organisation.
-A newly created assistant can appear before a computer has been assigned to it.
+After creating an assistant, an owner may wonder whether its computer is ready. The computer
+list shows each assistant, who owns it and when its status last changed. A new assistant can
+appear before it has a computer, so the owner can see that it is still waiting.
 
 ## Where it fits
+
+The server uses this format to answer owners and administrators, and the session picker uses
+the same status names to explain whether a shared computer is ready.
 
 This [Computers](../README.md) package defines the public reply. The
 [Server route](../../../../apps/server/src/computers/routes.ts) checks the
@@ -23,6 +33,22 @@ flowchart LR
   views -.-> inventory
   picker["Web<br/>assistant choices"] -.-> inventory
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has a computer been assigned?"} -->|Yes| yesPath["Show its status"]
+  decision -->|No| noPath["Show the assistant as waiting"]
+```
+
+- Owners and administrators can read the list for their organisation after the server checks
+  their membership.
+- An assistant without a computer still appears, with the computer identifier left empty.
+- The time a status changed is kept separate from the time the server read the list.
+- Internal identifiers, credentials and private recovery details are left out.
+- Seeing a computer in the list gives no right to view its desktop, which needs separate
+  permission.
 
 ## What it is responsible for
 

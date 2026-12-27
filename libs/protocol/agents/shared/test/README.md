@@ -1,6 +1,15 @@
 # Shared assistant reply examples
 
-Show the fields that belong on each screen.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about assistants](../../README.md) › [Shared assistant messages](../README.md) › Shared assistant reply examples
+
+**Sharing an assistant with a team**
+
+Supply sample assistant rows → **Check the fields for each screen** → Confirm what each reader sees
+
+Members and administrators should each see the right details about a shared assistant. These
+tests check session choices, earlier saved grants and status replies that cover both the
+directory and permissions. A failure could mean that grant details reach a member, older
+grants cannot be read or part of a status is missing.
 
 ## What it is responsible for
 
@@ -12,6 +21,9 @@ earlier saved grants and that a status reply includes both updates.
 [Shared assistant examples](shared-assistants.test.ts) exercise the package’s public checks.
 
 ## How it connects
+
+Developers run these examples against the shared assistant checks without starting a browser
+or a server.
 
 The tests supply decoded rows to [the validators](../src/README.md)
 without starting a browser or a server.

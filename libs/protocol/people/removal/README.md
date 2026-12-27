@@ -1,12 +1,21 @@
 # Member removal request
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Member removal request
+
+**Removing a member from an organisation**
+
+Review the member's departure → **Check the removal request** → Confirm permission and record the removal
+
 ## What this is
 
-Check the request an administrator sends after reviewing a member's departure.
-Tie the request to the reviewed membership and keep the target out of its body.
-The member's ID belongs in the address of the request.
+Removing someone should act on the membership an administrator has just reviewed. This guide
+covers the request sent after that review. It ties the removal to the reviewed details and
+takes the member's ID from the request address alone.
 
 ## Where it fits
+
+The member page uses this format to send the request, and People checks its fields before
+looking at access and the review.
 
 The [member page](../../../../apps/web/state/people/members/README.md)
 uses the command type when it sends a request to Server.
@@ -22,6 +31,14 @@ flowchart LR
   people -.-> command
   command -.-> ids["Events Fields<br/>record ID"]
 ```
+
+### Business logic
+
+- The request must include both the membership position and the review revision.
+- A command ID lets People recognise a repeated request.
+- Any extra field is rejected, including a second member ID in the body.
+- A well-formed request can still be refused if the administrator has lost permission or the
+  review has changed.
 
 ## What it is responsible for
 

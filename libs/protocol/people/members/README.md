@@ -1,12 +1,21 @@
 # Member accounts and directory
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Member accounts and directory
+
+**Managing member accounts**
+
+Accept an invitation → **Check account and role details** → Continue to the entry check
+
 ## What this is
 
-Check account details, directory entries, invitations and changes to a member's access.
-Show a member their own profile without exposing private IDs or grants.
-Let an administrator confirm whether a role change or removal was recorded.
+People need to see their own account, and administrators need to know whether a role change
+or removal was recorded. Those two views contain different details. These checks keep
+private IDs and grants out of a member's own profile and make each saved change clear.
 
 ## Where it fits
+
+The server checks access before sending details, and the website checks each reply before
+displaying it.
 
 [Server](../../../../apps/server/src/members/README.md) checks access before
 sending details. The [website](../../../../apps/web/state/people/README.md)
@@ -24,6 +33,21 @@ flowchart LR
   checks -.-> fields["Events<br/>roles and IDs"]
   checks -.-> setup["Onboarding<br/>next page"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the invitation new or already accepted?"} -->|Yes| yesPath["Proceed to entry check"]
+  decision -->|No| noPath["Entry does not proceed"]
+```
+
+- Name, verified email, provider and role can appear while groups are still loading.
+- An assigned assistant alone does not mean a conversation can start.
+- Seeing someone's name and changing their role require separate permissions.
+- A role change carries the position the administrator saw, and a removal also checks the
+  review revision.
+- A removal receipt confirms when access ended, even while other records are updating.
 
 ## What it is responsible for
 

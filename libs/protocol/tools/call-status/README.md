@@ -1,13 +1,22 @@
 # Status of an approved tool call
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Status of an approved tool call
+
+**Recovering from a lost reply**
+
+Connection fails mid-call → **Check saved attempts** → Decide on a retry
+
 ## What this is
 
-Check the saved attempts and retry decision for one original tool call.
-When a connection fails, a member needs to know whether the request may
-already have reached the tool. A missing reply alone cannot establish that
-another attempt would be safe.
+When a connection drops, a member needs to know whether the request may already have reached
+the tool. A missing reply cannot show that trying again is safe. This package checks the
+saved attempts and retry decision for the original call.
 
 ## Where it fits
+
+The approval reader uses this format for what a participant may see, Server checks that
+person's current access, and the computer connection uses the message names while a call
+waits.
 
 This [Tools](../README.md) contract describes what the
 [approval reader](../../../tools/approvals/src/original-call-status.ts)
@@ -29,6 +38,21 @@ flowchart LR
   status -.-> zod["Zod<br/>field checks"]
   status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the outcome established?"} -->|Yes| yesPath["Show the recorded outcome"]
+  decision -->|No| noPath["Show any permit use"]
+```
+
+- The original request, approval, requester and turn stay together, with the dates and
+  evidence recorded for each attempt.
+- Arguments, results and credentials are left out of the status.
+- A used permit does not prove that the request reached the tool.
+- A retry needs a separate decision, and recognising that decision grants no permission to
+  call a tool.
 
 ## What it is responsible for
 

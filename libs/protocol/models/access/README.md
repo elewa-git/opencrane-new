@@ -1,12 +1,21 @@
 # Model access
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Model access
+
+**Giving people access to models**
+
+Choose a recipient → **Check the access change** → Follow it taking effect
+
 ## What this is
 
-Check who can use a model and how an administrator can change that access.
-The editor needs to distinguish the last saved grant from a change that
-has taken effect. A reply can report a failure without proving a grant.
+An administrator may want a team to start using a model, or need to change its access later.
+Saving that decision and seeing it take effect are two separate moments. These checks help
+the editor show which stage the change has reached.
 
 ## Where it fits
+
+The model editor and the Admin permissions service both use these checks, and the tool
+catalogue describes recipients with the same fields.
 
 These [model contracts](../README.md) connect the
 [Web editor](../../../../apps/web/state/models/providers/access/README.md) to
@@ -25,6 +34,24 @@ flowchart LR
   checks -.-> ids["Events Providers<br/>model names"]
   checks -.-> progress["Receipts<br/>saved changes"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the receipt prove the change was saved?"} -->|Yes| yesPath["Follow the change's progress"]
+  decision -->|No| noPath["Leave the change unconfirmed"]
+```
+
+- A change can apply to a member, a team or an assistant.
+- A grant is confirmed only when the receipt identifies the command, model and recorded
+  change.
+- An incomplete receipt leaves the change unconfirmed, and a reported failure does not prove
+  a grant.
+- After a confirmed save, the editor asks how far the directory and permissions have caught
+  up.
+- The service handling the request checks the administrator's role, because these checks
+  cannot do so.
 
 ## What it is responsible for
 

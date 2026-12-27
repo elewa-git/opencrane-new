@@ -1,6 +1,14 @@
 # Tool access examples
 
-Check how the browser reads grants and follows a saved change.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Tool access](../README.md) › Tool access examples
+
+**Publishing a tool server**
+
+Prepare a sample grant → **Test the access reply** → Compare editing and publication
+
+An editor should stay usable while a grant is changing, but publication needs current
+results. These examples test both situations. A failure could mean that the editor rejects a
+valid pending change, or that a receipt for another resource is mistaken for the right one.
 
 ## What it is responsible for
 
@@ -12,6 +20,10 @@ Keep the editor usable during a change and require current results for publicati
 a receipt for another resource and the characters allowed in an explanation link.
 
 ## How it connects
+
+Developers run the examples in memory to check the 100 grant limit, old commands and
+explanation links, while separate policy examples compare grant states across tool and model
+settings.
 
 Run the [checks](../src/tool-access.ts) in memory. The [grant tests](../../../tools/facts/test/integration-facts.test.ts)
 also compare grant states across tool and model settings.

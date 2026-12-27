@@ -1,12 +1,21 @@
 # Saved tool definitions
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Saved tool definitions
+
+**Reviewing a changed tool**
+
+Admin opens a change → **Check both saved definitions** → Compare the changed fields
+
 ## What this is
 
-Check saved tool definitions before an admin reviews a changed catalogue.
-For example, an input that used to accept any value may now reject every
-value. Removing that input altogether is a different change.
+A small change to a tool can alter what it accepts. An input that once took any value may
+now refuse every value, which differs from removing the input altogether. This package
+checks the saved definitions so an admin can review such changes accurately.
 
 ## Where it fits
+
+The Web comparison uses the checked definitions from a tool policy reply to show an admin
+which fields changed, without needing access to a tool server.
 
 This [Tools](../README.md) package runs in the browser. The
 [Web comparison](../../../../apps/web/state/tools/comparison/tool-changes.ts) reads the
@@ -20,6 +29,20 @@ flowchart LR
   review -.-> policy["Protocol<br/>policy reply"]
   definitions -.-> zod["Zod<br/>JSON checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are both definitions readable?"} -->|Yes| yesPath["Continue to the name check"]
+  decision -->|No| noPath["Prevent the review"]
+```
+
+- Each definition needs a tool name and a description of its inputs.
+- Rules that explicitly accept or refuse every value are kept, along with additional
+  information for the full review.
+- A valid definition without named properties is accepted and has no named fields to
+  compare.
 
 ## What it is responsible for
 

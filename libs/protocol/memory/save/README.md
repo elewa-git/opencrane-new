@@ -1,12 +1,21 @@
 # Saving a Memory fact
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Memory messages](../README.md) › Saving a Memory fact
+
+**Saving something to memory**
+
+Write a fact or preference → **Check the draft and command** → Confirm the saved fact
+
 ## What this is
 
-Check a new fact or preference before a member saves it.
-Web can check the text while the member is still choosing where to save it.
-The service also needs a command ID and the references behind the fact.
+A member may start writing a fact before choosing where to keep it. Checking the text early
+lets them correct a problem before they send it. The full request is checked later, once it
+includes a command ID and the references behind the fact.
 
 ## Where it fits
+
+The Web store checks the draft, then Server passes the full command to the Memory service,
+which decides who may write and records the event.
 
 The [Web store](../../../../apps/web/state/memory/memory-panel-store-input.ts)
 checks the draft. [Server](../../../../apps/server/src/memory/README.md) passes
@@ -23,6 +32,15 @@ flowchart LR
   changes -.-> save
   save -.-> events["Memory events<br/>text and reference rules"]
 ```
+
+### Business logic
+
+- Draft text must meet the limits on its length in bytes and the characters it contains.
+- Each entry must be identified as a fact or a preference, and its sources and earlier
+  revisions are checked too.
+- These checks cannot grant access or save anything themselves.
+- If a reply is lost, Web can use the same command ID to check the result, and the service
+  decides whether the change already took effect.
 
 ## What it is responsible for
 

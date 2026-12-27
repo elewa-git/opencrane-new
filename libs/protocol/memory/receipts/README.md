@@ -1,12 +1,22 @@
 # Memory change receipts
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Memory messages](../README.md) › Memory change receipts
+
+**Changing saved memory**
+
+Send a memory change → **Check the receipt** → Update the panel
+
 ## What this is
 
-Check the results of saving, correcting or forgetting a Memory fact.
-A lost reply can leave a change unconfirmed. The website can check the
-original command without asking the person to send it again.
+A connection can drop just after someone saves, corrects or forgets a fact. They then need
+to know whether the change happened. A receipt lets the website check the original command
+without asking the person to send it again.
 
 ## Where it fits
+
+The Web store picks the check for its operation, then compares the receipt with the request.
+Nightly maintenance also uses a shared reply value, which confirms that an allowance was
+saved without starting any work.
 
 [Nightly maintenance](../../../memory/maintenance/README.md) uses a named
 reply value to confirm a saved allowance without starting work.
@@ -24,6 +34,20 @@ flowchart LR
   nightly["Memory<br/>nightly preparation"] -.-> receipts
   receipts -.-> zod["Zod<br/>reply validation"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has cleanup finished for the accepted removal?"} -->|Yes| yesPath["Receipt can give the forgotten time"]
+  decision -->|No| noPath["Keep text hidden, cleanup pending"]
+```
+
+- A save is confirmed only when the receipt identifies the collection, fact and revision.
+- A correction and a removal remain distinct, even when they share a revision.
+- An accepted removal hides the text straight away, although cleanup may still be pending.
+- Only a completed removal can give the time the fact was forgotten.
+- If the service is busy, its reply can ask the website to retry the save.
 
 ## What it is responsible for
 

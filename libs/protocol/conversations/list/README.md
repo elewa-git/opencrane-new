@@ -1,12 +1,21 @@
 # Conversation lists
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Conversation messages](../README.md) › Conversation lists
+
+**Finding a saved conversation**
+
+Follow a saved link → **Select the right list** → Load the first page
+
 ## What this is
 
-Identify a member’s recent or archived conversation list from a link or request.
-Both links and searches must open the list the member chose. Each archive or
-read command names the membership it is meant to change.
+Members keep recent and archived conversations in separate lists. A saved link or search
+must open the list they chose, even when they return later. These names and checks also make
+sure that an archive or read command states which membership it should change.
 
 ## Where it fits
+
+Web uses the names to select a section, and Server checks each request before Conversations
+reads the list.
 
 [Web](../../../../apps/web/state/conversations/list/README.md) reads these names when
 someone opens a saved chat link, selects a section or requests a page. They are part
@@ -25,6 +34,18 @@ flowchart LR
   commands -->|check join and event IDs| ids["Conversation IDs"]
   commands -->|checked request| choices["Conversation preferences"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the member archived this conversation?"} -->|Yes| yesPath["Match it to the archived list"]
+  decision -->|No| noPath["Match it to the recent list"]
+```
+
+- Visible chats and the welcome conversation follow the same section filter.
+- Search text, page size and the length of the next page token are checked.
+- A change must carry a valid command ID, join ID and requested position.
 
 ## What it is responsible for
 

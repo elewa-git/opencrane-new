@@ -1,11 +1,21 @@
 # Transcript and receipt names
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Conversation messages](../README.md) › Transcript and receipt names
+
+**Following a conversation**
+
+Server releases rows the member may see → **Recognise the kind of change** → Web shows it or confirms the command
+
 ## What this is
 
-Identify the saved changes Web can display or use to confirm a conversation command.
-For example, creating a chat and posting its first message leave different records.
+Creating a chat and posting its first message leave two different records. Web needs to tell
+them apart before it can show a message or confirm that a request was saved. This package
+gives Web and the writers of those records the same names for each change.
 
 ## Where it fits
+
+Web uses these names after Protocol has checked a row. They help it decide how to display
+the change or whether the row answers a command.
 
 This [conversation protocol](../README.md) package supplies the names used in
 [Web state](../../../../apps/web/state/conversations/README.md). Server selects the
@@ -23,6 +33,15 @@ flowchart LR
   names -.-> decisions["Decisions"]
   names -.-> uploads["File changes"]
 ```
+
+### Business logic
+
+- A saved message is distinct from a new conversation or a changed preference.
+- File receipts, commands, permission decisions and tool reports each have their own name.
+- Visible reply fragments are matched to the completed message and the outcome of its turn.
+- A store that recognises a receipt must also check the command ID.
+- A name grants no access, because Server checks the member's access before releasing the
+  row.
 
 ## What it is responsible for
 

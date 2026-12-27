@@ -1,11 +1,21 @@
 # Sign-in and first ownership
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Identity replies](../README.md) › Sign-in and first ownership
+
+**Setting up a new installation**
+
+Person submits the installation code → **Web checks the ownership claim reply** → Show the next step or the reason
+
 ## What this is
 
-Read sign-in details and the result of claiming the first owner account.
-A missing reply and a signed-out reply call for different messages.
+The first person to set up an installation needs a clear answer when they claim the owner
+account. Returning members also need to know whether they are still signed in. These checks
+help Web tell a signed-out person from a reply that is missing or damaged.
 
 ## Where it fits
+
+The session and claim stores in Web make the requests, use these checks on each reply and
+choose what to display.
 
 Web and Server use the same [Identity](../README.md) paths and rejection codes.
 The [session and claim stores](../../../../apps/web/state/identity/README.md)
@@ -20,6 +30,20 @@ flowchart LR
   server -.->|refusal redirect| sessions
   sessions -.-> zod["Zod<br/>field checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the HTTP result and confirmation both show success?"} -->|Yes| yesPath["Show the next setup step"]
+  decision -->|No| noPath["Do not confirm ownership"]
+```
+
+- A sign-in check reads the sign-in flag and drops unrelated personal details.
+- A form that can suggest a display name needs the user field to be present in the reply.
+- Web confirms a claim when the expected HTTP result and the server's confirmation are both
+  present.
+- Known refusal reasons let Web explain what happened.
 
 ## What it is responsible for
 

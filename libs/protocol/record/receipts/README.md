@@ -1,13 +1,21 @@
 # Receipts for saved changes
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Record messages](../README.md) › Receipts for saved changes
+
+**Saving a message or file**
+
+Send a message or upload → **Check the save receipt** → Attach the file or await updates
+
 ## What this is
 
-Check the saved position of a change and the file id of a completed upload.
-A chat message needs a position
-in its event stream. A screenshot also needs the id of the saved file before
-the browser can attach it to the conversation.
+After sending a message or uploading a screenshot, a member needs to know that it was saved.
+A receipt gives the saved position of the change. For an upload, it also gives the file ID
+the browser needs to attach the screenshot to a conversation.
 
 ## Where it fits
+
+The website and the packages that define command replies share these checks, while Groups
+and Ownership use separate progress checks.
 
 [Record](../README.md) defines the evidence a member can see after a save.
 [Web](../../../../apps/web/state/files/README.md) and the packages that define
@@ -25,6 +33,19 @@ flowchart LR
   receipts -.-> events["Events<br/>file size, id and scan warning"]
   receipts -.-> zod["Zod<br/>reply checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are the position and any file details valid?"} -->|Yes| yesPath["Accept the save status"]
+  decision -->|No| noPath["Leave the save unconfirmed"]
+```
+
+- A file that is too large is caught before the upload starts.
+- An upload receipt needs a file ID and may warn about the age of the virus list.
+- If a reply is lost, a retry can return the original file ID and position.
+- A saved change may still be waiting to appear in the reader's view.
 
 ## What it is responsible for
 

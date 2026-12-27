@@ -1,12 +1,21 @@
 # Tool requests
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Tool requests
+
+**Approving an assistant's tool call**
+
+Receive the assistant's request → **Check its arguments and conversation** → Pass it on for a permission decision
+
 ## What this is
 
-Check the request and signed thread of an agent tool call. A tool request
-names an operation and supplies its arguments. An approval must refer to
-those arguments in the same conversation, even when numeric values look alike.
+When an assistant asks to read a record, the approval must cover that exact request in that
+conversation. This package checks the tool name, the supplied details and the conversation
+it belongs to. It grants no access itself.
 
 ## Where it fits
+
+The Approver uses these checks through Models to understand the request, and the Agent
+Gateway forwards calls that are permitted.
 
 This [Protocol](../../README.md) package runs in the silo. The
 [Approver](../../../../apps/approver/README.md) uses it through
@@ -28,6 +37,21 @@ flowchart LR
   reply["Tools<br/>reply check"] -.-> request
   settings["OAuth settings"] -.->|name spelling| request
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do both references match the signed turn?"} -->|Yes| yesPath["Continue to access checks"]
+  decision -->|No| noPath["Refuse the request"]
+```
+
+- Approval for one set of arguments cannot be reused for another, so the original spelling
+  of each number is preserved.
+- Both conversation references must match the signed turn, and one mismatch is enough to
+  refuse the request.
+- Two kinds of request can read the catalogue before any tool is called.
+- Callers must also reject reserved tool names before sending a call onwards.
 
 ## What it is responsible for
 

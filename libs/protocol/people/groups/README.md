@@ -1,13 +1,22 @@
 # Group membership
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Group membership
+
+**Managing group membership**
+
+Choose someone to add → **Check and save the change** → Confirm permissions caught up
+
 ## What this is
 
-Check the group directory, requests to change membership and receipts for those changes.
-In [People](../README.md), an admin needs to see who belongs to a group and whether an edit has
-taken effect. A saved membership change can appear in the directory while
-permission checks are still catching up.
+An administrator adding a colleague to a group needs to know when the change has really
+taken effect. The new name can appear in the directory while permission checks are still
+catching up. These checks cover the group list, the request and the receipt that shows
+progress.
 
 ## Where it fits
+
+The website checks each reply here before updating the screen, and the people service checks
+the complete command before saving it.
 
 The [People screen](../../../../apps/web/src/app/features/people/groups/README.md)
 uses a [store](../../../../apps/web/state/people/groups/README.md) to ask for one
@@ -30,6 +39,27 @@ flowchart LR
   server -.-> groups
   people -.-> groups
 ```
+
+### Business logic
+
+- Creating a group is a separate request from adding or removing a member.
+- A membership change takes its group from the request address, and the people service
+  checks who is making the change.
+- The screen reports success only after the saved change, directory and permissions are all
+  confirmed.
+- The original command identifier lets the website check progress on the same change.
+- Replies claiming that membership opens private conversations or personal memory are
+  rejected.
+
+<details>
+<summary>Technical details</summary>
+
+Check the group directory, requests to change membership and receipts for those changes.
+In [People](../README.md), an admin needs to see who belongs to a group and whether an edit has
+taken effect. A saved membership change can appear in the directory while
+permission checks are still catching up.
+
+</details>
 
 ## What it is responsible for
 

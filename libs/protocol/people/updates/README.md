@@ -1,12 +1,22 @@
 # Live member updates
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Live member updates
+
+**Keeping the member list up to date**
+
+Open the member list → **Check live updates and resume requests** → Show changes or reload the list
+
 ## What this is
 
-Check live member updates and requests to resume the directory feed.
-An owner or admin can reconnect after a short interruption and ask for
-changes since the last one they saw.
+Owners and admins need the member list to stay current, even after a brief loss of
+connection. These checks cover the live updates they receive and the request to carry on
+from the last change they saw. Each reply also shows which version of the directory it came
+from.
 
 ## Where it fits
+
+Server accepts the subscription and checks membership and permission before reading changes,
+then uses these message formats to reply.
 
 The [Server socket](../../../../apps/server/src/realtime/websocket.ts) accepts a
 subscription. [Server](../../../../apps/server/src/realtime/realtime.ts) checks
@@ -23,6 +33,21 @@ flowchart LR
   menu["Web<br/>organisation menu"] -.-> checks
   checks -.-> membership["Membership events<br/>member roles"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the directory been rebuilt?"} -->|Yes| yesPath["Reload from the start"]
+  decision -->|No| noPath["Continue from the last change"]
+```
+
+- A subscription must give a valid position from which to start or resume.
+- Member details, including the role, are checked before they appear in an update.
+- A changed member, a ready notice, a request to start over and a refusal are separate
+  replies.
+- The ready notice tells the reader that the list has caught up.
+- If a repair replaces the directory version, the reader must reload from the start.
 
 ## What it is responsible for
 

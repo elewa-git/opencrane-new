@@ -1,12 +1,21 @@
 # Model call reviews
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Model call reviews
+
+**Settling a disputed model charge**
+
+Open a disputed call → **Check its evidence and receipt** → Submit a decision to Server
+
 ## What this is
 
-Check model call evidence and the receipts for reviewed charges.
-When the final cost is missing, an owner or administrator can review the
-available evidence on the Spending page.
+Sometimes a model call finishes without a final cost. An owner or administrator can then
+review the evidence on the Spending page. This package checks the call details, the evidence
+and any saved decision before they are shown.
 
 ## Where it fits
+
+Web checks each Server reply here before displaying it, and Server remains responsible for
+access and for reading the records.
 
 These [model contracts](../README.md) describe the public part of a review.
 The [Server routes](../../../../apps/server/src/effects/README.md) check access
@@ -24,6 +33,14 @@ flowchart LR
   review -.-> fields["Event amounts and digests"]
   review -.-> zod["Zod field checks"]
 ```
+
+### Business logic
+
+- Server decides whether the evidence is enough, and a refusal includes a status the page
+  can read.
+- After a lost reply, the administrator can reopen the call and look for a saved receipt.
+- The original decision stays separate from the current charge because the budget may still
+  be applying it.
 
 ## What it is responsible for
 

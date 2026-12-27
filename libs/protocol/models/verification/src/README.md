@@ -1,6 +1,14 @@
 # Paid test fields
 
-Keep the verification agent and provider admission in agreement about the permitted request.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Model and spending contracts](../../README.md) › [Paid model test request](../README.md) › Paid test fields
+
+**Testing a model before use**
+
+Administrator approves a test → **Build the fixed request** → Admission compares the request
+
+A paid model test should send exactly what the administrator approved. These files hold the
+fixed request, the agent's name and the gateway timeout. Only the model name can vary, so
+the sender and the checker work from the same wording.
 
 ## What it is responsible for
 
@@ -15,9 +23,18 @@ Construct the fixed body and name the agent and the gateway timeout.
 
 ## How it connects
 
+The verification agent sends the request built here. Provider admission compares every field
+and its order before the call can go any further.
+
 The [agent](../../../../agents/verification/README.md) sends the body.
 [Provider admission](../../../../models/main/src/admission/providers/README.md)
 rejects a request with different fields or field order.
+
+### Business logic
+
+- A paid test must carry the required consent fields.
+- A request with different fields or a different field order is refused.
+- Returned model names, answer content and token counts are checked as well.
 
 ## How to run or test it
 

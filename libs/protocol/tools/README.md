@@ -1,7 +1,14 @@
 # Tool messages
 
-Web helps an admin register a tool server and review what each saved
-tool would accept before deciding whether to approve it.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Protocol](../README.md) › Tool messages
+
+**Adding a tool for a team**
+
+Register a tool server → **Review what tools accept** → Decide on approval
+
+Before approving a tool server, an admin needs to see what each of its tools would accept.
+These packages check the messages behind registration, review and later calls. An unreadable
+reply can then be caught before someone relies on it.
 
 ## What it is responsible for
 
@@ -32,12 +39,21 @@ a participant may see after a lost reply.
 
 ## How it connects
 
+Server checks each registry search here before asking the public registry, and Web uses the
+checked replies to compare two saved lists.
+
 [Server](../../../apps/server/src/integrations/registry-search.ts) checks
 each search before asking the public registry.
 [Web](../../../apps/web/state/tools/README.md) compares two saved lists.
 [Tool policy](policy/README.md) describes the lists and their revisions.
 [Tools](../../tools/approvals/src/original-call-status.ts) reads the saved attempts.
 Neither the comparison nor the checks call a tool.
+
+### Business logic
+
+- Checking a message is separate from deciding to publish a tool or allow a call.
+- The access list must be current enough before it can confirm a server's first publication.
+- Comparing lists or checking messages never calls a tool.
 
 ## How to run or test it
 

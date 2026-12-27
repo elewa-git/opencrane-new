@@ -1,14 +1,21 @@
 # Integration register
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Integration register
+
+**Overseeing an organisation's tool servers**
+
+Read the server list → **Check each row and its age** → Show the list or the refusal
+
 ## What this is
 
-Check the organisation list of integration servers and the reason for a refusal.
-A current review tells the administrator which policy applies. Permission for a
-specific call still depends on the member and assistant. Each row identifies a
-tool server, explains where it came from and shows how many tools are available.
-The list also tells Web when the server read it.
+An administrator needs one place to see which tool servers the organisation has, where they
+came from and how many tools they offer. This package checks that list, when it was read and
+any reason for refusing it.
 
 ## Where it fits
+
+The catalogue builds the rows, Server checks the administrator's current permission before
+returning them, and Web checks the reply before display.
 
 The [catalogue projection](../../../projections/main/src/mcp-catalogue.ts) builds
 rows from recorded events. [Server](../../../../apps/server/src/integrations/README.md)
@@ -26,6 +33,21 @@ flowchart LR
   facts["Catalogue facts and review receipts"] -->|report availability| rows
   rows -.-> status["Protocol<br/>status"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was access refused?"} -->|Yes| yesPath["Clear the rows"]
+  decision -->|No| noPath["Show the latest checked list"]
+```
+
+- A tool list that has never been read is shown separately from a known total of zero.
+- If a refresh fails after a successful read, Web keeps the dated list while a new check is
+  pending.
+- A refusal clears the rows and carries a recognised reason.
+- A current review tells the administrator which policy applies, while each tool call still
+  needs its own permission check for the member and assistant.
 
 ## What it is responsible for
 

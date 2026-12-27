@@ -1,12 +1,21 @@
 # Tool installation
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Tool installation
+
+**Adding a tool server to an organisation**
+
+Search the public registry → **Check the registration reply** → Review the discovered tools
+
 ## What this is
 
-Check registry searches and replies while an admin registers a tool server.
-A registration may have reached Server even when the browser lost the
-reply. The admin needs the correct reference to check the original request.
+An admin adding a tool server may lose the connection just after the registration reaches
+Server. They then need the correct reference to check the original request. This package
+checks registry searches and the replies an admin relies on during installation.
 
 ## Where it fits
+
+Server checks a search before sharing it with the public registry, and Web checks each reply
+before the installation page displays it.
 
 [Server](../../../../apps/server/src/integrations/registry-search.ts) checks a
 search with this [Tools](../README.md) package before sharing the name
@@ -24,6 +33,22 @@ flowchart LR
   stores -.-> checks
   checks -.-> zod["Zod<br/>field checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is it a hosted package?"} -->|Yes| yesPath["Follow checks by server ID"]
+  decision -->|No| noPath["Keep the registration reference"]
+```
+
+- Each search term is checked before it leaves the organisation, and results must contain
+  valid names, versions and HTTPS addresses.
+- A remote registration can return just a reference, while a hosted package also needs a
+  server ID so Web can follow its checks.
+- Tools with missing definitions are marked for another check.
+- When the result of a hosted change is uncertain, the reply keeps that uncertainty visible.
+- Registering a server gives nobody permission to run its tools.
 
 ## What it is responsible for
 

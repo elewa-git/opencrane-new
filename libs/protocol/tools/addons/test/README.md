@@ -1,6 +1,14 @@
 # Add-on message examples
 
-Check what a member or administrator can submit and read.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Tool messages](../../README.md) › [Add-on requests and decisions](../README.md) › Add-on message examples
+
+**Requesting a new tool**
+
+Write a sample request → **Test fields and replies** → Refuse private details
+
+Members and administrators see different parts of the same request process. These tests
+check what each can submit and read. A failure could mean that the two addresses are
+confused, submitted text is changed unexpectedly or private details appear in a result.
 
 ## What it is responsible for
 
@@ -13,6 +21,9 @@ and reject private details in a command result.
 values, returned fields, public outcomes and six refusal reasons.
 
 ## How it connects
+
+Developers run these cases in memory to check public outcomes and six refusal reasons, while
+Server tests cover permissions, recorded decisions and rebuilding the list.
 
 These tests run the [message checks](../src/addon-requests.ts) in memory.
 [Server tests](../../../../../apps/server/test/tools/access/addon-requests.test.ts)

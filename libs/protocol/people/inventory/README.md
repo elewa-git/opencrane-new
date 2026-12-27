@@ -1,13 +1,22 @@
 # Member access reviews
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about people](../README.md) › Member access reviews
+
+**Reviewing a member's access**
+
+Open the member's record → **Review access and gaps** → Confirm the removal
+
 ## What this is
 
-Check the access a member has and what they would lose on departure.
-An administrator needs to know how the person gained access, which grants
-still work and where checks are incomplete. A recorded grant alone does
-not tell the reviewer whether a tool is available.
+Before removing someone, an administrator needs to see what access that person has and what
+they would lose. A recorded grant may no longer work, and some checks may be incomplete.
+This review shows how access was gained, what still works and what remains unknown.
 
 ## Where it fits
+
+The people service prepares the review, and the tools service explains access to a
+particular tool. The member page checks these replies before showing what would change on
+departure.
 
 This [People](../README.md) package describes replies used by the
 [member routes](../../../../apps/server/src/members/directory/inventory-routes.ts)
@@ -27,6 +36,21 @@ flowchart LR
   checks -.-> grants["Events Grants<br/>sources of access"]
   checks -.-> zod["Zod<br/>field checks"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the reviewed positions still match?"} -->|Yes| yesPath["Removal can continue"]
+  decision -->|No| noPath["Removal needs a fresh review"]
+```
+
+- A recorded grant and the result of a current permission check are shown as separate facts.
+- Any missing checks are shown to the administrator alongside the review.
+- The departure review keeps its time, positions and removal permission.
+- The server checks the reviewed positions again before removing the member.
+- An explanation for a missing grant is rejected if it reveals private policy or account
+  details.
 
 ## What it is responsible for
 

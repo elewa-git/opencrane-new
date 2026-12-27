@@ -1,12 +1,21 @@
 # Add-on requests and decisions
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Add-on requests and decisions
+
+**Requesting a new tool**
+
+Member describes a need → **Check request or decision** → Show the saved outcome
+
 ## What this is
 
-Check requests for new tools and the decisions an administrator can send back.
-A member might need a calendar for weekly planning. They can describe the
-need without specifying how to install a tool or who can use it.
+A member might need a calendar for weekly planning without knowing how to install one. They
+can describe the need, and an administrator can answer it. This package checks the messages
+that travel in both directions.
 
 ## Where it fits
+
+Web and Server share these checks, Tools checks access and saves the request or decision,
+and Projections builds the lists that people read.
 
 The [Web store](../../../../apps/web/state/tools/register/requests/README.md) and
 [Server routes](../../../../apps/server/src/integrations/requests/README.md) use
@@ -27,6 +36,21 @@ flowchart LR
   lists -.-> protocol
   protocol -.-> events["Events<br/>request fields"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the tool review current?"} -->|Yes| yesPath["Server can confirm the choice"]
+  decision -->|No| noPath["Request stays open"]
+```
+
+- A member's own requests and the administrator's queue have separate paths.
+- The name, purpose, optional link and decision are checked against the saved fields.
+- An administrator can link a request to an existing tool, but an out-of-date tool review
+  prevents confirmation and leaves the request open.
+- A saved decision neither grants access nor makes a tool call.
+- A refusal can carry a reason that is safe to show publicly.
 
 ## What it is responsible for
 

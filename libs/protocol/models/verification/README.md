@@ -1,11 +1,21 @@
 # Paid model test request
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Model and spending contracts](../README.md) › Paid model test request
+
+**Testing a model before use**
+
+Choose a model to test → **Agree the paid request** → Check the model's reply
+
 ## What this is
 
-Define the single paid request an administrator can authorise to test a model.
-The administrator chooses a model. The test always asks it to reply with OK.
+An administrator who has connected a model provider may want proof that a model answers. A
+real test costs money, so the request is fixed in advance. It always asks the chosen model
+to reply with OK.
 
 ## Where it fits
+
+The verification agent builds its request from this definition, and provider admission uses
+the same definition to check that request before releasing credentials.
 
 The [verification agent](../../../agents/verification/README.md) builds the request.
 [Provider admission](../../../models/main/src/admission/providers/README.md)
@@ -22,6 +32,17 @@ flowchart LR
   agent -->|signed attempt| gateway["Agent Gateway"]
   gateway -->|check before sending| admission
 ```
+
+### Business logic
+
+- The administrator can choose a connection check, a paid test or no test.
+- Each authorised paid test sends a single request with fixed fields and a limited waiting
+  time.
+- Admission refuses a request if the prompt or token limit has been altered, or if the model
+  differs from the signed command.
+- Model names and reported token counts are used only after the reply has been checked.
+- The calling service remains responsible for checking consent, current permissions and the
+  spending limit.
 
 ## What it is responsible for
 

@@ -1,7 +1,15 @@
 # Socket message examples
 
-These tests pass example messages through the same validators as the browser
-and Server.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Connection messages](../../README.md) › [Browser WebSocket messages](../README.md) › Socket message examples
+
+**Keeping a member's screen current**
+
+Prepare example messages → **Check both directions** → Refuse unsafe requests
+
+Members should receive only the details meant for their own browser. These examples cover
+greetings, subscriptions, private output, spending notices and budgets. A failure could mean
+that a request can name another member, assistant or spending limit, or that a bad position
+or unsupported version is accepted.
 
 ## What it is responsible for
 
@@ -18,6 +26,9 @@ member’s browser. Run these tests without a network or database.
   attempt to name a different member, assistant or spending limit.
 
 ## How it connects
+
+Developers run them without a network or database, while separate Server tests check who
+actually receives each reply.
 
 These tests check [the combined contract](../src/README.md) against examples
 with independent field values. The [Server tests](../../../../../apps/server/test/conversations/realtime/README.md)

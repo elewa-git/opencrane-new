@@ -1,12 +1,21 @@
 # Correcting and forgetting a fact
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Memory messages](../README.md) › Correcting and forgetting a fact
+
+**Keeping saved facts accurate**
+
+Review a saved fact → **Check the requested change** → Confirm the result
+
 ## What this is
 
-Check requests to correct or forget a saved Memory fact.
-Each request names the revision that the member or assistant saw. If a
-different revision is current, the service must refuse the change.
+A saved fact can go out of date, or a member may want it forgotten. Someone else could
+change it while they are still reading. Each request therefore names the revision that was
+seen, so a change based on an old version can be refused.
 
 ## Where it fits
+
+Web prepares the request and Server passes it to the Memory service, which uses these checks
+before deciding whether to record the change.
 
 [Web](../../../../apps/web/state/memory/README.md) prepares a request.
 [Server](../../../../apps/server/src/memory/README.md) passes it to
@@ -23,6 +32,17 @@ flowchart LR
   changes -.-> checks
   checks -.-> events["Events<br/>text and references"]
 ```
+
+### Business logic
+
+- If a different revision is current, the service must refuse the change.
+- A correction includes the replacement text, while a request to forget a fact carries only
+  the command and the revision.
+- An assistant must list any earlier facts it used in a correction, and a member's request
+  must leave that field out.
+- Passing these checks grants no access, because the Memory service checks permission before
+  it writes anything.
+- Web reads the reply to learn whether cleanup has finished after a fact is forgotten.
 
 ## What it is responsible for
 

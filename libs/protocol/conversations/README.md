@@ -1,7 +1,14 @@
 # Conversation messages
 
-Web needs to distinguish a single colleague, a group and an assistant before
-showing the participants in a conversation.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Protocol](../README.md) › Conversation messages
+
+**Finding and opening conversations**
+
+Open the conversation list → **Identify each conversation** → Show its participants
+
+A member's list can include a chat with one colleague, a group or an assistant. The browser
+must tell them apart before it shows who is taking part. These messages describe each row,
+along with searches, saved changes and the composer's starting mode.
 
 ## What it is responsible for
 
@@ -19,9 +26,25 @@ They also check the archive and read commands for a join.
 
 ## How it connects
 
+Protocol combines the checked rows with the welcome entry and the marker for the next page.
+
 [Protocol](../README.md) combines the rows with the welcome entry and the next page
 cursor. [Conversation events](../../events/conversations/README.md) supplies the
 identifier and participant checks shared with replay.
+
+### Business logic
+
+- Recent and archived conversations have separate names.
+- An archive or read command must name the membership it is meant to change.
+- Side conversations have their own review, start and retry checks.
+
+<details>
+<summary>Technical details</summary>
+
+Web needs to distinguish a single colleague, a group and an assistant before
+showing the participants in a conversation.
+
+</details>
 
 ## How to run or test it
 
