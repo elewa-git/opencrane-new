@@ -94,7 +94,7 @@ export const mcpEvents = [
     hostedImageCheckedSchema, { serverId: 'mcp_1', attemptId: 1, imageDigest: DIGEST_EXAMPLE,
       platform: 'linux/amd64', checks: { signature: receipt, licence: receipt,
         vulnerability: scanReceipt, malware: scanReceipt } }),
-  event('mcp.hosted_start_observed', 'mcp',
+  event(ToolDiscoveryEventType.HostedStartObserved, 'mcp',
     'Models recorded the exact hosted workload before capturing its tools.',
     mcpHostedStartObservedSchema, { serverId: 'mcp_1', imageDigest: DIGEST_EXAMPLE,
       platform: 'linux/amd64', podUid: 'pod_1', workloadSpecDigest: DIGEST_EXAMPLE,

@@ -1,9 +1,11 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
+import { OAuthEventType } from '@opencrane/events-connections/oauth';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { GatewayEventType } from '@opencrane/events-tools-gateway';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
@@ -18,20 +20,21 @@ import type { McpCatalogueRow } from './mcp-catalogue.types.ts';
 import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
-  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
-  ToolAdmissionEventType.DispatchAdmitted, ToolDiscoveryEventType.Checked, 'mcp.hosted_start_observed',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, GatewayEventType.MemberObserved,
+  ToolAdmissionEventType.DispatchAdmitted, ToolDiscoveryEventType.Checked,
+  ToolDiscoveryEventType.HostedStartObserved,
   ToolRegistrationEventType.Registered,
   ToolDiscoveryEventType.Discovered, ToolRegistrationEventType.Rejected, ToolReviewEventType.Reviewed,
   ToolReviewEventType.Published, ToolReviewEventType.Unpublished, ToolReviewEventType.ModeSet,
   ToolDiscoveryEventType.ToolsChanged,
-  'mcp.oauth_configuration_recorded',
+  OAuthEventType.ConfigurationRecorded,
 ]);
-const policyOnlyEvents = new Set([
+const policyOnlyEvents = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, ToolDiscoveryEventType.Checked,
-  'mcp.hosted_start_observed',
+  ToolDiscoveryEventType.HostedStartObserved,
   ToolReviewEventType.Reviewed, ToolAdmissionEventType.DispatchAdmitted,
-  'mcp.oauth_configuration_recorded',
-  'mcp.configuration_observed',
+  OAuthEventType.ConfigurationRecorded,
+  GatewayEventType.MemberObserved,
 ]);
 type PolicyTool = ToolPolicy['tools'][number];
 type SavedToolMode = PolicyTool['mode'];

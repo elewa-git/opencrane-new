@@ -8,6 +8,8 @@ import { accountModeSchema } from './modes.ts';
 
 /** Name the discovery results used to decide whether a catalogue still has a current review. */
 export const ToolDiscoveryEventType = {
+  /** Identify the hosted workload that must supply the next catalogue. */
+  HostedStartObserved: 'mcp.hosted_start_observed',
   /** Record the tools found when the server reported its first catalogue. */
   Discovered: 'mcp.server_discovered',
   /** Record a changed catalogue and invalidate the previous review. */

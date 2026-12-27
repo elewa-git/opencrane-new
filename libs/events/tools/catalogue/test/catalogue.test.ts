@@ -14,10 +14,11 @@ import {
   ToolReviewEventType,
 } from '../src/review.ts';
 
-/** Keep inspections distinct from the two events that change a catalogue. */
+/** Keep a hosted start and an inspection distinct from changes to the catalogue. */
 function savedDiscoveryEvents()
 {
   const savedNames = {
+    HostedStartObserved: 'mcp.hosted_start_observed',
     Discovered: 'mcp.server_discovered',
     ToolsChanged: 'mcp.tools_changed',
     Checked: 'mcp.catalogue_checked',

@@ -10,6 +10,10 @@ requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms 
 
 ## Discovery
 
+For a hosted server, `ToolDiscoveryEventType.HostedStartObserved` records the
+admitted workload before discovery. A new run needs a new capture even if its
+image digest has stayed the same.
+
 Use `ToolDiscoveryEventType.Discovered` and `ToolDiscoveryEventType.ToolsChanged`
 from `@opencrane/events-tools-catalogue` to identify new catalogue revisions.
 `ToolDiscoveryEventType.Checked` records an inspection. For

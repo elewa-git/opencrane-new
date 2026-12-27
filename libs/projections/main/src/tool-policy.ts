@@ -1,4 +1,5 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
+import { OAuthEventType } from '@opencrane/events-connections/oauth';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
@@ -19,7 +20,7 @@ import { mcpServerReviewedDataSchema, ToolReviewEventType }
   from '@opencrane/events-tools-catalogue/review';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
+import { GatewayEventType, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   ToolDiscoveryEventType,
@@ -31,10 +32,10 @@ import {
 } from '@opencrane/events-tools-catalogue';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 
-const sequenceOnlyEvents = new Set([
+const sequenceOnlyEvents = new Set<string>([
   ToolAdmissionEventType.DispatchAdmitted,
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
-  'mcp.oauth_configuration_recorded',
+  OAuthEventType.ConfigurationRecorded,
 ]);
 
 /** Stop publishing when a review is withdrawn, rejected or invalidated by a tool change. */
@@ -71,10 +72,10 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   if (sequenceChange) {
     return sequenceChange;
   }
-  if (event.type === 'mcp.hosted_start_observed') {
+  if (event.type === ToolDiscoveryEventType.HostedStartObserved) {
     return applyHostedStart(state, event, sequence);
   }
-  if (event.type === 'mcp.configuration_observed') {
+  if (event.type === GatewayEventType.MemberObserved) {
     return applyConfigurationObservation(state, event, sequence);
   }
   requireHostedCaptureSource(event, data);

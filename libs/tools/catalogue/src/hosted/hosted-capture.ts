@@ -1,3 +1,4 @@
+/** @file Record one admitted hosted run and the tools it reports through Gateway. */
 import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -50,7 +51,7 @@ function hostedStartId(silo: string, serverId: string, run: HostedRun) {
 function savedStart(rows: StoredEvent[], startId: string) {
   /** Find the start under its original command reference. */
   function matches(row: StoredEvent) {
-    return row.event.type === 'mcp.hosted_start_observed' &&
+    return row.event.type === ToolDiscoveryEventType.HostedStartObserved &&
       row.event.commandId === startId;
   }
   return rows.findLast(matches);
@@ -148,7 +149,8 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
     throw new Error('Hosted run generation did not advance');
   }
   const data = { serverId, ...run, admissionExpiresAt };
-  const event = envelope(silo, `mcp-${serverId}`, 'mcp.hosted_start_observed', data, startId);
+  const event = envelope(silo, `mcp-${serverId}`,
+    ToolDiscoveryEventType.HostedStartObserved, data, startId);
   event.source = 'models';
   event.principal = { kind: 'system', id: 'models' };
   try {
