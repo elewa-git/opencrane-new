@@ -58,8 +58,7 @@ async function boundsArtifactReads()
     const read = await execute('python3', args);
     assert.strictEqual(read.stdout, 'A report');
     await writeFile(`${root}/artifacts/nested/${reportName}`, 'Changed');
-    const changed = expect(await scan());
-    changed.not.toEqual(entries);
+    expect(await scan()).not.toEqual(entries);
     for (let index = 0; index < limitWithRefusal; index++) {
       await writeFile(`${root}/artifacts/item-${index}.txt`, 'Item');
     }

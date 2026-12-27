@@ -60,14 +60,10 @@ async function keepsTerminalOutcomeAfterComputerStop(testCase: GatedTerminalCase
     const saved = reportJournal(test.driver);
     saved.load();
     const terminals = saved.reports.filter(isTerminal);
-    const terminalReports = expect(terminals);
-    terminalReports.toHaveLength(1);
-    const savedTurn = expect(terminals[0]?.turnId);
-    savedTurn.toBe('first');
-    const savedOutcome = expect(terminals[0]?.type);
-    savedOutcome.toBe(testCase.type);
-    const savedReason = expect(terminals[0]?.reason);
-    savedReason.toBe(testCase.reason);
+    expect(terminals).toHaveLength(1);
+    expect(terminals[0]?.turnId).toBe('first');
+    expect(terminals[0]?.type).toBe(testCase.type);
+    expect(terminals[0]?.reason).toBe(testCase.reason);
   } finally {
     await test.close();
   }
@@ -103,45 +99,35 @@ async function stopsEveryConversation()
     }
     await until(interrupted, 2000);
     const accepted = test.frames.find(isAccepted);
-    const gateReceipt = expect(accepted);
-    gateReceipt.toMatchObject({ type: BridgeExample.Accepted, takeoverId: 'takeover',
+    expect(accepted).toMatchObject({ type: BridgeExample.Accepted, takeoverId: 'takeover',
       generation: 1, affectedTurnIds: ['first', 'second'] });
-    const activeCalls = expect(test.calls);
-    activeCalls.toContain('turn/interrupt:thread-1');
-    const remainingGrants = expect(test.grants.size);
-    remainingGrants.toBe(0);
-    const remainingCatalogues = expect(test.catalogues.size);
-    remainingCatalogues.toBe(0);
-    const beforeStop = expect(test.receipt());
-    beforeStop.toBeUndefined();
+    expect(test.calls).toContain('turn/interrupt:thread-1');
+    expect(test.grants.size).toBe(0);
+    expect(test.catalogues.size).toBe(0);
+    expect(test.receipt()).toBeUndefined();
     test.finish('thread-1');
     await test.flush();
-    const afterFirstCompletion = expect(test.receipt());
-    afterFirstCompletion.toBeUndefined();
+    expect(test.receipt()).toBeUndefined();
     test.finish('thread-2');
     function quiet()
     {
       return Boolean(test.receipt());
     }
     await until(quiet);
-    const finalReceipt = expect(test.receipt());
-    finalReceipt.toEqual({ type: BridgeExample.Quiet, takeoverId: 'takeover',
+    expect(test.receipt()).toEqual({ type: BridgeExample.Quiet, takeoverId: 'takeover',
       generation: 1, affectedTurnIds: ['first', 'second'], epoch: test.receipt()?.['epoch'],
       interruptedTurnIds: ['first', 'second'], preparingTurnIds: [], runningTurnIds: [],
       loadedThreadIds: [], heldApprovalIds: [], executorProof: QuietProof.Unavailable,
       browserProof: QuietProof.Unavailable });
-    const remainingThreads = expect(test.loaded.size);
-    remainingThreads.toBe(0);
+    expect(test.loaded.size).toBe(0);
     const before = [...test.calls];
     test.start('late');
     test.send({ type: BridgeExample.FileBegin });
     await test.flush();
-    const callsAfterStop = expect(test.calls);
-    callsAfterStop.toEqual(before);
+    expect(test.calls).toEqual(before);
     test.send(await test.signedGate({ generation: 2 }));
     const closed = closeDetails.parse(await once(test.socket, 'close'));
-    const closeCode = expect(closed[0]);
-    closeCode.toBe(1008);
+    expect(closed[0]).toBe(1008);
   } finally { await test.close(); }
 }
 it('closes all work before waiting for every terminal completion and unloaded threads',
@@ -167,8 +153,7 @@ async function cancelsLoading()
     await test.flush();
     test.send(gate);
     await test.flush();
-    const leftoverCatalogues = expect(test.catalogues.size);
-    leftoverCatalogues.toBe(0);
+    expect(test.catalogues.size).toBe(0);
     test.loaded.add('late-thread');
     loading.resolve({ thread: { id: 'late-thread' } });
     function quiet()
@@ -176,12 +161,9 @@ async function cancelsLoading()
       return Boolean(test.receipt());
     }
     await until(quiet);
-    const leftoverGrants = expect(test.grants.size);
-    leftoverGrants.toBe(0);
-    const remainingThreads = expect(test.loaded.size);
-    remainingThreads.toBe(0);
-    const callsAfterCancellation = expect(test.calls);
-    callsAfterCancellation.not.toContain('turn/start:late-thread');
+    expect(test.grants.size).toBe(0);
+    expect(test.loaded.size).toBe(0);
+    expect(test.calls).not.toContain('turn/start:late-thread');
   } finally { await test.close(); }
 }
 it('unloads a late preparation without granting or starting it', cancelsLoading);
@@ -203,16 +185,12 @@ async function repeatsAfterReconnect()
     const socket = await test.connect();
     socket.send(JSON.stringify(gate));
     await until(quiet);
-    const repeatedEpoch = expect(test.receipt()?.['epoch']);
-    repeatedEpoch.toBe(epoch);
-    const remainingThreads = expect(test.loaded.size);
-    remainingThreads.toBe(0);
-    const replayedCalls = expect(test.calls);
-    replayedCalls.toContain('thread/unsubscribe:unexpected-thread');
+    expect(test.receipt()?.['epoch']).toBe(epoch);
+    expect(test.loaded.size).toBe(0);
+    expect(test.calls).toContain('thread/unsubscribe:unexpected-thread');
     socket.send(JSON.stringify(await test.signedGate({ takeoverId: 'another' })));
     const closed = closeDetails.parse(await once(socket, 'close'));
-    const closeCode = expect(closed[0]);
-    closeCode.toBe(1008);
+    expect(closed[0]).toBe(1008);
   } finally { await test.close(); }
 }
 it('gates an idle computer and repeats inventory checks with the same epoch on reconnect',
@@ -278,8 +256,7 @@ async function refusesLateGrant(renewal: boolean, installing: boolean)
     pending.resolve();
     await refused;
     await test.flush();
-    const remainingGrants = expect(test.grants.size);
-    remainingGrants.toBe(0);
+    expect(test.grants.size).toBe(0);
     if (renewal && installing)
       return;
     if (renewal)
@@ -329,14 +306,12 @@ async function doesNotInferQuiet(cause: string)
       return frame['type'] === BridgeExample.Unavailable;
     }
     await until(unavailable);
-    const absentReceipt = expect(test.receipt());
-    absentReceipt.toBeUndefined();
+    expect(test.receipt()).toBeUndefined();
     if (cause !== termination.Disconnected) {
       test.start('late');
       await test.flush();
     }
-    const callsAfterStop = expect(test.calls);
-    callsAfterStop.not.toContain('thread/start:thread-2');
+    expect(test.calls).not.toContain('thread/start:thread-2');
   } finally {
     vi.useRealTimers();
     await test.close();
@@ -369,19 +344,14 @@ async function acceptsBeforeResume()
       socket.send(JSON.stringify(gate));
       await test.flush(socket);
       const accepted = test.frames.find(isAccepted);
-      const gateReceipt = expect(accepted);
-      gateReceipt.toMatchObject({ type: BridgeExample.Accepted, takeoverId: 'takeover',
+      expect(accepted).toMatchObject({ type: BridgeExample.Accepted, takeoverId: 'takeover',
         generation: 1, affectedTurnIds: ['first', 'second'] });
       if (attempt === 0)
         epoch = gateEpoch.parse(accepted?.['epoch']);
-      const repeatedEpoch = expect(accepted?.['epoch']);
-      repeatedEpoch.toBe(epoch);
-      const pendingReceipt = expect(test.receipt());
-      pendingReceipt.toBeUndefined();
-      const observedFrames = expect(test.frames);
-      observedFrames.toHaveLength(1);
-      const activeCalls = expect(test.calls);
-      activeCalls.toContain('turn/interrupt:thread-1');
+      expect(accepted?.['epoch']).toBe(epoch);
+      expect(test.receipt()).toBeUndefined();
+      expect(test.frames).toHaveLength(1);
+      expect(test.calls).toContain('turn/interrupt:thread-1');
       socket.terminate();
     }
   } finally {
@@ -416,12 +386,10 @@ async function waitsForPreparedRoutineExit()
     test.send(await test.signedGate());
     await test.flush();
     await delay(100);
-    const beforeExit = expect(test.receipt());
-    beforeExit.toBeUndefined();
+    expect(test.receipt()).toBeUndefined();
     lifetime.resolve();
     await until(quiet);
-    const callsAfterExit = expect(test.calls);
-    callsAfterExit.not.toContain('turn/start:thread-1');
+    expect(test.calls).not.toContain('turn/start:thread-1');
   } finally {
     lifetime.resolve();
     await test.close();

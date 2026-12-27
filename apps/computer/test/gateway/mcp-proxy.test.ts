@@ -336,8 +336,7 @@ async function forwardsExactly()
       'x-opencrane-tool-mode': 'ask' });
     assert.strictEqual(result.status, 200);
     assert.lengthOf(test.received, 1);
-    const forwarded = expect(test.received[0]);
-    forwarded.toMatchObject({ raw: result.raw, url: '/mcp/server/installed',
+    expect(test.received[0]).toMatchObject({ raw: result.raw, url: '/mcp/server/installed',
       headers: { authorization: 'Bearer computer', 'x-turn-token': 'token-thread-A',
         'session-id': primaryThread, 'mcp-name': 'read', 'x-opencrane-tool-mode': 'allow' } });
     assert.notProperty(test.received[0]!.headers, 'x-secret');
@@ -347,8 +346,7 @@ async function forwardsExactly()
     const otherCall = { ...call, params: { ...call.params,
       _meta: { ...metadata, threadId: 'thread-B' } } };
     await test.send(otherCall, {}, loadB);
-    const otherThread = expect(test.received[1]!.headers);
-    otherThread.toMatchObject({ 'session-id': 'thread-B',
+    expect(test.received[1]!.headers).toMatchObject({ 'session-id': 'thread-B',
       'x-turn-token': 'token-thread-B' });
   } finally {
     await test.close();
@@ -581,8 +579,7 @@ async function retainsOnlyOriginalLiveAttempt()
     test.answer(503, false, '{"reason":"dispatch_refused"}');
     await test.approvals.settle(approvalId, HeldCallExample.Approved);
     const signal = test.retainedCall(approvalId);
-    const waitingTurn = expect(signal);
-    waitingTurn.toMatchObject({ approvalId, turnId: primaryThread, callId: 'call' });
+    expect(signal).toMatchObject({ approvalId, turnId: primaryThread, callId: 'call' });
     assert.notInclude(JSON.stringify(signal), 'arguments');
     assert.notInclude(JSON.stringify(signal), 'number');
     assert.isUndefined(test.retainedCall('b'.repeat(64)));
@@ -630,8 +627,7 @@ async function duplicateHoldKeepsOriginalBytes()
     test.answer(503, false, '{"reason":"dispatch_refused"}');
     await test.approvals.settle(approvalId, HeldCallExample.Approved);
     await follower;
-    const originalHold = expect(test.retainedCall(approvalId));
-    originalHold.toMatchObject({ callId: 'call' });
+    expect(test.retainedCall(approvalId)).toMatchObject({ callId: 'call' });
     assert.lengthOf(originalSettled.mock.calls, 0);
     test.approvals.endThread(primaryThread);
     await original;
@@ -662,8 +658,7 @@ async function sendsRetainedReplacementOnlyOnce()
     test.answer(503, false, '{"reason":"dispatch_refused"}');
     await test.approvals.settle(approvalId, HeldCallExample.Approved);
     const retained = test.retainedCall(approvalId);
-    const retainedCall = expect(retained);
-    retainedCall.toMatchObject({ callId: 'call' });
+    expect(retained).toMatchObject({ callId: 'call' });
     test.answer(200, false, '{"jsonrpc":"2.0","id":7,"result":{"content":[]}}');
     await Promise.all([
       test.approvals.settle(approvalId, retryApproval),

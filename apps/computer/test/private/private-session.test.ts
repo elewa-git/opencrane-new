@@ -196,8 +196,7 @@ function expectOneFailure(computer: Computer, turnId: string)
   {
     return frame['type'] === BridgeExample.Failed && frame['turnId'] === turnId;
   }
-  const endedReports = expect(computer.frames.filter(ended));
-  endedReports.toHaveLength(1);
+  expect(computer.frames.filter(ended)).toHaveLength(1);
 }
 
 /** Try a fresh turn after cancellation to check that the private slots are free. */
@@ -223,12 +222,9 @@ async function checksReleasedCapacity(computer: Computer, socket: WebSocket)
   function bothStarted()
   {
     const starts = computer.frames.filter(isStart);
-    const startedCount = expect(starts);
-    startedCount.toHaveLength(2);
-    const firstConversation = expect(starts[0]?.['conversationId']);
-    firstConversation.toBe(firstTurn);
-    const secondConversation = expect(starts[1]?.['conversationId']);
-    secondConversation.toBe(secondTurn);
+    expect(starts).toHaveLength(2);
+    expect(starts[0]?.['conversationId']).toBe(firstTurn);
+    expect(starts[1]?.['conversationId']).toBe(secondTurn);
   }
   await vi.waitFor(bothStarted);
   // Check repeated cancellation cannot free a slot owned by a replacement turn.
@@ -257,8 +253,7 @@ async function releasesCancelledConnections(cause: Cancellation)
     computer.start(secondTurn, restrictedExecution);
     function bothConnecting()
     {
-      const connecting = expect(sockets);
-      connecting.toHaveLength(2);
+      expect(sockets).toHaveLength(2);
     }
     await vi.waitFor(bothConnecting);
     const socket = await cancelConnections(test, cause);
@@ -275,8 +270,7 @@ async function releasesCancelledConnections(cause: Cancellation)
     {
       const expected = { type: BridgeExample.Quiet, preparingTurnIds: [], runningTurnIds: [],
         loadedThreadIds: [], heldApprovalIds: [] };
-      const quietReceipt = expect(computer.receipt());
-      quietReceipt.toMatchObject(expected);
+      expect(computer.receipt()).toMatchObject(expected);
     }
     await vi.waitFor(quiet);
   } finally {
@@ -297,10 +291,8 @@ async function waitsForSupervisorExit()
     computer.start(firstTurn, restrictedExecution);
     function started()
     {
-      const socketCount = expect(test.nativeSockets);
-      socketCount.toHaveLength(1);
-      const startedTurn = expect(computer.frames.some(isStart));
-      startedTurn.toBe(true);
+      expect(test.nativeSockets).toHaveLength(1);
+      expect(computer.frames.some(isStart)).toBe(true);
     }
     await vi.waitFor(started);
     const closeStop = { type: BridgeExample.Stop, turnId: firstTurn, conversationId: firstTurn,
@@ -308,22 +300,19 @@ async function waitsForSupervisorExit()
     computer.socket.send(JSON.stringify(closeStop));
     function inputEnded()
     {
-      const endedInput = expect(test.nativeSockets[0]?.readableEnded);
-      endedInput.toBe(true);
+      expect(test.nativeSockets[0]?.readableEnded).toBe(true);
     }
     await vi.waitFor(inputEnded);
     function isExit(frame: JsonObject)
     {
       return frame['type'] === privateExit;
     }
-    const heldExit = expect(computer.frames.filter(isExit));
-    heldExit.toEqual([]);
+    expect(computer.frames.filter(isExit)).toEqual([]);
 
     test.nativeSockets[0]!.end();
     function exited()
     {
-      const supervisorExit = expect(computer.frames.filter(isExit));
-      supervisorExit.toMatchObject([
+      expect(computer.frames.filter(isExit)).toMatchObject([
         { conversationId: firstTurn, turnId: firstTurn },
       ]);
     }

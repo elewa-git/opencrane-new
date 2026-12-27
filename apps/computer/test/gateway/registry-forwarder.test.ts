@@ -126,8 +126,7 @@ fi
     assert.strictEqual(await hasExited(child), true);
     await delay(100);
     socket = connect(port, '127.0.0.1');
-    const connection = expect(once(socket, 'connect'));
-    await connection.rejects.toThrow('ECONNREFUSED');
+    await expect(once(socket, 'connect')).rejects.toThrow('ECONNREFUSED');
     assert.strictEqual(child.exitCode, signal === Shutdown.Terminate ? 143 : 130);
   } finally {
     socket?.destroy();

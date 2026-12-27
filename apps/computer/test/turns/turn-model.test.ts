@@ -248,8 +248,7 @@ async function refusesChangedRenewal(model: string | undefined)
   const test = modelFixture('gpt-6-luna');
   try {
     await test.runner.start(test.input);
-    const firstCall = expect(test.calls[0]);
-    firstCall.toMatchObject({ model: 'gpt-6-luna' });
+    expect(test.calls[0]).toMatchObject({ model: 'gpt-6-luna' });
     test.setModel(model);
     await rejects(test.runner.renew('thread'), /Turn model changed/);
     strictEqual(test.grants.length, 1);
@@ -270,8 +269,7 @@ async function keepsLegacyTaskModel()
   const test = modelFixture(undefined);
   try {
     await test.runner.start(test.input);
-    const firstCall = expect(test.calls[0]);
-    firstCall.toMatchObject({ model: 'gpt-6.1-sol' });
+    expect(test.calls[0]).toMatchObject({ model: 'gpt-6.1-sol' });
     await test.runner.renew('thread');
     strictEqual(test.grants.length, 2);
     strictEqual(test.calls.length, 1);
@@ -330,14 +328,12 @@ async function doesNotRepeatAnAdmittedSharedTurnAfterRestart()
 
   try {
     strictEqual(reopenedJournal.reports[0]?.sharingClass, 'shared_only');
-    const savedReports = expect(reopenedJournal.reports);
-    savedReports.toMatchObject([
+    expect(reopenedJournal.reports).toMatchObject([
       { type: BridgeExample.Started, turnId: 'turn' },
       { type: BridgeExample.Failed, turnId: 'turn' },
     ]);
     reopenedJournal.replay(0, new Map<number, SettleGrant>(), send);
-    const replayedReports = expect(reports);
-    replayedReports.toMatchObject([
+    expect(reports).toMatchObject([
       { type: BridgeExample.Started, sharingClass: 'shared_only' },
       { type: BridgeExample.Failed },
     ]);
@@ -366,8 +362,7 @@ function keepsSharedOutputThread()
     const reopened = reportJournal({ journal: `${directory}/reports` });
     reopened.load();
     strictEqual(reopened.reports[1]?.threadId, 'shared-thread');
-    const lostOutput = expect(wireReport(reopened.reports[1]));
-    lostOutput.toMatchObject({
+    expect(wireReport(reopened.reports[1])).toMatchObject({
       type: OutcomeExample.OutputLost, threadId: 'shared-thread',
     });
   } finally {
@@ -425,8 +420,7 @@ async function recordsTerminalReason(testCase: TerminalReasonCase)
     const notification = { method: completionMethod, params };
     test.runner.complete(notification);
     const terminal = test.reports.at(-1)!;
-    const failure = expect(terminal);
-    failure.toMatchObject({ type: BridgeExample.Failed, reason: testCase.reason,
+    expect(terminal).toMatchObject({ type: BridgeExample.Failed, reason: testCase.reason,
       nativeTermination: terminationProof });
     if (testCase.nativeError) {
       const encoded = JSON.stringify(terminal);
@@ -467,8 +461,7 @@ async function explainsExecutionModeMismatch()
     const runner = turnRunner(test.driver, journal, send, closeSocket);
     await runner.start(input);
     deepStrictEqual(test.calls, []);
-    const lastReport = expect(test.reports.at(-1));
-    lastReport.toMatchObject({ type: BridgeExample.Failed, reason: modelError });
+    expect(test.reports.at(-1)).toMatchObject({ type: BridgeExample.Failed, reason: modelError });
   } finally {
     test.finish();
   }
@@ -574,8 +567,7 @@ async function preservesModelAccessRefusal(status: string)
       threadId: 'thread', turn: { id: nativeId, status,
         error: { message: 'Private native error' } },
     } });
-    const lastReport = expect(test.reports.at(-1));
-    lastReport.toMatchObject({
+    expect(test.reports.at(-1)).toMatchObject({
       type: BridgeExample.Failed, reason: accessRefused,
     });
     strictEqual(test.calls.length, 1);

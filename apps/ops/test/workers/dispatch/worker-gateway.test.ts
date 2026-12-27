@@ -275,10 +275,8 @@ async function sharedLock(preparationFirst: boolean)
     }
     const waiting = expect.poll(setup.waitingLocks, { timeout: lockTimeout });
     await waiting.toBe(1);
-    const generation = expect((await setup.latest())?.generation);
-    generation.toBe(1);
-    const unchanged = expect(await readFile(gateway.options.configFile));
-    unchanged.toEqual(before);
+    expect((await setup.latest())?.generation).toBe(1);
+    expect(await readFile(gateway.options.configFile)).toEqual(before);
   } finally {
     held.resolve();
     if (preparationFirst)
@@ -286,15 +284,11 @@ async function sharedLock(preparationFirst: boolean)
     await replacing;
   }
   if (preparationFirst) {
-    const interrupted = expect(await replacing);
-    interrupted.toBeInstanceOf(Error);
-    const originalConfig = expect(await readFile(gateway.options.configFile));
-    originalConfig.toEqual(before);
-    const observed = expect(await delivery.observe());
-    observed.toBeNull();
+    expect(await replacing).toBeInstanceOf(Error);
+    expect(await readFile(gateway.options.configFile)).toEqual(before);
+    expect(await delivery.observe()).toBeNull();
   } else {
-    const applied = expect(await replacing);
-    applied.toBeUndefined();
+    expect(await replacing).toBeUndefined();
   }
   async function secondGeneration()
   {
@@ -303,21 +297,16 @@ async function sharedLock(preparationFirst: boolean)
   await until(secondGeneration);
   const tables = await setup.storage.queue.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
-  const tablesFound = expect(tables.rows);
-  tablesFound.toEqual([
+  expect(tables.rows).toEqual([
     { tablename: 'handler_dispatcher' }, { tablename: 'handler_receipts' },
   ]);
   const content = await setup.content.db.query<{ name: string | null }>(
     "SELECT to_regclass('handler_dispatcher') AS name");
-  const dispatcherName = expect(content.rows[0]?.name);
-  dispatcherName.toBeNull();
+  expect(content.rows[0]?.name).toBeNull();
   const jobs = await setup.storage.queue.query<{ id: string }>('SELECT * FROM pgboss.job');
-  const pendingJobs = expect(jobs.rows.length);
-  pendingJobs.toBeGreaterThan(0);
-  const privateAddress = expect(setup.logs());
-  privateAddress.not.toContain(setup.readerUrl.href);
-  const password = expect(setup.logs());
-  password.not.toContain('content-canary');
+  expect(jobs.rows.length).toBeGreaterThan(0);
+  expect(setup.logs()).not.toContain(setup.readerUrl.href);
+  expect(setup.logs()).not.toContain('content-canary');
 }
 it.each([false, true])('shares the production content lock; preparation first: %s', sharedLock);
 
@@ -325,14 +314,11 @@ async function refusesConfiguration(value: string)
 {
   const setup = await fixture(value);
   await waitForFailedExit(setup);
-  const configurationNote = expect(setup.logs());
-  configurationNote.toContain('CONTENT_DATABASE_URL');
-  const hiddenSecret = expect(setup.logs());
-  hiddenSecret.not.toContain('private-canary');
-  const missingTable = expect((await setup.storage.queue.query<{ name: string | null }>(
+  expect(setup.logs()).toContain('CONTENT_DATABASE_URL');
+  expect(setup.logs()).not.toContain('private-canary');
+  expect((await setup.storage.queue.query<{ name: string | null }>(
       "SELECT to_regclass('handler_dispatcher') AS name"))
-    .rows[0]?.['name']);
-  missingTable.toBeNull();
+    .rows[0]?.['name']).toBeNull();
 }
 it.each(['', 'https://private-canary.invalid/content', 'postgres://user:private-canary@%',
   'postgres://user:private-canary@127.0.0.1:1/content'])(
@@ -344,20 +330,15 @@ async function lostContent()
   await until(setup.ready);
   const killed = await setup.content.db.query(`SELECT pg_terminate_backend(pid)
     FROM pg_stat_activity WHERE usename = $1`, [setup.readerUrl.username]);
-  const lostSessions = expect(killed.rows.length);
-  lostSessions.toBeGreaterThan(0);
+  expect(killed.rows.length).toBeGreaterThan(0);
   await waitForFailedExit(setup);
   await setup.publish('alpha');
-  const noPublication = expect(await setup.latest());
-  noPublication.toBeNull();
-  const logHistory = expect(await history(setup.nats.store, 'gateway-config-test', 'test'));
-  logHistory.toEqual([]);
+  expect(await setup.latest()).toBeNull();
+  expect(await history(setup.nats.store, 'gateway-config-test', 'test')).toEqual([]);
   const receipts = await setup.storage.queue.query<{ event_id: string }>(
     'SELECT * FROM handler_receipts');
-  const noReceipts = expect(receipts.rows);
-  noReceipts.toEqual([]);
-  const hiddenSecret = expect(setup.logs());
-  hiddenSecret.not.toContain('content-canary');
+  expect(receipts.rows).toEqual([]);
+  expect(setup.logs()).not.toContain('content-canary');
 }
 it('stops without publishing or acknowledging when the content connection is lost', lostContent);
 
@@ -390,16 +371,12 @@ async function lostConnectionWithQueuedPublication()
     }
     const unfinished = expect.poll(unfinishedJob, { timeout: lockTimeout });
     await unfinished.toBe('retry');
-    const noPublication = expect(await setup.latest());
-    noPublication.toBeNull();
+    expect(await setup.latest()).toBeNull();
     const receipts = await setup.storage.queue.query(
       'SELECT * FROM handler_receipts WHERE event_id = $1', [event.id]);
-    const receiptsCheck = expect(receipts.rows);
-    receiptsCheck.toEqual([]);
-    const privateAddress = expect(setup.logs());
-    privateAddress.not.toContain(setup.readerUrl.href);
-    const password = expect(setup.logs());
-    password.not.toContain('content-canary');
+    expect(receipts.rows).toEqual([]);
+    expect(setup.logs()).not.toContain(setup.readerUrl.href);
+    expect(setup.logs()).not.toContain('content-canary');
   } finally {
     held.resolve();
     await replacement;
@@ -420,10 +397,8 @@ async function waitForFailedExit(setup: WorkerFixture, timeout = 5000)
   }
   await until(stopped, timeout);
   await setup.exited;
-  const signal = expect(setup.child.signalCode);
-  signal.toBeNull();
-  const exitCode = expect(setup.child.exitCode);
-  exitCode.toBe(1);
+  expect(setup.child.signalCode).toBeNull();
+  expect(setup.child.exitCode).toBe(1);
 }
 
 async function waitForWorker(setup: WorkerFixture)
@@ -480,28 +455,20 @@ async function recoversPull()
   setup.pauseResponses(true);
   await setup.nats.seed([second]);
   await waitForLog(setup, 'Retrying dispatcher pull after JetStream failure');
-  const missedHeartbeat = expect(setup.logs());
-  missedHeartbeat.toContain('heartbeats missed');
-  const retryNote = expect(await readFile(setup.recoveryFile, 'utf8'));
-  retryNote.toContain('dispatcher pull: retrying');
-  const priorPosition = expect(await checkpoint(setup));
-  priorPosition.toBe(6);
+  expect(setup.logs()).toContain('heartbeats missed');
+  expect(await readFile(setup.recoveryFile, 'utf8')).toContain('dispatcher pull: retrying');
+  expect(await checkpoint(setup)).toBe(6);
   const interrupted = await setup.nats.dispatcherInfo();
-  const acknowledgedPosition = expect(interrupted.ack_floor.stream_seq);
-  acknowledgedPosition.toBe(6);
-  const deliveredPosition = expect(interrupted.delivered.stream_seq);
-  deliveredPosition.toBe(7);
-  const pending = expect(interrupted.num_ack_pending);
-  pending.toBe(1);
+  expect(interrupted.ack_floor.stream_seq).toBe(6);
+  expect(interrupted.delivered.stream_seq).toBe(7);
+  expect(interrupted.num_ack_pending).toBe(1);
   setup.pauseResponses(false);
 
   await expectBothPublications(setup, [first.id, second.id]);
   const acknowledged = await setup.nats.dispatcherInfo();
   // The consumer counted the interrupted delivery as well as each acknowledged event.
-  const resumed = expect(acknowledged.ack_floor.consumer_seq);
-  resumed.toBeGreaterThan(8);
-  const recoveryNote = expect(await readFile(setup.recoveryFile, 'utf8'));
-  recoveryNote.toContain('dispatcher pull: recovered');
+  expect(acknowledged.ack_floor.consumer_seq).toBeGreaterThan(8);
+  expect(await readFile(setup.recoveryFile, 'utf8')).toContain('dispatcher pull: recovered');
 }
 it('resumes the same durable pull after missed heartbeats and applies each event once',
   recoversPull);
@@ -514,12 +481,10 @@ async function recoversWatcher()
   await waitForLog(setup, 'Retrying computer watcher read after JetStream failure');
   setup.pauseResponses(false);
   await waitForLog(setup, 'Computer watcher read recovered');
-  const watcherRecovery = expect(await readFile(setup.recoveryFile, 'utf8'));
-  watcherRecovery.toContain('computer watcher read: recovered');
+  expect(await readFile(setup.recoveryFile, 'utf8')).toContain('computer watcher read: recovered');
   await setup.publish('alpha');
   await waitForGeneration(setup, 1);
-  const readiness = expect(await readFile(setup.readinessFile, 'utf8'));
-  readiness.toBe(String(setup.child.pid));
+  expect(await readFile(setup.readinessFile, 'utf8')).toBe(String(setup.child.pid));
 }
 it('keeps the worker running when the computer watcher times out reading stream info',
   recoversWatcher);
@@ -530,20 +495,14 @@ async function stopsAfterPersistentFailure()
   await waitForWorker(setup);
   setup.pauseResponses(true);
   await waitForFailedExit(setup, 15_000);
-  const exhaustion = expect(setup.logs());
-  exhaustion.toContain('Dispatcher pull recovery exhausted');
-  const missedHeartbeat = expect(setup.logs());
-  missedHeartbeat.toContain('heartbeats missed');
+  expect(setup.logs()).toContain('Dispatcher pull recovery exhausted');
+  expect(setup.logs()).toContain('heartbeats missed');
   const output = setup.logs();
   const attempts = output.match(/Retrying dispatcher pull after JetStream failure/g);
-  const attemptCount = expect(attempts);
-  attemptCount.toHaveLength(4);
-  const withdrawn = expect(readFile(setup.readinessFile));
-  await withdrawn.rejects.toThrow('ENOENT');
-  const exhaustedNote = expect(await readFile(setup.recoveryFile, 'utf8'));
-  exhaustedNote.toContain('dispatcher pull: exhausted');
-  const checkpointAfterFailure = expect(await checkpoint(setup));
-  checkpointAfterFailure.toBe(0);
+  expect(attempts).toHaveLength(4);
+  await expect(readFile(setup.readinessFile)).rejects.toThrow('ENOENT');
+  expect(await readFile(setup.recoveryFile, 'utf8')).toContain('dispatcher pull: exhausted');
+  expect(await checkpoint(setup)).toBe(0);
 }
 it('stops with a failed exit and withdraws readiness after persistent pull failure',
   stopsAfterPersistentFailure);
@@ -554,10 +513,8 @@ async function stopsAfterServerLoss()
   await waitForWorker(setup);
   await setup.nats.stop();
   await waitForFailedExit(setup, 15_000);
-  const lostServer = expect(setup.logs());
-  lostServer.toMatch(/(Dispatcher pull|Computer watcher read) recovery exhausted/);
-  const withdrawn = expect(readFile(setup.readinessFile));
-  await withdrawn.rejects.toThrow('ENOENT');
+  expect(setup.logs()).toMatch(/(Dispatcher pull|Computer watcher read) recovery exhausted/);
+  await expect(readFile(setup.readinessFile)).rejects.toThrow('ENOENT');
 }
 it('stops when the NATS server disappears and does not come back', stopsAfterServerLoss);
 
@@ -569,8 +526,7 @@ async function waitForPullAt(setup: WorkerFixture, sequence: number)
     return info.ack_floor.stream_seq === sequence && info.num_waiting === 1;
   }
   await until(waiting);
-  const savedPosition = expect(await checkpoint(setup));
-  savedPosition.toBe(sequence);
+  expect(await checkpoint(setup)).toBe(sequence);
 }
 
 async function pendingPublication(setup: WorkerFixture)
@@ -591,17 +547,14 @@ async function expectBothPublications(setup: WorkerFixture, eventIds: readonly s
     return info.ack_floor.stream_seq === 8 && info.num_ack_pending === 0;
   }
   await until(caughtUp);
-  const checkpointAfterReplay = expect(await checkpoint(setup));
-  checkpointAfterReplay.toBe(8);
-  const totalEvents = expect(await setup.nats.store.head());
-  totalEvents.toBe(8);
+  expect(await checkpoint(setup)).toBe(8);
+  expect(await setup.nats.store.head()).toBe(8);
   const effects = await history(setup.nats.store, 'gateway-config-test', 'test');
   function effectPosition(effect: typeof effects[number])
   {
     return effect.sequence;
   }
-  const effectPositions = expect(effects.map(effectPosition));
-  effectPositions.toEqual([4, 8]);
+  expect(effects.map(effectPosition)).toEqual([4, 8]);
   const receipts = await setup.storage.queue.query<{ event_id: string }>(
     `SELECT event_id FROM handler_receipts WHERE handler = 'prepare-gateway-configuration'`,
   );
@@ -610,10 +563,8 @@ async function expectBothPublications(setup: WorkerFixture, eventIds: readonly s
     return receipt.event_id;
   }
   const receivedIds = receipts.rows.map(eventId);
-  const receiptIds = expect(receivedIds.toSorted());
-  receiptIds.toEqual(eventIds.toSorted());
-  const readiness = expect(await readFile(setup.readinessFile, 'utf8'));
-  readiness.toBe(String(setup.child.pid));
+  expect(receivedIds.toSorted()).toEqual(eventIds.toSorted());
+  expect(await readFile(setup.readinessFile, 'utf8')).toBe(String(setup.child.pid));
 }
 
 async function resumesAfterSocketDrop()
@@ -630,15 +581,12 @@ async function resumesAfterSocketDrop()
   await until(delivered);
   setup.proxy!.dropConnections();
   setup.pauseResponses(false);
-  const resumeAt = expect(await checkpoint(setup));
-  resumeAt.toBe(6);
+  expect(await checkpoint(setup)).toBe(6);
   await waitForLog(setup, 'Retrying dispatcher pull after JetStream failure');
   await expectBothPublications(setup, [first.id, second.id]);
-  const recovered = expect(setup.logs());
-  recovered.toContain('Dispatcher pull recovered');
+  expect(setup.logs()).toContain('Dispatcher pull recovered');
   const acknowledged = await setup.nats.dispatcherInfo();
-  const resumed = expect(acknowledged.ack_floor.consumer_seq);
-  resumed.toBeGreaterThan(8);
+  expect(acknowledged.ack_floor.consumer_seq).toBeGreaterThan(8);
 }
 it('closes a pull interrupted by a dropped socket and resumes from the durable position',
   resumesAfterSocketDrop);
@@ -656,24 +604,16 @@ async function exhaustsSocketDrops()
     setup.proxy!.dropConnections();
   }
   await waitForFailedExit(setup, 3000);
-  const inboxCount = expect(new Set(setup.pullInboxes).size);
-  inboxCount.toBe(5);
-  const exhausted = expect(setup.logs());
-  exhausted.toContain('Dispatcher pull recovery exhausted');
-  const noRecovery = expect(setup.logs());
-  noRecovery.not.toContain('Dispatcher pull recovered');
+  expect(new Set(setup.pullInboxes).size).toBe(5);
+  expect(setup.logs()).toContain('Dispatcher pull recovery exhausted');
+  expect(setup.logs()).not.toContain('Dispatcher pull recovered');
   const output = setup.logs();
   const retries = output.match(/Retrying dispatcher pull after JetStream failure/g);
-  const attempts = expect(retries);
-  attempts.toHaveLength(4);
-  const withdrawn = expect(readFile(setup.readinessFile));
-  await withdrawn.rejects.toThrow('ENOENT');
-  const exhaustedNote = expect(await readFile(setup.recoveryFile, 'utf8'));
-  exhaustedNote.toContain('dispatcher pull: exhausted');
-  const checkpointAfterFailure = expect(await checkpoint(setup));
-  checkpointAfterFailure.toBe(0);
-  const acknowledged = expect((await setup.nats.dispatcherInfo()).ack_floor.stream_seq);
-  acknowledged.toBe(0);
+  expect(retries).toHaveLength(4);
+  await expect(readFile(setup.readinessFile)).rejects.toThrow('ENOENT');
+  expect(await readFile(setup.recoveryFile, 'utf8')).toContain('dispatcher pull: exhausted');
+  expect(await checkpoint(setup)).toBe(0);
+  expect((await setup.nats.dispatcherInfo()).ack_floor.stream_seq).toBe(0);
 }
 it('charges repeated socket drops to the pull budget and withdraws readiness', exhaustsSocketDrops);
 
@@ -716,26 +656,21 @@ async function resumesAfterUncertainAck(delivered: boolean)
     await until(acknowledged);
   }
   const interrupted = await setup.nats.dispatcherInfo();
-  const interruptedPosition = expect(interrupted.ack_floor.stream_seq);
-  interruptedPosition.toBe(delivered ? 3 : 2);
+  expect(interrupted.ack_floor.stream_seq).toBe(delivered ? 3 : 2);
   await waitForGeneration(setup, 1);
   const second = await setup.publish('bravo');
-  const savedEvents = expect(await setup.nats.store.head());
-  savedEvents.toBe(7);
-  const dispatcherCheckpoint = expect(await checkpoint(setup));
-  dispatcherCheckpoint.toBe(3);
+  expect(await setup.nats.store.head()).toBe(7);
+  expect(await checkpoint(setup)).toBe(3);
   await waitForLog(setup, 'Retrying dispatcher acknowledgement after JetStream failure');
   // Discard the withheld bytes. A fresh connection cannot receive the original reply.
   setup.proxy!.dropConnections();
   setup.pauseResponses(false);
   await expectBothPublications(setup, [first.id, second.id]);
-  const note = expect(await readFile(setup.recoveryFile, 'utf8'));
-  note
+  expect(await readFile(setup.recoveryFile, 'utf8'))
     .toContain('dispatcher acknowledgement: recovered');
   if (!delivered) {
     const acknowledged = await setup.nats.dispatcherInfo();
-    const resumed = expect(acknowledged.ack_floor.consumer_seq);
-    resumed.toBeGreaterThan(8);
+    expect(acknowledged.ack_floor.consumer_seq).toBeGreaterThan(8);
   }
 }
 it.each([true, false])('resumes after a lost acknowledgement reply, broker acknowledged: %s',
@@ -761,20 +696,14 @@ async function refusesChangedCheckpoint(
   await setup.storage.queue.query(mutation);
   await setup.nats.seed([second]);
   await waitForFailedExit(setup, 3000);
-  const failureDetails = expect(setup.logs());
-  failureDetails.toContain(reason);
+  expect(setup.logs()).toContain(reason);
   const rows = await setup.storage.queue.query('SELECT sequence FROM handler_dispatcher');
-  const savedRows = expect(rows.rows);
-  savedRows.toEqual(expectedRows);
+  expect(rows.rows).toEqual(expectedRows);
   const info = await setup.nats.dispatcherInfo();
-  const deliveredPosition = expect(info.delivered.stream_seq);
-  deliveredPosition.toBe(7);
-  const acknowledgedPosition = expect(info.ack_floor.stream_seq);
-  acknowledgedPosition.toBe(6);
-  const lastGeneration = expect((await setup.latest())?.generation);
-  lastGeneration.toBe(1);
-  const withdrawn = expect(readFile(setup.readinessFile));
-  await withdrawn.rejects.toThrow('ENOENT');
+  expect(info.delivered.stream_seq).toBe(7);
+  expect(info.ack_floor.stream_seq).toBe(6);
+  expect((await setup.latest())?.generation).toBe(1);
+  await expect(readFile(setup.readinessFile)).rejects.toThrow('ENOENT');
 }
 it.each(changedCheckpoints)('refuses a changed checkpoint %s after readiness',
   refusesChangedCheckpoint);
@@ -785,7 +714,6 @@ async function diagnosesSignalledExit()
   await waitForWorker(setup);
   setup.child.kill('SIGKILL');
   await setup.exited;
-  const signal = expect(waitForWorker(setup));
-  await signal.rejects.toThrow('Dispatcher exited with signal SIGKILL');
+  await expect(waitForWorker(setup)).rejects.toThrow('Dispatcher exited with signal SIGKILL');
 }
 it('reports a signalled worker exit when polling readiness', diagnosesSignalledExit);

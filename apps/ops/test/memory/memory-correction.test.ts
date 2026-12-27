@@ -124,12 +124,9 @@ it.each(invalidBindings)('refuses a correction with an unrelated identity %j bef
     const parsed = memoryCorrectedEventSchema.parse(correction);
     const invalid = { ...parsed, data: { ...parsed.data, ...patch } };
     const result = await nats.store.append({ event: invalid, expectedSequence: 1 });
-    const refusal = expect(result);
-    refusal.toEqual({ status: AppendResult.Rejected, reason: AppendResult.InvalidEvent });
-    const unchangedHistory = expect(await history());
-    unchangedHistory.toEqual(before);
-    const position = expect(await nats.store.head(correction.subject));
-    position.toBe(1);
+    expect(result).toEqual({ status: AppendResult.Rejected, reason: AppendResult.InvalidEvent });
+    expect(await history()).toEqual(before);
+    expect(await nats.store.head(correction.subject)).toBe(1);
   });
 
 it('appends a correction whose scope, owner and revision key agree', async function validAppend()
@@ -137,13 +134,10 @@ it('appends a correction whose scope, owner and revision key agree', async funct
   await save(rootId);
   const correction = memoryRecord(rootId, 2);
   const result = await nats.store.append({ event: correction, expectedSequence: 1 });
-  const accepted = expect(result);
-  accepted.toEqual({ status: AppendResult.Accepted, sequence: 2 });
+  expect(result).toEqual({ status: AppendResult.Accepted, sequence: 2 });
   const rows = await history();
-  const revisionCount = expect(rows);
-  revisionCount.toHaveLength(2);
-  const savedCorrection = expect(rows[1]?.event);
-  savedCorrection.toEqual(correction);
+  expect(rows).toHaveLength(2);
+  expect(rows[1]?.event).toEqual(correction);
 });
 
 async function history()
@@ -193,46 +187,33 @@ it('publishes only revision four, preserves its links and erases the old depende
     await storage.reopen();
     runner = new ProjectionRunner(storage.db, nats.reader, logger);
     await runner.rebuild(projection);
-    const keysAfterReplay = expect(await readdir(directory));
-    keysAfterReplay.toEqual(before);
+    expect(await readdir(directory)).toEqual(before);
     const refs = memoryReferences(await history(), 'test', scopeId, keys);
-    const latestRevision = expect(refs.current({ ...root, revision: 4 }));
-    latestRevision.toBe('current');
-    const earlierRevision = expect(refs.current({ ...root, revision: 3 }));
-    earlierRevision.toBe('superseded');
-    const grandchildReference = expect(refs.current({ ...root, memoryId: 'grandchild' }));
-    grandchildReference.not.toBe('current');
+    expect(refs.current({ ...root, revision: 4 })).toBe('current');
+    expect(refs.current({ ...root, revision: 3 })).toBe('superseded');
+    expect(refs.current({ ...root, memoryId: 'grandchild' })).not.toBe('current');
     const reaction = memoryCleanupHandler(nats.store, keys, storage.db);
-    const supportedChanges = expect(reaction.eventTypes);
-    supportedChanges.toContain(MemoryRecord.Corrected);
+    expect(reaction.eventTypes).toContain(MemoryRecord.Corrected);
     await reaction.handle(correction, storage.db);
     await reaction.handle(correction, storage.db);
-    const oldRootKey = expect(keys.status({ ...root, revision: 3 }));
-    oldRootKey.toBe('destroyed');
-    const newRootKey = expect(keys.status({ ...root, revision: 4 }));
-    newRootKey.toBe('available');
-    const childKey = expect(keys.status({ ...root, memoryId: 'child' }));
-    childKey.toBe('destroyed');
-    const grandchildKey = expect(keys.status({ ...root, memoryId: 'grandchild' }));
-    grandchildKey.toBe('destroyed');
+    expect(keys.status({ ...root, revision: 3 })).toBe('destroyed');
+    expect(keys.status({ ...root, revision: 4 })).toBe('available');
+    expect(keys.status({ ...root, memoryId: 'child' })).toBe('destroyed');
+    expect(keys.status({ ...root, memoryId: 'grandchild' })).toBe('destroyed');
     await runner.rebuild(projection);
-    const visibleIds = expect(await readMemoryFactIds(storage.db, 'test', scopeId));
-    visibleIds.toEqual([
+    expect(await readMemoryFactIds(storage.db, 'test', scopeId)).toEqual([
       { memory_id: sourceId }, { memory_id: rootId }, { memory_id: freshChildId },
     ]);
     const result = await storage.db.query<ProjectedCorrection>(`SELECT revision, sources, search_text
       FROM memory_facts WHERE memory_id='root'`);
-    const projectedRevision = expect(result.rows);
-    projectedRevision.toEqual([{ revision: '4',
+    expect(result.rows).toEqual([{ revision: '4',
       sources: [{ memberId: 'alice', commandId: 'statement' }],
       search_text: 'Private root revision 4' }]);
     const sourceChange = await save(sourceId, 2);
     await runner.run(memoryProjection(keys));
     await reaction.handle(sourceChange, storage.db);
-    const rootAfterSourceChange = expect(keys.status({ ...root, revision: 4 }));
-    rootAfterSourceChange.toBe('destroyed');
-    const freshChildAfterSourceChange = expect(keys.status({ ...root, memoryId: freshChildId }));
-    freshChildAfterSourceChange.toBe('destroyed');
+    expect(keys.status({ ...root, revision: 4 })).toBe('destroyed');
+    expect(keys.status({ ...root, memoryId: freshChildId })).toBe('destroyed');
   });
 
 it('recovers correction cleanup, records exhaustion and keeps later revision keys',
@@ -243,40 +224,31 @@ it('recovers correction cleanup, records exhaustion and keeps later revision key
     const candidate = { ...root, revision: 6 };
     keys.provision(candidate);
     const reaction = memoryCleanupHandler(nats.store, keys, storage.db);
-    const beforeProjection = expect(reaction.handle(correction, storage.db));
-    await beforeProjection.rejects.toThrow();
+    await expect(reaction.handle(correction, storage.db)).rejects.toThrow();
     const runtime = cleanupRuntime(reaction);
     try {
       await runtime.start();
       const checkpoint = await nats.reader.head();
-      const pendingJobs = expect(await recoverMemoryCleanup(runtime, nats.reader, checkpoint));
-      pendingJobs.toBe(4);
+      expect(await recoverMemoryCleanup(runtime, nats.reader, checkpoint)).toBe(4);
       await storage.db.query("UPDATE pgboss.job SET state='failed' " +
         "WHERE name='cleanup-memory' AND data->>'id'=$1", [correction.id]);
-      const rescheduledJobs = expect(await recoverMemoryCleanup(runtime, nats.reader, checkpoint));
-      rescheduledJobs.toBe(1);
+      expect(await recoverMemoryCleanup(runtime, nats.reader, checkpoint)).toBe(1);
       await runner.run(memoryProjection(keys));
       await storage.db.query("UPDATE memory_facts SET revision=4 WHERE memory_id='root'");
-      const supersededRow = expect(reaction.handle(correction, storage.db));
-      await supersededRow.rejects.toThrow(
+      await expect(reaction.handle(correction, storage.db)).rejects.toThrow(
         'Superseded memory remains projected');
       await runner.rebuild(memoryProjection(keys));
       await reaction.handle(correction, storage.db);
-      const oldKey = expect(keys.status({ ...root, revision: 4 }));
-      oldKey.toBe('destroyed');
-      const nextKey = expect(keys.status({ ...root, revision: 5 }));
-      nextKey.toBe('available');
-      const candidateKey = expect(keys.status(candidate));
-      candidateKey.toBe('available');
+      expect(keys.status({ ...root, revision: 4 })).toBe('destroyed');
+      expect(keys.status({ ...root, revision: 5 })).toBe('available');
+      expect(keys.status(candidate)).toBe('available');
       const records: EventEnvelope[] = [];
       for (const row of await history()) {
         if (row.event.type === MemoryRecord.Cleanup)
           records.push(row.event);
       }
-      const completions = expect(records);
-      completions.toHaveLength(2);
-      const recordedFields = expect(JSON.stringify(records));
-      recordedFields.not.toMatch(/Private|ciphertext|keyId/);
+      expect(records).toHaveLength(2);
+      expect(JSON.stringify(records)).not.toMatch(/Private|ciphertext|keyId/);
     } finally {
       await runtime.stop();
     }
@@ -295,17 +267,13 @@ it('keeps a later forget permanent and removes the current and candidate keys',
     await runner.run(memoryProjection(keys));
     const cleanup = memoryCleanupHandler(nats.store, keys, storage.db);
     await cleanup.handle(correction, storage.db);
-    const forgottenKey = expect(keys.status({ ...root, revision: 4 }));
-    forgottenKey.toBe('destroyed');
-    const candidateKey = expect(keys.status(candidate));
-    candidateKey.toBe('destroyed');
+    expect(keys.status({ ...root, revision: 4 })).toBe('destroyed');
+    expect(keys.status(candidate)).toBe('destroyed');
     await save(rootId, 6);
     await runner.rebuild(memoryProjection(keys));
-    const remainingIds = expect(await readMemoryFactIds(storage.db, 'test', scopeId));
-    remainingIds.toEqual([{ memory_id: sourceId }]);
+    expect(await readMemoryFactIds(storage.db, 'test', scopeId)).toEqual([{ memory_id: sourceId }]);
     const refs = memoryReferences(await history(), 'test', scopeId, 'event-only');
-    const forgottenReference = expect(refs.current({ ...root, revision: 6 }));
-    forgottenReference.toBe('erased');
+    expect(refs.current({ ...root, revision: 6 })).toBe('erased');
   });
 
 
@@ -325,8 +293,7 @@ it('selects the current correction for nightly review without opening old text',
   }
   await scanNightlyMemory(storage.db, nats.store, 'test', clock(), clock);
   const rows = await history();
-  const nightlySelection = expect(rows.at(-1)?.event.data);
-  nightlySelection.toMatchObject({
+  expect(rows.at(-1)?.event.data).toMatchObject({
     inputRefs: [{ memoryId: sourceId, revision: 1 }, { memoryId: rootId, revision: 4 }],
   });
 });
@@ -340,10 +307,8 @@ it('retains the greatest replaced revision when corrections arrive out of order'
     await save('child', 1, [{ scopeId, memoryId: rootId, revision: 3 }]);
     const erasure = await memoryErasureHistory(await history());
     const superseded = erasure.superseded('test', scopeId);
-    const replacedRevision = expect(superseded.get(rootId));
-    replacedRevision.toBe(3);
-    const hiddenIds = expect(erasure.hidden('test', scopeId));
-    hiddenIds.toEqual(new Set(['child']));
+    expect(superseded.get(rootId)).toBe(3);
+    expect(erasure.hidden('test', scopeId)).toEqual(new Set(['child']));
   });
 
 it('closes the candidate after the greatest hidden revision in reordered history',
@@ -360,8 +325,7 @@ it('closes the candidate after the greatest hidden revision in reordered history
     await runner.run(memoryProjection(keys));
     const cleanup = memoryCleanupHandler(nats.store, keys, storage.db);
     await cleanup.handle(correction, storage.db);
-    const candidateKey = expect(keys.status(candidate));
-    candidateKey.toBe('destroyed');
+    expect(keys.status(candidate)).toBe('destroyed');
   });
 
 function completion(changeId: string)
@@ -392,13 +356,11 @@ it.each(unrelatedCompletions)('keeps cleanup pending for an unrelated completion
     const runtime = cleanupRuntime(reaction);
     try {
       await runtime.start();
-      const outstandingJobs = expect(await recoverMemoryCleanup(runtime, nats.reader, 2));
-      outstandingJobs.toBe(1);
+      expect(await recoverMemoryCleanup(runtime, nats.reader, 2)).toBe(1);
     } finally {
       await runtime.stop();
     }
-    const projectionLag = expect(reaction.handle(correction, storage.db));
-    await projectionLag
+    await expect(reaction.handle(correction, storage.db))
       .rejects.toThrow('Memory projection is behind cleanup');
   });
 
@@ -419,11 +381,9 @@ it.each([{ silo: 'other' }, { subject: 'scope-other' }])(
     const stream = vi.spyOn(nats.store, 'readStream');
     stream.mockImplementation(damagedHistory);
     const reaction = memoryCleanupHandler(nats.store, keys, storage.db);
-    const invalidHistory = expect(reaction.handle(correction, storage.db));
-    await invalidHistory
+    await expect(reaction.handle(correction, storage.db))
       .rejects.toThrow('Unsupported memory cleanup history');
-    const retainedKey = expect(keys.status(root));
-    retainedKey.toBe('available');
+    expect(keys.status(root)).toBe('available');
   });
 
 it('refuses cleanup when a legacy value has no recorded ownership', async function legacyValue()
@@ -435,11 +395,9 @@ it('refuses cleanup when a legacy value has no recorded ownership', async functi
   const correction = await save(rootId, 2);
   await runner.run(memoryProjection(keys));
   const cleanup = memoryCleanupHandler(nats.store, keys, storage.db);
-  const missingOwner = expect(cleanup.handle(correction, storage.db));
-  await missingOwner
+  await expect(cleanup.handle(correction, storage.db))
     .rejects.toThrow('Memory cleanup requires recorded ownership');
-  const retainedKey = expect(keys.status(root));
-  retainedKey.toBe('available');
+  expect(keys.status(root)).toBe('available');
 });
 
 it('refuses completion when key deletion returns without a permanent marker',
@@ -454,13 +412,10 @@ it('refuses completion when key deletion returns without a permanent marker',
     }
     const failedKeys = { ...keys, delete: noDeletion };
     const cleanup = memoryCleanupHandler(nats.store, failedKeys, storage.db);
-    const deletionError = expect(cleanup.handle(correction, storage.db));
-    await deletionError
+    await expect(cleanup.handle(correction, storage.db))
       .rejects.toThrow('Memory deletion was not verified');
-    const retainedKey = expect(keys.status(root));
-    retainedKey.toBe('available');
-    const savedEvents = expect(await nats.store.head());
-    savedEvents.toBe(2);
+    expect(keys.status(root)).toBe('available');
+    expect(await nats.store.head()).toBe(2);
   });
 
 const remainingSearchData = [
@@ -478,11 +433,9 @@ it.each(remainingSearchData)('refuses correction cleanup while a hidden row reta
     await storage.db.query(`UPDATE memory_facts SET ${assignment} WHERE memory_id='child'`);
     const sequence = await nats.store.head();
     const cleanup = memoryCleanupHandler(nats.store, keys, storage.db);
-    const hiddenContent = expect(cleanup.handle(correction, storage.db));
-    await hiddenContent
+    await expect(cleanup.handle(correction, storage.db))
       .rejects.toThrow('Memory search removal was not verified');
-    const lastPosition = expect(await nats.store.head());
-    lastPosition.toBe(sequence);
+    expect(await nats.store.head()).toBe(sequence);
   });
 
 it('refuses completion when an affected projected row is missing', async function missingRow()
@@ -492,11 +445,9 @@ it('refuses completion when an affected projected row is missing', async functio
   await storage.db.query("DELETE FROM memory_facts WHERE memory_id='child'");
   const sequence = await nats.store.head();
   const cleanup = memoryCleanupHandler(nats.store, keys, storage.db);
-  const missingProjection = expect(cleanup.handle(correction, storage.db));
-  await missingProjection
+  await expect(cleanup.handle(correction, storage.db))
     .rejects.toThrow('Memory removal has not been projected');
-  const lastPosition = expect(await nats.store.head());
-  lastPosition.toBe(sequence);
+  expect(await nats.store.head()).toBe(sequence);
 });
 
 /** Change one part of a failed job before asking the handler to report its original event. */
@@ -528,12 +479,9 @@ it.each(invalidRecoveryInputs)('refuses recovery with an invalid %s',
     const runtime = new HandlerRuntime({ db: storage.db, logger, silo, handlers: [reaction] });
     try {
       await runtime.start();
-      const recovery = expect(recoverMemoryCleanup(runtime, nats.reader, checkpoint));
-      await recovery.rejects.toThrow(message);
-      const deadLetters = expect(await runtime.deadLetters('cleanup-memory'));
-      deadLetters.toEqual([]);
-      const lastPosition = expect(await nats.store.head());
-      lastPosition.toBe(2);
+      await expect(recoverMemoryCleanup(runtime, nats.reader, checkpoint)).rejects.toThrow(message);
+      expect(await runtime.deadLetters('cleanup-memory')).toEqual([]);
+      expect(await nats.store.head()).toBe(2);
     } finally {
       await runtime.stop();
     }
@@ -581,17 +529,13 @@ it.each(invalidOriginals)('refuses an exhaustion report with an invalid %s',
       const invalidIdentity = boundary === InvalidOriginal.Handler ||
         boundary === InvalidOriginal.WrongEvent || boundary === InvalidOriginal.Silo;
       if (invalidIdentity) {
-        const invalidDetails = expect(result);
-        await invalidDetails.rejects.toThrow('Invalid cleanup original');
+        await expect(result).rejects.toThrow('Invalid cleanup original');
       } else if (boundary === InvalidOriginal.Callback) {
-        const missingCallback = expect(result);
-        await missingCallback.rejects.toThrow('Cleanup exhaustion handler missing');
+        await expect(result).rejects.toThrow('Cleanup exhaustion handler missing');
       } else {
-        const refusedReport = expect(result);
-        await refusedReport.resolves.toBe(false);
+        await expect(result).resolves.toBe(false);
       }
-      const lastPosition = expect(await nats.store.head());
-      lastPosition.toBe(2);
+      expect(await nats.store.head()).toBe(2);
     } finally {
       await runtime.stop();
     }
@@ -619,14 +563,11 @@ it('ignores duplicate correction delivery without adding a second change',
     const replay = new ProjectionRunner(storage.db, source, logger);
     const projection = memoryProjection(keys);
     await replay.run(projection);
-    const resumePosition = expect(await replay.checkpoint(projection));
-    resumePosition.toBe(3);
+    expect(await replay.checkpoint(projection)).toBe(3);
     const changes = await storage.db.query<{ position: string }>(
       'SELECT position FROM memory_changes WHERE change_id=$1', [correction.id]);
-    const projectedChanges = expect(changes.rows);
-    projectedChanges.toEqual([{ position: '2' }]);
-    const visibleIds = expect(await readMemoryFactIds(storage.db, 'test', scopeId));
-    visibleIds.toEqual([{ memory_id: rootId }]);
+    expect(changes.rows).toEqual([{ position: '2' }]);
+    expect(await readMemoryFactIds(storage.db, 'test', scopeId)).toEqual([{ memory_id: rootId }]);
   });
 
 it('reuses saved cleanup after a lost reply and preserves another owner with the same memory id',
@@ -648,28 +589,20 @@ it('reuses saved cleanup after a lost reply and preserves another owner with the
     async function lostReply(command: Parameters<typeof append>[0]): Promise<never>
     {
       const result = await append(command);
-      const storedReply = expect(result.status);
-      storedReply.toBe('appended');
+      expect(result.status).toBe('appended');
       throw new Error('Reply lost');
     }
     const failing = vi.spyOn(nats.store, 'append');
     failing.mockImplementation(lostReply);
     const reaction = memoryCleanupHandler(nats.store, keys, storage.db);
-    const lostResponse = expect(reaction.handle(correction, storage.db));
-    await lostResponse.rejects.toThrow('Reply lost');
+    await expect(reaction.handle(correction, storage.db)).rejects.toThrow('Reply lost');
     failing.mockRestore();
     const sequence = await nats.store.head();
     await reaction.handle(correction, storage.db);
-    const lastPosition = expect(await nats.store.head());
-    lastPosition.toBe(sequence);
-    const oldKey = expect(keys.status(root));
-    oldKey.toBe('destroyed');
-    const nextKey = expect(keys.status({ ...root, revision: 2 }));
-    nextKey.toBe('available');
-    const otherKey = expect(keys.status(other));
-    otherKey.toBe('available');
-    const otherIds = expect(await readMemoryFactIds(storage.db, 'test', otherScope));
-    otherIds.toEqual([{ memory_id: rootId }]);
-    const privateFact = expect(keys.decrypt(other, encrypted));
-    privateFact.toBe('Private Bob root');
+    expect(await nats.store.head()).toBe(sequence);
+    expect(keys.status(root)).toBe('destroyed');
+    expect(keys.status({ ...root, revision: 2 })).toBe('available');
+    expect(keys.status(other)).toBe('available');
+    expect(await readMemoryFactIds(storage.db, 'test', otherScope)).toEqual([{ memory_id: rootId }]);
+    expect(keys.decrypt(other, encrypted)).toBe('Private Bob root');
   });

@@ -86,8 +86,7 @@ async function publishesOnlyThisTurnsChanges(retainedBytes: boolean)
     const digest = createHash('sha256');
     digest.update(bytes);
     const expectedFile = { name: changedName, size: bytes.length, sha256: digest.digest('hex') };
-    const published = expect(files);
-    published.toEqual([expect.objectContaining(expectedFile)]);
+    expect(files).toEqual([expect.objectContaining(expectedFile)]);
   } finally {
     await computer.close();
     await rm(root, { recursive: true, force: true });

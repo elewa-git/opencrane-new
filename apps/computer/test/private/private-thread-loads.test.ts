@@ -152,8 +152,7 @@ async function fixture(assembled = true, nativeFields: NativeReplyChange = {},
   }
   async function catalogue(input: ToolCatalogue)
   {
-    const authorityMatches = expect(authority.check(input));
-    authorityMatches.toBe(true);
+    expect(authority.check(input)).toBe(true);
     mcp.catalogue(input, true);
     await hold(LoadStage.Catalogue);
   }
@@ -231,8 +230,7 @@ async function fixture(assembled = true, nativeFields: NativeReplyChange = {},
         const address = new URL(endpoint);
         loadKey = address.pathname.split('/')[loadKeySegment]!;
         // Match native startup: discovery may arrive before the server records the id.
-        const earlyDiscovery = expect(await send(loadKey, registration.caller, Method.Discover));
-        earlyDiscovery.toHaveProperty('error');
+        expect(await send(loadKey, registration.caller, Method.Discover)).toHaveProperty('error');
         await hold(LoadStage.Start);
         return { thread };
       }
@@ -240,10 +238,8 @@ async function fixture(assembled = true, nativeFields: NativeReplyChange = {},
         await hold(LoadStage.Reload);
         return {};
       }
-      const methodName = expect(method);
-      methodName.toBe(Method.Inventory);
-      const requestedThread = expect(params['threadId']);
-      requestedThread.toBe(grant.thread);
+      expect(method).toBe(Method.Inventory);
+      expect(params['threadId']).toBe(grant.thread);
       await send(loadKey, registration.caller, Method.Discover);
       offered = record(await send(loadKey, registration.caller))['result'];
       await hold(LoadStage.Inventory);
@@ -266,8 +262,7 @@ async function fixture(assembled = true, nativeFields: NativeReplyChange = {},
         approval.tools = await buildPrivateTurnMemoryTools(approval.input);
       }
       tools = approval.tools;
-      const approvedServers = expect(tools);
-      approvedServers.toHaveLength(1);
+      expect(tools).toHaveLength(1);
     }
     calls.length = 0;
     const binding = { ...identity, caller: registration.caller,
@@ -312,8 +307,7 @@ async function fixture(assembled = true, nativeFields: NativeReplyChange = {},
       listener.close(resolve);
     }
     await new Promise<void>(finish);
-    const upstreamCalls = expect(upstream);
-    upstreamCalls.not.toHaveBeenCalled();
+    expect(upstream).not.toHaveBeenCalled();
   }
   return { turn, loads, authority, mcp, grants, cancelled, ordinaryRpc, send,
     pause, reached, release, refuseDiscovery, close };
@@ -325,43 +319,37 @@ type PrivateTurn = Awaited<ReturnType<PrivateSetup['turn']>>;
 /** Confirm the proxy no longer advertises the private tools. */
 function expectNoCatalogue(test: PrivateSetup)
 {
-  const catalogueCount = expect(test.mcp.size);
-  catalogueCount.toBe(0);
+  expect(test.mcp.size).toBe(0);
 }
 
 /** Discovery must never grant the authority to call a tool. */
 function expectNoGrants(test: PrivateSetup)
 {
-  const grantCount = expect(test.grants.size);
-  grantCount.toBe(0);
+  expect(test.grants.size).toBe(0);
 }
 
 /** Confirm the thread loader has removed the private session. */
 function expectNoLoad(test: PrivateSetup)
 {
-  const loadCount = expect(test.loads.size);
-  loadCount.toBe(0);
+  expect(test.loads.size).toBe(0);
 }
 
 /** Check the exact calls that remove the native thread and confirm it has gone. */
 function expectUnload(calls: string[])
 {
-  const nativeCalls = expect(calls);
-  nativeCalls.toEqual([SessionExample.ReleaseThread, SessionExample.LoadedThreads]);
+  expect(calls).toEqual([SessionExample.ReleaseThread, SessionExample.LoadedThreads]);
 }
 
 /** Check that a discovery refreshes the catalogue before requesting its inventory. */
 function expectDiscovery(calls: string[])
 {
-  const nativeCalls = expect(calls);
-  nativeCalls.toEqual([Method.Reload, Method.Inventory]);
+  expect(calls).toEqual([Method.Reload, Method.Inventory]);
 }
 
 /** Verify that the private process was asked to exit. */
 function expectClosed(turn: PrivateTurn)
 {
-  const closeSession = expect(turn.close);
-  closeSession.toHaveBeenCalled();
+  expect(turn.close).toHaveBeenCalled();
 }
 
 /** Check the refusal while the loader is waiting for a reply from the private process. */
@@ -377,26 +365,20 @@ async function matching()
   try {
     const turn = await test.turn();
     const result = await turn.load();
-    const loadedThread = expect(result['thread']);
-    loadedThread.toEqual(turn.thread);
-    const offeredTools = expect(turn.offered);
-    offeredTools.toEqual({ tools: [definition] });
+    expect(result['thread']).toEqual(turn.thread);
+    expect(turn.offered).toEqual({ tools: [definition] });
     const config = record(record(turn.params)['config']);
-    const configurationKeys = expect(Object.keys(config));
-    configurationKeys.toEqual(['mcp_servers']);
-    const startup = expect(turn.params);
-    startup.toMatchObject({ ephemeral: true, environments: [], sandbox: restrictedSandbox,
+    expect(Object.keys(config)).toEqual(['mcp_servers']);
+    expect(turn.params).toMatchObject({ ephemeral: true, environments: [], sandbox: restrictedSandbox,
       approvalPolicy: noInteractiveApproval });
     expectDiscovery(turn.calls);
     const ordinaryLoad = expect(test.loads.load(turn.input, 'thread-A', {}));
     await ordinaryLoad.rejects.toThrow('Tools could not be reloaded');
-    const ordinaryRequests = expect(test.ordinaryRpc);
-    ordinaryRequests.not.toHaveBeenCalled();
+    expect(test.ordinaryRpc).not.toHaveBeenCalled();
     expectNoGrants(test);
     const call = await test.send(turn.key, turn.binding.caller, Method.Call,
       turn.binding.grant.thread);
-    const refusedCall = expect(record(call['result'])['isError']);
-    refusedCall.toBe(true);
+    expect(record(call['result'])['isError']).toBe(true);
   } finally {
     await test.close();
   }
@@ -410,32 +392,22 @@ async function isolates(generation: number, inputGeneration: number)
     const first = await test.turn();
     const second = await test.turn(otherTurn, generation, inputGeneration);
     await Promise.all([first.load(), second.load()]);
-    const firstId = expect(first.thread['id']);
-    firstId.not.toBe(second.thread['id']);
-    const firstKey = expect(first.key);
-    firstKey.not.toBe(second.key);
-    const firstCaller = expect(first.binding.caller);
-    firstCaller.not.toBe(second.binding.caller);
-    const firstOffer = expect(first.offered);
-    firstOffer.toEqual(second.offered);
-    const catalogueCount = expect(test.mcp.size);
-    catalogueCount.toBe(2);
-    const wrongSecondCaller = expect(await test.send(first.key, second.binding.caller));
-    wrongSecondCaller.toHaveProperty('error');
-    const wrongFirstCaller = expect(await test.send(second.key, first.binding.caller));
-    wrongFirstCaller.toHaveProperty('error');
+    expect(first.thread['id']).not.toBe(second.thread['id']);
+    expect(first.key).not.toBe(second.key);
+    expect(first.binding.caller).not.toBe(second.binding.caller);
+    expect(first.offered).toEqual(second.offered);
+    expect(test.mcp.size).toBe(2);
+    expect(await test.send(first.key, second.binding.caller)).toHaveProperty('error');
+    expect(await test.send(second.key, first.binding.caller)).toHaveProperty('error');
     first.binding.inputGeneration++;
     await expectLoadRefusal(first.load());
     first.binding.inputGeneration--;
-    const preservedCatalogues = expect(test.mcp.size);
-    preservedCatalogues.toBe(2);
+    expect(test.mcp.size).toBe(2);
     await test.loads.cancel(primaryTurn);
-    const remainingCatalogues = expect(test.mcp.size);
-    remainingCatalogues.toBe(1);
+    expect(test.mcp.size).toBe(1);
     const secondOffer = expect(record(await test.send(second.key, second.binding.caller))['result']);
     secondOffer.toEqual({ tools: [definition] });
-    const firstCalls = expect(first.calls);
-    firstCalls.not.toContain(SessionExample.ResumeThread);
+    expect(first.calls).not.toContain(SessionExample.ResumeThread);
     expectDiscovery(second.calls);
   } finally {
     await test.close();
@@ -536,12 +508,10 @@ async function refusesResponse(change: ResponseChange)
     if (change === ResponseChangeCases.Discovery)
       test.refuseDiscovery();
     await expectLoadRefusal(turn.load());
-    const nativeCalls = expect(turn.calls);
-    nativeCalls.toContain(SessionExample.ReleaseThread);
+    expect(turn.calls).toContain(SessionExample.ReleaseThread);
     expectClosed(turn);
     expectNoGrants(test);
-    const revokedAccess = expect(await test.send(turn.key, turn.binding.caller));
-    revokedAccess.toHaveProperty('error');
+    expect(await test.send(turn.key, turn.binding.caller)).toHaveProperty('error');
   } finally {
     await test.close();
   }
@@ -591,8 +561,7 @@ async function refusesLate(name: RaceSelection, stage: Stage, ending: EndCause)
     }
     test.release.resolve();
     await refused;
-    const nativeCalls = expect(turn.calls);
-    nativeCalls.toContain(SessionExample.ReleaseThread);
+    expect(turn.calls).toContain(SessionExample.ReleaseThread);
     expectNoCatalogue(test);
     expectNoLoad(test);
     expectNoGrants(test);
@@ -617,8 +586,7 @@ async function discoveryTimeout()
     await refused;
     test.release.resolve();
     expectNoCatalogue(test);
-    const nativeCalls = expect(turn.calls);
-    nativeCalls.toContain(SessionExample.ReleaseThread);
+    expect(turn.calls).toContain(SessionExample.ReleaseThread);
     expectNoLoad(test);
     expectNoGrants(test);
   } finally {
@@ -643,16 +611,13 @@ async function removesFinishedLoad(ending: EndCause)
       turn.ended.resolve();
       function removed()
       {
-        const loadCount = expect(test.loads.size);
-        loadCount.toBe(0);
+        expect(test.loads.size).toBe(0);
       }
       await vi.waitFor(removed);
     }
     expectNoCatalogue(test);
-    const remainingLoads = expect(test.loads.size);
-    remainingLoads.toBe(0);
-    const revokedAccess = expect(await test.send(turn.key, turn.binding.caller));
-    revokedAccess.toHaveProperty('error');
+    expect(test.loads.size).toBe(0);
+    expect(await test.send(turn.key, turn.binding.caller)).toHaveProperty('error');
     await expectLoadRefusal(turn.load());
     expectNoGrants(test);
   } finally {
@@ -679,10 +644,8 @@ async function hidesCleanupErrors()
     }
     turn.binding.session.rpc = failsUnload;
     const ending = test.loads.cancel(primaryTurn);
-    const cleanupError = expect(ending);
-    await cleanupError.rejects.toThrow('Private tools could not be unloaded');
-    const visibleError = expect(ending);
-    await visibleError.rejects.not.toHaveProperty('cause');
+    await expect(ending).rejects.toThrow('Private tools could not be unloaded');
+    await expect(ending).rejects.not.toHaveProperty('cause');
     expectNoCatalogue(test);
     expectClosed(turn);
   } finally {
@@ -697,11 +660,9 @@ async function loadsRealAssembly(name: Selection)
   try {
     const turn = await test.turn(primaryTurn, 1, 1, name);
     const result = await turn.load();
-    const loadedThread = expect(result['thread']);
-    loadedThread.toEqual(turn.thread);
+    expect(result['thread']).toEqual(turn.thread);
     const definitions = turn.binding.tools[0]!.definitions.map(parseJson);
-    const offeredTools = expect(turn.offered);
-    offeredTools.toEqual({ tools: definitions });
+    expect(turn.offered).toEqual({ tools: definitions });
     if (name === MemoryExample.All) {
       const toolNames = expect(Object.keys(turn.binding.tools[0]!.modes));
       toolNames.toEqual([MemoryExample.Recall, MemoryExample.Remember, MemoryExample.Correct, MemoryExample.Forget]);
@@ -779,21 +740,14 @@ async function removesOnlyOriginalChange(name: ChangeSelection, ending: EndCause
       await refused;
     test.release.resolve();
     await refused;
-    const firstCaller = expect(test.authority.identify(`Bearer ${first.binding.caller}`));
-    firstCaller.toBeUndefined();
-    const secondCaller = expect(test.authority.identify(`Bearer ${second.binding.caller}`));
-    secondCaller.toBe(otherTurn);
-    const firstClose = expect(first.close);
-    firstClose.toHaveBeenCalled();
-    const secondClose = expect(second.close);
-    secondClose.not.toHaveBeenCalled();
-    const catalogueCount = expect(test.mcp.size);
-    catalogueCount.toBe(1);
-    const loadCount = expect(test.loads.size);
-    loadCount.toBe(1);
+    expect(test.authority.identify(`Bearer ${first.binding.caller}`)).toBeUndefined();
+    expect(test.authority.identify(`Bearer ${second.binding.caller}`)).toBe(otherTurn);
+    expect(first.close).toHaveBeenCalled();
+    expect(second.close).not.toHaveBeenCalled();
+    expect(test.mcp.size).toBe(1);
+    expect(test.loads.size).toBe(1);
     expectNoGrants(test);
-    const secondOffer = expect(record(await test.send(second.key, second.binding.caller))['result']);
-    secondOffer.toEqual(second.offered);
+    expect(record(await test.send(second.key, second.binding.caller))['result']).toEqual(second.offered);
   } finally {
     await test.close();
   }
@@ -867,12 +821,10 @@ async function refusesDetachedApproval(change: DetachedPart)
       turn.binding.grant.requesterId = 'bob';
     await expectLoadRefusal(turn.load());
     if (change === DetachedPartCases.Registration) {
-      const unboundCalls = expect(turn.calls);
-      unboundCalls.toEqual([]);
+      expect(turn.calls).toEqual([]);
     }
     else {
-      const revokedCalls = expect(turn.calls);
-      revokedCalls.toEqual([SessionExample.ReleaseThread, SessionExample.LoadedThreads]);
+      expect(turn.calls).toEqual([SessionExample.ReleaseThread, SessionExample.LoadedThreads]);
     }
     expectNoCatalogue(test);
     expectNoGrants(test);
@@ -967,14 +919,10 @@ async function preservesOtherRegistration(change: OwnerChange)
       first.binding.session = second.binding.session;
     test.release.resolve();
     await refused;
-    const firstCaller = expect(test.authority.identify(`Bearer ${first.binding.caller}`));
-    firstCaller.toBeUndefined();
-    const secondCaller = expect(test.authority.identify(`Bearer ${second.binding.caller}`));
-    secondCaller.toBe(otherTurn);
-    const catalogueCount = expect(test.mcp.size);
-    catalogueCount.toBe(1);
-    const secondClose = expect(second.close);
-    secondClose.not.toHaveBeenCalled();
+    expect(test.authority.identify(`Bearer ${first.binding.caller}`)).toBeUndefined();
+    expect(test.authority.identify(`Bearer ${second.binding.caller}`)).toBe(otherTurn);
+    expect(test.mcp.size).toBe(1);
+    expect(second.close).not.toHaveBeenCalled();
     const secondOffer = expect(record(await test.send(second.key, second.binding.caller))['result']);
     secondOffer.toEqual({ tools: [definition] });
   } finally {
@@ -994,14 +942,10 @@ async function refusesForeignRegistrationWithoutClosingIt()
     await second.load();
     first.binding.registration = second.binding.registration;
     await expectLoadRefusal(first.load());
-    const nativeCalls = expect(first.calls);
-    nativeCalls.toEqual([]);
-    const secondCaller = expect(test.authority.identify(`Bearer ${second.binding.caller}`));
-    secondCaller.toBe(otherTurn);
-    const catalogueCount = expect(test.mcp.size);
-    catalogueCount.toBe(1);
-    const secondClose = expect(second.close);
-    secondClose.not.toHaveBeenCalled();
+    expect(first.calls).toEqual([]);
+    expect(test.authority.identify(`Bearer ${second.binding.caller}`)).toBe(otherTurn);
+    expect(test.mcp.size).toBe(1);
+    expect(second.close).not.toHaveBeenCalled();
   } finally {
     await test.close();
   }
@@ -1046,8 +990,7 @@ async function refusesOuterGrantMismatch(field: GrantChange)
     await expectLoadRefusal(turn.load());
     expectUnload(turn.calls);
     expectNoCatalogue(test);
-    const caller = expect(test.authority.identify(`Bearer ${turn.binding.caller}`));
-    caller.toBeUndefined();
+    expect(test.authority.identify(`Bearer ${turn.binding.caller}`)).toBeUndefined();
   } finally {
     await test.close();
   }
@@ -1066,8 +1009,7 @@ async function refusesReapprovedGrant()
     await test.reached.promise;
     turn.binding.grant.expires += 1000;
     const approval = await privateCatalogue(test.authority, turn.binding.caller, turn.binding.grant);
-    const approvedServers = expect(approval.tools);
-    approvedServers.toHaveLength(1);
+    expect(approval.tools).toHaveLength(1);
     turn.binding.tools = approval.tools;
     test.release.resolve();
     await refused;
@@ -1100,8 +1042,7 @@ async function refusesChangedRegistration(change: RegistrationChange)
       turn.binding.registration.caller = 'another-caller';
     test.release.resolve();
     await refused;
-    const caller = expect(test.authority.identify(`Bearer ${turn.binding.caller}`));
-    caller.toBeUndefined();
+    expect(test.authority.identify(`Bearer ${turn.binding.caller}`)).toBeUndefined();
     expectNoCatalogue(test);
     expectClosed(turn);
   } finally {
@@ -1143,8 +1084,7 @@ async function refusesNativeStart(fields: NativeReplyChange)
 {
   const test = await fixture(true, fields);
   try {
-    const unsafeStart = expect(test.turn());
-    await unsafeStart.rejects.toThrow(loadRefusal);
+    await expect(test.turn()).rejects.toThrow(loadRefusal);
     expectNoLoad(test);
     expectNoCatalogue(test);
     expectNoGrants(test);
@@ -1189,8 +1129,7 @@ async function refusesCatalogueShape(change: CatalogueChange)
 {
   const test = await fixture(true, {}, change);
   try {
-    const invalidStart = expect(test.turn(primaryTurn, 1, 1, MemoryExample.All));
-    await invalidStart.rejects.toThrow(loadRefusal);
+    await expect(test.turn(primaryTurn, 1, 1, MemoryExample.All)).rejects.toThrow(loadRefusal);
     expectNoLoad(test);
     expectNoCatalogue(test);
     expectNoGrants(test);
@@ -1216,8 +1155,7 @@ async function loadsPartialCatalogue()
       return record(tool)['name'];
     }
     const names = offered.map(name);
-    const toolNames = expect(names);
-    toolNames.toEqual([MemoryExample.Remember, MemoryExample.Forget]);
+    expect(names).toEqual([MemoryExample.Remember, MemoryExample.Forget]);
     expectDiscovery(turn.calls);
     expectNoGrants(test);
   } finally {

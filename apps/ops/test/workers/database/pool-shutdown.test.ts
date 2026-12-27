@@ -39,16 +39,12 @@ async function reportBothFailures()
   try
   {
     const closing = client.close();
-    const attempts = expect(close);
-    attempts.toHaveBeenCalledTimes(2);
+    expect(close).toHaveBeenCalledTimes(2);
     queries.reject(driverMessage);
     reactions.reject(poolError);
-    const failed = expect(closing);
-    await failed.rejects.toBeInstanceOf(AggregateError);
-    const first = expect(closing);
-    await first.rejects.toHaveProperty('errors.0', poolError);
-    const second = expect(closing);
-    await second.rejects.toHaveProperty('errors.1.cause', driverMessage);
+    await expect(closing).rejects.toBeInstanceOf(AggregateError);
+    await expect(closing).rejects.toHaveProperty('errors.0', poolError);
+    await expect(closing).rejects.toHaveProperty('errors.1.cause', driverMessage);
   }
   finally
   {

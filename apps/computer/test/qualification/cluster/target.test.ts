@@ -7,14 +7,12 @@ const isolated = 'k3d-ocn-computer-a12b34cd';
 
 function acceptsLocalCluster()
 {
-  const node = expect(qualificationNode('k3d-ocn'));
-  node.toBe('k3d-ocn-server-0');
+  expect(qualificationNode('k3d-ocn')).toBe('k3d-ocn-server-0');
 }
 
 function acceptsExplicitTestCluster()
 {
-  const node = expect(qualificationNode(isolated, isolated));
-  node.toBe('k3d-ocn-computer-a12b34cd-server-0');
+  expect(qualificationNode(isolated, isolated)).toBe('k3d-ocn-computer-a12b34cd-server-0');
 }
 
 function rejectsImplicitOrMismatchedContext()
@@ -29,10 +27,8 @@ function rejectsImplicitOrMismatchedContext()
     qualificationNode('k3d-ocn', isolated);
   }
 
-  const implicit = expect(implicitTarget);
-  implicit.toThrow();
-  const mismatch = expect(otherTarget);
-  mismatch.toThrow();
+  expect(implicitTarget).toThrow();
+  expect(otherTarget).toThrow();
 }
 
 function rejectsUnrelatedCluster()
@@ -42,8 +38,7 @@ function rejectsUnrelatedCluster()
     qualificationNode('production', 'production');
   }
 
-  const select = expect(selectProduction);
-  select.toThrow();
+  expect(selectProduction).toThrow();
 }
 
 test('defaults to the local devbox', acceptsLocalCluster);

@@ -63,8 +63,7 @@ async function renewsAndStops()
     await runner.start(turn);
     assert.strictEqual(runner.approvalWaiting('other', approvalId), false);
     assert.strictEqual(runner.approvalWaiting('thread', approvalId), true);
-    const calls = expect(signal);
-    calls.toHaveBeenCalledWith({ type: waitingForApproval, approvalId,
+    expect(signal).toHaveBeenCalledWith({ type: waitingForApproval, approvalId,
       conversationId: 'chat', turnId: 'turn' });
     await Promise.all([runner.renew('thread'), runner.renew('thread')]);
     assert.lengthOf(reports, 2);
@@ -80,8 +79,7 @@ async function renewsAndStops()
     vi.useRealTimers();
     await runner.interrupt({ turnId: 'turn', conversationId: 'chat' });
     assert.deepEqual(operations.slice(-2), ['endHolds', 'turn/interrupt']);
-    const expired = expect(runner.renew('thread'));
-    await expired.rejects.toThrow('Turn ended');
+    await expect(runner.renew('thread')).rejects.toThrow('Turn ended');
     runner.complete({ method: 'turn/completed', params: { threadId: 'thread',
       turn: { status: completedTurn } } });
     assert.deepEqual(operations.slice(-2), ['endHolds', 'grant']);

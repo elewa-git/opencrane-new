@@ -53,10 +53,8 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
   }
   async function respond(request: IncomingMessage, response: ServerResponse)
   {
-    const method = expect(request.method);
-    method.toBe('GET');
-    const path = expect(request.url);
-    path.toContain('/secrets?');
+    expect(request.method).toBe('GET');
+    expect(request.url).toContain('/secrets?');
     lists += 1;
     response.once('close', closed);
     if (hanging) {
@@ -178,37 +176,25 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
         return child.exitCode !== null;
       }
       await until(stoppedAfterFailure);
-      const failedExit = expect(child.exitCode);
-      failedExit.toBe(1);
-      const failedSignal = expect(child.signalCode);
-      failedSignal.toBeNull();
-      const failureLog = expect(output);
-      failureLog.toContain('Connection custody scan failed');
-      const hiddenResponse = expect(output);
-      hiddenResponse.not.toContain('synthetic-private-scan-response');
-      const noLists = expect(lists);
-      noLists.toBe(0);
+      expect(child.exitCode).toBe(1);
+      expect(child.signalCode).toBeNull();
+      expect(output).toContain('Connection custody scan failed');
+      expect(output).not.toContain('synthetic-private-scan-response');
+      expect(lists).toBe(0);
       return;
     }
     if (!configured) {
-      const disabledWarning = expect(output);
-      disabledWarning.toContain('Connection cleanup disabled: custody file is missing');
-      const noCleanupHandler = expect(output);
-      noCleanupHandler.not.toContain('cleanup-connection');
+      expect(output).toContain('Connection cleanup disabled: custody file is missing');
+      expect(output).not.toContain('cleanup-connection');
     }
-    const hiddenFilename = expect(output);
-    hiddenFilename.not.toContain(env.CONNECTION_CUSTODY_FILE);
+    expect(output).not.toContain(env.CONNECTION_CUSTODY_FILE);
     if (changed) {
-      const gatewayWarning = expect(output);
-      gatewayWarning.toContain('prepare-gateway-configuration');
-      const drainWarning = expect(output);
-      drainWarning.toContain('drain');
-      const pendingJobs = expect((await pool.query<{ id: string }>('SELECT * FROM pgboss.job')).rows);
-      pendingJobs.toEqual([]);
+      expect(output).toContain('prepare-gateway-configuration');
+      expect(output).toContain('drain');
+      expect((await pool.query<{ id: string }>('SELECT * FROM pgboss.job')).rows).toEqual([]);
       const receipts = expect((await pool.query<{ event_id: string }>('SELECT * FROM handler_receipts')).rows);
       receipts.toEqual([]);
-      const commands = expect(readFile(`${directory}/calls`));
-      await commands.rejects.toThrow('ENOENT');
+      await expect(readFile(`${directory}/calls`)).rejects.toThrow('ENOENT');
     }
     if (configured && !changed) {
       function listed()
@@ -217,8 +203,7 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
       }
       await until(listed);
       if (hanging) {
-        const activeScan = expect(listClosed);
-        activeScan.toBe(false);
+        expect(listClosed).toBe(false);
         if (watcherFailure) {
           await watcherReady.promise;
           child.send('reject-watcher');
@@ -227,10 +212,8 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
             return output.includes('Computer watcher failed');
           }
           await until(watcherFailed);
-          const watcherCause = expect(output);
-          watcherCause.toContain('Fixture watcher read failed');
-          const privateDetails = expect(output);
-          privateDetails.not.toContain('synthetic-private-watcher-response');
+          expect(output).toContain('Fixture watcher read failed');
+          expect(output).not.toContain('synthetic-private-watcher-response');
           async function readinessWithdrawn()
           {
             try {
@@ -244,35 +227,26 @@ async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
             }
           }
           await until(readinessWithdrawn);
-          const running = expect(child.exitCode);
-          running.toBeNull();
+          expect(child.exitCode).toBeNull();
         }
         child.kill('SIGTERM');
         // Wait for queue shutdown so it cannot hide a missing wait for the scan.
         await runtimeStopped.promise;
         await delay(500);
-        const duringDrain = expect(child.exitCode);
-        duringDrain.toBeNull();
-        const graceful = expect(child.signalCode);
-        graceful.toBeNull();
-        const requestPending = expect(listClosed);
-        requestPending.toBe(false);
+        expect(child.exitCode).toBeNull();
+        expect(child.signalCode).toBeNull();
+        expect(listClosed).toBe(false);
         // Check storage too: the open HTTP request can keep Node alive after storage closes.
-        const storageOpen = expect(storageClosing);
-        storageOpen.toBe(false);
+        expect(storageClosing).toBe(false);
         held.resolve();
         await exited;
-        const outcome = expect(child.exitCode);
-        outcome.toBe(watcherFailure ? 1 : 0);
-        const requestCompleted = expect(listClosed);
-        requestCompleted.toBe(true);
-        const closing = expect(storageClosing);
-        closing.toBe(true);
+        expect(child.exitCode).toBe(watcherFailure ? 1 : 0);
+        expect(listClosed).toBe(true);
+        expect(storageClosing).toBe(true);
       }
     } else {
       await delay(100);
-      const noRequests = expect(lists);
-      noRequests.toBe(0);
+      expect(lists).toBe(0);
     }
   } finally {
     held.resolve();

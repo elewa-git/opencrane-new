@@ -36,8 +36,7 @@ function inventoriesUnnamedCoreAndMinidump()
     const child = spawnSync('python3', args, { input, encoding: 'utf8' });
     assert.strictEqual(child.status, 0, child.stderr);
     const result = parseJson(child.stdout);
-    const receipt = expect(result);
-    receipt.toMatchObject({ files: [
+    expect(result).toMatchObject({ files: [
       { dump: true }, { dump: true }, { dump: true },
     ] });
   } finally {

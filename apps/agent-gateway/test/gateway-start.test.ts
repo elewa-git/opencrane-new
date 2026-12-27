@@ -141,10 +141,8 @@ async function keepsSafeBindDetailsAfterStderrDrain(withContext: boolean)
   try
   {
     const pending = startGateway(options);
-    const status = expect(pending);
-    await status.rejects.toThrow('Address already in use');
-    const privateDetails = expect(pending);
-    await privateDetails.rejects.not.toThrow('fixture-credential-must-stay-private');
+    await expect(pending).rejects.toThrow('Address already in use');
+    await expect(pending).rejects.not.toThrow('fixture-credential-must-stay-private');
   }
   finally
   {

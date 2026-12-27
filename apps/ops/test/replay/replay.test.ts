@@ -44,8 +44,7 @@ async function saveBudgetHistory(store: EventStore)
     const event = envelope('test', 'budget-test', type, payload, undefined, recordedAt);
     const expectedSequence = rows.at(-1)?.sequence ?? 0;
     const result = await store.append({ event, expectedSequence });
-    const status = expect(result.status);
-    status.toBe('appended');
+    expect(result.status).toBe('appended');
   }
 
   const organisation = {
@@ -93,8 +92,7 @@ async function upgradeLegacyBudget()
   {
     const sql = 'SELECT generation FROM projection_generations WHERE name = $1';
     const result = await db.query<{ generation: string | number }>(sql, [budgets.name]);
-    const generation = expect(Number(result.rows[0]?.generation));
-    generation.toBe(1);
+    expect(Number(result.rows[0]?.generation)).toBe(1);
   }
 
   async function runWorker()
@@ -108,10 +106,8 @@ async function upgradeLegacyBudget()
     const exited = waitForExit();
     async function caughtUp()
     {
-      const exitCode = expect(child.exitCode);
-      exitCode.toBeNull();
-      const checkpoint = expect(await runner.checkpoint(budgets));
-      checkpoint.toBe(await nats.store.head());
+      expect(child.exitCode).toBeNull();
+      expect(await runner.checkpoint(budgets)).toBe(await nats.store.head());
     }
     try {
       await vi.waitFor(caughtUp, { timeout: 20_000, interval: 100 });
@@ -120,8 +116,7 @@ async function upgradeLegacyBudget()
       const group = expect(totals(projected, recordedAt, sales));
       group.toMatchObject({ todayCents: 9, monthCents: 9, reservedCents: 0 });
       group.toEqual(totals(actor.state, recordedAt, sales));
-      const overall = expect(totals(projected, recordedAt));
-      overall.toEqual(totals(actor.state, recordedAt));
+      expect(totals(projected, recordedAt)).toEqual(totals(actor.state, recordedAt));
       await checkGeneration();
     } finally {
       child.kill('SIGTERM');
@@ -147,14 +142,11 @@ async function upgradeLegacyBudget()
     const before = await readBudget(db, 'test');
     const args = ['run', 'replay', '--', 'budgets', '--verify'];
     const { stdout } = await exec('npm', args, { env });
-    const summary = expect(stdout);
-    summary.toContain('rebuilt state matched the live projection');
-    const after = expect(await readBudget(db, 'test'));
-    after.toEqual(before);
+    expect(stdout).toContain('rebuilt state matched the live projection');
+    expect(await readBudget(db, 'test')).toEqual(before);
     await checkGeneration();
     const verified = await readBudget(db, 'test');
-    const group = expect(totals(verified, recordedAt, sales));
-    group.toEqual(totals(actor.state, recordedAt, sales));
+    expect(totals(verified, recordedAt, sales)).toEqual(totals(actor.state, recordedAt, sales));
   } finally {
     await nats.close();
     await dbs.close();
@@ -186,11 +178,9 @@ async function checkProjectionPermissions()
   try {
     const change = { event: event('dry-run'), expectedSequence: 0 };
     const appended = await nats.store.append(change);
-    const status = expect(appended.status);
-    status.toBe('appended');
+    expect(appended.status).toBe('appended');
     await replay(['members', '--dry-run'], nats.env('projection'));
-    const summary = expect(output);
-    summary.toHaveBeenCalledWith('DRY RUN: members can replay 1 events; nothing changed.');
+    expect(output).toHaveBeenCalledWith('DRY RUN: members can replay 1 events; nothing changed.');
 
     const connection = await nats.client('projection');
     const statuses = connection.status();
@@ -205,8 +195,7 @@ async function checkProjectionPermissions()
 
     const refusal = waitForRefusal();
     connection.publish('ev.member.attack', '{}');
-    const failure = expect(await refusal);
-    failure.toMatchObject({ operation: publishAttempt, subject: 'ev.member.attack' });
+    expect(await refusal).toMatchObject({ operation: publishAttempt, subject: 'ev.member.attack' });
   } finally {
     output.mockRestore();
     await nats.close();
@@ -219,8 +208,7 @@ async function requireStopConfirmation()
   const nats = await natsFixture();
   try {
     const attempt = replay(['openfga'], nats.env('projection'));
-    const failure = expect(attempt);
-    await failure.rejects.toThrow('stop decisions');
+    await expect(attempt).rejects.toThrow('stop decisions');
   } finally {
     await nats.close();
   }
@@ -234,16 +222,14 @@ async function registerTool(store: EventStore)
   Reflect.deleteProperty(serverData, 'memberId');
   const serverEvent = { ...registered, data: serverData };
   const server = await store.append({ event: serverEvent, expectedSequence: 0 });
-  const serverStatus = expect(server.status);
-  serverStatus.toBe('appended');
+  expect(server.status).toBe('appended');
 
   const mode = event('mode', 'mcp-odoo', 'mcp.tool_mode_set');
   const modeData = { ...mode.data, serverId: 'odoo', toolName: 'read', mode: allowed };
   Reflect.deleteProperty(modeData, 'memberId');
   const modeEvent = { ...mode, data: modeData };
   const policy = await store.append({ event: modeEvent, expectedSequence: 1 });
-  const toolStatus = expect(policy.status);
-  toolStatus.toBe('appended');
+  expect(policy.status).toBe('appended');
 }
 
 /** Check that only a repair makes readers reload the projected catalogue. */
@@ -264,8 +250,7 @@ async function rebuildCatalogue()
   {
     const sql = 'SELECT generation FROM projection_generations WHERE name = $1';
     const result = await db.query<{ generation: string | number }>(sql, [mcpCatalogue.name]);
-    const generation = expect(Number(result.rows[0]?.generation));
-    generation.toBe(expected);
+    expect(Number(result.rows[0]?.generation)).toBe(expected);
   }
 
   try {
@@ -276,26 +261,21 @@ async function rebuildCatalogue()
     const args = ['run', 'replay', '--', 'mcp-catalogue'];
     const verify = [...args, '--verify'];
     const { stdout } = await exec('npm', verify, { env });
-    const summary = expect(stdout);
-    summary.toContain(
+    expect(stdout).toContain(
       'PASS: mcp-catalogue switched atomically at event 2; rebuilt state matched the live projection.',
     );
     const servers = await db.query<{ server_id: string }>('SELECT server_id FROM mcp_catalogue');
-    const entries = expect(servers.rows);
-    entries.toEqual([{ server_id: 'odoo' }]);
+    expect(servers.rows).toEqual([{ server_id: 'odoo' }]);
     const selectTools = 'SELECT tool_name, mode FROM mcp_tool_modes';
     const tools = await db.query<{ tool_name: string; mode: string }>(selectTools);
-    const policy = expect(tools.rows);
-    policy.toEqual([{ tool_name: 'read', mode: allowed }]);
-    const checkpoint = expect(await runner.checkpoint(mcpCatalogue));
-    checkpoint.toBe(2);
+    expect(tools.rows).toEqual([{ tool_name: 'read', mode: allowed }]);
+    expect(await runner.checkpoint(mcpCatalogue)).toBe(2);
     await checkGeneration(0);
 
     await db.query("UPDATE mcp_tool_modes SET mode = 'block'");
     await exec('npm', args, { env });
     const modes = await db.query<{ mode: string }>('SELECT mode FROM mcp_tool_modes');
-    const repaired = expect(modes.rows);
-    repaired.toEqual([{ mode: allowed }]);
+    expect(modes.rows).toEqual([{ mode: allowed }]);
     await checkGeneration(1);
   } finally {
     await nats.close();
@@ -320,12 +300,9 @@ async function checkStoreCommands(apiUrl: string, staleId: string, activeId: str
   const { lines, output } = collectOutput();
   try {
     await replay(['openfga', '--list-stores'], env);
-    const listing = expect(lines);
-    listing.toContain('ID\tNAME\tCREATED\tACTIVE');
-    const stale = expect(lines.some(listsStaleStore));
-    stale.toBe(true);
-    const active = expect(lines.some(listsActiveStore));
-    active.toBe(true);
+    expect(lines).toContain('ID\tNAME\tCREATED\tACTIVE');
+    expect(lines.some(listsStaleStore)).toBe(true);
+    expect(lines.some(listsActiveStore)).toBe(true);
     const deletion = expect(replay(['openfga', '--delete-store', activeId], env));
     await deletion.rejects.toThrow('active OpenFGA store');
     await replay(['openfga', '--delete-store', staleId], env);
@@ -369,8 +346,7 @@ async function retainCompletedStores()
   try {
     const joined = { event: event('joined'), expectedSequence: 0 };
     const saved = await nats.store.append(joined);
-    const status = expect(saved.status);
-    status.toBe('appended');
+    expect(saved.status).toBe('appended');
     const first = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
     const second = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
     const failingSource = { head, subscribe };
@@ -381,8 +357,7 @@ async function retainCompletedStores()
     retained.toEqual(completed.sort());
 
     await checkStoreCommands(fga.apiUrl, first.binding.storeId, second.binding.storeId);
-    const remaining = expect(await storeIds());
-    remaining.toEqual([second.binding.storeId]);
+    expect(await storeIds()).toEqual([second.binding.storeId]);
   } finally {
     for (const store of await listRebuildStores(fga.apiUrl, prefix))
       await deleteStoreById(fga.apiUrl, store.id);

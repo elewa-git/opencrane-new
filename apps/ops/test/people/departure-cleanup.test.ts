@@ -176,8 +176,7 @@ afterEach(close);
 
 async function deliver()
 {
-  const subscriptions = expect(dispatcherHandlerNames({}));
-  subscriptions.toContain('cleanup-departure');
+  expect(dispatcherHandlerNames({})).toContain('cleanup-departure');
   const module = await import('../../src/departure-cleanup.ts');
   function clock()
   {
@@ -202,8 +201,7 @@ async function currentResources()
   await grant(GranteeKind.Team, 'late');
   await grant(GranteeKind.Member, 'alice', 'later-model');
   await runner.run(members);
-  const firstDelivery = expect(deliver());
-  await firstDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   const removals: EventEnvelope['data'][] = [];
   const revocations: EventEnvelope['data'][] = [];
   for await (const row of readEvents(nats.store, 1, await nats.store.head())) {
@@ -212,42 +210,29 @@ async function currentResources()
     if (row.event.type === GrantEventType.Revoked)
       revocations.push(row.event.data);
   }
-  const removedGroups = expect(removals);
-  removedGroups.toEqual([
+  expect(removals).toEqual([
     { teamId: 'early', memberId: 'alice', removedBy: 'opencrane-worker' },
     { teamId: 'late', memberId: 'alice', removedBy: 'opencrane-worker' },
   ]);
-  const revokedCount = expect(revocations);
-  revokedCount.toHaveLength(3);
-  const revokedSubjects = expect(revocations);
-  revokedSubjects.toEqual(expect.arrayContaining([
+  expect(revocations).toHaveLength(3);
+  expect(revocations).toEqual(expect.arrayContaining([
     expect.objectContaining({ granteeKind: GranteeKind.Member, granteeId: 'alice' }),
     expect.objectContaining({ granteeKind: GranteeKind.Assistant, granteeId: 'personal' }),
   ]));
   const personal = await history(nats.store, 'assistant-personal');
-  const personalStatus = expect(personal.at(-1)?.event.data);
-  personalStatus.toEqual({ assistantId: 'personal',
+  expect(personal.at(-1)?.event.data).toEqual({ assistantId: 'personal',
     active: false, changedFields: ['active'], changedBy: 'opencrane-worker' });
-  const sharedStatus = expect(await history(nats.store, 'assistant-shared'));
-  sharedStatus.toHaveLength(1);
-  const otherStatus = expect(await history(nats.store, 'assistant-other'));
-  otherStatus.toHaveLength(1);
-  const computerEvents = expect(await history(nats.store, 'computer-*'));
-  computerEvents.toHaveLength(5);
-  const connectionEvents = expect(await history(nats.store, 'connection-*'));
-  connectionEvents.toHaveLength(1);
-  const pendingAudit = expect(await history(nats.store, 'memberaudit-*'));
-  pendingAudit.toEqual([]);
+  expect(await history(nats.store, 'assistant-shared')).toHaveLength(1);
+  expect(await history(nats.store, 'assistant-other')).toHaveLength(1);
+  expect(await history(nats.store, 'computer-*')).toHaveLength(5);
+  expect(await history(nats.store, 'connection-*')).toHaveLength(1);
+  expect(await history(nats.store, 'memberaudit-*')).toEqual([]);
   await finish();
-  const aliceAccess = expect(await auth.team('alice', 'late'));
-  aliceAccess.toMatchObject({ allowed: false });
-  const bobAccess = expect(await auth.team('bob', 'late'));
-  bobAccess.toMatchObject({ allowed: true });
-  const personalAccess = expect(await auth.use('assistant', 'personal', 'model', 'test-model'));
-  personalAccess
+  expect(await auth.team('alice', 'late')).toMatchObject({ allowed: false });
+  expect(await auth.team('bob', 'late')).toMatchObject({ allowed: true });
+  expect(await auth.use('assistant', 'personal', 'model', 'test-model'))
     .toMatchObject({ allowed: false });
-  const sharedAccess = expect(await auth.use('assistant', 'shared', 'model', 'test-model'));
-  sharedAccess
+  expect(await auth.use('assistant', 'shared', 'model', 'test-model'))
     .toMatchObject({ allowed: true });
 }
 it('cleans current groups and personal grants, leaving shared and other member access intact',
@@ -273,8 +258,7 @@ async function welcomeGrants()
     principal: { kind: PrincipalKind.System, id: 'onboarding-completion' },
     data: { ...example.data, memberId, variant: 'assistant' } };
   const command = { event: completed, expectedSequence: 0 };
-  const completionReceipt = expect((await nats.store.append(command)).status);
-  completionReceipt.toBe('appended');
+  expect((await nats.store.append(command)).status).toBe('appended');
   const handler = modelGrantHandler(nats.store);
   await handler.handle(completed, storage.db);
   await applyPermissions();
@@ -290,13 +274,11 @@ async function welcomeGrants()
       const identityKind = permissionIdentity(grant.granteeKind);
       const permission = await auth.use(identityKind, grant.granteeId,
         grant.resourceType, grant.resourceId);
-      const activePermission = expect(permission.allowed);
-      activePermission.toBe(true);
+      expect(permission.allowed).toBe(true);
       grants.push(grant);
     }
   }
-  const grantCount = expect(grants);
-  grantCount.toHaveLength(4);
+  expect(grants).toHaveLength(4);
   const removed = {
     id: `departure-${++counter}`, silo: 'test', subject: `member-${memberId}`,
     type: MemberEvent.Removed,
@@ -311,8 +293,7 @@ async function welcomeGrants()
 async function revokesWelcomeGrants()
 {
   const grants = await welcomeGrants();
-  const initialDelivery = expect(deliver());
-  await initialDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   await finish();
   const revocationIds: string[] = [];
   for (const grant of grants) {
@@ -325,22 +306,18 @@ async function revokesWelcomeGrants()
         field(row.event.data, 'granteeId') === grant.granteeId;
     }
     const revocation = rows.find(revokesGrant);
-    const savedRevocation = expect(revocation, `Saved revocation for ${grant.granteeKind} ${grant.resourceType}`);
-    savedRevocation
+    expect(revocation, `Saved revocation for ${grant.granteeKind} ${grant.resourceType}`)
       .toBeDefined();
     revocationIds.push(revocation!.event.id);
-    const appliedToPermissions = expect(await auth.applied(revocation!.event.id));
-    appliedToPermissions.toBe(true);
+    expect(await auth.applied(revocation!.event.id)).toBe(true);
     const identityKind = permissionIdentity(grant.granteeKind);
     const permission = await auth.use(identityKind, grant.granteeId,
       grant.resourceType, grant.resourceId);
-    const deniedPermission = expect(permission.allowed, `Revoked ${grant.granteeKind} ${grant.resourceType}`);
-    deniedPermission.toBe(false);
+    expect(permission.allowed, `Revoked ${grant.granteeKind} ${grant.resourceType}`).toBe(false);
   }
   const saved = await completion('welcome');
   const completed = departureCleanupCompletedSchema.parse(saved.data);
-  const grantSection = expect(completed.sections.grants);
-  grantSection.toEqual(expect.arrayContaining(revocationIds));
+  expect(completed.sections.grants).toEqual(expect.arrayContaining(revocationIds));
 }
 it('revokes every welcome-created member and personal assistant grant after removal',
   revokesWelcomeGrants);
@@ -355,8 +332,7 @@ async function retries()
   }
   const failing = vi.spyOn(nats.store, 'append');
   failing.mockImplementationOnce(loseReply);
-  const lostReply = expect(deliver());
-  await lostReply.rejects.toThrow('Reply lost');
+  await expect(deliver()).rejects.toThrow('Reply lost');
   failing.mockRestore();
   await runner.run(members);
   await Promise.allSettled([deliver(), deliver()]);
@@ -372,24 +348,18 @@ async function retries()
   });
   await runner.run(members);
   await deliver();
-  const postRetryPosition = expect(await nats.store.head());
-  postRetryPosition.toBe(saved + 1);
+  expect(await nats.store.head()).toBe(saved + 1);
   const outcomes: EventEnvelope[] = [];
   for await (const row of readEvents(nats.store, 1, saved)) {
     if (row.event.source !== workerSource)
       continue;
-    const eventName = expect(row.event.id);
-    eventName.toMatch(/^[a-f0-9]{64}$/u);
-    const commandId = expect(row.event.commandId);
-    commandId.toBe(row.event.id);
-    const eventTime = expect(row.event.time);
-    eventTime.toBe('2026-10-13T12:00:00.000Z');
+    expect(row.event.id).toMatch(/^[a-f0-9]{64}$/u);
+    expect(row.event.commandId).toBe(row.event.id);
+    expect(row.event.time).toBe('2026-10-13T12:00:00.000Z');
     outcomes.push(row.event);
   }
-  const outcomeCount = expect(outcomes);
-  outcomeCount.toHaveLength(5);
-  const uniqueOutcomes = expect(new Set(outcomes.map(eventId)).size);
-  uniqueOutcomes.toBe(5);
+  expect(outcomes).toHaveLength(5);
+  expect(new Set(outcomes.map(eventId)).size).toBe(5);
 }
 it('keeps one outcome across concurrent delivery, a lost reply and later unrelated settings',
   retries);
@@ -421,10 +391,8 @@ async function unavailable(mode: string)
     readPosition.mockRejectedValue(new Error('Read unavailable'));
   }
   const before = await nats.reader.head();
-  const unavailableDelivery = expect(deliver());
-  await unavailableDelivery.rejects.toThrow();
-  const unchangedLog = expect(await nats.reader.head());
-  unchangedLog.toBe(before);
+  await expect(deliver()).rejects.toThrow();
+  expect(await nats.reader.head()).toBe(before);
 }
 const unavailableCases = [
   Failure.Behind, Failure.Missing, Failure.Limits, Failure.Append, Failure.Read,
@@ -437,8 +405,7 @@ async function oldRemoval()
   const before = await nats.store.head();
   removal = { ...removal, data: { memberId: 'alice', removedBy: 'owner' } };
   await deliver();
-  const oldPosition = expect(await nats.store.head());
-  oldPosition.toBe(before);
+  expect(await nats.store.head()).toBe(before);
   removal = (await appendEvent(nats.store, {
     id: `departure-${++counter}`, silo: 'test',
     subject: 'member-alice', type: MemberEvent.Removed,
@@ -452,15 +419,12 @@ async function oldRemoval()
     },
   });
   await deliver();
-  const reviewedPosition = expect(await nats.store.head());
-  reviewedPosition.toBe(before + 2);
+  expect(await nats.store.head()).toBe(before + 2);
   removal = { ...removal, id: 'not-saved', data: {
     memberId: 'alice', removedBy: 'owner', reviewRevision: 'b'.repeat(64),
   } };
-  const missingRemoval = expect(deliver());
-  await missingRemoval.rejects.toThrow('Departure removal was not saved');
-  const noSecondChange = expect(await nats.store.head());
-  noSecondChange.toBe(before + 2);
+  await expect(deliver()).rejects.toThrow('Departure removal was not saved');
+  expect(await nats.store.head()).toBe(before + 2);
 }
 it('ignores an old unreviewed removal after later events and refuses an unsaved departure',
   oldRemoval);
@@ -469,8 +433,7 @@ async function replayAndUpgrade()
 {
   const before = await nats.store.head();
   await runner.rebuild(members);
-  const rebuildPosition = expect(await nats.store.head());
-  rebuildPosition.toBe(before);
+  expect(await nats.store.head()).toBe(before);
   const options = { db: storage.db, logger: createLogger('upgrade-test'),
     silo: 'test', handlers: [] };
   const runtime = new HandlerRuntime(options);
@@ -485,12 +448,9 @@ async function replayAndUpgrade()
   const env = { ...process.env, ...nats.env('projection'), DATABASE_URL: url.href, SILO_ID: 'test' };
   const execute = promisify(execFile);
   const preview = await execute('npm', ['run', 'ops', '--', 'upgrade-handlers', '--dry-run'], { env });
-  const handlerSelection = expect(preview.stdout);
-  handlerSelection.toContain('cleanup-departure');
-  const subscribedEvent = expect(preview.stdout);
-  subscribedEvent.toContain('member.removed');
-  const previewPosition = expect(await nats.store.head());
-  previewPosition.toBe(before);
+  expect(preview.stdout).toContain('cleanup-departure');
+  expect(preview.stdout).toContain('member.removed');
+  expect(await nats.store.head()).toBe(before);
 }
 it('rebuilds without effects and previews the added subscription without running cleanup',
   replayAndUpgrade);
@@ -518,10 +478,8 @@ async function finish()
 async function completion(memberId: string = departingMember)
 {
   const rows = await history(nats.store, `memberaudit-${memberId}`);
-  const singleRecord = expect(rows);
-  singleRecord.toHaveLength(1);
-  const completionType = expect(rows[0]?.event.type);
-  completionType.toBe('member.departure_cleanup_completed');
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.event.type).toBe('member.departure_cleanup_completed');
   return rows[0]!.event;
 }
 
@@ -535,12 +493,9 @@ async function busyComputer()
     subject: 'computer-personal', type: ComputerTurnEventType.Started,
     data: turn,
   });
-  const activeTurn = expect(deliver());
-  await activeTurn.rejects.toThrow('Departure computer busy');
-  const noEarlyCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-  noEarlyCompletion.toEqual([]);
-  const initialEvents = expect(await history(nats.store, 'computer-personal'));
-  initialEvents.toHaveLength(3);
+  await expect(deliver()).rejects.toThrow('Departure computer busy');
+  expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
+  expect(await history(nats.store, 'computer-personal')).toHaveLength(3);
   await appendEvent(nats.store, {
     id: `departure-${++counter}`, silo: 'test',
     subject: 'computer-personal', type: ComputerTurnEventType.Closed,
@@ -548,18 +503,14 @@ async function busyComputer()
   });
   await finish();
   const computer = await history(nats.store, 'computer-personal');
-  const finalEvents = expect(computer);
-  finalEvents.toHaveLength(5);
+  expect(computer).toHaveLength(5);
   const suspended = computer.at(-1)!.event;
-  const latestChange = expect(suspended.type);
-  latestChange.toBe('computer.suspended');
+  expect(suspended.type).toBe('computer.suspended');
   const saved = await completion();
-  const completedData = expect(saved.data);
-  completedData.toMatchObject({ memberId: 'alice', removalId: removal.id,
+  expect(saved.data).toMatchObject({ memberId: 'alice', removalId: removal.id,
     sections: { computer: [suspended.id] } });
   await finish();
-  const repeatedCompletion = expect(await completion());
-  repeatedCompletion.toEqual(saved);
+  expect(await completion()).toEqual(saved);
 }
 it('waits for an open turn, then suspends once and records earlier cleanup results', busyComputer);
 
@@ -567,21 +518,17 @@ async function computerStates(type: string)
 {
   await computerEvent('personal', type);
   const before = await history(nats.store, 'computer-personal');
-  const initialDelivery = expect(deliver());
-  await initialDelivery.rejects.toThrow();
+  await expect(deliver()).rejects.toThrow();
   await runner.run(members);
   await applyPermissions();
   if (type === computerResumed) {
-    const resumedTurn = expect(deliver());
-    await resumedTurn.rejects.toThrow('Departure computer busy');
-    const noEarlyCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-    noEarlyCompletion.toEqual([]);
+    await expect(deliver()).rejects.toThrow('Departure computer busy');
+    expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
   } else {
     await deliver();
     await completion();
   }
-  const noSecondSuspension = expect(await history(nats.store, 'computer-personal'));
-  noSecondSuspension.toEqual(before);
+  expect(await history(nats.store, 'computer-personal')).toEqual(before);
 }
 const inactiveComputers = [computerSuspended, computerRetired, computerResumed];
 it.each(inactiveComputers)(
@@ -604,12 +551,9 @@ async function claimedComputer()
     },
   });
   await runner.run(members);
-  const launchInProgress = expect(deliver());
-  await launchInProgress.rejects.toThrow('Departure computer busy');
-  const unchangedClaim = expect(await history(nats.store, 'computer-starting'));
-  unchangedClaim.toHaveLength(1);
-  const noCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-  noCompletion.toEqual([]);
+  await expect(deliver()).rejects.toThrow('Departure computer busy');
+  expect(await history(nats.store, 'computer-starting')).toHaveLength(1);
+  expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
 }
 it('leaves a newly claimed personal computer unfinished', claimedComputer);
 
@@ -621,13 +565,10 @@ async function lostClaim(assistantId: string)
   await claim.handle(lost, storage.db);
   const after = await history(nats.store, lost.subject);
   if (assistantId === personalAssistant) {
-    const noNewClaim = expect(after);
-    noNewClaim.toEqual(before);
+    expect(after).toEqual(before);
   } else {
-    const replacementCount = expect(after);
-    replacementCount.toHaveLength(before.length + 1);
-    const replacementType = expect(after.at(-1)?.event.type);
-    replacementType.toBe('computer.claimed');
+    expect(after).toHaveLength(before.length + 1);
+    expect(after.at(-1)?.event.type).toBe('computer.claimed');
   }
 }
 it.each(['personal', 'shared', 'other'])(
@@ -638,19 +579,15 @@ async function reorderedCompletion()
   const originalHead = nats.store.head.bind(nats.store);
   async function movingOtherComputer(subject?: string, deadline?: number)
   {
-    const specificSubject = expect(subject);
-    specificSubject.not.toBe('computer-*');
+    expect(subject).not.toBe('computer-*');
     return originalHead(subject, deadline);
   }
   const readPosition = vi.spyOn(nats.store, 'head');
   readPosition.mockImplementation(movingOtherComputer);
-  const firstDelivery = expect(deliver());
-  await firstDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   await runner.run(members);
-  const secondDelivery = expect(deliver());
-  await secondDelivery.rejects.toThrow('Departure permissions pending');
-  const noEarlyCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-  noEarlyCompletion.toEqual([]);
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
+  expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
   await appendEvent(nats.store, {
     id: `departure-${++counter}`, silo: 'test',
     subject: 'member-returned', type: MemberEvent.Joined,
@@ -690,18 +627,12 @@ async function reorderedCompletion()
     if (section)
       sections[section]!.push(event.id);
   }
-  const recordedSections = expect(saved.data);
-  recordedSections.toEqual({ memberId: 'alice', removalId: removal.id, sections });
-  const newAssistant = expect(await history(nats.store, 'assistant-returned'));
-  newAssistant.toEqual(returned);
-  const newComputer = expect(await history(nats.store, 'computer-returned'));
-  newComputer.toEqual(returnedComputer);
-  const newPermission = expect(await auth.use('person', 'returned', 'model', 'test-model'));
-  newPermission.toMatchObject({ allowed: true });
-  const unchangedShared = expect(await history(nats.store, 'computer-shared'));
-  unchangedShared.toHaveLength(1);
-  const unchangedOther = expect(await history(nats.store, 'computer-other'));
-  unchangedOther.toHaveLength(1);
+  expect(saved.data).toEqual({ memberId: 'alice', removalId: removal.id, sections });
+  expect(await history(nats.store, 'assistant-returned')).toEqual(returned);
+  expect(await history(nats.store, 'computer-returned')).toEqual(returnedComputer);
+  expect(await auth.use('person', 'returned', 'model', 'test-model')).toMatchObject({ allowed: true });
+  expect(await history(nats.store, 'computer-shared')).toHaveLength(1);
+  expect(await history(nats.store, 'computer-other')).toHaveLength(1);
 }
 it('requires IAM receipts and saves one complete record across reordered deliveries and rejoin',
   reorderedCompletion);
@@ -727,8 +658,7 @@ async function existingRevocation(type: string)
     });
   }
   await runner.run(members);
-  const firstDelivery = expect(deliver());
-  await firstDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   const end = await nats.store.head();
   for await (const { event } of readEvents(nats.store, 1, end)) {
     if (event.source !== workerSource)
@@ -737,10 +667,8 @@ async function existingRevocation(type: string)
       await auth.handler.handle(event, storage.db);
   }
   await runner.run(members);
-  const unconfirmedChanges = expect(deliver());
-  await unconfirmedChanges.rejects.toThrow('Departure permissions pending');
-  const noEarlyCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-  noEarlyCompletion.toEqual([]);
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
+  expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
   await finish();
   await completion();
 }
@@ -750,8 +678,7 @@ it.each(priorRemovals)(
 
 async function completionFailure(mode: string)
 {
-  const firstDelivery = expect(deliver());
-  await firstDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   await runner.run(members);
   await applyPermissions();
   if (mode === Failure.Membership) {
@@ -770,10 +697,8 @@ async function completionFailure(mode: string)
     const writeEvent = vi.spyOn(nats.store, 'append');
     writeEvent.mockResolvedValue(failure);
   }
-  const failedCompletion = expect(deliver());
-  await failedCompletion.rejects.toThrow();
-  const noCompletion = expect(await history(nats.store, 'memberaudit-alice'));
-  noCompletion.toEqual([]);
+  await expect(deliver()).rejects.toThrow();
+  expect(await history(nats.store, 'memberaudit-alice')).toEqual([]);
   vi.restoreAllMocks();
   await finish();
   await completion();
@@ -786,32 +711,23 @@ async function confirmLostComputer()
 {
   const lost = await computerEvent('personal', computerLost);
   const before = await history(nats.store, lost.subject);
-  const firstDelivery = expect(deliver());
-  await firstDelivery.rejects.toThrow('Departure permissions pending');
+  await expect(deliver()).rejects.toThrow('Departure permissions pending');
   await finish();
   const after = await history(nats.store, lost.subject);
-  const confirmationCount = expect(after);
-  confirmationCount.toHaveLength(before.length + 1);
-  const previousEvents = expect(after.slice(0, -1));
-  previousEvents.toEqual(before);
+  expect(after).toHaveLength(before.length + 1);
+  expect(after.slice(0, -1)).toEqual(before);
   const confirmed = after.at(-1)!.event;
-  const repeatedLoss = expect(confirmed.type);
-  repeatedLoss.toBe('computer.lost');
-  const retainedData = expect(confirmed.data);
-  retainedData.toEqual(lost.data);
-  const confirmationId = expect(confirmed.id);
-  confirmationId.toMatch(/^[a-f0-9]{64}$/u);
+  expect(confirmed.type).toBe('computer.lost');
+  expect(confirmed.data).toEqual(lost.data);
+  expect(confirmed.id).toMatch(/^[a-f0-9]{64}$/u);
   const saved = await completion();
-  const confirmationReference = expect(saved.data);
-  confirmationReference.toMatchObject({ sections: { computer: [confirmed.id] } });
+  expect(saved.data).toMatchObject({ sections: { computer: [confirmed.id] } });
   const [, claim] = lifecycleHandlers(nats.store);
   await claim.handle(lost, storage.db);
   await claim.handle(confirmed, storage.db);
   await finish();
-  const noReplacementClaim = expect(await history(nats.store, lost.subject));
-  noReplacementClaim.toEqual(after);
-  const repeatedCompletion = expect(await completion());
-  repeatedCompletion.toEqual(saved);
+  expect(await history(nats.store, lost.subject)).toEqual(after);
+  expect(await completion()).toEqual(saved);
 }
 it('confirms a lost personal computer once without suspending or reclaiming it',
   confirmLostComputer);
@@ -847,25 +763,19 @@ async function pausedClaimAfterCleanup()
       },
     })).event;
     await runner.run(members);
-    const firstDelivery = expect(deliver());
-    await firstDelivery.rejects.toThrow('Departure permissions pending');
+    await expect(deliver()).rejects.toThrow('Departure permissions pending');
     await finish();
     const saved = await completion('bob');
     const completedComputer = await history(nats.store, lost.subject);
     release.resolve();
     await pendingClaim;
     const after = await history(nats.store, lost.subject);
-    const refusedClaim = expect(after);
-    refusedClaim.toEqual(completedComputer);
-    const confirmationCount = expect(after);
-    confirmationCount.toHaveLength(before.length + 1);
-    const confirmationType = expect(after.at(-1)?.event.type);
-    confirmationType.toBe('computer.lost');
+    expect(after).toEqual(completedComputer);
+    expect(after).toHaveLength(before.length + 1);
+    expect(after.at(-1)?.event.type).toBe('computer.lost');
     await finish();
-    const repeatedCompletion = expect(await completion('bob'));
-    repeatedCompletion.toEqual(saved);
-    const unchangedLog = expect(await history(nats.store, lost.subject));
-    unchangedLog.toEqual(after);
+    expect(await completion('bob')).toEqual(saved);
+    expect(await history(nats.store, lost.subject)).toEqual(after);
   } finally {
     release.resolve();
     await pendingClaim;

@@ -21,10 +21,8 @@ async function acceptsInstalledIdentity()
     const expected = {
       generation: 1, computer: 'probe-computer', assistant: 'probe', podUid: 'fixture-pod',
     };
-    const installed = expect(identity);
-    installed.toMatchObject(expected);
-    const publicKey = expect(credential.verifier);
-    publicKey.not.toHaveProperty('d');
+    expect(identity).toMatchObject(expected);
+    expect(credential.verifier).not.toHaveProperty('d');
   }
   finally
   {

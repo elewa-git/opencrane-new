@@ -52,18 +52,15 @@ async function patchesChangedModes()
     await kube.mode(computerName, Mode.Suspended);
     await kube.mode(computerName, Mode.Suspended);
     const suspendedCalls = await fixture.commands();
-    const suspendedCallsCheck = expect(suspendedCalls);
-    suspendedCallsCheck.toHaveLength(1);
+    expect(suspendedCalls).toHaveLength(1);
     await kube.mode(computerName, Mode.Running);
     await kube.mode(computerName, Mode.Running);
     const allCalls = await fixture.commands();
-    const runningCallsCheck = expect(allCalls);
-    runningCallsCheck.toHaveLength(2);
+    expect(allCalls).toHaveLength(2);
     const restarted = new SandboxClient(testConfig, 'test');
     await restarted.mode(computerName, Mode.Running);
     const restartCalls = await fixture.commands();
-    const restartCallsCheck = expect(restartCalls);
-    restartCallsCheck.toHaveLength(3);
+    expect(restartCalls).toHaveLength(3);
   } finally {
     await fixture.close();
   }
@@ -78,12 +75,10 @@ async function retriesAfterUnknownPatch()
   try {
     const kube = new SandboxClient(testConfig, 'test');
     await kube.mode(computerName, Mode.Running);
-    const failedPatchCheck = expect(kube.mode(computerName, Mode.Suspended));
-    await failedPatchCheck.rejects.toThrow('kubectl failed');
+    await expect(kube.mode(computerName, Mode.Suspended)).rejects.toThrow('kubectl failed');
     await kube.mode(computerName, Mode.Running);
     const allCalls = await fixture.commands();
-    const retriedPatchCheck = expect(allCalls);
-    retriedPatchCheck.toHaveLength(3);
+    expect(allCalls).toHaveLength(3);
   } finally {
     await fixture.close();
   }
@@ -131,11 +126,9 @@ async function detectsClusterDrift(refused: boolean)
   try {
     const kube = new SandboxClient(testConfig, 'test');
     const state = await kube.state(computerName);
-    const driftCheck = expect(state?.outdated);
-    driftCheck.toBe(refused);
+    expect(state?.outdated).toBe(refused);
     const calls = await fixture.commands();
-    const admissionRequestCheck = expect(calls.at(-1));
-    admissionRequestCheck.toContain('--dry-run=server');
+    expect(calls.at(-1)).toContain('--dry-run=server');
   } finally {
     await fixture.close();
   }
@@ -261,8 +254,7 @@ async function checksNamedPodReadiness(example: ReadinessExample)
       const callsCheck = expect.soft(calls);
       callsCheck.toHaveLength(1);
     }
-    const readRequestCheck = expect(calls[0]);
-    readRequestCheck.toContain(readinessGet);
+    expect(calls[0]).toContain(readinessGet);
   } finally {
     await fixture.close();
   }
@@ -314,13 +306,11 @@ async function checksDriftProbe(example: DriftProbeExample)
       readyPodCheck.toMatchObject({ ready: true, podUid: 'named-pod' });
       const probeResultCheck = expect.soft(state);
       probeResultCheck.not.toHaveProperty('outdated');
-      const commandsCheck = expect(calls.join('\n'));
-      commandsCheck.not.toContain('--dry-run=server');
+      expect(calls.join('\n')).not.toContain('--dry-run=server');
     } else {
       const driftCheck = expect.soft(state?.outdated);
       driftCheck.toBe(false);
-      const probeCheck = expect(calls.at(-1));
-      probeCheck.toContain('patch sandbox/computer --type=merge --dry-run=server');
+      expect(calls.at(-1)).toContain('patch sandbox/computer --type=merge --dry-run=server');
     }
   } finally {
     await fixture.close();
@@ -379,15 +369,13 @@ async function upgradesOnlySuspendedComputer(guard: UpgradeGuard)
   try {
     const kube = new SandboxClient(testConfig, 'test');
     if (guard !== UpgradeGuard.Matching) {
-      const refusalCheck = expect(kube.upgrade(computerName, 'assistant'));
-      await refusalCheck.rejects.toThrow();
+      await expect(kube.upgrade(computerName, 'assistant')).rejects.toThrow();
     } else {
       await kube.upgrade(computerName, 'assistant');
     }
     const calls = await fixture.commands();
     const changes = calls.filter(isUpdate);
-    const writesCheck = expect(changes);
-    writesCheck.toHaveLength(guard === UpgradeGuard.Matching ? 1 : 0);
+    expect(changes).toHaveLength(guard === UpgradeGuard.Matching ? 1 : 0);
     if (guard === UpgradeGuard.Matching) {
       const expectedTemplate = await checkedPodTemplate();
       Reflect.set(expectedTemplate, 'metadata', metadata);
@@ -395,11 +383,9 @@ async function upgradesOnlySuspendedComputer(guard: UpgradeGuard)
       expectedTemplate.spec.volumes[0] = home;
       const expected = structuredClone(sandbox);
       expected.spec.podTemplate = expectedTemplate;
-      const replacementCheck = expect(await fixture.input(replacementRequest));
-      replacementCheck.toEqual(expected);
+      expect(await fixture.input(replacementRequest)).toEqual(expected);
     }
-    const commandsCheck = expect(calls.join('\n'));
-    commandsCheck.not.toMatch(/patch pvc|delete sandbox/u);
+    expect(calls.join('\n')).not.toMatch(/patch pvc|delete sandbox/u);
   } finally {
     await fixture.close();
   }
@@ -434,17 +420,13 @@ async function bindsOnlySameNameClaim(otherName: boolean)
     const kube = new SandboxClient(testConfig, 'test');
     const started = performance.now();
     if (otherName) {
-      const refusalCheck = expect(kube.claim(computerName, 'assistant'));
-      await refusalCheck.rejects.toThrow(/different Sandbox name/u);
+      await expect(kube.claim(computerName, 'assistant')).rejects.toThrow(/different Sandbox name/u);
     } else {
-      const claimCheck = expect(kube.claim(computerName, 'assistant'));
-      await claimCheck.resolves.toBe('sandbox');
-      const elapsedCheck = expect(performance.now() - started);
-      elapsedCheck.toBeGreaterThanOrEqual(100);
+      await expect(kube.claim(computerName, 'assistant')).resolves.toBe('sandbox');
+      expect(performance.now() - started).toBeGreaterThanOrEqual(100);
     }
     const commands = await fixture.commands();
-    const requestsCheck = expect(commands.join('\n'));
-    requestsCheck.not.toMatch(/delete|replace|sandbox\/other/u);
+    expect(commands.join('\n')).not.toMatch(/delete|replace|sandbox\/other/u);
   } finally {
     await fixture.close();
   }
@@ -462,22 +444,15 @@ async function deliversThroughAuthenticatedExec()
     const kube = new SandboxClient(testConfig, 'test');
     await kube.credentials(computerName, token, verifier);
     await kube.credentials(computerName, token, verifier, true);
-    const credentialCheck = expect(await fixture.input(credentialRequest));
-    credentialCheck.toEqual({ ...token, verifier });
+    expect(await fixture.input(credentialRequest)).toEqual({ ...token, verifier });
     const commands = await fixture.commands();
-    const deliveriesCheck = expect(commands);
-    deliveriesCheck.toHaveLength(2);
+    expect(commands).toHaveLength(2);
     for (const command of commands) {
-      const execCheck = expect(command);
-      execCheck.toContain('exec -i computer -c computer -- /usr/bin/env -u NODE_OPTIONS');
-      const runtimeCheck = expect(command);
-      runtimeCheck.toContain('/usr/local/bin/node --disable-sigusr1');
-      const installerCheck = expect(command);
-      installerCheck.toContain('/app/src/install-credential.ts');
-      const secretCheck = expect(command);
-      secretCheck.not.toContain(token.value);
-      const destinationCheck = expect(command);
-      destinationCheck.not.toContain('/proxy/credentials');
+      expect(command).toContain('exec -i computer -c computer -- /usr/bin/env -u NODE_OPTIONS');
+      expect(command).toContain('/usr/local/bin/node --disable-sigusr1');
+      expect(command).toContain('/app/src/install-credential.ts');
+      expect(command).not.toContain(token.value);
+      expect(command).not.toContain('/proxy/credentials');
     }
   } finally {
     await fixture.close();

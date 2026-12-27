@@ -40,8 +40,7 @@ async function startPrivate(computer: Computer, id: string, threadId: string)
   computer.send(turn);
   function running()
   {
-    const startedCalls = expect(computer.calls);
-    startedCalls.toContain(`turn/start:${threadId}`);
+    expect(computer.calls).toContain(`turn/start:${threadId}`);
   }
   await vi.waitFor(running);
   await computer.flush();
@@ -116,8 +115,7 @@ async function isolatesPreparationFailure(failure: Failure)
       await startPrivate(computer, 'bob', 'thread-2');
       expectedGrants.push('thread-2');
     }
-    const initialGrants = expect([...computer.grants]);
-    initialGrants.toEqual(expectedGrants);
+    expect([...computer.grants]).toEqual(expectedGrants);
     test.failNextPreparation();
     const request = preparation();
     if (failure === Refusal.Expired)
@@ -130,16 +128,14 @@ async function isolatesPreparationFailure(failure: Failure)
     if (failure === Refusal.StartupTimeout) {
       await nativeStart.promise;
       await vi.advanceTimersByTimeAsync(50_001);
-      const expiredSession = expect(sessions[1]?.closed);
-      expiredSession.toBe(true);
+      expect(sessions[1]?.closed).toBe(true);
       releaseStart.resolve();
       vi.useRealTimers();
     }
     function preparationSettled()
     {
       const received = computer.frames.some(isPreparationRefusal);
-      const preparationOutcome = expect(received || computer.socket.readyState === computer.socket.CLOSED);
-      preparationOutcome.toBe(true);
+      expect(received || computer.socket.readyState === computer.socket.CLOSED).toBe(true);
     }
     await vi.waitFor(preparationSettled);
     const socketAfterRefusal = expect.soft(computer.socket.readyState);
@@ -159,14 +155,10 @@ async function isolatesPreparationFailure(failure: Failure)
     const preparationFrames = expect.soft(computer.frames);
     preparationFrames.toContainEqual({
       type: BridgeExample.PrepareRefused, id: routineTurn });
-    const nativeStarts = expect(computer.calls.filter(isTurnStart));
-    nativeStarts.toHaveLength(expectedGrants.length);
-    const terminalFailures = expect(computer.frames.filter(isFailure));
-    terminalFailures.toEqual([]);
-    const publicFrames = expect(JSON.stringify(computer.frames));
-    publicFrames.not.toContain('private-startup-canary');
-    const currentSocket = expect(computer.socket.readyState);
-    currentSocket.toBe(computer.socket.OPEN);
+    expect(computer.calls.filter(isTurnStart)).toHaveLength(expectedGrants.length);
+    expect(computer.frames.filter(isFailure)).toEqual([]);
+    expect(JSON.stringify(computer.frames)).not.toContain('private-startup-canary');
+    expect(computer.socket.readyState).toBe(computer.socket.OPEN);
     await computer.flush();
     for (const threadId of expectedGrants) {
       computer.channel.notification({ method: SessionExample.MessageDelta, params: {
@@ -174,8 +166,7 @@ async function isolatesPreparationFailure(failure: Failure)
     }
     await computer.flush();
     for (const threadId of expectedGrants) {
-      const continuedOutput = expect(JSON.stringify(computer.frames));
-      continuedOutput.toContain(`still-running-${threadId}`);
+      expect(JSON.stringify(computer.frames)).toContain(`still-running-${threadId}`);
     }
   } finally {
     vi.useRealTimers();
@@ -250,33 +241,25 @@ async function keepsReplacementAfterCancellation(stage: PreparationStage)
     threads.cancel(routineTurn, 'routine-chat');
     replacement.startup.resolve();
     const recovered = await threads.prepare(request, 0);
-    const newThread = expect(recovered.threadId);
-    newThread.toBe('replacement-thread');
+    expect(recovered.threadId).toBe('replacement-thread');
     releaseOpen.resolve();
     original.startup.resolve();
     if (stage !== CancelDuring.Closing) {
-      const previousReply = expect(await firstOutcome);
-      previousReply.toBeInstanceOf(Error);
+      expect(await firstOutcome).toBeInstanceOf(Error);
     }
     original.lifetime.resolve();
     await original.session.closed;
-    const activeThreads = expect(threads.size);
-    activeThreads.toBe(1);
-    const firstClose = expect(original.session.close);
-    firstClose.toHaveBeenCalledTimes(1);
-    const secondClose = expect(replacement.session.close);
-    secondClose.not.toHaveBeenCalled();
+    expect(threads.size).toBe(1);
+    expect(original.session.close).toHaveBeenCalledTimes(1);
+    expect(replacement.session.close).not.toHaveBeenCalled();
     const turn: Turn = { ...request, threadId: 'replacement-thread',
       executionMode: restrictedExecution, taskKind: task, text: 'Hello',
       token: 'preparing', omittedAttachments: 0 };
     const taken = threads.take(turn);
-    const takenSession = expect(taken.session);
-    takenSession.toBe(replacement.session);
+    expect(taken.session).toBe(replacement.session);
     threads.cancel(turn.id, turn.conversationId);
-    const latePreparation = expect(threads.prepare(request, 0));
-    await latePreparation.rejects.toThrow('Routine thread unavailable');
-    const attempts = expect(opens);
-    attempts.toBe(2);
+    await expect(threads.prepare(request, 0)).rejects.toThrow('Routine thread unavailable');
+    expect(opens).toBe(2);
   } finally {
     releaseOpen.resolve();
     original.startup.resolve();

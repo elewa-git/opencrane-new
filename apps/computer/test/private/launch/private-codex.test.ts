@@ -82,8 +82,7 @@ async function keepsMalformedOutputPrivate()
   try {
     output.write('PRIVATE-malformed-canary\n[]\n');
     await pending.rejects.toThrow(/^Codex connection closed$/);
-    const notification = expect(failed);
-    notification.toHaveBeenCalledExactlyOnceWith();
+    expect(failed).toHaveBeenCalledExactlyOnceWith();
     assert.isEmpty(stderr.mock.calls);
   } finally {
     stderr.mockRestore();

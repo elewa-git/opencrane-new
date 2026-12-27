@@ -141,12 +141,9 @@ async function answersOnlyAuthenticatedRetainedCallReads()
       return value['type'] === ApprovalMessage.SavedCall;
     }
     const receipt = connection.received.find(isStatus);
-    const savedStatus = expect(receipt);
-    savedStatus.toEqual({ type: ApprovalMessage.SavedCall, readId, signal });
-    const redactedArguments = expect(JSON.stringify(receipt));
-    redactedArguments.not.toContain('arguments');
-    const redactedToken = expect(JSON.stringify(receipt));
-    redactedToken.not.toContain('bridge-secret');
+    expect(receipt).toEqual({ type: ApprovalMessage.SavedCall, readId, signal });
+    expect(JSON.stringify(receipt)).not.toContain('arguments');
+    expect(JSON.stringify(receipt)).not.toContain('bridge-secret');
   } finally {
     await computer.close();
   }
@@ -176,8 +173,7 @@ async function wakesOneReplacementOverAuthenticatedBridge()
       approvalId, state: ApprovalMessage.Approved }));
     function retained()
     {
-      const heldApproval = expect(holds.isRetained(approvalId, 'thread'));
-      heldApproval.toBe(true);
+      expect(holds.isRetained(approvalId, 'thread')).toBe(true);
     }
     await vi.waitFor(retained);
     connection.socket.send(JSON.stringify({ type: ApprovalMessage.Settled,
@@ -186,16 +182,12 @@ async function wakesOneReplacementOverAuthenticatedBridge()
       approvalId, state: ApprovalMessage.Retry }));
     function replaced()
     {
-      const replacement = expect(retry);
-      replacement.toHaveBeenCalledOnce();
+      expect(retry).toHaveBeenCalledOnce();
     }
     await vi.waitFor(replaced);
-    const retryRenewals = expect(renew);
-    retryRenewals.toHaveBeenCalledTimes(2);
-    const delivered = expect(send);
-    delivered.toHaveBeenCalledOnce();
-    const replied = expect(answer);
-    replied.not.toHaveBeenCalled();
+    expect(renew).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledOnce();
+    expect(answer).not.toHaveBeenCalled();
   } finally {
     await computer.close();
   }
@@ -211,12 +203,10 @@ async function doesNotSendAnInFlightSequenceTwice()
     const first = report(1);
     computer.bridge.send(first);
     await computer.flush(connection.socket);
-    const firstDelivery = expect(connection.received);
-    firstDelivery.toEqual([first]);
+    expect(connection.received).toEqual([first]);
     computer.bridge.send(first);
     await computer.flush(connection.socket);
-    const afterDuplicate = expect(connection.received);
-    afterDuplicate.toEqual([first]);
+    expect(connection.received).toEqual([first]);
   } finally {
     await computer.close();
   }
@@ -232,8 +222,7 @@ async function rebuildsAFullWindowFromTheAdvancedSavedPosition()
       computer.reports.push(report(sequence, 'p'.repeat(15_000)));
     }
     const first = await computer.connect(0);
-    const firstWindow = expect(first.received);
-    firstWindow.toEqual(computer.reports.slice(0, 32));
+    expect(first.received).toEqual(computer.reports.slice(0, 32));
     first.socket.terminate();
     await once(first.socket, 'close');
     for (let sequence = 34; sequence <= 70; sequence++) {
@@ -241,17 +230,14 @@ async function rebuildsAFullWindowFromTheAdvancedSavedPosition()
     }
     // Recover a lost acknowledgement: the server has saved even the old pending report.
     const second = await computer.connect(33);
-    const resumedWindow = expect(second.received);
-    resumedWindow.toEqual(computer.reports.slice(33, 41));
+    expect(second.received).toEqual(computer.reports.slice(33, 41));
     for (let index = 0; index < 37; index++) {
       const saved = second.received[index];
-      const replayedReport = expect(saved);
-      replayedReport.toEqual(computer.reports[index + 33]);
+      expect(saved).toEqual(computer.reports[index + 33]);
       second.socket.send(JSON.stringify({ type: BridgeExample.Acknowledge, sequence: saved!['sequence'] }));
       await computer.flush(second.socket);
     }
-    const finalWindow = expect(second.received);
-    finalWindow.toEqual(computer.reports.slice(33));
+    expect(second.received).toEqual(computer.reports.slice(33));
   } finally {
     await computer.close();
   }

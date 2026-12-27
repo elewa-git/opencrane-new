@@ -68,8 +68,7 @@ async function usesNativePrivateProtocol()
   assert.deepEqual(observed.methods, ['server/discover', 'tools/list']);
   assert.deepEqual(observed.protocols, ['2026-07-28', '2026-07-28']);
   assert.strictEqual(observed.discovered, true);
-  const receipt = expect(observed.thread);
-  receipt.toMatchObject({ ephemeral: true, path: null, environments: [] });
+  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
   assert.strictEqual(observed.grants, 0);
 }
 it('uses native private configuration to discover through the real proxy', usesNativePrivateProtocol);
@@ -104,8 +103,7 @@ async function loadsNativePrivateCatalogue(name: ToolChoice)
     assert.deepEqual(names, [name]);
   }
   assert.strictEqual(observed.discovered, true);
-  const thread = expect(observed.thread);
-  thread.toMatchObject({ ephemeral: true, path: null, environments: [] });
+  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
   assert.strictEqual(observed.grants, 0);
 }
 it.each(Object.values(NativeTool))(

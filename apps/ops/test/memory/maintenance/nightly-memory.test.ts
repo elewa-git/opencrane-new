@@ -77,10 +77,8 @@ it('finishes a night without dispatch when memory is off and never prepared',
     await scanNightlyMemory(services.db, services.nats.store, 'test', occurrence,
       undefined, log);
 
-    const message = expect(log.info);
-    message.toHaveBeenCalledExactlyOnceWith('Nightly memory is off');
-    const lastPosition = expect(await services.nats.store.head());
-    lastPosition.toBe(before);
+    expect(log.info).toHaveBeenCalledExactlyOnceWith('Nightly memory is off');
+    expect(await services.nats.store.head()).toBe(before);
   });
 
 /** Read a saved result before checking it with the maintenance event schema. */
@@ -114,8 +112,7 @@ async function appendNightlyEvent({ type, data,
   const expectedSequence = await services.nats.store.head(record.subject);
   const command = { event: record, expectedSequence, historyChecked: true as const };
   const result = await services.nats.store.append(command);
-  const appendStatus = expect(result.status);
-  appendStatus.toBe('appended');
+  expect(result.status).toBe('appended');
 }
 
 async function setup(dirty = true)
@@ -192,26 +189,20 @@ async function boundary()
   await setup();
   await scan('2026-10-12T01:59:59Z');
   const before = await records();
-  const earlyHistory = expect(before);
-  earlyHistory.toEqual([]);
+  expect(before).toEqual([]);
   const firstScan = scan('2026-10-12T02:00:00Z');
   const secondScan = scan('2026-10-12T02:00:00Z');
   const scans = [firstScan, secondScan];
   await Promise.all(scans);
   const first = await records();
-  const selected = expect(first);
-  selected.toHaveLength(1);
+  expect(first).toHaveLength(1);
   const expected = { action: Review.Refused, reason: Reason.Blocked,
     intendedAt: '2026-10-12T02:00:00.000Z', acceptedCapCents: 100 };
-  const firstRecord = expect(first[0]);
-  firstRecord.toMatchObject(expected);
+  expect(first[0]).toMatchObject(expected);
   const firstNight = memoryMaintenanceRecordedDataSchema.parse(first[0]);
-  const selectedScope = expect(firstNight.scopeKind);
-  selectedScope.toBe('person');
-  const publicFormat = expect(firstNight.publicReference);
-  publicFormat.toMatch(/^[a-f0-9]{32}$/u);
-  const publicIdentity = expect(firstNight.publicReference);
-  publicIdentity.not.toBe(firstNight.nightId);
+  expect(firstNight.scopeKind).toBe('person');
+  expect(firstNight.publicReference).toMatch(/^[a-f0-9]{32}$/u);
+  expect(firstNight.publicReference).not.toBe(firstNight.nightId);
   const laterFact = written('later');
   await appendNightlyEvent({
     type: MemoryRecord.Written,
@@ -219,15 +210,12 @@ async function boundary()
   });
   await scan('2026-10-12T02:01:00Z');
   const duplicate = await records();
-  const repeated = expect(duplicate);
-  repeated.toEqual(first);
+  expect(duplicate).toEqual(first);
   await scan('2026-10-13T02:00:00Z');
   const nextNight = await records();
-  const laterHistory = expect(nextNight);
-  laterHistory.toHaveLength(2);
+  expect(nextNight).toHaveLength(2);
   const secondNight = memoryMaintenanceRecordedDataSchema.parse(nextNight[1]);
-  const laterReference = expect(secondNight.publicReference);
-  laterReference.not.toBe(firstNight.publicReference);
+  expect(secondNight.publicReference).not.toBe(firstNight.publicReference);
 }
 it('crosses the boundary once, keeps dirty inputs and ignores duplicate or changed delivery',
   boundary, 60_000);
@@ -262,12 +250,9 @@ async function independentPublicReferences()
   const predictableReferences = [predictableNightId.slice(0, 32),
     predictableOwnerId.slice(0, 32), `${silo}:${memberId}:${date}`];
 
-  const firstHistory = expect(predictableReferences);
-  firstHistory.not.toContain(firstReference);
-  const secondHistory = expect(predictableReferences);
-  secondHistory.not.toContain(secondReference);
-  const independentReference = expect(firstReference);
-  independentReference.not.toBe(secondReference);
+  expect(predictableReferences).not.toContain(firstReference);
+  expect(predictableReferences).not.toContain(secondReference);
+  expect(firstReference).not.toBe(secondReference);
 }
 it('uses independent references for the same night across separate stores',
   independentPublicReferences, 60_000);
@@ -277,8 +262,7 @@ async function clean()
   await setup(false);
   await scan('2026-10-12T02:00:00Z');
   const saved = await records();
-  const emptyRun = expect(saved);
-  emptyRun.toEqual([]);
+  expect(saved).toEqual([]);
 }
 it('leaves a clean scope alone',
   clean, 30_000);
@@ -299,11 +283,9 @@ async function forgottenOnly()
   });
   await scan('2026-10-12T02:00:00Z');
   const first = await records();
-  const reviewed = expect(first);
-  reviewed.toMatchObject([{ action: Review.NoChanges, reason: null, inputRefs: [] }]);
+  expect(first).toMatchObject([{ action: Review.NoChanges, reason: null, inputRefs: [] }]);
   await scan('2026-10-13T02:00:00Z');
-  const unchanged = expect(await records());
-  unchanged.toEqual(first);
+  expect(await records()).toEqual(first);
 }
 it('reviews forgotten and dependent hidden facts once without dispatch', forgottenOnly, 30_000);
 
@@ -324,16 +306,12 @@ async function expiredDependency()
   });
   await scan('2026-10-12T02:10:00Z');
   const saved = await records();
-  const nightCount = expect(saved);
-  nightCount.toHaveLength(1);
+  expect(saved).toHaveLength(1);
   const run = memoryMaintenanceRecordedDataSchema.parse(saved[0]);
-  const selectedInputs = expect(run.inputRefs);
-  selectedInputs.toEqual([{ memoryId: 'source', revision: 1,
+  expect(run.inputRefs).toEqual([{ memoryId: 'source', revision: 1,
     expiresAt: '2026-10-12T01:59:00.000Z', position: sourcePosition }]);
-  const action = expect(run.action);
-  action.toBe(Review.Refused);
-  const refusal = expect(run.reason);
-  refusal.toBe(Reason.Blocked);
+  expect(run.action).toBe(Review.Refused);
+  expect(run.reason).toBe(Reason.Blocked);
 }
 it('selects expired dependency metadata without the dependent fact', expiredDependency, 30_000);
 
@@ -355,11 +333,9 @@ async function dependencyExpiresAfterBoundary()
   const dependentPosition = await services.nats.store.head();
   await scan('2026-10-12T02:10:00Z');
   const saved = await records();
-  const accepted = expect(saved);
-  accepted.toHaveLength(1);
+  expect(saved).toHaveLength(1);
   const run = memoryMaintenanceRecordedDataSchema.parse(saved[0]);
-  const delayedSelection = expect(run.inputRefs);
-  delayedSelection.toEqual([
+  expect(run.inputRefs).toEqual([
     { memoryId: 'source', revision: 1,
       expiresAt: '2026-10-12T02:05:00.000Z', position: sourcePosition },
     { memoryId: 'dependent', revision: 1, expiresAt: null, position: dependentPosition },
@@ -383,8 +359,7 @@ async function repeatedExpiredPin()
     data: repeated,
   });
   await scan('2026-10-12T02:00:00Z');
-  const duplicate = expect(await records());
-  duplicate.toEqual([]);
+  expect(await records()).toEqual([]);
 }
 it('keeps a repeated expired pin out of nightly selection', repeatedExpiredPin, 30_000);
 
@@ -410,8 +385,7 @@ async function repeatedReviewedFact()
     data: original,
   });
   await scan('2026-10-13T02:00:00Z');
-  const repeated = expect(await records());
-  repeated.toEqual(before);
+  expect(await records()).toEqual(before);
 }
 it('keeps an identical repeat clean after an exact nightly review', repeatedReviewedFact, 30_000);
 
@@ -429,10 +403,8 @@ async function boundedPrefix()
   }
   await scan('2026-10-12T02:00:00Z');
   const first = memoryMaintenanceRecordedDataSchema.parse((await records())[0]);
-  const refusal = expect(first);
-  refusal.toMatchObject({ action: Review.Refused, reason: Reason.Blocked });
-  const selectedInputs = expect(first.inputRefs);
-  selectedInputs.toHaveLength(32);
+  expect(first).toMatchObject({ action: Review.Refused, reason: Reason.Blocked });
+  expect(first.inputRefs).toHaveLength(32);
   const reviewed = { ...first, action: Review.NoChanges, reason: null,
     reviewedPosition: first.inputRefs.at(-1)!.position };
   await appendNightlyEvent({
@@ -441,10 +413,8 @@ async function boundedPrefix()
   });
   await scan('2026-10-13T02:00:00Z');
   const saved = await records();
-  const history = expect(saved);
-  history.toHaveLength(3);
-  const nextNight = expect(saved[2]);
-  nextNight.toMatchObject({ inputRefs: [{ memoryId: 'fact_32' }] });
+  expect(saved).toHaveLength(3);
+  expect(saved[2]).toMatchObject({ inputRefs: [{ memoryId: 'fact_32' }] });
 }
 it('reviews only the saved prefix and carries omitted facts into the next night',
   boundedPrefix, 30_000);
@@ -468,17 +438,14 @@ async function replayNoChanges()
   try {
     await runner.rebuild(projection);
     await runner.rebuild(projection);
-    const network = expect(fetch);
-    network.not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
   }
   const after = await services.db.query<MaintenanceRow>(sql, [scopeId]);
-  const rebuilt = expect(after.rows);
-  rebuilt.toEqual(before.rows);
+  expect(after.rows).toEqual(before.rows);
   const saved = memoryMaintenanceRecordedDataSchema.parse(after.rows[1]?.data);
-  const result = expect(saved);
-  result.toMatchObject({ action: Review.NoChanges, reviewedPosition: reviewed.reviewedPosition });
+  expect(saved).toMatchObject({ action: Review.NoChanges, reviewedPosition: reviewed.reviewedPosition });
 }
 it('rebuilds reviewed records twice with unavailable decryption and no fetch',
   replayNoChanges, 30_000);
@@ -488,15 +455,13 @@ async function missed()
   await scan('2026-10-12T02:15:00Z');
   await scan('2026-10-15T11:00:00Z');
   const saved = await records();
-  const missedCount = expect(saved);
-  missedCount.toHaveLength(2);
+  expect(saved).toHaveLength(2);
   const expected = { action: Review.Missed, reason: Reason.Late,
     intendedAt: '2026-10-15T02:00:00.000Z' };
   assert.partialDeepStrictEqual(saved, [expected]);
   await scan('2026-10-16T02:00:00Z');
   const nextNight = await records();
-  const nextCount = expect(nextNight);
-  nextCount.toHaveLength(3);
+  expect(nextNight).toHaveLength(3);
 }
 it('records late and offline nights without catching up older nights',
   missed, 30_000);
@@ -526,14 +491,11 @@ async function overlapBeforePreparedResult()
   await setup();
   await scan('2026-10-12T02:00:00Z');
   const first = await records();
-  const firstReview = expect(first);
-  firstReview.toMatchObject([{ action: Review.Refused, reason: Reason.Blocked }]);
+  expect(first).toMatchObject([{ action: Review.Refused, reason: Reason.Blocked }]);
   await scan('2026-10-13T02:00:00Z');
   const saved = await records();
-  const totalReviews = expect(saved);
-  totalReviews.toHaveLength(2);
-  const missedReview = expect(saved[1]);
-  missedReview.toMatchObject({ action: Review.Missed, reason: Reason.Overlap });
+  expect(saved).toHaveLength(2);
+  expect(saved[1]).toMatchObject({ action: Review.Missed, reason: Reason.Overlap });
 }
 it('holds the next night while a prepared result is missing',
   overlapBeforePreparedResult, 30_000);
@@ -577,15 +539,12 @@ async function processes()
       child.send('go');
     }
     const results = await Promise.all(exited);
-    const statuses = expect(results);
-    statuses.toEqual([[0, null], [0, null]]);
+    expect(results).toEqual([[0, null], [0, null]]);
     const first = await records();
-    const scheduled = expect(first);
-    scheduled.toHaveLength(1);
+    expect(first).toHaveLength(1);
     await scan('2026-10-12T02:01:00Z');
     const duplicate = await records();
-    const repeated = expect(duplicate);
-    repeated.toHaveLength(1);
+    expect(duplicate).toHaveLength(1);
   } finally {
     for (const child of children) {
       if (child.exitCode === null) {
@@ -621,10 +580,8 @@ async function slowHistory()
     intendedAt: '2026-10-12T02:00:00.000Z',
     selectedAt: '2026-10-12T02:15:05.000Z',
   };
-  const checks = expect(saved);
-  checks.toHaveLength(1);
-  const actual = expect(saved[0]);
-  actual.toMatchObject(expected);
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject(expected);
 }
 it('records the actual selection time when history crosses the window end',
   slowHistory, 30_000);
@@ -685,13 +642,10 @@ async function exhaustedTrigger()
     await boss.send('dream-nightly', payload);
     await until(exhausted);
     const failed = await boss.findJobs('dream-nightly');
-    const failedJobs = expect(failed);
-    failedJobs.toHaveLength(1);
-    const failureState = expect(failed[0]?.state);
-    failureState.toBe('failed');
+    expect(failed).toHaveLength(1);
+    expect(failed[0]?.state).toBe('failed');
     const absent = await records();
-    const beforeRecovery = expect(absent);
-    beforeRecovery.toEqual([]);
+    expect(absent).toEqual([]);
     await clock.setTime('2026-10-12T03:00:00Z');
     await runner.run(projection);
     await clock.setTime('2026-10-13T02:00:00Z');
@@ -707,11 +661,9 @@ async function exhaustedTrigger()
     assert.partialDeepStrictEqual(saved, [missedNight]);
     await runner.run(projection);
     const after = await services.db.query<ProjectedFact>('SELECT * FROM memory_facts');
-    const factCount = expect(after.rows);
-    factCount.toHaveLength(before.rows.length + 1);
+    expect(after.rows).toHaveLength(before.rows.length + 1);
     const originalFact = before.rows[0];
-    const existingFacts = expect(after.rows);
-    existingFacts.toContainEqual(originalFact);
+    expect(after.rows).toContainEqual(originalFact);
   } finally {
     await boss.stop();
   }

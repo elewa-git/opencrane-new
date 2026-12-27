@@ -377,8 +377,7 @@ async function recoversResult()
   }
   const appendOperation = vi.spyOn(nats.store, 'append');
   appendOperation.mockImplementationOnce(lostReply);
-  const lostResponse = expect(writeTestAdmission(nats.store, 'test', payload, now));
-  await lostResponse.rejects.toThrow();
+  await expect(writeTestAdmission(nats.store, 'test', payload, now)).rejects.toThrow();
   const recovered = await writeTestAdmission(nats.store, 'test', payload, now);
   assert.strictEqual(recovered.status, SavedStatus.Appended);
   const changed = { ...payload, checks: { ...payload.checks,
@@ -387,12 +386,10 @@ async function recoversResult()
   assert.strictEqual(changedRetry.status, SavedStatus.Conflict);
   const saved = await registrations();
   assert.lengthOf(saved, 2);
-  const savedImage = expect(saved[1]?.event);
-  savedImage.toMatchObject({ type: imageChecked, source: 'models',
+  expect(saved[1]?.event).toMatchObject({ type: imageChecked, source: 'models',
     principal: { kind: PrincipalKind.System, id: 'models' }, data: payload });
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
-  const currentAdmission = expect(admission);
-  currentAdmission.toMatchObject({ status: ImageStatus.Admitted });
+  expect(admission).toMatchObject({ status: ImageStatus.Admitted });
 }
 it('recovers one saved models result after a lost reply and refuses changed retries', recoversResult);
 
@@ -465,8 +462,7 @@ async function serialisesDifferentResults()
   const firstSave = writeTestAdmission(nats.store, 'test', first, now);
   const secondSave = writeTestAdmission(nats.store, 'test', second, now);
   const outcomes = await Promise.all([firstSave, secondSave]);
-  const savedPair = expect(outcomes);
-  savedPair.toEqual(expect.arrayContaining([
+  expect(outcomes).toEqual(expect.arrayContaining([
     { status: SavedStatus.Appended }, { status: SavedStatus.Conflict },
   ]));
   assert.lengthOf(await registrations(), 2);
@@ -509,8 +505,7 @@ async function recordsNonPassingResult(verdict: FailedCheck)
   assert.strictEqual(outcome.status, SavedStatus.Appended);
   const expected = verdict === FailedCheck.Fail ? ImageStatus.Rejected : ImageStatus.Unavailable;
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
-  const expectedAdmission = expect(admission);
-  expectedAdmission.toMatchObject({ status: expected, checks: { signature: receipt } });
+  expect(admission).toMatchObject({ status: expected, checks: { signature: receipt } });
 }
 it.each(Object.values(FailedCheck))(
   'records a models result with a %s check', recordsNonPassingResult);

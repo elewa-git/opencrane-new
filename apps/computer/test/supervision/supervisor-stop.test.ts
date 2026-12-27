@@ -250,8 +250,7 @@ child.unref();
     assert.strictEqual(result, '400\n{"error":"Stop proof unavailable","controlEnabled":false}');
     assert.notStrictEqual(await inventory(computer), '[]');
     const saved = await computer.read('/home/agent/supervisor/stopped.json');
-    const receipt = expect(parseJson(saved));
-    receipt.toMatchObject(attempt);
+    expect(parseJson(saved)).toMatchObject(attempt);
   } finally {
     await computer.close();
   }
@@ -265,8 +264,7 @@ async function refusesRootHelper()
   const computer = await uploadComputer();
   try {
     const args = ['/usr/bin/python3', '-I', '/app/src/supervisor/stop-processes.py', '[]'];
-    const command = expect(computer.exec(...args));
-    await command.rejects.toThrow('Executor user required');
+    await expect(computer.exec(...args)).rejects.toThrow('Executor user required');
   } finally {
     await computer.close();
   }
@@ -396,8 +394,7 @@ async function refusesForgeryAndRecovers()
   const computer = await uploadComputer();
   try {
     for (const uid of [1000, 1001, 1002, 1003]) {
-      const denied = expect(control(computer, attempt, uid));
-      await denied.rejects.toThrow('EACCES');
+      await expect(control(computer, attempt, uid)).rejects.toThrow('EACCES');
     }
     const changes = [{ podUid: 'other' }, { generation: 2 }, { computerId: 'other' }];
     for (const change of changes) {

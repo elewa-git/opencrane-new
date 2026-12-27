@@ -183,8 +183,7 @@ outgoing.end(process.argv[1]);
     const quietProof = uid === 1002 ? QuietProof.Unavailable : QuietProof.Complete;
     const expected = { executionQuiet: true, executionInventory: [],
       quietProof, controlEnabled: false };
-    const receipt = expect(parseJson(result));
-    receipt.toMatchObject(expected);
+    expect(parseJson(result)).toMatchObject(expected);
     // Keep desktop automation alive and refuse complete proof while it remains.
     const inspect = `
 import { readFileSync } from 'node:fs';

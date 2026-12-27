@@ -108,8 +108,7 @@ async function firstPoll(mode: ProjectionStartup['mode'], prepareMemorySchema = 
 {
   const recording = recordStartup(mode, prepareMemorySchema);
   const operation = recording.start();
-  const interrupted = expect(operation);
-  await interrupted.rejects.toHaveProperty('name', 'AbortError');
+  await expect(operation).rejects.toHaveProperty('name', 'AbortError');
   return recording.calls;
 }
 
@@ -126,8 +125,7 @@ async function checkOrder({ mode, tables }: typeof cases[number])
   expected.push('poll main');
   for (const table of tables)
     expected.push(`poll ${table}`);
-  const recorded = expect(calls);
-  recorded.toEqual(expected);
+  expect(calls).toEqual(expected);
 }
 
 const checkEach = it.each(cases);
@@ -137,8 +135,7 @@ async function checkBudgets()
 {
   const calls = await firstPoll('budgets');
   const expected = ['lock initialise', 'initialise main', 'release', 'budget setup', 'poll main'];
-  const recorded = expect(calls);
-  recorded.toEqual(expected);
+  expect(calls).toEqual(expected);
 }
 
 it('prepares the budget owner after releasing the table lock and before polling',
@@ -154,8 +151,7 @@ async function checkMemory()
     'ALTER DEFAULT PRIVILEGES IN SCHEMA opencrane_memory GRANT SELECT ON TABLES TO server',
     'initialise main', 'release', 'poll main',
   ];
-  const recorded = expect(calls);
-  recorded.toEqual(expected);
+  expect(calls).toEqual(expected);
 }
 
 it('creates private Memory tables under the same lock as the schema',
@@ -167,10 +163,8 @@ async function checkFailure()
   const cause = new Error('Could not create tables');
   recording.setup.mockRejectedValueOnce(cause);
   const operation = recording.start();
-  const failure = expect(operation);
-  await failure.rejects.toBe(cause);
-  const recorded = expect(recording.calls);
-  recorded.toEqual(['lock initialise', 'release']);
+  await expect(operation).rejects.toBe(cause);
+  expect(recording.calls).toEqual(['lock initialise', 'release']);
 }
 
 it('releases the lock and propagates the setup failure without polling',
@@ -210,8 +204,7 @@ function checkSelection(command: string, expectedTable: string)
 {
   const settings = selectionFor(command);
   const table = workerProjection(settings);
-  const selected = expect(table?.name);
-  selected.toBe(expectedTable);
+  expect(table?.name).toBe(expectedTable);
 }
 
 const checkTable = it.each(selections);
@@ -222,8 +215,7 @@ function checkUnavailableMemory()
   const settings = selectionFor('memory');
   const warning = vi.spyOn(settings.logger, 'warn');
   const table = workerProjection(settings);
-  const selected = expect(table);
-  selected.toBeUndefined();
+  expect(table).toBeUndefined();
   const logged = expect(warning);
   logged.toHaveBeenCalledWith('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
 }

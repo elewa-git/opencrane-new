@@ -118,8 +118,7 @@ function fixture()
     const started = runner.start(input);
     function awaitingGrant()
     {
-      const waitingCount = expect(runner.waiting.size);
-      waitingCount.toBe(1);
+      expect(runner.waiting.size).toBe(1);
     }
     await vi.waitFor(awaitingGrant);
     const sequence = [...runner.waiting.keys()][0]!;
@@ -183,12 +182,9 @@ async function reusesPersonalMemoryThread(restarted: boolean)
     const later = test.operations.slice(previousCount);
     const resumes = later.filter(isThreadResume);
     const starts = later.filter(isThreadStart);
-    const requests = expect(resumes);
-    requests.toHaveLength(1);
-    const resumedThread = expect(resumes[0]?.params['threadId']);
-    resumedThread.toBe('thread-chat-A');
-    const freshThreads = expect(starts);
-    freshThreads.toHaveLength(0);
+    expect(resumes).toHaveLength(1);
+    expect(resumes[0]?.params['threadId']).toBe('thread-chat-A');
+    expect(starts).toHaveLength(0);
   } finally {
     test.close();
   }
@@ -201,15 +197,12 @@ async function startsAndReloadsAfterCompletion()
   const test = fixture();
   try {
     await test.start('first');
-    const catalogue = expect(test.operations[0]);
-    catalogue.toMatchObject({ method: catalogueRegistration,
+    expect(test.operations[0]).toMatchObject({ method: catalogueRegistration,
       params: { conversation: firstChat, tools } });
     const loadKey = requiredString(test.operations[0]!.params, 'loadKey');
-    const registeredKey = expect(loadKey);
-    registeredKey.toMatch(/^[a-f0-9]{32}$/u);
+    expect(loadKey).toMatch(/^[a-f0-9]{32}$/u);
     const start = test.operations.find(isThreadStart)!;
-    const configuration = expect(start.params);
-    configuration.toMatchObject({ config: { mcp_servers: {
+    expect(start.params).toMatchObject({ config: { mcp_servers: {
       oc_0123456789: { url: `http://127.0.0.1:8080/mcp/${loadKey}/oc_0123456789`,
         bearer_token_env_var: 'PROXY_CALLER_TOKEN' },
     } } });
@@ -222,8 +215,7 @@ async function startsAndReloadsAfterCompletion()
     const renewedMethods = expect(methods);
     renewedMethods.toEqual([SessionExample.ReleaseThread, SessionExample.LoadedThreads, catalogueRegistration,
       SessionExample.ResumeThread, catalogueRegistration, 'discovered', SessionExample.StartTurn]);
-    const resumedTurn = expect(test.operations.at(-1)?.params);
-    resumedTurn.toMatchObject(expectedTurn);
+    expect(test.operations.at(-1)?.params).toMatchObject(expectedTurn);
   } finally { test.close(); }
 }
 function isThreadStart(operation: Operation)
@@ -252,26 +244,20 @@ async function reloadsChangedList(empty: boolean)
     if (!empty)
       expectedMethods.push('discovered');
     expectedMethods.push(SessionExample.StartTurn);
-    const selectedMethods = expect(methods);
-    selectedMethods.toEqual(expectedMethods);
-    const releasedThread = expect(operations[0]!.params);
-    releasedThread.toEqual({ threadId: 'thread-chat-A' });
+    expect(methods).toEqual(expectedMethods);
+    expect(operations[0]!.params).toEqual({ threadId: 'thread-chat-A' });
     const resumeConfig = operations[3]!.params['config'];
-    const activeThread = expect(operations[3]!.params['threadId']);
-    activeThread.toBe('thread-chat-A');
+    expect(operations[3]!.params['threadId']).toBe('thread-chat-A');
     if (empty) {
-      const clearedServers = expect(jsonObject(resumeConfig)['mcp_servers']);
-      clearedServers.toEqual({});
+      expect(jsonObject(resumeConfig)['mcp_servers']).toEqual({});
     }
     else {
       const config = jsonObject(resumeConfig);
       const servers = jsonObject(config['mcp_servers']);
-      const registeredServer = expect(servers['oc_0123456789']);
-      registeredServer.toBeDefined();
+      expect(servers['oc_0123456789']).toBeDefined();
     }
     for (const operation of operations) {
-      const otherThread = expect(operation.params['threadId']);
-      otherThread.not.toBe('thread-chat-B');
+      expect(operation.params['threadId']).not.toBe('thread-chat-B');
     }
   } finally { test.close(); }
 }
@@ -289,21 +275,16 @@ async function failsUnconfirmedReload()
       requesterId: 'alice', text: 'No tool', token: 'frame', expiresAt: Date.now() + 60_000 });
     await test.runner.start(changed);
     const operations = test.operations.slice(previousCount);
-    const startedTurn = expect(operations.some(isTurnStart));
-    startedTurn.toBe(false);
-    const turnFailure = expect(test.reports.at(-1));
-    turnFailure.toMatchObject({ type: BridgeExample.Failed });
+    expect(operations.some(isTurnStart)).toBe(false);
+    expect(test.reports.at(-1)).toMatchObject({ type: BridgeExample.Failed });
     const message = test.reports.find(isReloadMessage);
-    const reloadMessage = expect(message?.text);
-    reloadMessage.toBe(reloadFailure);
+    expect(message?.text).toBe(reloadFailure);
     test.unstuck();
     const retryStart = test.operations.length;
     await test.start('next-after-stuck');
     const nextOperations = test.operations.slice(retryStart);
-    const initialMethod = expect(nextOperations[0]?.method);
-    initialMethod.toBe(SessionExample.ReleaseThread);
-    const retryConfiguration = expect(nextOperations.find(isThreadResume)?.params['config']);
-    retryConfiguration.toBeDefined();
+    expect(nextOperations[0]?.method).toBe(SessionExample.ReleaseThread);
+    expect(nextOperations.find(isThreadResume)?.params['config']).toBeDefined();
   } finally { test.close(); }
 }
 function isTurnStart(operation: Operation)
@@ -327,14 +308,11 @@ async function resumesAfterRestart()
     const previousCount = test.operations.length;
     await test.start('next');
     const operations = test.operations.slice(previousCount);
-    const registration = expect(operations[2]!.method);
-    registration.toBe(catalogueRegistration);
-    const resumedWork = expect(operations[3]);
-    resumedWork.toMatchObject({ method: SessionExample.ResumeThread, params: {
+    expect(operations[2]!.method).toBe(catalogueRegistration);
+    expect(operations[3]).toMatchObject({ method: SessionExample.ResumeThread, params: {
       threadId: 'thread-chat-A',
     } });
-    const restoredConfiguration = expect(operations[3]!.params['config']);
-    restoredConfiguration.toBeDefined();
+    expect(operations[3]!.params['config']).toBeDefined();
   } finally { test.close(); }
 }
 it('resumes with a fresh list and URL when the bridge has no remembered loads', resumesAfterRestart);
@@ -351,19 +329,15 @@ async function unloadsAfterIncompleteReload()
       requesterId: 'alice', text: 'Changed tools', token: 'frame',
       expiresAt: Date.now() + 60_000, tools: otherTools });
     await test.runner.start(failed);
-    const failedTurn = expect(test.reports.at(-1));
-    failedTurn.toMatchObject({ type: BridgeExample.Failed });
+    expect(test.reports.at(-1)).toMatchObject({ type: BridgeExample.Failed });
     const previousCount = test.operations.length;
     await test.start('retry', []);
     const operations = test.operations.slice(previousCount);
-    const previousThread = expect(operations[0]);
-    previousThread.toEqual({ method: SessionExample.ReleaseThread,
+    expect(operations[0]).toEqual({ method: SessionExample.ReleaseThread,
       params: { threadId: 'thread-chat-A' } });
-    const currentThreads = expect(operations[1]!.method);
-    currentThreads.toBe(SessionExample.LoadedThreads);
+    expect(operations[1]!.method).toBe(SessionExample.LoadedThreads);
     const resume = operations.find(isThreadResume)!;
-    const updatedTools = expect(resume.params);
-    updatedTools.toMatchObject({ config: { mcp_servers: {} } });
+    expect(resume.params).toMatchObject({ config: { mcp_servers: {} } });
   } finally { test.close(); }
 }
 function isThreadResume(operation: Operation)
@@ -421,16 +395,12 @@ async function refusesLateResume()
   const loads = threadLoads(driver);
   const input = parseTurn({ id: SessionExample.Failed, conversationId: firstChat, assistantId: 'assistant',
     text: 'Local turn', token: 'frame', expiresAt: Date.now() + 60_000, tools });
-  const firstFailure = expect(loads.load(input, 'thread-chat-A', {}));
-  await firstFailure.rejects.toThrow();
-  const lateFailure = expect(loads.load(input, 'thread-chat-A', {}));
-  await lateFailure.rejects.toThrow();
+  await expect(loads.load(input, 'thread-chat-A', {})).rejects.toThrow();
+  await expect(loads.load(input, 'thread-chat-A', {})).rejects.toThrow();
   const retryStart = operations.length;
   await loads.load(input, 'thread-chat-A', {});
-  const releasedAfterRetry = expect(operations.slice(retryStart));
-  releasedAfterRetry.toContain(SessionExample.ReleaseThread);
-  const attempts = expect(resumeCount);
-  attempts.toBe(3);
+  expect(operations.slice(retryStart)).toContain(SessionExample.ReleaseThread);
+  expect(resumeCount).toBe(3);
 }
 it('refuses a new load ignored after a timed-out resume finishes late', refusesLateResume);
 
@@ -442,12 +412,9 @@ async function reportsMissingDiscovery()
     const input = parseTurn({ id: 'missing', conversationId: firstChat, assistantId: 'assistant',
       text: 'Local turn', token: 'frame', expiresAt: Date.now() + 60_000, tools });
     await test.runner.start(input);
-    const turnStarts = expect(test.operations.some(isTurnStart));
-    turnStarts.toBe(false);
-    const terminalReport = expect(test.reports.at(-1)?.type);
-    terminalReport.toBe(BridgeExample.Failed);
-    const feedback = expect(test.reports.find(isReloadMessage)?.text);
-    feedback.toBe(
+    expect(test.operations.some(isTurnStart)).toBe(false);
+    expect(test.reports.at(-1)?.type).toBe(BridgeExample.Failed);
+    expect(test.reports.find(isReloadMessage)?.text).toBe(
       reloadFailure);
   } finally { test.close(); }
 }

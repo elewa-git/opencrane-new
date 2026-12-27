@@ -87,8 +87,7 @@ async function refusesWithoutLiveTurn()
   }
   const service = webAccess(path, 'http://127.0.0.1:1', new Map<string, ProxyGrant>(), permits);
   try {
-    const refused = expect(command(path));
-    await refused.rejects.toThrow('Web access requires a live assistant turn.');
+    await expect(command(path)).rejects.toThrow('Web access requires a live assistant turn.');
   } finally {
     service.close();
     await rm(path, { recursive: true, force: true });
@@ -110,8 +109,7 @@ async function refusesPrivateTurnWebRequest()
     const grant = { ...binding, thread: 'private-thread', computer: 'computer-pass',
       token: 'private-turn-pass' };
     await proxyControl('/grant', grant, controlSocket);
-    const refused = expect(command(path));
-    await refused.rejects.toThrow('Web access requires a live assistant turn.');
+    await expect(command(path)).rejects.toThrow('Web access requires a live assistant turn.');
   } finally {
     await service.close();
     await rm(path, { recursive: true, force: true });
@@ -142,8 +140,7 @@ async function keepsSafeFailureCause()
   }
   const service = webRequests(path, failed);
   try {
-    const refused = expect(command(path));
-    await refused.rejects.toThrow('Web request failed.');
+    await expect(command(path)).rejects.toThrow('Web request failed.');
     const log = records.join('');
     assert.include(log, 'ECONNRESET');
     assert.notInclude(log, 'private-cause-canary');

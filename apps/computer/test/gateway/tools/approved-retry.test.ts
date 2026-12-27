@@ -119,19 +119,14 @@ it('keeps the caller waiting when its approved call can be retried', async funct
   const expected = { approvals: [approvalId], attempts: [approvalId],
     outcomes: [retainForRetry], written: [false], text: 'kept',
     failures: [] };
-  const received = expect(result);
-  received.toEqual(expected);
+  expect(result).toEqual(expected);
 });
 
 it('reports an unconfirmed result when the call cannot be kept', async function reportsFailure()
 {
   const result = await failApprovedCall(false);
-  const retained = expect(result.outcomes);
-  retained.toEqual([undefined]);
-  const finished = expect(result.written);
-  finished.toEqual([true]);
-  const failures = expect(result.failures);
-  failures.toEqual([]);
-  const message = expect(result.text);
-  message.toContain('did not confirm a result');
+  expect(result.outcomes).toEqual([undefined]);
+  expect(result.written).toEqual([true]);
+  expect(result.failures).toEqual([]);
+  expect(result.text).toContain('did not confirm a result');
 });

@@ -264,15 +264,13 @@ async function startsFreshPrivateThreads()
     await test.ended('alice');
     test.send('alice-next');
     await test.running(2);
-    const secondThread = expect(test.sessions[1]!.rpc);
-    secondThread.toHaveBeenCalledWith(SessionExample.StartThread, {
+    expect(test.sessions[1]!.rpc).toHaveBeenCalledWith(SessionExample.StartThread, {
       model: 'gpt-6.1-sol', approvalPolicy: 'never', sandbox: 'read-only',
       ephemeral: true, environments: [],
     });
     assert.isEmpty(test.persistentRpc.mock.calls);
     for (const session of test.sessions) {
-      const calls = expect(session.rpc);
-      calls.not.toHaveBeenCalledWith(SessionExample.ResumeThread, expect.anything());
+      expect(session.rpc).not.toHaveBeenCalledWith(SessionExample.ResumeThread, expect.anything());
     }
   } finally {
     await test.close();
@@ -374,8 +372,7 @@ async function refusesUnexpectedPrivateContext()
   try {
     test.send('alice', memoryFreeExecution);
     await test.ended('alice');
-    const persistentCalls = expect(test.persistentRpc);
-    persistentCalls.not.toHaveBeenCalledWith(SessionExample.StartTurn, expect.anything());
+    expect(test.persistentRpc).not.toHaveBeenCalledWith(SessionExample.StartTurn, expect.anything());
   } finally {
     await test.close();
   }
@@ -543,10 +540,8 @@ async function isolatesCrashedTurns()
     await test.ended('alice');
     test.finish(1);
     await test.ended('bob');
-    const aliceReports = expect(test.terminals('alice'));
-    aliceReports.toMatchObject([{ type: BridgeExample.Failed }]);
-    const bobReports = expect(test.terminals('bob'));
-    bobReports.toMatchObject([{ type: BridgeExample.Completed }]);
+    expect(test.terminals('alice')).toMatchObject([{ type: BridgeExample.Failed }]);
+    expect(test.terminals('bob')).toMatchObject([{ type: BridgeExample.Completed }]);
   } finally {
     await test.close();
   }

@@ -110,28 +110,23 @@ async function wiredNightly(action: typeof Review[keyof typeof Review])
   await setup.scan(occurrence);
   const first = await setup.records();
   const expectedRun = { action, date: firstDate, intendedAt: '2026-10-12T02:00:00.000Z' };
-  const observed = expect(first);
-  observed.toMatchObject([expectedRun]);
+  expect(first).toMatchObject([expectedRun]);
   await setup.project();
   await setup.scan(occurrence);
   await setup.stop();
   await setup.start();
   await setup.scan(occurrence);
-  const unchanged = expect(await setup.records());
-  unchanged.toEqual(first);
-  const readonlyProjection = expect(setup.reader.db.query('DELETE FROM memory_maintenance_bindings'));
-  await readonlyProjection
+  expect(await setup.records()).toEqual(first);
+  await expect(setup.reader.db.query('DELETE FROM memory_maintenance_bindings'))
     .rejects.toThrow('permission denied');
   const jobs = await setup.storage.queue.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
-  const scheduled = expect(jobs.rows);
-  scheduled.toEqual([
+  expect(jobs.rows).toEqual([
     { tablename: 'handler_dispatcher' }, { tablename: 'handler_receipts' },
   ]);
   const tables = await setup.content.db.query<{ name: string | null }>(
     "SELECT to_regclass('handler_dispatcher') AS name");
-  const projectionTables = expect(tables.rows);
-  projectionTables.toEqual([{ name: null }]);
+  expect(tables.rows).toEqual([{ name: null }]);
 }
 it.each([Review.Refused, Review.Missed, Review.NoChanges])(
   'uses content for the wired nightly callback and keeps %s across restart', wiredNightly);
@@ -156,10 +151,8 @@ async function unavailableCheckpoint(missing: boolean)
   }
   await until(retrying);
   const jobs = await scheduler.findJobs(nightlyQueue);
-  const retryReason = expect(jobs[0]?.output);
-  retryReason.toMatchObject({ message: metadataLag });
-  const noEarlySelection = expect(await setup.records());
-  noEarlySelection.toEqual([]);
+  expect(jobs[0]?.output).toMatchObject({ message: metadataLag });
+  expect(await setup.records()).toEqual([]);
   // Simulate exhausted delivery without waiting through exponential queue delays.
   await setup.storage.queue.query(
     "UPDATE pgboss.job SET state='failed', retry_count=5 WHERE id=$1", [id]);
@@ -203,10 +196,8 @@ async function unavailableCheckpoint(missing: boolean)
     }
     await until(recovered);
     await until(triggerRemoved);
-    const missedNight = expect(await setup.records());
-    missedNight.toMatchObject([{ action: Review.Missed, date: firstDate }]);
-    const completed = expect(await remainingTrigger());
-    completed.toEqual([]);
+    expect(await setup.records()).toMatchObject([{ action: Review.Missed, date: firstDate }]);
+    expect(await remainingTrigger()).toEqual([]);
   } finally {
     inspected.resolve();
     deletion.mockRestore();
@@ -286,14 +277,11 @@ async function sharedProfileLock(path: typeof CleanupPath[keyof typeof CleanupPa
       await until(scanned);
       await setup.stop();
     }
-    const noRecovery = expect(setup.recover);
-    noRecovery.not.toHaveBeenCalled();
-    const noRemoval = expect(setup.remove);
-    noRemoval.not.toHaveBeenCalled();
+    expect(setup.recover).not.toHaveBeenCalled();
+    expect(setup.remove).not.toHaveBeenCalled();
     const rows = await history(setup.nats.store, subject, 'test');
     const closures = rows.filter(isClosure);
-    const noClosure = expect(closures);
-    noClosure.toEqual([]);
+    expect(closures).toEqual([]);
   } finally {
     held.resolve();
     await staging;
@@ -305,8 +293,7 @@ async function sharedProfileLock(path: typeof CleanupPath[keyof typeof CleanupPa
       return setup.remove.mock.calls.length === 1;
     }
     await until(removed);
-    const removedCheck = expect(setup.remove);
-    removedCheck.toHaveBeenCalledWith(stage, identity);
+    expect(setup.remove).toHaveBeenCalledWith(stage, identity);
   }
 }
 function isClosure(row: Awaited<ReturnType<typeof history>>[number])
@@ -338,22 +325,17 @@ async function drainOnLoss()
   }
   try {
     await until(stopping);
-    const noRecords = expect(await setup.records());
-    noRecords.toEqual([]);
-    const contentOpen = expect(setup.ordering);
-    contentOpen.not.toContain(WorkerSignal.ContentClose);
-    const queueOpen = expect(setup.ordering);
-    queueOpen.not.toContain(WorkerSignal.JobsClose);
+    expect(await setup.records()).toEqual([]);
+    expect(setup.ordering).not.toContain(WorkerSignal.ContentClose);
+    expect(setup.ordering).not.toContain(WorkerSignal.JobsClose);
   } finally {
     held.resolve();
     await stopped;
   }
-  const exitCode = expect(process.exitCode);
-  exitCode.toBe(1);
+  expect(process.exitCode).toBe(1);
   const closeIndex = setup.ordering.indexOf(WorkerSignal.ContentClose);
   for (const event of [scanDrained, WorkerSignal.RuntimeStopped, WorkerSignal.WatcherStopped]) {
-    const ordering = expect(setup.ordering.indexOf(event));
-    ordering.toBeLessThan(closeIndex);
+    expect(setup.ordering.indexOf(event)).toBeLessThan(closeIndex);
   }
 }
 it('drains affected work before closing both pools after content loss', drainOnLoss);

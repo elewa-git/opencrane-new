@@ -91,8 +91,7 @@ async function grantSelectionFixture(kind: string, needsApproval = false)
   }
   function renewGrant(requestedThread: string)
   {
-    const renewalThread = expect(requestedThread);
-    renewalThread.toBe(thread);
+    expect(requestedThread).toBe(thread);
     grants.set(thread, renewedGrant);
     grantAllowed = false;
     return Promise.resolve();
@@ -168,14 +167,10 @@ async function refusesSelectedGrant(kind: string)
     upstream.toEqual([]);
     const privateText = expect.soft(reply);
     privateText.not.toContain(privateResult);
-    const markedError = expect(reply);
-    markedError.toContain('"isError":true');
-    const refusalReason = expect(reply);
-    refusalReason.toContain('This tool is not available in this conversation. Nothing was sent.');
-    const cataloguePermit = expect(test.permits);
-    cataloguePermit.toHaveBeenCalledWith(test.catalogueTurn);
-    const grantPermit = expect(test.permits);
-    grantPermit.toHaveBeenCalledWith(privateTurn, firstThread);
+    expect(reply).toContain('"isError":true');
+    expect(reply).toContain('This tool is not available in this conversation. Nothing was sent.');
+    expect(test.permits).toHaveBeenCalledWith(test.catalogueTurn);
+    expect(test.permits).toHaveBeenCalledWith(privateTurn, firstThread);
   } finally { await test.close(); }
 }
 it.each(['ordinary', restrictedExecution])(
@@ -188,39 +183,27 @@ async function refusesRenewedGrant(kind: string)
     const pending = test.send();
     function held()
     {
-      const held = expect(test.approvals.size);
-      held.toBe(1);
+      expect(test.approvals.size).toBe(1);
     }
     await vi.waitFor(held);
-    const privateHold = expect(test.mcp.hasHeldPrivateCall);
-    privateHold.toBe(kind === restrictedExecution);
-    const originalRequest = expect(test.received);
-    originalRequest.toHaveLength(1);
-    const turnToken = expect(test.received[0]?.['x-turn-token']);
-    turnToken.toBe('initial-pass');
-    const pendingApproval = expect(test.received[0]?.['x-opencrane-approval-id']);
-    pendingApproval.toBe('');
+    expect(test.mcp.hasHeldPrivateCall).toBe(kind === restrictedExecution);
+    expect(test.received).toHaveLength(1);
+    expect(test.received[0]?.['x-turn-token']).toBe('initial-pass');
+    expect(test.received[0]?.['x-opencrane-approval-id']).toBe('');
     test.permits.mockClear();
     await test.approvals.settle(approvalId, approved);
     const reply = await pending;
-    const released = expect(test.mcp.hasHeldPrivateCall);
-    released.toBe(false);
+    expect(test.mcp.hasHeldPrivateCall).toBe(false);
     const upstream = expect.soft(test.received);
     upstream.toHaveLength(1);
     const privateText = expect.soft(reply);
     privateText.not.toContain(privateResult);
-    const markedError = expect(reply);
-    markedError.toContain('"isError":true');
-    const refusalReason = expect(reply);
-    refusalReason.toContain('This tool is not available in this conversation. Nothing was sent.');
-    const renewed = expect(test.renew);
-    renewed.toHaveBeenCalledExactlyOnceWith(firstThread);
-    const activeGrant = expect(test.grants.get(firstThread));
-    activeGrant.toBe(test.renewedGrant);
-    const grantPermit = expect(test.permits);
-    grantPermit.toHaveBeenCalledWith(privateTurn, firstThread);
-    const cataloguePermit = expect(test.permits);
-    cataloguePermit.toHaveBeenCalledWith(test.catalogueTurn);
+    expect(reply).toContain('"isError":true');
+    expect(reply).toContain('This tool is not available in this conversation. Nothing was sent.');
+    expect(test.renew).toHaveBeenCalledExactlyOnceWith(firstThread);
+    expect(test.grants.get(firstThread)).toBe(test.renewedGrant);
+    expect(test.permits).toHaveBeenCalledWith(privateTurn, firstThread);
+    expect(test.permits).toHaveBeenCalledWith(test.catalogueTurn);
   } finally { await test.close(); }
 }
 it.each(['ordinary', restrictedExecution])(
@@ -324,18 +307,15 @@ async function refusesBorrowedPrivateGrant()
       await test.grant(binding);
     } catch (error) {
       assert.instanceOf(error, Error);
-      const bindingFailure = expect(error);
-      bindingFailure.toEqual(new Error('Private caller refused'));
+      expect(error).toEqual(new Error('Private caller refused'));
     }
     const reply = await test.send(test.local.caller, firstThread, toolRequest, key);
     const upstream = expect.soft(test.received);
     upstream.toEqual([]);
     const privateText = expect.soft(reply.text);
     privateText.not.toContain(privateResult);
-    const markedError = expect(reply.text);
-    markedError.toContain('"isError":true');
-    const refusalReason = expect(reply.text);
-    refusalReason.toContain('Nothing was sent');
+    expect(reply.text).toContain('"isError":true');
+    expect(reply.text).toContain('Nothing was sent');
   } finally { await test.close(); }
 }
 it('refuses an ordinary catalogue borrowing a private grant before any upstream call',
@@ -368,22 +348,18 @@ async function refusesBorrowedPrivateGrantOnApproval()
     const pending = test.send(test.local.caller, firstThread, toolRequest, key);
     function held()
     {
-      const held = expect(test.local.approvals.size);
-      held.toBe(1);
+      expect(test.local.approvals.size).toBe(1);
     }
     await vi.waitFor(held);
-    const initialRequest = expect(test.received);
-    initialRequest.toEqual(['/mcp/fixture/fixture']);
+    expect(test.received).toEqual(['/mcp/fixture/fixture']);
     await test.local.approvals.settle(approvalId, approved);
     const reply = await pending;
     const upstream = expect.soft(test.received);
     upstream.toEqual(['/mcp/fixture/fixture']);
     const privateText = expect.soft(reply.text);
     privateText.not.toContain(privateResult);
-    const markedError = expect(reply.text);
-    markedError.toContain('"isError":true');
-    const refusalReason = expect(reply.text);
-    refusalReason.toContain('Nothing was sent');
+    expect(reply.text).toContain('"isError":true');
+    expect(reply.text).toContain('Nothing was sent');
   } finally { await test.close(); }
 }
 it('refuses an approval retry borrowing a private grant without another upstream call',
@@ -404,20 +380,15 @@ async function refusesPrivateBindingToOrdinaryWork(source: string)
     {
       session.bind(firstThread);
     }
-    const conflict = expect(bindConflictingThread);
-    conflict.toThrow('Private caller refused');
-    const grantAttempt = expect(test.grant(binding));
-    await grantAttempt.rejects.toThrow('refused');
-    const refusedRequests = expect(test.received);
-    refusedRequests.toEqual([]);
+    expect(bindConflictingThread).toThrow('Private caller refused');
+    await expect(test.grant(binding)).rejects.toThrow('refused');
+    expect(test.received).toEqual([]);
     session.bind(secondThread);
     const key = await test.catalogue(binding, secondThread);
     await test.grant(binding, secondThread);
     const reply = await test.send(session.caller, secondThread, toolRequest, key);
-    const allowedReply = expect(reply.text);
-    allowedReply.toContain(privateResult);
-    const allowedRequests = expect(test.received);
-    allowedRequests.toEqual(['/mcp/fixture/fixture']);
+    expect(reply.text).toContain(privateResult);
+    expect(test.received).toEqual(['/mcp/fixture/fixture']);
   } finally { await test.close(); }
 }
 it.each([catalogueSource, 'grant'])(
@@ -435,24 +406,17 @@ async function refusesOrdinaryBindingToPrivateThread(source: string)
     await test.grant(binding);
     const ordinary = { ...binding, turnId: ordinaryTurn };
     if (source === catalogueSource) {
-      const catalogueAttempt = expect(test.catalogue(ordinary));
-      await catalogueAttempt.rejects.toThrow('refused');
+      await expect(test.catalogue(ordinary)).rejects.toThrow('refused');
     } else {
-      const grantAttempt = expect(test.grant(ordinary));
-      await grantAttempt.rejects.toThrow('refused');
+      await expect(test.grant(ordinary)).rejects.toThrow('refused');
     }
     const refused = await test.send(test.local.caller, firstThread, toolRequest);
-    const missingTools = expect(refused.text);
-    missingTools.toContain('Unknown tool list');
-    const privateText = expect(refused.text);
-    privateText.not.toContain(privateResult);
-    const refusedRequests = expect(test.received);
-    refusedRequests.toEqual([]);
+    expect(refused.text).toContain('Unknown tool list');
+    expect(refused.text).not.toContain(privateResult);
+    expect(test.received).toEqual([]);
     const reply = await test.send(session.caller, firstThread, toolRequest);
-    const allowedReply = expect(reply.text);
-    allowedReply.toContain(privateResult);
-    const allowedRequests = expect(test.received);
-    allowedRequests.toEqual(['/mcp/fixture/fixture']);
+    expect(reply.text).toContain(privateResult);
+    expect(test.received).toEqual(['/mcp/fixture/fixture']);
   } finally { await test.close(); }
 }
 it.each([catalogueSource, 'grant'])(
@@ -469,10 +433,8 @@ async function keepsOrdinaryThreadReuse()
     const next = { ...ordinary, turnId: 'next-ordinary-turn' };
     await test.grant(next);
     const reply = await test.send(test.local.caller, firstThread, toolRequest, key);
-    const replyText = expect(reply.text);
-    replyText.toContain(privateResult);
-    const upstream = expect(test.received);
-    upstream.toEqual(['/mcp/fixture/fixture']);
+    expect(reply.text).toContain(privateResult);
+    expect(test.received).toEqual(['/mcp/fixture/fixture']);
   } finally { await test.close(); }
 }
 it('keeps an ordinary catalogue usable with the next ordinary turn on its thread',
@@ -486,10 +448,8 @@ async function isolatesCallers(method: string)
     const other = { ...binding, turnId: secondTurn, inputGeneration: 2 };
     const alice = test.local.privateCaller(binding);
     const bob = test.local.privateCaller(other);
-    const installedCaller = expect(readFileSync(test.callerPath, 'utf8'));
-    installedCaller.toBe(test.local.caller);
-    const identities = expect(alice.caller);
-    identities.not.toBe(bob.caller);
+    expect(readFileSync(test.callerPath, 'utf8')).toBe(test.local.caller);
+    expect(alice.caller).not.toBe(bob.caller);
     alice.bind(firstThread);
     bob.bind(secondThread);
     await test.catalogue(binding);
@@ -497,41 +457,29 @@ async function isolatesCallers(method: string)
     await test.grant(binding);
     await test.grant(other, secondThread);
     const guessed = await test.send(test.local.caller, firstThread, method);
-    const hiddenTools = expect(guessed.text);
-    hiddenTools.not.toContain('inputSchema');
-    const initialRequests = expect(test.received);
-    initialRequests.toEqual([]);
+    expect(guessed.text).not.toContain('inputSchema');
+    expect(test.received).toEqual([]);
     const stolen = await test.send(alice.caller, secondThread, method, keyB);
-    const privateTools = expect(stolen.text);
-    privateTools.not.toContain('inputSchema');
-    const firstCaller = expect(stolen.text);
-    firstCaller.not.toContain(alice.caller);
-    const secondCaller = expect(guessed.text);
-    secondCaller.not.toContain(bob.caller);
-    const rejectedRequests = expect(test.received);
-    rejectedRequests.toEqual([]);
+    expect(stolen.text).not.toContain('inputSchema');
+    expect(stolen.text).not.toContain(alice.caller);
+    expect(guessed.text).not.toContain(bob.caller);
+    expect(test.received).toEqual([]);
     const aliceReply = await test.send(alice.caller, firstThread, method);
     const bobReply = await test.send(bob.caller, secondThread, method, keyB);
-    const aliceStatus = expect(aliceReply.status);
-    aliceStatus.toBe(200);
-    const bobStatus = expect(bobReply.status);
-    bobStatus.toBe(200);
+    expect(aliceReply.status).toBe(200);
+    expect(bobReply.status).toBe(200);
     if (method === toolList || method === discovery) {
       let expected = 'inputSchema';
       if (method === discovery)
         expected = 'supportedVersions';
-      const aliceSchema = expect(aliceReply.text);
-      aliceSchema.toContain(expected);
-      const bobSchema = expect(bobReply.text);
-      bobSchema.toContain(expected);
+      expect(aliceReply.text).toContain(expected);
+      expect(bobReply.text).toContain(expected);
     }
     if (method === modelRequest || method === toolRequest) {
-      const forwarded = expect(test.received);
-      forwarded.toHaveLength(2);
+      expect(test.received).toHaveLength(2);
     }
     else {
-      const localOnly = expect(test.received);
-      localOnly.toEqual([]);
+      expect(test.received).toEqual([]);
     }
   } finally { await test.close(); }
 }
@@ -557,23 +505,17 @@ async function refusesOldAuthority(reason: string)
       session.close();
     for (const method of [modelRequest, toolList, toolRequest]) {
       const response = await test.send(session.caller, firstThread, method);
-      const status = expect(response.status);
-      status.toBe(401);
-      const catalogue = expect(response.text);
-      catalogue.not.toContain('inputSchema');
+      expect(response.status).toBe(401);
+      expect(response.text).not.toContain('inputSchema');
     }
-    const upstream = expect(test.received);
-    upstream.toEqual([]);
-    const grantAttempt = expect(test.grant(binding));
-    await grantAttempt.rejects.toThrow('refused');
-    const catalogueAttempt = expect(test.catalogue(binding));
-    await catalogueAttempt.rejects.toThrow('refused');
+    expect(test.received).toEqual([]);
+    await expect(test.grant(binding)).rejects.toThrow('refused');
+    await expect(test.catalogue(binding)).rejects.toThrow('refused');
     function registerAgain()
     {
       test.local.privateCaller(binding);
     }
-    const registration = expect(registerAgain);
-    registration.toThrow();
+    expect(registerAgain).toThrow();
   } finally { await test.close(); }
 }
 it.each([expired, stopped, 'closed'])(
@@ -589,18 +531,14 @@ async function refusesChangedBinding(field: string)
     const changed: Record<string, string | number> & { turnId: string } = { ...binding, thread: firstThread,
       computer: 'fixture-computer', token: 'fixture-pass' };
     changed[field] = field === sessionGeneration || field === inputGeneration ? 2 : unknownBinding;
-    const installation = expect(test.control(grantEndpoint, changed));
-    await installation.rejects.toThrow('refused');
+    await expect(test.control(grantEndpoint, changed)).rejects.toThrow('refused');
     function changeThread()
     {
       session.bind(secondThread);
     }
-    const rebinding = expect(changeThread);
-    rebinding.toThrow();
-    const status = expect((await test.send(session.caller)).status);
-    status.toBe(403);
-    const upstream = expect(test.received);
-    upstream.toEqual([]);
+    expect(changeThread).toThrow();
+    expect((await test.send(session.caller)).status).toBe(403);
+    expect(test.received).toEqual([]);
   } finally { await test.close(); }
 }
 it.each(['turnId', 'conversation', 'thread', sessionGeneration, inputGeneration])(
@@ -619,22 +557,17 @@ async function limitsAndDiscovery()
     {
       test.local.privateCaller(third);
     }
-    const capacity = expect(registerThird);
-    capacity.toThrow();
+    expect(registerThird).toThrow();
     await test.control(catalogueEndpoint, { ...binding, loadKey: 'a'.repeat(32), tools });
-    const catalogue = expect((await test.send(session.caller, '', toolList)).text);
-    catalogue.toContain('inputSchema');
-    const toolCall = expect((await test.send(session.caller, '', toolRequest)).text);
-    toolCall.toContain('Nothing was sent');
-    const upstream = expect(test.received);
-    upstream.toEqual([]);
+    expect((await test.send(session.caller, '', toolList)).text).toContain('inputSchema');
+    expect((await test.send(session.caller, '', toolRequest)).text).toContain('Nothing was sent');
+    expect(test.received).toEqual([]);
     session.close();
     session.close();
     const replacement = test.local.privateCaller(third);
     replacement.close();
     second.close();
-    const registration = expect(test.control('/private/register', binding));
-    await registration.rejects.toThrow('refused');
+    await expect(test.control('/private/register', binding)).rejects.toThrow('refused');
   } finally { await test.close(); }
 }
 it('bounds private registrations and permits only fixed discovery before binding', limitsAndDiscovery);
@@ -653,8 +586,7 @@ async function closesRequests(method: string)
     const settled = Promise.allSettled([pending]);
     function sent()
     {
-      const sentRequests = expect(test.received);
-      sentRequests.toHaveLength(1);
+      expect(test.received).toHaveLength(1);
     }
     await vi.waitFor(sent);
     session.close();
@@ -666,12 +598,9 @@ async function closesRequests(method: string)
     await test.grant(other);
     session.close();
     await test.grant(other);
-    const oldCaller = expect((await test.send(session.caller, firstThread, method)).status);
-    oldCaller.toBe(401);
-    const oldGrant = expect(test.grant(binding));
-    await oldGrant.rejects.toThrow('refused');
-    const finalRequests = expect(test.received);
-    finalRequests.toHaveLength(1);
+    expect((await test.send(session.caller, firstThread, method)).status).toBe(401);
+    await expect(test.grant(binding)).rejects.toThrow('refused');
+    expect(test.received).toHaveLength(1);
     replacement.close();
   } finally { await test.close(); }
 }
@@ -698,10 +627,8 @@ async function stopsDuringBody()
     outgoing.end('"held"}');
     const response = await responsePromise;
     response.resume();
-    const status = expect(response.statusCode);
-    status.toBe(403);
-    const upstream = expect(test.received);
-    upstream.toEqual([]);
+    expect(response.statusCode).toBe(403);
+    expect(test.received).toEqual([]);
   } finally { await test.close(); }
 }
 it('checks private authority again after reading a delayed model body', stopsDuringBody);
@@ -719,17 +646,13 @@ async function losesControlReply()
     outgoing.end(JSON.stringify({ ...binding, thread: firstThread,
       computer: 'fixture-computer', token: 'fixture-pass' }));
     const reply = await replied;
-    const status = expect(reply.statusCode);
-    status.toBe(200);
+    expect(reply.statusCode).toBe(200);
     // Lose the acknowledgement after installation, then close the uncertain session.
     outgoing.destroy();
     session.close();
-    const grantAttempt = expect(test.grant(binding));
-    await grantAttempt.rejects.toThrow('refused');
-    const callerStatus = expect((await test.send(session.caller)).status);
-    callerStatus.toBe(401);
-    const upstream = expect(test.received);
-    upstream.toEqual([]);
+    await expect(test.grant(binding)).rejects.toThrow('refused');
+    expect((await test.send(session.caller)).status).toBe(401);
+    expect(test.received).toEqual([]);
   } finally { await test.close(); }
 }
 it('removes an installed grant even when its control reply is lost', losesControlReply);

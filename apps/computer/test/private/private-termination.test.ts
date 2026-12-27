@@ -47,8 +47,7 @@ async function start(test: Computer)
   test.start(first, restrictedExecution);
   function running()
   {
-    const started = expect(test.calls);
-    started.toContain('turn/start:thread-1');
+    expect(test.calls).toContain('turn/start:thread-1');
   }
   await vi.waitFor(running);
   await test.flush();
@@ -120,8 +119,7 @@ async function clearsFailedReply(cause: Termination)
     await start(test);
     for (let index = 0; index < 20; index++) output(test, 'private-before-ending');
     await test.flush();
-    const frames = expect(test.frames);
-    frames.toHaveLength(33);
+    expect(test.frames).toHaveLength(33);
     test.driver.grant = heldRemoval;
     terminate(test, cause, startReply);
     await test.flush();
@@ -151,27 +149,21 @@ async function clearsFailedReply(cause: Termination)
     await test.flush(reconnected);
     const reconnectedMessages = expect.soft(JSON.stringify(test.frames));
     reconnectedMessages.not.toMatch(/private-before-ending|private-after-ending/u);
-    const operations = expect(test.calls);
-    operations.toEqual(beforeReplay);
+    expect(test.calls).toEqual(beforeReplay);
     const cold = reportJournal(test.driver);
     cold.load();
     const replay = cold.reports.map(wireReport);
-    const coldReplay = expect(JSON.stringify(replay));
-    coldReplay.not.toMatch(/private-before-ending|private-after-ending/u);
-    const journal = expect(readFileSync(test.driver.journal, 'utf8'));
-    journal
+    expect(JSON.stringify(replay)).not.toMatch(/private-before-ending|private-after-ending/u);
+    expect(readFileSync(test.driver.journal, 'utf8'))
       .not.toMatch(/private-before-ending|private-after-ending/u);
     const reason = cause === End.Refused ? FailureExample.RestrictedTool : FailureExample.Model;
     function isTerminal(report: (typeof replay)[number])
     {
       return report.type === BridgeExample.Failed;
     }
-    const failedReply = expect(replay.filter(isTerminal));
-    failedReply.toMatchObject([{ type: BridgeExample.Failed, reason }]);
-    const lastType = expect(replay.at(-1)?.type);
-    lastType.toBe(privateExit);
-    const removedGrant = expect(test.grants.has('thread-1'));
-    removedGrant.toBe(false);
+    expect(replay.filter(isTerminal)).toMatchObject([{ type: BridgeExample.Failed, reason }]);
+    expect(replay.at(-1)?.type).toBe(privateExit);
+    expect(test.grants.has('thread-1')).toBe(false);
   } finally {
     removal.resolve();
     startReply.resolve({ turn: { id: 'codex-thread-1' } });
@@ -196,8 +188,7 @@ async function clearsOnConnectionLoss(completed: boolean)
     test.start('ordinary');
     function ordinaryRunning()
     {
-      const ordinarySession = expect(test.calls);
-      ordinarySession.toContain('turn/start:thread-2');
+      expect(test.calls).toContain('turn/start:thread-2');
     }
     await vi.waitFor(ordinaryRunning);
     const beforeLoss = [...test.calls];
@@ -208,8 +199,7 @@ async function clearsOnConnectionLoss(completed: boolean)
     await test.flush(reconnected);
     const privateGrant = expect.soft(test.grants.has('thread-1'));
     privateGrant.toBe(false);
-    const ordinaryGrant = expect(test.grants.has('thread-2'));
-    ordinaryGrant.toBe(true);
+    expect(test.grants.has('thread-2')).toBe(true);
     output(test, 'private-after-loss');
     test.channel.notification({ method: SessionExample.MessageDelta, params: {
       threadId: 'thread-2', itemId: 'ordinary-reply', delta: 'ordinary-after-loss' } });
@@ -221,12 +211,9 @@ async function clearsOnConnectionLoss(completed: boolean)
     await test.flush(reconnected);
     const privateReplay = expect.soft(JSON.stringify(test.frames));
     privateReplay.not.toMatch(/private-before-loss|private-after-loss/u);
-    const ordinaryReplay = expect(JSON.stringify(test.frames));
-    ordinaryReplay.toContain('ordinary-after-loss');
-    const operations = expect(test.calls);
-    operations.toEqual(beforeLoss);
-    const journal = expect(readFileSync(test.driver.journal, 'utf8'));
-    journal
+    expect(JSON.stringify(test.frames)).toContain('ordinary-after-loss');
+    expect(test.calls).toEqual(beforeLoss);
+    expect(readFileSync(test.driver.journal, 'utf8'))
       .not.toMatch(/private-before-loss|private-after-loss/u);
     function terminal(frame: JsonObject)
     {

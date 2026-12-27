@@ -92,19 +92,13 @@ async function prunesFinishedLoads()
   for (let index = 0; index < 200; index++) {
     const chat = `chat-${index}`;
     await test.loads.load(test.turn(chat), undefined, {});
-    const storedLoads = expect(test.loads.size);
-    storedLoads.toBe(1);
-    const savedCatalogues = expect(test.proxy.size);
-    savedCatalogues.toBe(1);
-    const currentCatalogues = expect(test.proxy.currentSize);
-    currentCatalogues.toBe(1);
+    expect(test.loads.size).toBe(1);
+    expect(test.proxy.size).toBe(1);
+    expect(test.proxy.currentSize).toBe(1);
     await test.loads.forget(`thread-${chat}`);
-    const finishedLoads = expect(test.loads.size);
-    finishedLoads.toBe(0);
-    const retiredCatalogues = expect(test.proxy.size);
-    retiredCatalogues.toBe(0);
-    const activeCatalogues = expect(test.proxy.currentSize);
-    activeCatalogues.toBe(0);
+    expect(test.loads.size).toBe(0);
+    expect(test.proxy.size).toBe(0);
+    expect(test.proxy.currentSize).toBe(0);
   }
 }
 it('releases all per-load state over many finished conversations', prunesFinishedLoads);
@@ -118,22 +112,15 @@ async function prunesFailedDrops()
     for (let index = 0; index < 64; index++) {
       const chat = `chat-${index}`;
       await test.loads.load(test.turn(chat), undefined, {});
-      const release = expect(test.loads.forget(`thread-${chat}`));
-      await release.rejects.toThrow('Control socket');
-      const staleLoads = expect(test.loads.size);
-      staleLoads.toBe(0);
+      await expect(test.loads.forget(`thread-${chat}`)).rejects.toThrow('Control socket');
+      expect(test.loads.size).toBe(0);
     }
-    const overflow = expect(test.loads.load(test.turn('overflow'), undefined, {}));
-    await overflow.rejects.toThrow();
-    const savedCatalogues = expect(test.proxy.size);
-    savedCatalogues.toBe(64);
-    const currentCatalogues = expect(test.proxy.currentSize);
-    currentCatalogues.toBe(64);
+    await expect(test.loads.load(test.turn('overflow'), undefined, {})).rejects.toThrow();
+    expect(test.proxy.size).toBe(64);
+    expect(test.proxy.currentSize).toBe(64);
     await vi.advanceTimersByTimeAsync(120_001);
-    const clearedCatalogues = expect(test.proxy.size);
-    clearedCatalogues.toBe(0);
-    const remainingCatalogues = expect(test.proxy.currentSize);
-    remainingCatalogues.toBe(0);
+    expect(test.proxy.size).toBe(0);
+    expect(test.proxy.currentSize).toBe(0);
   } finally { vi.useRealTimers(); }
 }
 it('forgets local loads and expires remote lists after failed drops', prunesFailedDrops);
@@ -142,16 +129,12 @@ async function unloadsOrphan()
 {
   const test = fixture();
   test.refuseBinding();
-  const orphan = expect(test.loads.load(test.turn('orphan'), undefined, {}));
-  await orphan.rejects.toThrow();
+  await expect(test.loads.load(test.turn('orphan'), undefined, {})).rejects.toThrow();
   const operations = expect(test.operations);
   operations.toEqual([SessionExample.StartThread, SessionExample.ReleaseThread, SessionExample.LoadedThreads]);
-  const activeLoads = expect(test.loads.size);
-  activeLoads.toBe(0);
-  const allBindings = expect(test.proxy.size);
-  allBindings.toBe(0);
-  const liveBindings = expect(test.proxy.currentSize);
-  liveBindings.toBe(0);
+  expect(test.loads.size).toBe(0);
+  expect(test.proxy.size).toBe(0);
+  expect(test.proxy.currentSize).toBe(0);
 }
 it('unsubscribes a started thread when its catalogue binding fails', unloadsOrphan);
 
@@ -163,14 +146,10 @@ async function refusesWrongResume(changed: boolean)
   const input = test.turn('chat');
   if (changed)
     input.tools = [];
-  const mismatchedResume = expect(test.loads.load(input, 'thread-chat', {}));
-  await mismatchedResume.rejects.toThrow();
-  const activeLoads = expect(test.loads.size);
-  activeLoads.toBe(0);
-  const clearedProxy = expect(test.proxy.size);
-  clearedProxy.toBe(0);
-  const nativeCalls = expect(test.operations);
-  nativeCalls.not.toContain(SessionExample.StartTurn);
+  await expect(test.loads.load(input, 'thread-chat', {})).rejects.toThrow();
+  expect(test.loads.size).toBe(0);
+  expect(test.proxy.size).toBe(0);
+  expect(test.operations).not.toContain(SessionExample.StartTurn);
 }
 it.each([false, true])('refuses a resumed thread with another id (changed: %s)',
   refusesWrongResume);
@@ -218,15 +197,12 @@ async function forgetsBeforeStuckUnload()
     await loads.load(original, undefined, {});
     const changed = { ...original, tools: [] };
     stuck = true;
-    const stuckLoad = expect(loads.load(changed, 'thread-chat', {}));
-    await stuckLoad.rejects.toThrow();
-    const runningLoads = expect(loads.size);
-    runningLoads.toBe(0);
+    await expect(loads.load(changed, 'thread-chat', {})).rejects.toThrow();
+    expect(loads.size).toBe(0);
     stuck = false;
     const retryStart = operations.length;
     await loads.load(original, 'thread-chat', {});
-    const retriedMethods = expect(operations.slice(retryStart));
-    retriedMethods.toEqual([SessionExample.ReleaseThread,
+    expect(operations.slice(retryStart)).toEqual([SessionExample.ReleaseThread,
       SessionExample.LoadedThreads, SessionExample.ResumeThread]);
     await loads.forget('thread-chat');
   } finally { time.mockRestore(); }
@@ -241,17 +217,12 @@ async function prunesAfterFailedBindingAndDrop()
     const test = fixture();
     test.refuseBinding();
     test.refuseDrop();
-    const failedReload = expect(test.loads.load(test.turn('chat'), 'thread-chat', {}));
-    await failedReload.rejects.toThrow();
-    const forgottenLoads = expect(test.loads.size);
-    forgottenLoads.toBe(0);
-    const pendingCatalogue = expect(test.proxy.size);
-    pendingCatalogue.toBe(1);
+    await expect(test.loads.load(test.turn('chat'), 'thread-chat', {})).rejects.toThrow();
+    expect(test.loads.size).toBe(0);
+    expect(test.proxy.size).toBe(1);
     await vi.advanceTimersByTimeAsync(120_001);
-    const retiredCatalogue = expect(test.proxy.size);
-    retiredCatalogue.toBe(0);
-    const remainingTools = expect(test.proxy.currentSize);
-    remainingTools.toBe(0);
+    expect(test.proxy.size).toBe(0);
+    expect(test.proxy.currentSize).toBe(0);
   } finally { vi.useRealTimers(); }
 }
 it('keeps no confirmed load when both resume binding and catalogue drop fail',
@@ -281,11 +252,9 @@ async function keepsSiblingHolds()
       retry: renew, answer });
     local.extendThread('thread', Date.now() + 120_000);
     await vi.advanceTimersByTimeAsync(120_001);
-    const retainedList = expect(local.size);
-    retainedList.toBe(1);
+    expect(local.size).toBe(1);
     local.dropThread('thread', BridgeExample.Turn);
-    const releasedList = expect(local.size);
-    releasedList.toBe(0);
+    expect(local.size).toBe(0);
   } finally { vi.useRealTimers(); }
 }
 it('keeps the tool list while another approval in that thread still waits', keepsSiblingHolds);

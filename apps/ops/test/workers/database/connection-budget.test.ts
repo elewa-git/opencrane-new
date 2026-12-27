@@ -68,8 +68,7 @@ async function installedServicesFitTheDatabase()
   const dispatcher = connectDispatcherDb(url, failed, environment);
   const dispatcherPools = openedPools();
   try {
-    const handlers = expect(dispatcherHandlerNames(environment));
-    handlers.toHaveLength(18);
+    expect(dispatcherHandlerNames(environment)).toHaveLength(18);
     let serverConnections = 0;
     for (const pool of serverPools) {
       serverConnections += pool.options.max;
@@ -80,10 +79,8 @@ async function installedServicesFitTheDatabase()
       new URL('../../../../server/src/models-main.ts', import.meta.url), 'utf8');
     const serverReadPools = serverSource.match(/connectProjectionDb\(/gu) ?? [];
     const modelsReadPools = modelsSource.match(/connectProjectionDb\(/gu) ?? [];
-    const serverReads = expect(serverReadPools);
-    serverReads.toHaveLength(2);
-    const modelReads = expect(modelsReadPools);
-    modelReads.toHaveLength(2);
+    expect(serverReadPools).toHaveLength(2);
+    expect(modelsReadPools).toHaveLength(2);
     // Include the server's separate Memory read pool.
     serverConnections += (serverReadPools.length - 1) * ordinaryConnections;
     let dispatcherConnections = 0;
@@ -97,17 +94,12 @@ async function installedServicesFitTheDatabase()
     const modelConnections = modelsReadPools.length * ordinaryConnections;
     const total = serverConnections + dispatcherConnections + projectionConnections +
       routineLeadershipConnections + modelConnections + openfgaConnections + backupAndCheckConnections;
-    const capacity = expect(total);
-    capacity.toBeLessThanOrEqual(installedConnectionLimit);
-    const allocation = expect(total);
-    allocation.toBe(installedConnectionLimit);
-    const dispatcherShare = expect(dispatcherConnections);
-    dispatcherShare.toBe(dispatcherConnectionLimit);
-    const concurrency = expect(handlerWorkerConcurrency);
-    concurrency.toBe(1);
+    expect(total).toBeLessThanOrEqual(installedConnectionLimit);
+    expect(total).toBe(installedConnectionLimit);
+    expect(dispatcherConnections).toBe(dispatcherConnectionLimit);
+    expect(handlerWorkerConcurrency).toBe(1);
     for (const pool of serverPools) {
-      const maximum = expect(pool.options.max);
-      maximum.toBe(maximumServerPoolSize);
+      expect(pool.options.max).toBe(maximumServerPoolSize);
     }
   } finally {
     await feed.close();

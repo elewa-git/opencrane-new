@@ -227,8 +227,7 @@ function checkSavedObservation(captured: typeof saved, entry: SavedRequest)
   const observations = captured.observations.filter(matches);
   assert.lengthOf(observations, 1);
   const observation = observations[0]!;
-  const observed = expect(observation);
-  observed.toMatchObject({ result: 'PASS', requests: 1 });
+  expect(observation).toMatchObject({ result: 'PASS', requests: 1 });
   assert.lengthOf(observation.continuation, 1);
   assert.strictEqual(observation.continuation[0]?.call_id, `call_${entry.stage}`);
   const continuation = JSON.stringify(observation.continuation);
@@ -258,8 +257,7 @@ function checkSavedDecision(captured: typeof saved, entry: SavedRequest)
   const decisions = captured.gatewayAsk.decisions.filter(matches);
   assert.lengthOf(decisions, 1);
   const decision = decisions[0]!;
-  const review = expect(decision);
-  review.toMatchObject({ decision: NativeDecision.Rejected, beforeDecision: 0,
+  expect(decision).toMatchObject({ decision: NativeDecision.Rejected, beforeDecision: 0,
     afterDecision: 0, nativeRequestId: entry.message.id,
     threadId: entry.message.params.threadId, turnId: entry.message.params.turnId });
   assert.match(decision.approvalId, /^[a-f0-9]{64}$/u);
@@ -279,8 +277,7 @@ function checksSavedCapture(captured: typeof saved)
     const entries = captured.nativeRequests.filter(matches);
     assert.lengthOf(entries, 1);
     const entry = entries[0]!;
-    const capturedRequest = expect(entry.message);
-    capturedRequest.toMatchObject({ id: expected.id, method: expected.method });
+    expect(entry.message).toMatchObject({ id: expected.id, method: expected.method });
     const params = entry.message.params;
     if (expected.kind === RequestKind.Mcp) {
       assert.strictEqual(params._meta?.codex_approval_kind, expected.kind);
@@ -314,8 +311,7 @@ function checksSavedCapture(captured: typeof saved)
     const requests = captured.nativeRequests.filter(matches);
     assert.strictEqual(observation.requests, requests.length);
   }
-  const gateway = expect(captured.gatewayAsk);
-  gateway.toMatchObject({ result: 'PASS',
+  expect(captured.gatewayAsk).toMatchObject({ result: 'PASS',
     beforeDecision: 0, afterDecision: 0 });
   assert.lengthOf(captured.gatewayAsk.decisions, 2);
   const approvalIds = new Set<string>();

@@ -35,21 +35,16 @@ async function countsHeldPreparation()
   const second = test.runner.start(test.input('second'));
   let third = Promise.resolve();
   try {
-    const heldSessions = expect(test.sessions);
-    heldSessions.toHaveLength(2);
+    expect(test.sessions).toHaveLength(2);
     third = test.runner.start(test.input('third'));
-    const beforeRelease = expect(test.sessions);
-    beforeRelease.toHaveLength(2);
-    const beforeAdmission = expect(test.reports);
-    beforeAdmission.toEqual([]);
+    expect(test.sessions).toHaveLength(2);
+    expect(test.reports).toEqual([]);
     release.resolve();
     await Promise.all([first, second, third]);
     test.finish();
     await test.runner.start(test.input('third'));
-    const allSessions = expect(test.sessions);
-    allSessions.toHaveLength(3);
-    const turnStarts = expect(test.reports);
-    turnStarts.toContainEqual(expect.objectContaining({
+    expect(test.sessions).toHaveLength(3);
+    expect(test.reports).toContainEqual(expect.objectContaining({
       type: BridgeExample.Started, turnId: 'third',
     }));
   } finally {
@@ -73,16 +68,13 @@ async function excludesPrivateWorkspaceArtifacts()
     test.finish();
     function completed()
     {
-      const turnReports = expect(test.reports);
-      turnReports.toContainEqual(expect.objectContaining({
+      expect(test.reports).toContainEqual(expect.objectContaining({
         type: BridgeExample.Completed, turnId: 'first',
       }));
     }
     await vi.waitFor(completed);
-    const snapshotCalls = expect(snapshot);
-    snapshotCalls.not.toHaveBeenCalled();
-    const listCalls = expect(list);
-    listCalls.not.toHaveBeenCalled();
+    expect(snapshot).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
   } finally {
     test.close();
   }
@@ -126,21 +118,15 @@ async function isolatesFailedLateStop()
     }
     test.driver.grant = grant;
     const stop = { turnId: 'first', conversationId: 'first' };
-    const interruption = expect(test.runner.interrupt(stop));
-    await interruption.rejects.toThrow('Access removal unavailable');
-    const earlyClose = expect(test.sessions[0]!.close);
-    earlyClose.not.toHaveBeenCalled();
+    await expect(test.runner.interrupt(stop)).rejects.toThrow('Access removal unavailable');
+    expect(test.sessions[0]!.close).not.toHaveBeenCalled();
     lateStart.resolve({ turn: { id: 'native-thread-1' } });
     await starting;
-    const lateClose = expect(test.sessions[0]!.close);
-    lateClose.toHaveBeenCalledTimes(1);
-    const unaffectedSession = expect(test.sessions[1]!.close);
-    unaffectedSession.not.toHaveBeenCalled();
-    const connections = expect(test.disconnected);
-    connections.not.toHaveBeenCalled();
+    expect(test.sessions[0]!.close).toHaveBeenCalledTimes(1);
+    expect(test.sessions[1]!.close).not.toHaveBeenCalled();
+    expect(test.disconnected).not.toHaveBeenCalled();
     test.finish('thread-2');
-    const remainingReports = expect(test.reports);
-    remainingReports.toContainEqual(expect.objectContaining({
+    expect(test.reports).toContainEqual(expect.objectContaining({
       type: BridgeExample.Completed, turnId: 'second',
     }));
   } finally {
@@ -166,8 +152,7 @@ async function checksClearanceReceipts(kind: ClearanceCase)
     computer.send(frame);
     function started()
     {
-      const starts = expect(computer.calls);
-      starts.toContain('turn/start:thread-1');
+      expect(computer.calls).toContain('turn/start:thread-1');
     }
     await vi.waitFor(started);
     const stop = { type: BridgeExample.Stop, turnId: 'first', conversationId: 'chat', threadId: 'thread-1' };
@@ -175,8 +160,7 @@ async function checksClearanceReceipts(kind: ClearanceCase)
     await computer.flush();
     function interrupted()
     {
-      const interrupts = expect(computer.calls);
-      interrupts.toContain('turn/interrupt:thread-1');
+      expect(computer.calls).toContain('turn/interrupt:thread-1');
     }
     await vi.waitFor(interrupted);
     await computer.flush();
@@ -186,12 +170,10 @@ async function checksClearanceReceipts(kind: ClearanceCase)
     }
     const receipts = computer.frames.filter(isClearance);
     if (kind === Clearance.Personal) {
-      const cleared = expect(receipts);
-      cleared.toEqual([{ type: BridgeExample.Cleared,
+      expect(receipts).toEqual([{ type: BridgeExample.Cleared,
         turnId: 'first', conversationId: 'chat', threadId: 'thread-1' }]);
     } else {
-      const retained = expect(receipts);
-      retained.toEqual([]);
+      expect(receipts).toEqual([]);
     }
   } finally {
     await computer.close();
@@ -207,11 +189,9 @@ async function removesStoppedPrivateAccessOnce()
     await test.runner.start(test.input('first'));
     test.grant.mockClear();
     await test.runner.interrupt({ turnId: 'first', conversationId: 'first' });
-    const firstRemoval = expect(test.grant);
-    firstRemoval.toHaveBeenCalledTimes(1);
+    expect(test.grant).toHaveBeenCalledTimes(1);
     test.finish();
-    const afterRelease = expect(test.grant);
-    afterRelease.toHaveBeenCalledTimes(1);
+    expect(test.grant).toHaveBeenCalledTimes(1);
   } finally {
     test.close();
   }
@@ -232,21 +212,18 @@ async function filtersPrivateCommandReports(executionMode: Execution)
     function commandOutcome()
     {
       if (executionMode === memoryFreeExecution) {
-        const workspaceReports = expect(test.reports);
-        workspaceReports.toContainEqual(expect.objectContaining({
+        expect(test.reports).toContainEqual(expect.objectContaining({
           type: BridgeExample.CommandRan, turnId: 'first', exitCode: 0,
         }));
       } else {
-        const restrictedReports = expect(test.reports);
-        restrictedReports.toContainEqual(expect.objectContaining({
+        expect(test.reports).toContainEqual(expect.objectContaining({
           type: BridgeExample.Failed, turnId: 'first', reason: FailureExample.RestrictedTool,
         }));
         function isCommand(report: (typeof test.reports)[number])
         {
           return report.type === BridgeExample.CommandRan;
         }
-        const savedCommands = expect(test.reports.filter(isCommand));
-        savedCommands.toEqual([]);
+        expect(test.reports.filter(isCommand)).toEqual([]);
       }
     }
     await vi.waitFor(commandOutcome);

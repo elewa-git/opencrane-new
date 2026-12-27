@@ -54,8 +54,7 @@ async function boundedText()
   assert.include(result, 'Untrusted document content');
   const context = readAttachments(result);
   assert.lengthOf(context, 2);
-  const firstDocument = expect(context[0]);
-  firstDocument.toMatchObject({
+  expect(context[0]).toMatchObject({
     workspacePath: '/workspace/uploads/conversation/pdf/project.pdf',
     textPath: '/workspace/uploads/conversation/pdf/project.pdf.md',
     text: attachmentText,
@@ -90,8 +89,7 @@ async function unavailableText()
   const saved = readAttachments(missing);
   assert.lengthOf(saved, 2);
   assert.isTrue(saved[0]?.unavailable);
-  const missingNotes = expect(saved[1]);
-  missingNotes.toMatchObject({
+  expect(saved[1]).toMatchObject({
     workspacePath: '/workspace/uploads/conversation/text/notes.txt',
     unavailable: true,
   });
@@ -111,8 +109,7 @@ async function refusesUnsafePath()
 
   const unsafe = { ...pdf, fileId: '../../other' };
   const read = turnInput('Read this', 'conversation', [unsafe], unexpectedRead);
-  const refusal = expect(read);
-  await refusal.rejects.toThrow('Invalid attachment path');
+  await expect(read).rejects.toThrow('Invalid attachment path');
   const plain = await turnInput('No files', 'conversation', []);
   assert.strictEqual(plain, 'No files');
 }

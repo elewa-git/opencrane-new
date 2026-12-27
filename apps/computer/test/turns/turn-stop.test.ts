@@ -228,26 +228,19 @@ async function abortsOnlyStoppedRequests()
     await test.arrived;
     test.stop();
     const aborted = Promise.all([stoppedModel, stoppedTool, test.departed]);
-    const terminated = expect(withinStopDeadline(aborted));
-    await terminated.resolves.toEqual(['aborted', 'aborted', undefined]);
+    await expect(withinStopDeadline(aborted)).resolves.toEqual(['aborted', 'aborted', undefined]);
     await test.channel.renew(nextThread);
     for (const [name, response] of test.open) {
       if (name.startsWith('thread-2:')) {
-        const activeRequest = expect(response.destroyed);
-        activeRequest.toBe(false);
+        expect(response.destroyed).toBe(false);
         response.end('{}');
       }
     }
-    const modelResponse = expect(await otherModel);
-    modelResponse.toBe('200: {}');
-    const toolResponse = expect(await otherTool);
-    toolResponse.toBe('200: {}');
-    const refusedModel = expect(await test.call(firstThread, stoppedTurn, true));
-    refusedModel.toContain('403:');
-    const unavailableTool = expect(await test.call(firstThread, stoppedTurn));
-    unavailableTool.toContain('Unknown tool list');
-    const requests = expect(test.received);
-    requests.toHaveLength(4);
+    expect(await otherModel).toBe('200: {}');
+    expect(await otherTool).toBe('200: {}');
+    expect(await test.call(firstThread, stoppedTurn, true)).toContain('403:');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
+    expect(test.received).toHaveLength(4);
     test.finish(nextThread);
   } finally {
     await test.close();
@@ -274,17 +267,13 @@ async function refusesLateAcknowledgement(renewal: boolean)
     test.stop();
     await withinStopDeadline(test.revoked);
     if (renewalResult) {
-      const renewalFailure = expect(await renewalResult);
-      renewalFailure.toEqual(new Error('Turn ended'));
+      expect(await renewalResult).toEqual(new Error('Turn ended'));
     }
     test.send({ type: BridgeExample.Acknowledge, sequence: 1, token: 'late', expiresAt: Date.now() + 60_000 });
     await test.flush();
-    const refusedModel = expect(await test.call(firstThread, stoppedTurn, true));
-    refusedModel.toContain('403:');
-    const unavailableTool = expect(await test.call(firstThread, stoppedTurn));
-    unavailableTool.toContain('Unknown tool list');
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(await test.call(firstThread, stoppedTurn, true)).toContain('403:');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
+    expect(test.received).toEqual([]);
   } finally {
     await test.close();
   }
@@ -320,14 +309,10 @@ async function removesAnInstallationAlreadyInFlight()
     await withinStopDeadline(test.revoked);
     release.resolve();
     await withinStopDeadline(removed.promise);
-    const refusedModel = expect(await test.call(firstThread, stoppedTurn, true));
-    refusedModel.toContain('403:');
-    const unavailableTool = expect(await test.call(firstThread, stoppedTurn));
-    unavailableTool.toContain('Unknown tool list');
-    const requests = expect(test.received);
-    requests.toEqual([]);
-    const startAttempts = expect(test.calls);
-    startAttempts.not.toContain('turn/start:thread-1');
+    expect(await test.call(firstThread, stoppedTurn, true)).toContain('403:');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
+    expect(test.received).toEqual([]);
+    expect(test.calls).not.toContain('turn/start:thread-1');
   } finally {
     release.resolve();
     await test.close();
@@ -363,15 +348,12 @@ async function stopsDuringToolPreparation()
     await entered.promise;
     test.stop();
     await withinStopDeadline(dropped.promise);
-    const refusedTool = expect(await test.call(firstThread, stoppedTurn));
-    refusedTool.toContain('Unknown tool list');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
     const terminal = messageReceived(test.socket);
     release.resolve();
     await terminal;
-    const calls = expect(test.calls);
-    calls.toEqual([]);
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(test.calls).toEqual([]);
+    expect(test.received).toEqual([]);
   } finally {
     release.resolve();
     await test.close();
@@ -401,10 +383,8 @@ async function refusesModelBodyArrivingAfterStop()
     test.stop();
     await withinStopDeadline(test.revoked);
     outgoing.end('{}');
-    const refusal = expect(await result.promise);
-    refusal.toBe(403);
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(await result.promise).toBe(403);
+    expect(test.received).toEqual([]);
   } finally {
     outgoing?.destroy();
     await test.close();
@@ -443,18 +423,15 @@ async function finishesOldInstallationBeforeReusingThread()
       text: 'Hello', token: 'initial', expiresAt: Date.now() + 60_000 };
     test.send(next);
     await test.flush();
-    const blockedCalls = expect(test.calls);
-    blockedCalls.toEqual(beforeRetry);
+    expect(test.calls).toEqual(beforeRetry);
     release.resolve();
-    const renewalFailure = expect(await renewing);
-    renewalFailure.toEqual(new Error('Turn ended'));
+    expect(await renewing).toEqual(new Error('Turn ended'));
     test.driver.grant = grant;
     await test.start('next', firstThread, stoppedTurn);
     const response = test.call(firstThread, stoppedTurn, true);
     const upstream = await test.firstRequest;
     upstream.end('{}');
-    const reply = expect(await response);
-    reply.toBe('200: {}');
+    expect(await response).toBe('200: {}');
     function firstTerminal(frame: JsonObject)
     {
       const type = frame['type'];
@@ -462,11 +439,9 @@ async function finishesOldInstallationBeforeReusingThread()
       return terminal && frame['turnId'] === stoppedTurn;
     }
     const terminals = test.frames.filter(firstTerminal);
-    const terminalCount = expect(terminals);
-    terminalCount.toHaveLength(1);
+    expect(terminals).toHaveLength(1);
     const expectedTerminal = { type: BridgeExample.Failed, reason: FailureExample.Interrupted };
-    const outcome = expect(terminals[0]);
-    outcome.toMatchObject(expectedTerminal);
+    expect(terminals[0]).toMatchObject(expectedTerminal);
   } finally {
     release.resolve();
     await test.close();
@@ -508,10 +483,8 @@ async function refusesRenewalBeforeItsReplyReturns(signedGate: boolean)
   async function blockedModel()
   {
     const response = test.call(firstThread, stoppedTurn, true);
-    const refusal = expect(await response);
-    refusal.toContain('403:');
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(await response).toContain('403:');
+    expect(test.received).toEqual([]);
   }
   try {
     await test.start(stoppedTurn, firstThread);
@@ -530,16 +503,13 @@ async function refusesRenewalBeforeItsReplyReturns(signedGate: boolean)
     await blockedModel();
     reply.resolve();
     if (signedGate) {
-      const closedGrant = expect(await renewing);
-      closedGrant.toBeUndefined();
+      expect(await renewing).toBeUndefined();
     }
     else {
-      const failedGrant = expect(await renewing);
-      failedGrant.toEqual(new Error('Turn ended'));
+      expect(await renewing).toEqual(new Error('Turn ended'));
     }
     await blockedModel();
-    const unavailableTool = expect(await test.call(firstThread, stoppedTurn));
-    unavailableTool.toContain('Unknown tool list');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
   } finally {
     apply.resolve();
     reply.resolve();
@@ -577,12 +547,9 @@ async function keepsNextTurnAccessWhenOldDropArrives()
     await entered.promise;
     test.finish(firstThread);
     await withinStopDeadline(test.revoked);
-    const initialModel = expect(await test.call(firstThread, stoppedTurn, true));
-    initialModel.toContain('403:');
-    const initialTool = expect(await test.call(firstThread, stoppedTurn));
-    initialTool.toContain('Unknown tool list');
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(await test.call(firstThread, stoppedTurn, true)).toContain('403:');
+    expect(await test.call(firstThread, stoppedTurn)).toContain('Unknown tool list');
+    expect(test.received).toEqual([]);
     await test.start('next', firstThread, stoppedTurn);
     const model = test.call(firstThread, stoppedTurn, true);
     const upstream = await test.firstRequest;
@@ -595,16 +562,13 @@ async function keepsNextTurnAccessWhenOldDropArrives()
       return response;
     }
     const toolUpstream = await vi.waitFor(toolArrived);
-    const nextToolRequest = expect(toolUpstream);
-    nextToolRequest.toBeDefined();
+    expect(toolUpstream).toBeDefined();
     release.resolve();
     await applied.promise;
     upstream.end('{}');
     toolUpstream.end('{}');
-    const modelResponse = expect(await model);
-    modelResponse.toBe('200: {}');
-    const toolResponse = expect(await tool);
-    toolResponse.toBe('200: {}');
+    expect(await model).toBe('200: {}');
+    expect(await tool).toBe('200: {}');
     function finishRequest()
     {
       const response = test.open.get('thread-1:/v1/responses');
@@ -614,8 +578,7 @@ async function keepsNextTurnAccessWhenOldDropArrives()
     }
     const nextModel = test.call(firstThread, stoppedTurn, true);
     await vi.waitFor(finishRequest);
-    const followingResponse = expect(await nextModel);
-    followingResponse.toBe('200: {}');
+    expect(await nextModel).toBe('200: {}');
     test.finish(firstThread);
   } finally {
     release.resolve();
@@ -653,10 +616,8 @@ async function refusesModelBodyArrivingAfterExpiry()
     await reading;
     clock.mockReturnValue(Date.now() + 60_001);
     outgoing.end('{}');
-    const refusal = expect(await result.promise);
-    refusal.toBe(403);
-    const requests = expect(test.received);
-    requests.toEqual([]);
+    expect(await result.promise).toBe(403);
+    expect(test.received).toEqual([]);
   } finally {
     clock.mockRestore();
     outgoing?.destroy();
@@ -687,24 +648,18 @@ async function cancelsOnlyStoppedTurnWaiters()
     await reported;
     test.stop();
     await withinStopDeadline(test.interrupted);
-    const cancelledRenewal = expect(await firstRenewal);
-    cancelledRenewal.toEqual(new Error('Turn ended'));
-    const pendingRenewal = expect(otherSettled);
-    pendingRenewal.toBe(false);
+    expect(await firstRenewal).toEqual(new Error('Turn ended'));
+    expect(otherSettled).toBe(false);
     const acknowledgement = { type: BridgeExample.Acknowledge, sequence: 2, token: 'second-renewed',
       expiresAt: Date.now() + 60_000 };
     test.send(acknowledgement);
-    const unaffectedRenewal = expect(await secondRenewal);
-    unaffectedRenewal.toBeUndefined();
+    expect(await secondRenewal).toBeUndefined();
     const response = test.call(nextThread, secondTurn, true);
     const upstream = await test.firstRequest;
     upstream.end('{}');
-    const successfulReply = expect(await response);
-    successfulReply.toBe('200: {}');
-    const blockedReply = expect(await test.call(firstThread, stoppedTurn, true));
-    blockedReply.toContain('403:');
-    const received = expect(test.received);
-    received.toEqual(['thread-2:/v1/responses']);
+    expect(await response).toBe('200: {}');
+    expect(await test.call(firstThread, stoppedTurn, true)).toContain('403:');
+    expect(test.received).toEqual(['thread-2:/v1/responses']);
   } finally {
     await test.close();
   }
@@ -756,13 +711,10 @@ async function closesOldStreamAfterThreadReuse()
     const nextUpstream = await vi.waitFor(nextArrived);
     release.resolve();
     await applied.promise;
-    const stoppedResponse = expect(withinStopDeadline(oldModel));
-    await stoppedResponse.resolves.toBe('aborted');
-    const activeRequest = expect(nextUpstream.destroyed);
-    activeRequest.toBe(false);
+    await expect(withinStopDeadline(oldModel)).resolves.toBe('aborted');
+    expect(nextUpstream.destroyed).toBe(false);
     nextUpstream.end('{}');
-    const nextResponse = expect(await nextModel);
-    nextResponse.toBe('200: {}');
+    expect(await nextModel).toBe('200: {}');
   } finally {
     release.resolve();
     await test.close();

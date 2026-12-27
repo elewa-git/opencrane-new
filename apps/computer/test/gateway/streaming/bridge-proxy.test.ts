@@ -61,8 +61,7 @@ async function detectsBrokenStream()
     const delta = await reader.read();
     const decoder = new TextDecoder();
     assert.include(decoder.decode(delta.value), 'response.output_text.delta');
-    const nextChunk = expect(reader.read());
-    await nextChunk.rejects.toMatchObject({ name: 'TypeError' });
+    await expect(reader.read()).rejects.toMatchObject({ name: 'TypeError' });
     assert.isBelow(Date.now() - startedAt, abortDeadlineMs);
   } finally {
     await closeProxyStreamFixture(fixture);

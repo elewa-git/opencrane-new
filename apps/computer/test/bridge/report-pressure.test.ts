@@ -109,25 +109,20 @@ async function stopsWhileReplayingAStreamingReply(piece: string)
     socket.send(JSON.stringify(resume));
     const expired = delay(2000);
     await Promise.race([closed.promise, expired]);
-    const activeWhenStopped = expect(streamingAtStop);
-    activeWhenStopped.toBe(true);
-    const stillStreaming = expect(streaming, 'Stop reaches the model while reports are being saved');
-    stillStreaming.toBe(false);
+    expect(streamingAtStop).toBe(true);
+    expect(streaming, 'Stop reaches the model while reports are being saved').toBe(false);
     function isClosure(report: JsonObject)
     {
       return report['type'] === BridgeExample.Failed;
     }
-    const savedClosure = expect([...saved.values()].some(isClosure));
-    savedClosure.toBe(true);
-    const elapsed = expect(performance.now() - startedAt);
-    elapsed.toBeLessThan(2000);
+    expect([...saved.values()].some(isClosure)).toBe(true);
+    expect(performance.now() - startedAt).toBeLessThan(2000);
     let partial = '';
     for (const report of saved.values()) {
       if (report['type'] === BridgeExample.MessageDelta)
         partial += replyText.parse(report['text']);
     }
-    const reply = expect(partial);
-    reply.toBe(piece.repeat(pieces));
+    expect(partial).toBe(piece.repeat(pieces));
   } finally {
     clearInterval(producer);
     for (const timer of timers) clearTimeout(timer);

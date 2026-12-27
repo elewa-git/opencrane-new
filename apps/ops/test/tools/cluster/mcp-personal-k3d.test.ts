@@ -140,8 +140,7 @@ async function fixture(reason: StopReason = StopReason.Owner, recordPod = true)
     if (!podUid)
       await delay(100);
   }
-  const podUidCheck = expect(podUid);
-  podUidCheck.not.toBe('');
+  expect(podUid).not.toBe('');
   await run(['wait', `pod/${name}-0`, '--for=condition=Ready', '--timeout=8s']);
   const subject = `mcp-instance-${instanceId}`;
   const requestedAt = new Date().toISOString();
@@ -153,8 +152,7 @@ async function fixture(reason: StopReason = StopReason.Owner, recordPod = true)
   {
     const event = envelope('test', subject, type, data);
     const result = await nats.store.append({ event, expectedSequence: await nats.store.head(subject) });
-    const appendCheck = expect(result.status);
-    appendCheck.toBe('appended');
+    expect(result.status).toBe('appended');
     return event;
   }
   await save(InstanceEvent.Requested, start);
@@ -229,24 +227,18 @@ async function stopsAndRecovers(operation: string)
   const fixtureCase = await fixture(reason);
   if (operation === LostReply.Patch || operation === LostReply.Delete) {
     fixtureCase.loseReply(operation);
-    const lostReplyCheck = expect(fixtureCase.deliver());
-    await lostReplyCheck.rejects.toThrow(operationFailed);
+    await expect(fixtureCase.deliver()).rejects.toThrow(operationFailed);
   }
   await fixtureCase.deliver();
-  const absentCheck = expect(await fixtureCase.absentCount());
-  absentCheck.toBe(1);
+  expect(await fixtureCase.absentCount()).toBe(1);
   const instance = await mcpInstanceStatus(nats.store, binding, owner, fixtureCase.reference);
-  const instanceCheck = expect(instance);
-  instanceCheck.toMatchObject({ state: InstanceState.Sleeping });
+  expect(instance).toMatchObject({ state: InstanceState.Sleeping });
   const query = ['get', `statefulset/${fixtureCase.name}`, '--ignore-not-found', '-o', 'name'];
-  const remainingWorkloadCheck = expect(await run(query));
-  remainingWorkloadCheck.toBe('');
+  expect(await run(query)).toBe('');
   fixtureCase.calls.length = 0;
   await fixtureCase.deliver();
-  const replayedCallsCheck = expect(fixtureCase.calls);
-  replayedCallsCheck.toHaveLength(0);
-  const replayedAbsenceCheck = expect(await fixtureCase.absentCount());
-  replayedAbsenceCheck.toBe(1);
+  expect(fixtureCase.calls).toHaveLength(0);
+  expect(await fixtureCase.absentCount()).toBe(1);
 }
 const stopCases = [StopReason.Owner, StopReason.Admin, LostReply.Patch, LostReply.Delete];
 clusterTest.each(stopCases)(
@@ -257,8 +249,7 @@ async function refusesForeign(change: string)
   const current = await fixture();
   if (change === WorkloadChange.ReplacedAfterPatch) {
     current.loseReply(LostReply.Patch);
-    const lostReplyCheck = expect(current.deliver());
-    await lostReplyCheck.rejects.toThrow(operationFailed);
+    await expect(current.deliver()).rejects.toThrow(operationFailed);
     const oldUid = await run(['get', `statefulset/${current.name}`,
       '-o', 'jsonpath={.metadata.uid}']);
     Reflect.set(current.workload.metadata.annotations, 'opencrane.ai/mcp-stop',
@@ -280,12 +271,9 @@ async function refusesForeign(change: string)
   // Let the controller finish its own status updates before comparing versions.
   await delay(controllerSettleMs);
   const before = await current.version();
-  const identityCheck = expect(current.deliver());
-  await identityCheck.rejects.toThrow('MCP workload identity mismatch');
-  const versionCheck = expect(await current.version());
-  versionCheck.toBe(before);
-  const unchangedHistoryCheck = expect(await current.absentCount());
-  unchangedHistoryCheck.toBe(0);
+  await expect(current.deliver()).rejects.toThrow('MCP workload identity mismatch');
+  expect(await current.version()).toBe(before);
+  expect(await current.absentCount()).toBe(0);
 }
 const replacementCases = Object.values(WorkloadChange);
 clusterTest.each(replacementCases)(
@@ -300,10 +288,8 @@ async function alreadyGone()
   {
     return args.includes('delete');
   }
-  const deletionsCheck = expect(current.calls.filter(deletion));
-  deletionsCheck.toHaveLength(0);
-  const absenceCheck = expect(await current.absentCount());
-  absenceCheck.toBe(1);
+  expect(current.calls.filter(deletion)).toHaveLength(0);
+  expect(await current.absentCount()).toBe(1);
 }
 clusterTest('records already absent objects without deleting', alreadyGone, clusterTestTimeoutMs);
 
@@ -322,8 +308,7 @@ async function concurrentStops()
   await entered.promise;
   await Promise.allSettled([current.deliver(), current.deliver()]);
   await current.deliver();
-  const absenceCheck = expect(await current.absentCount());
-  absenceCheck.toBe(1);
+  expect(await current.absentCount()).toBe(1);
   const nextStart = { ...current.start, runGeneration: 2, changeRef: randomUUID() };
   await current.save(InstanceEvent.Requested, nextStart);
   const nextWorkload = structuredClone(current.workload);
@@ -339,12 +324,9 @@ async function concurrentStops()
   await lateDelivery;
   current.calls.length = 0;
   await Promise.all([current.deliver(), current.deliver()]);
-  const staleCallsCheck = expect(current.calls);
-  staleCallsCheck.toHaveLength(0);
-  const historyCheck = expect(await nats.store.head(current.subject));
-  historyCheck.toBe(before);
-  const untouchedWorkloadCheck = expect(await run(versionArgs));
-  untouchedWorkloadCheck.toBe(nextVersion);
+  expect(current.calls).toHaveLength(0);
+  expect(await nats.store.head(current.subject)).toBe(before);
+  expect(await run(versionArgs)).toBe(nextVersion);
 }
 clusterTest('saves one absent under concurrent delivery and ignores the old run',
   concurrentStops, clusterTestTimeoutMs);
@@ -359,14 +341,10 @@ async function ignoresInvalidTriggers()
   const stop = mcpInstanceStopSchema.parse(other.stop.data);
   const changed = { ...other.stop, data: { ...stop, changeRef: 'changed' } };
   await other.deliver(changed);
-  const missingPodCheck = expect(current.calls);
-  missingPodCheck.toHaveLength(0);
-  const invalidTriggersCheck = expect(other.calls);
-  invalidTriggersCheck.toHaveLength(0);
-  const missingHistoryCheck = expect(await current.absentCount());
-  missingHistoryCheck.toBe(0);
-  const otherHistoryCheck = expect(await other.absentCount());
-  otherHistoryCheck.toBe(0);
+  expect(current.calls).toHaveLength(0);
+  expect(other.calls).toHaveLength(0);
+  expect(await current.absentCount()).toBe(0);
+  expect(await other.absentCount()).toBe(0);
   const logger = createLogger('mcp-rebuild', { level: 'silent' });
   const projection = new ProjectionRunner(storage.db, nats.reader, logger);
   const before = await nats.store.head(other.subject);
@@ -377,14 +355,11 @@ async function ignoresInvalidTriggers()
   for (const row of await history(nats.store, other.subject, 'test')) {
     await mcpInstances.apply(storage.db, row.event, row.sequence);
   }
-  const replayedCallsCheck = expect(other.calls);
-  replayedCallsCheck.toHaveLength(0);
-  const replayedHistoryCheck = expect(await nats.store.head(other.subject));
-  replayedHistoryCheck.toBe(before);
+  expect(other.calls).toHaveLength(0);
+  expect(await nats.store.head(other.subject)).toBe(before);
   const wake = { action: InstanceAction.Wake, changeRef: randomUUID(), expectedSequence: before };
   const command = mcpInstanceCommand(nats.store, binding, owner, other.reference, wake);
-  const wakeCheck = expect(command);
-  await wakeCheck.rejects.toThrow('profile_or_admission_unavailable');
+  await expect(command).rejects.toThrow('profile_or_admission_unavailable');
 }
 clusterTest('ignores missing Pods and unsaved triggers; replay and wake do no work',
   ignoresInvalidTriggers, clusterTestTimeoutMs);
@@ -398,25 +373,20 @@ async function retriesAppendConflict()
     const observation = envelope('test', current.subject,
       InstanceEvent.Observed, current.observation);
     const competing = { event: observation, expectedSequence: command.expectedSequence };
-    const competingWriteCheck = expect((await append(competing)).status);
-    competingWriteCheck.toBe('appended');
+    expect((await append(competing)).status).toBe('appended');
     const result = await append(command);
-    const conflictCheck = expect(result.status);
-    conflictCheck.toBe('conflict');
+    expect(result.status).toBe('conflict');
     return result;
   }
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementationOnce(advanceBeforeAppend);
   try {
     await current.deliver();
-    const absenceCheck = expect(await current.absentCount());
-    absenceCheck.toBe(1);
+    expect(await current.absentCount()).toBe(1);
     const rows = await history(nats.store, current.subject, 'test');
     const saved = rows.at(-1)!.event;
-    const principalCheck = expect(saved.principal?.kind);
-    principalCheck.toBe('system');
-    const observationCheck = expect(saved.data);
-    observationCheck.toMatchObject({ ...current.observation, state: InstanceState.Absent,
+    expect(saved.principal?.kind).toBe('system');
+    expect(saved.data).toMatchObject({ ...current.observation, state: InstanceState.Absent,
       expectedSequence: rows.at(-2)!.sequence });
   } finally {
     spy.mockRestore();
@@ -427,11 +397,8 @@ clusterTest('rereads a real append conflict before recording exact absence',
 
 function gatesHandler()
 {
-  const missingNamespaceCheck = expect(dispatcherHandlerNames({}));
-  missingNamespaceCheck.not.toContain('stop-mcp-instance');
-  const blankNamespaceCheck = expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: '  ' }));
-  blankNamespaceCheck.not.toContain('stop-mcp-instance');
-  const configuredNamespaceCheck = expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: 'personal' }));
-  configuredNamespaceCheck.toContain('stop-mcp-instance');
+  expect(dispatcherHandlerNames({})).not.toContain('stop-mcp-instance');
+  expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: '  ' })).not.toContain('stop-mcp-instance');
+  expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: 'personal' })).toContain('stop-mcp-instance');
 }
 it('enables MCP stop only with its namespace', gatesHandler);

@@ -225,8 +225,7 @@ function handleNativeProtocol(
       const server = Object.values(servers)[0];
       if (server) {
         endpoint = requiredString(record(server), 'url');
-        const beforeBinding = expect(await send(endpoint, caller, Method.Discover));
-        beforeBinding.toHaveProperty('error');
+        expect(await send(endpoint, caller, Method.Discover)).toHaveProperty('error');
       }
       /** Send a tool request as the caller bound to this native thread. */
       async function callMemory(name: string, args: MemoryFields,
@@ -259,8 +258,7 @@ function handleNativeProtocol(
         const definition = parseJson(server!.definitions[0]!);
         expectedTools.push(definition);
       }
-      const tools = expect(offered['tools']);
-      tools.toEqual(expectedTools);
+      expect(offered['tools']).toEqual(expectedTools);
     }
     if (method === SessionExample.LoadedThreads) {
       result = { data: [] };
@@ -381,8 +379,7 @@ function createLoads({ callers, mcp, control }: ProxyFixture)
     if (control) {
       return control(CataloguePath.Install, input);
     }
-    const approved = expect(callers.check(input));
-    approved.toBe(true);
+    expect(callers.check(input)).toBe(true);
     mcp.catalogue(input, true);
     return Promise.resolve();
   }

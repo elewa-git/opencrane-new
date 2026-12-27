@@ -26,8 +26,7 @@ async function returnsPlainGatewayRefusal()
       expires: Date.now() + 60_000 };
     const input = { url: 'https://example.com/', thread: 'thread', grant,
       gateway: `http://127.0.0.1:${address.port}`, signal: AbortSignal.timeout(5000) };
-    const refused = expect(fetchThroughGateway(input));
-    await refused.rejects.toThrow(
+    await expect(fetchThroughGateway(input)).rejects.toThrow(
       'Authorisation refused by the organisation’s gateway');
   } finally {
     gateway.closeAllConnections();
@@ -74,8 +73,7 @@ async function followsApprovedRedirect()
   const gateway = await webGateway();
   try {
     const result = await gateway.run('https://example.com/approved-redirect');
-    const receipt = expect(result);
-    receipt.toMatchObject({ status: 200 });
+    expect(result).toMatchObject({ status: 200 });
     assert.deepEqual(gateway.tunnels, ['example.com:443', 'example.com:443']);
     assert.deepEqual(gateway.requests, ['/approved-redirect', '/page']);
     const approved = '{"host":"example.com","port":443}';
