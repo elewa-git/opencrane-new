@@ -1,5 +1,5 @@
 /** @file Check who can keep and use a connection after a membership change. */
-/* eslint max-lines: ["error", { max: 4681, skipBlankLines: true, skipComments: true }] */
+/* eslint max-lines: ["error", { max: 4658, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
@@ -9,8 +9,6 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import * as memberAuthority from '@opencrane/people/member-authority';
 import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
 import { open } from 'node:fs/promises';
-import { scanConnections } from '@opencrane/tools-accounts/scan';
-import type { ScanInput, ScanRecord } from '../../../../tests/fixtures/credentials/src/maintenance/scan.types.ts';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import {
   companyConnectionRefreshedDataSchema, connectionRefreshedDataSchema,
@@ -41,6 +39,7 @@ import { z } from 'zod';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import { runningScan } from '../../../../tests/fixtures/credentials/src/maintenance/scan.ts';
 import {
   closeServers,
   fixture,
@@ -2160,30 +2159,6 @@ async function refusesIneffectiveSavedRevocation() {
 }
 it('retains material when a saved revoke did not target the current revision',
   refusesIneffectiveSavedRevocation);
-
-function runningScan(test: ScanInput, intervalMs?: number) {
-  const stop = new AbortController();
-  const records: ScanRecord[] = [];
-  let pageCompleted = Promise.withResolvers<void>();
-  function info(counts: ScanRecord['counts'], message: string) {
-    records.push({ counts, message });
-    pageCompleted.resolve();
-    pageCompleted = Promise.withResolvers<void>();
-  }
-  const options = { silo: 'test', signal: stop.signal, intervalMs, logger: { info } };
-  const done = scanConnections(events.store, test.db, test.store.restart(), options);
-  async function close() {
-    stop.abort();
-    expect(await done).toBeUndefined();
-  }
-  async function pages(count = 1) {
-    // Wait for completed pages rather than a separate polling deadline under load.
-    while (records.length < count) {
-      await pageCompleted.promise;
-    }
-  }
-  return { stop, done, records, close, pages };
-}
 
 async function startupRemovesAbandonedRotation() {
   const test = await cleanupFixture();

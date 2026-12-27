@@ -13,6 +13,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Credential checks](connection-custody.test.ts) share the local
   [provider](../../../../tests/fixtures/credentials/README.md) with the
   [renewal tests](../../../tools/accounts/test/renewal/README.md).
+  The [scan controls](../../../../tests/fixtures/credentials/src/maintenance/README.md) let a test
+  interrupt a cleanup pass and check the next page after restart.
 
 - [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits
   while shutdown records each interrupted connection once.

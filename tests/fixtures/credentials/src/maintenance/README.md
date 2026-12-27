@@ -9,6 +9,7 @@ Keep the public counts for every completed page in order.
 
 ## Main files
 
+- [Scan controls](scan.ts) start the real loop, record page counts and wait for shutdown.
 - [Scan types](scan.types.ts) describe the lock, storage and observations a test uses.
 
 ## How it connects

@@ -10,6 +10,7 @@ during sign-in, renewal, revocation and cleanup.
 ## Main files
 
 - [Runtime](runtime.ts) starts NATS, PostgreSQL and OpenFGA for one suite.
+- [Maintenance](maintenance/README.md) observes page counts and stops a scan before restart.
 - [Storage](custody.ts) records private copies and checks deletion requests.
 - [Consent](consent.ts) creates the account and can change access during a request.
 - [Request reader](request.ts) rejects non-binary chunks before the service validates its body.

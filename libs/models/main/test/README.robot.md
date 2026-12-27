@@ -61,6 +61,13 @@ Close waits for all pending commands, including work that continues after a repl
 [Provider checks](provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
 
+## Connection maintenance
+
+The [scan fixture](../../../../tests/fixtures/credentials/src/maintenance/scan.ts)
+reopens the same journal and waits for the real count reports. A call to `close()`
+aborts the scan and waits for the current page to finish. Production timing applies
+unless the test supplies a shorter interval.
+
 ## Decision cost fixture scheduling
 
 `test/decision-cost.test.ts` pauses the first cold grant read until admission
