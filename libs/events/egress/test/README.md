@@ -13,7 +13,7 @@ Keep reserved names out of new destinations and saved records.
 ## How it connects
 
 The cases use the [public host check](../src/egress.ts). The
-[registry tests](../../main/test/egress-domains.test.ts) check the stored actor
+[registry tests](../../../../tests/events/computers/test/egress-domains.test.ts) check the stored actor
 and stream separately.
 
 ## How to run or test it

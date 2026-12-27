@@ -15,6 +15,12 @@ Compare the registered `takeover.refused` definition with
 The view stream carries the attempt, actor and conversation identifiers, a
 digest and a fixed reason. Reject raw requests, Computer details and turn lists.
 
+## Website settings
+
+Pass `egress.domains_set` through `parseEventByType`. Accept a domain or an
+empty list. Refuse a wildcard for a public suffix, a different principal or
+a subject belonging to another installation.
+
 ## Verification
 
 Run `nice -n 10 npx vitest run --maxWorkers=1 tests/events/computers/test`.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 function acceptsOrganisationDomainSetting() {
   const saved = { id: 'domain-setting', commandId: 'domain-setting', subject: 'egress-policy-test',

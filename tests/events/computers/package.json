@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "Check how the event registry handles delegated work and refusals to take control.",
+  "description": "Check how the registry handles computer tasks, desktop refusals and website settings.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

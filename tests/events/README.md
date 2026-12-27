@@ -28,7 +28,7 @@ registry. Keep independent examples of the fields that writers save.
 
 - [Budgets](budgets/README.md) compares provider choices, spending holds and final charges.
 - [Child conversations](children/README.md) covers requests, retries, refusals and invitations.
-- [Computers](computers/README.md) checks delegated turns and refusals to take control.
+- [Computers](computers/README.md) checks delegated turns, control refusals and website settings.
 - [Memory](memory/README.md) checks changes to facts, saved context and review spending.
 - [People](people/README.md) checks identifiers, personal choices and shared membership.
 - [Registry rules](registry/README.md) checks all event examples, spending units and privacy.

@@ -5,10 +5,11 @@ Use these examples to check which records can pass replay.
 ## What it is responsible for
 
 Keep old and current delegated turns readable. Check that refusals include
-only the fields allowed on the view stream.
+only the fields allowed on the view stream. Check saved website settings against the writer.
 
 ## Main files
 
+- [Website settings](egress-domains.test.ts) checks domains, the actor and the installation.
 - [Delegation](delegation.test.ts) checks starts, outcomes, writers and parent turns.
 - [Control refusals](takeover-refused.test.ts) checks the registered stream and permitted fields.
 

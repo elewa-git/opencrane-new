@@ -48,7 +48,7 @@ Run these checks from the repository root without a live gateway.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-egress
-nice -n 10 npx vitest run libs/events/egress/test libs/events/main/test/egress-domains.test.ts
+nice -n 10 npx vitest run libs/events/egress/test tests/events/computers/test/egress-domains.test.ts
 ```
 
 For example, prepare the HTTPS destination for a command.
