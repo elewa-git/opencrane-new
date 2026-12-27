@@ -35,6 +35,12 @@ one permitted purpose, either client or listener authentication.
 use these checks with their own roles. Each service must check its issuing authority,
 match its private key and verify the listener's address.
 
+## Installer files
+
+[privateFile](src/peers.ts) opens a role file without following a symlink.
+The file must be regular, owned by the current user, have one link, mode
+`0600` and size at most 16 KiB. Close the descriptor on success and refusal.
+
 ## Files and failures
 
 [The issuer](src/issue.ts) resolves the directory before passing paths to

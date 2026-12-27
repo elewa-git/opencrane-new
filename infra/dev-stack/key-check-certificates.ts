@@ -1,8 +1,7 @@
 /** @file Issue separate TLS identities for personal keys, spending changes, usage and settlement. */
 import assert from 'node:assert/strict';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
-import { constants } from 'node:fs';
-import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
+import { chmod, copyFile, lstat, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,6 +11,9 @@ import {
 import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { websiteAddress } from '@opencrane/computers-website-permissions/settings';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
+import {
+  permissions, privateFile, privateMode, refused,
+} from '@opencrane/secrets-certificates/peers';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
 import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
@@ -97,14 +99,10 @@ const keyEncoding = 'pkcs8';
 const privateKeyFormat = { format: 'pem', type: keyEncoding } as const;
 const issuerDays = 3650;
 const leafDays = 365;
-const privateMode = 0o600;
 const directoryMode = 0o700;
-const permissions = 0o777;
-const maxPemBytes = 16 * 1024;
 const missing = 'ENOENT';
 const localNames = 'IP:127.0.0.1,DNS:';
 const serviceName = 'DNS:';
-const refused = 'Invalid private key check credentials';
 
 type Material = { ca: Buffer; cert: Buffer; key: Buffer };
 
@@ -212,23 +210,6 @@ async function createPair(destination: string, roles: Roles)
   finally
   {
     await rm(scratch, { recursive: true, force: true });
-  }
-}
-
-/** Refuse a symlink, shared key or oversized substitute before reading any credential bytes. */
-async function privateFile(path: string)
-{
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try
-  {
-    const details = await file.stat();
-    assert(details.isFile() && details.nlink === 1 && details.uid === process.getuid!(), refused);
-    assert((details.mode & permissions) === privateMode && details.size <= maxPemBytes, refused);
-    return await file.readFile();
-  }
-  finally
-  {
-    await file.close();
   }
 }
 

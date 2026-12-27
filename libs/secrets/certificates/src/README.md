@@ -14,7 +14,8 @@ each signing step. [issue.types.ts](issue.types.ts) describes the caller's
 launcher and per-certificate settings. [Service names](service-name.ts)
 check the service and namespace before building a certificate address.
 [Peer checks](peers.ts) require one valid certificate with the role and
-purpose chosen by the caller. [Listener addresses](address.ts) must identify
+purpose chosen by the caller. Before reading staged role files, the installer
+checks their ownership, permissions, size and link count. [Listener addresses](address.ts) must identify
 one interface on the service host.
 
 ## How it connects
