@@ -1,4 +1,4 @@
-/** @file Start Server in Node to check membership writes, TLS settings and log redaction. */
+/** @file Start Server in Node to check membership, ownership failures, TLS and log redaction. */
 
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -37,6 +37,8 @@ const logFields = z.object({ msg: optionalText, request_id: optionalText });
 const logEntry = logFields.catchall(z.json());
 const healthy = 'ok';
 const shutdownMessage = 'server shutdown started';
+const ownershipSeedLogName = 'ownership.seed';
+const ownershipSeedFailure = 'Ownership seed unavailable';
 const healthReply = z.strictObject({ status: z.literal(healthy) });
 
 type LogEntry = z.output<typeof logEntry>;
@@ -170,6 +172,38 @@ async function acceptsInvitation()
   }
 }
 
+/** Keep a wrong-silo migration failure in the operator log and out of the health reply. */
+async function keepsOwnershipFailurePrivate()
+{
+  const nats = await natsFixture();
+  try
+  {
+    const foreign = event('foreign-owner', 'member-foreign', MemberRecord.Joined);
+    const command = { event: foreign, expectedSequence: 0 };
+    const saved = await nats.store.append(command);
+    assert.equal(saved.status, 'appended');
+    const env = { ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: organisation, ...nats.env(), SILO_ID: silo };
+    server = await startServer(env);
+    const response = await fetch(`http://127.0.0.1:${server.port}/healthz`);
+    assert.equal(response.status, 200);
+    const health = healthReply.parse(await response.json());
+    assert.deepEqual(health, { status: healthy });
+    const failure = z.object({
+      msg: z.literal(ownershipSeedFailure),
+      operation: z.literal(ownershipSeedLogName),
+      err: z.object({ message: z.string() }),
+    });
+    const entries = parseJsonLines(server.stdout(), failure);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0]?.err.message, 'Migration silo mismatch');
+  }
+  finally
+  {
+    await closeServer();
+    await nats.close();
+  }
+}
+
 /** Refuse insecure NATS startup before taking a request. */
 async function requiresTls()
 {
@@ -234,6 +268,8 @@ async function checksRedaction()
 function processTests()
 {
   afterEach(closeServer);
+  it('keeps ownership failures out of the health reply',
+    keepsOwnershipFailurePrivate, processTimeoutMs);
   it('starts the configured membership route and appends to real NATS',
     acceptsInvitation, processTimeoutMs);
   it('refuses startup when NATS is enabled without TLS credentials',

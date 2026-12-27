@@ -10,6 +10,7 @@ import type {
   AccountRouteOptions, AccountSetupCustody, PersonalOAuthRefreshOptions,
 } from '@opencrane/tools-accounts/options';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
+import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
@@ -42,6 +43,9 @@ import { buildProductionServer } from './server.ts';
 import { defaultHeartbeatIntervalMs } from './realtime/socket-limits.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './realtime/websocket.ts';
 import { startServerProtection } from './service-protection.ts';
+
+/** Identify failures while creating the first owner list from existing memberships. */
+const ownershipSeedLogName = 'ownership.seed';
 
 await startServerProtection();
 
@@ -240,7 +244,9 @@ if (events && silo && !readOnly) {
     await seedOwnership(events.store, silo);
   } catch (error) {
     // Failed seeding leaves owner commands unavailable, while sign-in and health stay usable.
-    app.log.error({ err: error, operation: 'ownership.seed' }, 'Ownership seed unavailable');
+    const err = serviceLogCause.parse(error);
+    const details = { err, operation: ownershipSeedLogName };
+    app.log.error(details, 'Ownership seed unavailable');
   }
 }
 const closeChildRecovery = chat && !readOnly ? startChildRecovery(chat, createLogger('child-recovery')) : undefined;

@@ -1,9 +1,12 @@
-/** @file Check which operations Server startup gives to chat and personal settings routes. */
+/** @file Check chat and credential settings and how Server logs ownership failures at startup. */
 
 import assert from 'node:assert/strict';
 import { afterEach, it, vi } from 'vitest';
+import type { output } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
+import type { serviceLogCause } from '@opencrane/observability-sanitisation';
+import type { seedOwnership } from '@opencrane/people/ownership/state';
 import type { ReadRetainedCall } from '@opencrane/tools-approvals/types';
 
 import type { ChatOptions } from '../../../src/chat/options.ts';
@@ -13,6 +16,10 @@ const originalEnvironment = { ...process.env };
 const read = vi.fn<ReadRetainedCall>();
 read.mockResolvedValue(undefined);
 let serverOptions: BuildServerOptions | undefined;
+const initialiseOwnership = vi.fn<typeof seedOwnership>();
+const reportFailure = vi.fn<(
+  fields: { err: output<typeof serviceLogCause>; operation: string }, message: string,
+) => void>();
 
 /** Configure the installation without contacting a sign-in provider. */
 function authModule()
@@ -28,7 +35,7 @@ async function peopleModule(
 )
 {
   const people = await importOriginal();
-  return { ...people, seedOwnership: vi.fn<typeof people.seedOwnership>() };
+  return { ...people, seedOwnership: initialiseOwnership };
 }
 
 /** Preserve the module's other exports without opening a provider secret store. */
@@ -80,7 +87,7 @@ function verificationModule()
 /** Keep the startup message local to this test. */
 function createLogger()
 {
-  return { info: vi.fn<(message: string) => void>() };
+  return { info: vi.fn<(message: string) => void>(), error: reportFailure };
 }
 
 /** Supply a logger to the entry point without starting a log transport. */
@@ -216,6 +223,8 @@ function resetServer()
 {
   process.env = { ...originalEnvironment };
   serverOptions = undefined;
+  initialiseOwnership.mockReset();
+  reportFailure.mockReset();
   vi.resetModules();
 }
 
@@ -275,3 +284,44 @@ async function separateCredentialSettings()
   assert.equal(provider.personalKeys, undefined);
 }
 it('separates key and sign-in operations before building Server', separateCredentialSettings);
+
+/** Capture a failed ownership check before Server opens its public listener. */
+async function seedFailure(cause: Error | string | symbol)
+{
+  process.env = fixtureEnvironment();
+  initialiseOwnership.mockRejectedValueOnce(cause);
+  await import('../../../src/main.ts');
+
+  assert.equal(reportFailure.mock.calls.length, 1);
+  const [failure] = reportFailure.mock.calls;
+  assert.ok(failure);
+  const [fields, message] = failure;
+  assert.equal(message, 'Ownership seed unavailable');
+  assert.equal(fields.operation, 'ownership.seed');
+  return fields.err;
+}
+
+/** Let the structured logger preserve the stack and redact sensitive fields. */
+async function keepsSeedError()
+{
+  const failure = new Error('Member subject mismatch');
+  assert.equal(await seedFailure(failure), failure);
+}
+
+/** Preserve a rejected string when the event store supplied no Error object. */
+async function keepsSeedText()
+{
+  const message = 'Store unavailable';
+  assert.equal(await seedFailure(message), message);
+}
+
+/** Discard an unsupported value without converting its private description to text. */
+async function omitsSeedSymbol()
+{
+  const failure = Symbol('PRIVATE_DESCRIPTION');
+  assert.equal(await seedFailure(failure), undefined);
+}
+
+it('keeps the original ownership error for the logger', keepsSeedError);
+it('keeps text reported by the ownership store', keepsSeedText);
+it('omits a private symbol from the ownership log', omitsSeedSymbol);

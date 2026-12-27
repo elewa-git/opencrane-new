@@ -11,11 +11,13 @@ how they handle a browser connection.
 ## Main files
 
 - [Node process](main.test.ts) checks joining an organisation against NATS, missing TLS
-  settings and redaction of request URLs.
+  settings and redaction of request URLs. A member event for a different silo
+  leaves the ownership failure in the operator log and the health reply unchanged.
 - [Server requests](server.test.ts) cover health checks, socket replies and log output.
 - [Route settings](main-retained-call.test.ts) check that an approval route can ask
   the original Computer whether a call is still waiting. The same startup fixture
   checks that readers receive no credential store and each form gets its own operations.
+  It also checks which ownership failures reach the logger.
 
 ## How it connects
 

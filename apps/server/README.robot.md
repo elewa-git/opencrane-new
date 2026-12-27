@@ -307,6 +307,14 @@ connection and no reservation. All require the bounded conversation read to prec
 [The investigation](../../docs/process/evidence/ci-flakes-8.md) records the
 main-branch comparison and own checks.
 
+## Ownership at startup
+
+If Server cannot create the first owner list, owner commands stay unavailable.
+[Startup](src/main.ts) reports `Ownership seed unavailable` with the operation
+`ownership.seed`. The [logging checks](../../libs/observability/sanitisation/README.md)
+keep the original error for operators and omit unsupported values. Sign-in stays
+available and `/healthz` still returns only the service status.
+
 ## Provider access during startup
 
 Provider routes return HTTP 425 with `{ status: 'access_applying' }` when the existing
