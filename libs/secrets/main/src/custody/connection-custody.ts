@@ -34,10 +34,12 @@ const prefix = 'opencrane.ai/';
 
 /** Keep credentials in one namespace reached through the server's private kubectl proxy. */
 export function connectionCustody(apiUrl: string, namespace: string, keyring: Keyring,
-  journalDirectory: string) {
+  journalDirectory: string)
+{
   return new ConnectionCustody(apiUrl, namespace, keyring, journalDirectory);
 }
-class ConnectionCustody {
+class ConnectionCustody
+{
   private readonly namespace: string;
   private readonly keys = new Map<string, Buffer>();
   private readonly currentKeyId: string;
@@ -45,7 +47,8 @@ class ConnectionCustody {
   private readonly journal: ReturnType<typeof connectionStageJournal>;
   /** Check the local proxy, namespace and keyring before sending any request. */
   constructor(apiUrl: string, namespace: string, keyring: Keyring,
-    journalDirectory: string) {
+    journalDirectory: string)
+  {
     this.namespace = namespace;
     const api = URL.parse(apiUrl);
     if (!api || api.protocol !== 'http:' || api.hostname !== '127.0.0.1'
@@ -68,7 +71,8 @@ class ConnectionCustody {
   }
 
   /** Keep requests on the configured proxy and refuse redirects. */
-  private async request(method: string, name?: string, body?: object, query?: URLSearchParams) {
+  private async request(method: string, name?: string, body?: object, query?: URLSearchParams)
+  {
     let url = this.collection;
     if (name) {
       url += `/${name}`;
@@ -85,7 +89,8 @@ class ConnectionCustody {
   }
   /** Check the stored credential against the operation and any known identity. */
   private verify(secret: Secret, input: CustodyStage, expected?: ConnectionIdentity,
-    material?: string): ConnectionIdentity | undefined {
+    material?: string): ConnectionIdentity | undefined
+  {
     const metadata = metadataFor(input);
     const name = nameFor(input);
     if (secret.metadata.name !== name || secret.metadata.namespace !== this.namespace
@@ -115,7 +120,8 @@ class ConnectionCustody {
   }
   /** Require independent evidence of the original object before accepting a retry. */
   async recover(input: CustodyStage, expected?: ConnectionIdentity,
-    material?: string): Promise<Result> {
+    material?: string): Promise<Result>
+  {
     try {
       const checked = checkedStage(input);
       const name = nameFor(checked);
@@ -158,7 +164,8 @@ class ConnectionCustody {
   }
   /** Create one private copy or recover the copy already prepared for this operation. */
   async stage(input: CustodyStage, material: string,
-    expected?: ConnectionIdentity): Promise<Result> {
+    expected?: ConnectionIdentity): Promise<Result>
+  {
     const checked = checkedStage(input);
     if (Buffer.byteLength(material) === 0 || Buffer.byteLength(material) > 8192) {
       throw new Error('Connection material invalid');
@@ -208,7 +215,8 @@ class ConnectionCustody {
     return this.recoverCreate(checked, material);
   }
   /** Call under the profile stage lock, after confirming the live callback worker. */
-  async claimSend(input: CustodyStage) {
+  async claimSend(input: CustodyStage)
+  {
     const stage = checkedStage(input);
     if (!stage.attemptId || Date.now() >= stage.appendUntil) {
       return false;
@@ -216,17 +224,20 @@ class ConnectionCustody {
     return this.journal.claimSend(nameFor(stage));
   }
   /** Check under the profile lock whether a refresh could have reached the provider. */
-  async hasSendClaim(input: CustodyStage) {
+  async hasSendClaim(input: CustodyStage)
+  {
     const stage = checkedStage(input);
     return this.journal.hasSendClaim(nameFor(stage));
   }
   /** Call only under the profile lock, with authority from an exact saved revocation. */
-  async revokeOnce(operationId: string, send: () => Promise<void>) {
+  async revokeOnce(operationId: string, send: () => Promise<void>)
+  {
     return this.journal.revokeOnce(operationId, send);
   }
   /** Prepare private consent material once. A saved create claim prevents another create. */
   async prepareAttempt(input: Omit<ConnectionStage, 'appendUntil'> |
-    Omit<CompanyConnectionStage, 'appendUntil'>, material: () => string) {
+    Omit<CompanyConnectionStage, 'appendUntil'>, material: () => string)
+  {
     try {
       const record = await this.journal.preparation(input.operationId);
       const appendUntil = record?.appendUntil ?? Date.now() + 600_000;
@@ -251,12 +262,14 @@ class ConnectionCustody {
     }
   }
   /** Read only an exact private attempt. Never expose this through a member or admin API. */
-  async readAttempt(input: CustodyStage, expected: ConnectionIdentity) {
+  async readAttempt(input: CustodyStage, expected: ConnectionIdentity)
+  {
     return this.readMaterial(input, expected, 'attempt');
   }
   /** Read access material only under the broker's profile lock. */
   async readAccessMaterial(input: ConnectionStage, expected: ConnectionIdentity,
-    format: 'oauth' | 'bearer' = 'oauth') {
+    format: 'oauth' | 'bearer' = 'oauth')
+  {
     if (input.purpose !== 'personal') {
       return undefined;
     }
@@ -270,16 +283,19 @@ class ConnectionCustody {
     return this.readOAuthToken(input, expected, 'access_token');
   }
   /** Check private refresh availability without returning any material to the command. */
-  async hasRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity) {
+  async hasRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity)
+  {
     return await this.readRefreshMaterial(input, expected) !== undefined;
   }
   /** Read an exact generation only for the private refresh worker. */
-  async readRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity) {
+  async readRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity)
+  {
     return this.readOAuthToken(input, expected, 'refresh_token');
   }
   /** Return only the requested field of a verified active credential. */
   private async readOAuthToken(input: CustodyStage, expected: ConnectionIdentity,
-    field: 'access_token' | 'refresh_token') {
+    field: 'access_token' | 'refresh_token')
+  {
     try {
       if (input.attemptId) {
         return undefined;
@@ -295,7 +311,8 @@ class ConnectionCustody {
     }
   }
   /** Read an exact generation privately for its saved revocation. */
-  async readRevocationMaterial(input: CustodyStage, expected: ConnectionIdentity) {
+  async readRevocationMaterial(input: CustodyStage, expected: ConnectionIdentity)
+  {
     if (input.attemptId) {
       return undefined;
     }
@@ -304,13 +321,15 @@ class ConnectionCustody {
     return this.readMaterial(input, expected, 'revocation');
   }
   /** Block ordinary reads once deletion starts or an attempt expires. */
-  private async unreadable(stage: CustodyStage) {
+  private async unreadable(stage: CustodyStage)
+  {
     return await this.journal.deletion(nameFor(stage)) !== undefined ||
       (stage.attemptId !== undefined && Date.now() >= stage.appendUntil);
   }
   /** Verify the purpose and exact stored identity before returning private data. */
   private async readMaterial(input: CustodyStage, expected: ConnectionIdentity,
-    purpose: 'attempt' | 'active' | 'revocation') {
+    purpose: 'attempt' | 'active' | 'revocation')
+  {
     try {
       const stage = checkedStage(input);
       if (!canReadMaterial(stage, purpose) || !expected ||
@@ -340,7 +359,8 @@ class ConnectionCustody {
     }
   }
   /** Read one private maintenance page. Never expose its contents through a user API. */
-  async candidates(continuation?: string) {
+  async candidates(continuation?: string)
+  {
     try {
       if (continuation !== undefined && continuation.length > 4096) {
         return { status: 'unknown' as const };
@@ -372,7 +392,8 @@ class ConnectionCustody {
     }
   }
   /** Skip a malformed entry so the rest of a maintenance page can still be checked. */
-  private candidate(item: unknown): CustodyStage | undefined {
+  private candidate(item: unknown): CustodyStage | undefined
+  {
     try {
       const secret = secretSchema.parse(item);
       const record = secret.metadata.annotations[`${prefix}stage`];
@@ -393,21 +414,24 @@ class ConnectionCustody {
   }
   /** Require the pending deletion and saved identity to agree with the caller. */
   private async matchesDeletion(input: CustodyStage, expected: ConnectionIdentity,
-    pending: ConnectionIdentity) {
+    pending: ConnectionIdentity)
+  {
     const recorded = await this.journal.identity(nameFor(input));
     const prepared = await this.journal.prepared(recordFor(input), false);
     return prepared && recorded !== undefined && sameIdentity(recorded, expected)
       && sameIdentity(pending, expected);
   }
   /** Require an exact identity and keep consent attempts out of ordinary removal. */
-  async remove(input: CustodyStage, expected?: ConnectionIdentity): Promise<Result> {
+  async remove(input: CustodyStage, expected?: ConnectionIdentity): Promise<Result>
+  {
     if (!expected || input.attemptId !== undefined) {
       return { status: 'conflict' };
     }
     return this.retire(input, expected);
   }
   /** Retire an exact superseded OAuth copy only after its replacement is saved. */
-  async retire(input: CustodyStage, expected: ConnectionIdentity): Promise<Result> {
+  async retire(input: CustodyStage, expected: ConnectionIdentity): Promise<Result>
+  {
     try {
       const checked = checkedStage(input);
       const pending = await this.journal.deletion(nameFor(checked));
@@ -452,7 +476,8 @@ class ConnectionCustody {
     }
   }
   /** Check that the object has disappeared before reporting deletion. */
-  private async confirmRemoval(reference: string): Promise<Result> {
+  private async confirmRemoval(reference: string): Promise<Result>
+  {
     const response = await this.request('GET', reference);
     // Confirm absence. A successful DELETE can leave the credential readable behind a finaliser.
     await response.body?.cancel();
@@ -462,7 +487,8 @@ class ConnectionCustody {
     return { status: 'unknown' };
   }
   /** Keep an uncertain create outcome unresolved if no object can be found. */
-  private async recoverCreate(input: CustodyStage, material: string): Promise<Result> {
+  private async recoverCreate(input: CustodyStage, material: string): Promise<Result>
+  {
     const recovered = await this.recover(input, undefined, material);
     if (recovered.status === 'not_found') {
       return { status: 'unknown' };
@@ -472,7 +498,8 @@ class ConnectionCustody {
 }
 
 /** Restrict private reads to the purpose of this stage. */
-function canReadMaterial(stage: CustodyStage, purpose: 'attempt' | 'active' | 'revocation') {
+function canReadMaterial(stage: CustodyStage, purpose: 'attempt' | 'active' | 'revocation')
+{
   if (stage.purpose === 'company') {
     return purpose === 'attempt' && stage.attemptId !== undefined;
   }
@@ -480,7 +507,8 @@ function canReadMaterial(stage: CustodyStage, purpose: 'attempt' | 'active' | 'r
 }
 
 /** Check the operation and consent fields before using the supplied stage. */
-function checkedStage(input: unknown): CustodyStage {
+function checkedStage(input: unknown): CustodyStage
+{
   const checked = custodyStageSchema.safeParse(input);
   if (!checked.success) {
     throw new Error('Connection stage invalid');
@@ -495,7 +523,8 @@ function checkedStage(input: unknown): CustodyStage {
   return stage;
 }
 /** Give retries of the same connection generation a stable storage name. */
-function nameFor(input: CustodyStage) {
+function nameFor(input: CustodyStage)
+{
   const coordinates = [input.siloId, input.connectionId, input.profileId];
   const hash = createHash('sha256');
   hash.update(JSON.stringify(coordinates));
@@ -509,7 +538,8 @@ function nameFor(input: CustodyStage) {
   return `mcp-${hash.digest('hex').slice(0, 40)}-g${input.generation}`;
 }
 /** Identify the connection and operation that the stored object belongs to. */
-function metadataFor(input: CustodyStage) {
+function metadataFor(input: CustodyStage)
+{
   const labels: Record<string, string> = { 'app.kubernetes.io/managed-by': 'opencrane-server' };
   const annotations: Record<string, string> = {};
   for (const [field, value] of Object.entries(input)) {
@@ -525,12 +555,14 @@ function metadataFor(input: CustodyStage) {
 }
 
 /** Distinguish an original object from a replacement at the same name. */
-function sameIdentity(actual: ConnectionIdentity, expected: ConnectionIdentity) {
+function sameIdentity(actual: ConnectionIdentity, expected: ConnectionIdentity)
+{
   return actual.reference === expected.reference && actual.uid === expected.uid
     && actual.resourceVersion === expected.resourceVersion;
 }
 /** Keep the operation and its deadline available for recovery without the credential. */
-function recordFor(input: CustodyStage) {
+function recordFor(input: CustodyStage)
+{
   return { operationId: input.operationId, reference: nameFor(input),
     expectedSequence: input.expectedSequence, appendUntil: input.appendUntil };
 }

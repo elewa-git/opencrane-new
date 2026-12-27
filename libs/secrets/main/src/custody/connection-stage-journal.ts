@@ -18,14 +18,17 @@ interface Record {
 }
 
 /** Keep repair records private. These records never decide which connection is active. */
-export function connectionStageJournal(directory: string) {
+export function connectionStageJournal(directory: string)
+{
   const files = providerSecrets(directory);
   /** Separate different kinds of records even when their names match. */
-  function reference(kind: string, name: string) {
+  function reference(kind: string, name: string)
+  {
     return `secret:provider-${sha256HexOfJson([kind, name])}`;
   }
   /** Flush both the record and its directory before confirming a durable write. */
-  async function publish(path: string, value: string) {
+  async function publish(path: string, value: string)
+  {
     await files.save(path, value);
     const filename = `${directory}/${path.slice('secret:provider-'.length)}`;
     // Flush the file and its name before returning a confirmed recovery record.
@@ -39,7 +42,8 @@ export function connectionStageJournal(directory: string) {
     }
   }
   /** Check that a retry refers to the same saved preparation. */
-  async function prepared(record: Record, create: boolean) {
+  async function prepared(record: Record, create: boolean)
+  {
     const path = reference('stage', record.operationId);
     const expected = JSON.stringify(record);
     if (create) {
@@ -55,7 +59,8 @@ export function connectionStageJournal(directory: string) {
     }
   }
   /** Load the named operation and reject malformed recovery records. */
-  async function preparation(operationId: string): Promise<Record | undefined> {
+  async function preparation(operationId: string): Promise<Record | undefined>
+  {
     try {
       const raw: unknown = JSON.parse(await files.read(reference('stage', operationId)));
       const schema = z.strictObject({ operationId: z.literal(operationId), reference: z.string(),
@@ -69,7 +74,8 @@ export function connectionStageJournal(directory: string) {
     }
   }
   /** Distinguish an absent record from a damaged identity. */
-  async function readIdentity(kind: string, name: string): Promise<Identity | undefined> {
+  async function readIdentity(kind: string, name: string): Promise<Identity | undefined>
+  {
     try {
       const raw: unknown = JSON.parse(await files.read(reference(kind, name)));
       const checked = identitySchema.safeParse(raw);
@@ -85,7 +91,8 @@ export function connectionStageJournal(directory: string) {
     }
   }
   /** Accept only the first identity recorded for this operation. */
-  async function saveIdentity(kind: string, observed: Identity) {
+  async function saveIdentity(kind: string, observed: Identity)
+  {
     const path = reference(kind, observed.reference);
     const expected = JSON.stringify(observed);
     // Publish once and compare privately, including when another worker got the reply first.
@@ -93,15 +100,18 @@ export function connectionStageJournal(directory: string) {
     return await files.read(path) === expected;
   }
   /** Read the original object identity for recovery. */
-  async function identity(name: string) {
+  async function identity(name: string)
+  {
     return readIdentity('identity', name);
   }
   /** Preserve the original create reply for later checks. */
-  async function pin(observed: Identity) {
+  async function pin(observed: Identity)
+  {
     return saveIdentity('identity', observed);
   }
   /** Let only the first worker send a request that cannot safely be repeated. */
-  async function claimOnce(kind: string, name: string) {
+  async function claimOnce(kind: string, name: string)
+  {
     const path = reference(kind, name);
     const attemptId = randomUUID();
     // Save before sending. A lost reply must never cause a second attempt.
@@ -109,15 +119,18 @@ export function connectionStageJournal(directory: string) {
     return await files.read(path) === attemptId;
   }
   /** Reserve the single attempt to create this object. */
-  async function claimCreate(name: string) {
+  async function claimCreate(name: string)
+  {
     return claimOnce('create', name);
   }
   /** Reserve the single attempt to send this request. */
-  async function claimSend(name: string) {
+  async function claimSend(name: string)
+  {
     return claimOnce('send', name);
   }
   /** Check whether the request could already have reached the provider. */
-  async function hasSendClaim(name: string) {
+  async function hasSendClaim(name: string)
+  {
     try {
       await files.read(reference('send', name));
       return true;
@@ -129,16 +142,19 @@ export function connectionStageJournal(directory: string) {
     }
   }
   /** Look up the object whose removal still needs confirmation. */
-  async function deletion(name: string) {
+  async function deletion(name: string)
+  {
     return readIdentity('deletion', name);
   }
   /** Keep the original identity until removal can be confirmed. */
-  async function markDeletion(observed: Identity) {
+  async function markDeletion(observed: Identity)
+  {
     // Keep the exact identity across restart while Kubernetes waits for finalisers.
     return saveIdentity('deletion', observed);
   }
   /** Record a confirmed revocation without repeating an uncertain request. */
-  async function revokeOnce(operationId: string, send: () => Promise<void>) {
+  async function revokeOnce(operationId: string, send: () => Promise<void>)
+  {
     const path = reference('revoked', operationId);
     try {
       return await files.read(path) === 'confirmed';
