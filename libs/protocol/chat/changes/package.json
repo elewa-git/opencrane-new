@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@opencrane/protocol-agents-welcome": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   }
 }
