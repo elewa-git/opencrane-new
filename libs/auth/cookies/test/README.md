@@ -4,8 +4,9 @@ Check the headers Server exchanges with a browser.
 
 ## What it is responsible for
 
-Verify the browser protections and expiry, duplicate names, missing
-headers and malformed escapes.
+Verify expiry at the original path and the browser protections. Keep duplicate
+names, empty values and embedded equals signs intact. Check how the reader
+handles missing headers and malformed escapes.
 
 ## Main files
 
