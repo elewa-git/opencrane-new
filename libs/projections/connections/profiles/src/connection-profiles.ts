@@ -4,6 +4,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 
+import { connectionProfileCheckpoint } from './checkpoint.ts';
+
 /** Prepare the profile index and its member and server lookup before replay. */
 async function create(db: Query)
 {
@@ -35,4 +37,9 @@ async function apply(db: Query, event: EventEnvelope, position: number)
 }
 
 /** Run this projection with its own saved position in the tool catalogue worker. */
-export const connectionProfiles: Projection = { name: 'connection-profiles', create, drop, apply };
+export const connectionProfiles: Projection = {
+  name: connectionProfileCheckpoint,
+  create,
+  drop,
+  apply,
+};

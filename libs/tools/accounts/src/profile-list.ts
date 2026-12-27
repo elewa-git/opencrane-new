@@ -7,11 +7,11 @@ import { personalConnectionCreation } from '@opencrane/events-connections/accoun
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
-import { ConnectionSelectionStatus }
-  from '@opencrane/models/connection-selection';
+import { ConnectionSelectionStatus } from '@opencrane/models/connection-selection';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import type { Query as ProjectionQuery } from '@opencrane/projections/db';
+import { connectionProfileCheckpoint } from '@opencrane/projections-connections-profiles/checkpoint';
+import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 
 import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';
 import type { GroupOptions } from './options.types.ts';
@@ -159,7 +159,7 @@ async function loadPage(options: GroupOptions, memberId: string, serverId: strin
   const position = await options.store.head(profileStreams, deadline);
   const progress = await options.db.query<z.input<typeof progressSchema>>(`SELECT sequence, generation
     FROM projection_checkpoints JOIN projection_generations USING (name)
-    WHERE name = 'connection-profiles'`, [], { deadline });
+    WHERE name = '${connectionProfileCheckpoint}'`, [], { deadline });
   const checkpoint = progressSchema.parse(progress.rows[0]);
   await requireIndexedCreations(options, checkpoint.sequence, position, deadline);
   const identity = [listPurpose, options.silo, memberId, serverId,

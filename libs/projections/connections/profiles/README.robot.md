@@ -6,6 +6,9 @@ Import `connectionProfiles` from `@opencrane/projections-connections-profiles`.
 The [catalogue worker](../../../../apps/ops/src/projector/startup.ts) and
 [package restore](../../../../infra/package/pilot-projections.ts) use the same
 projection. Its name and independent checkpoint stay `connection-profiles`.
+The projection and account list both import `connectionProfileCheckpoint`
+from [the checkpoint definition](src/checkpoint.ts). The list imports only
+this name and leaves table updates to the worker.
 [Main](../../main/README.md) supplies the projection and query interfaces.
 
 The [account validator](../../../events/connections/main/src/accounts.ts)

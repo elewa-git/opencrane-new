@@ -27,7 +27,8 @@ uses [Personal keys](../credentials/personal/README.md) to check access and veri
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
 The [profile list](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
-uses PostgreSQL for references and the event log for status. Tools checks membership
+uses the [profile index](../../projections/connections/profiles/README.md)
+for the order of results and the event log for their status. Tools checks membership
 before returning the list or the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts)
 of a change. [Profile history](../credentials/history/README.md) rebuilds the saved generation.
 [Profiles](../credentials/profiles/README.md) checks account identity.

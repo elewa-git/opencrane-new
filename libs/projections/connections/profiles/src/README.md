@@ -11,6 +11,9 @@ Save the identifiers needed to list a member's profiles on one tool server.
 [connection-profiles.ts](connection-profiles.ts) creates the table,
 indexes the first valid creation and drops the table for a rebuild.
 
+[Checkpoint](checkpoint.ts) gives the worker and the account reader the same
+saved name for progress and rebuild checks.
+
 ## How it connects
 
 [Connection records](../../../../events/connections/main/src/accounts.ts)

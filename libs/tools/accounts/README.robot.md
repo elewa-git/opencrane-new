@@ -46,7 +46,11 @@ of a private error with a fixed message. Do not log the raw value.
 ## Personal profiles
 
 [readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.
-PostgreSQL supplies the references. A new profile missing from the index stops the page.
+The [profile index](../../projections/connections/profiles/README.robot.md)
+supplies identifiers in creation order. The reader checks its position and
+rebuild generation with the worker's
+[checkpoint name](../../projections/connections/profiles/src/checkpoint.ts).
+A new profile missing from the index stops the page.
 The profile list and key settings use `readSelectionHistory` for a single member
 and server. The caller supplies the existing deadline. Reading this stream grants
 no access. Each caller checks current access before revealing a choice or revision.

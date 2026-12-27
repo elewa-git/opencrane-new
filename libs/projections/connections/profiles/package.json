@@ -6,7 +6,8 @@
   "description": "Index a member’s saved tool profiles in the order they first appeared.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/connection-profiles.ts"
+    ".": "./src/connection-profiles.ts",
+    "./checkpoint": "./src/checkpoint.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
