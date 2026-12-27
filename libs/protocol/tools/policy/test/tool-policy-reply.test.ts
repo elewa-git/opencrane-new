@@ -1,5 +1,5 @@
 /** @file Pin the save receipts and review suggestions that the browser receives. */
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { readSavedToolPolicy, toolPolicySchema } from '../src/integrations.ts';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
@@ -19,19 +19,24 @@ function savedReply()
     accountMode: accounts.none, published: true, tools: [],
   });
   const reply = { status: replies.saved, policy, extra: true };
-  expect(readSavedToolPolicy(reply)).toEqual(policy);
-  function uncertain() {
+  const saved = readSavedToolPolicy(reply);
+  assert.deepEqual(saved, policy);
+  function uncertain()
+  {
     readSavedToolPolicy({ ...reply, status: replies.uncertain });
   }
-  function missingPolicy() {
+  function missingPolicy()
+  {
     readSavedToolPolicy({ status: replies.saved });
   }
-  function missingRevision() {
+  function missingRevision()
+  {
     readSavedToolPolicy({ ...reply, policy: { ...policy, sequence: null } });
   }
-  expect(uncertain).toThrow('The save reply did not include a policy');
-  expect(missingPolicy).toThrow('The save reply did not include a policy');
-  expect(missingRevision).toThrow();
+  const error = 'The save reply did not include a policy';
+  assert.throws(uncertain, error);
+  assert.throws(missingPolicy, error);
+  assert.throws(missingRevision);
 }
 
 it('accepts a valid appended tool policy and rejects incomplete replies', savedReply);
