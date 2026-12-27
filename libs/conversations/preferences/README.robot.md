@@ -1,0 +1,38 @@
+# Conversation preference contract
+
+Import `listPreference`, `stateCommand` and `stateChange` from
+`@opencrane/conversations-preferences`.
+
+## Reading a choice
+
+Use `listPreference` only for an authorised join. A missing choice means
+active, with archive and read positions zero. The [worker](../../projections/main/src/conversation-list-state.ts)
+keeps the archive fields and the furthest confirmed read position for each join.
+
+## Saving a command
+
+Use the [member subject](../../events/conversations/main/README.robot.md#preferences)
+for reads, commands and retries. Require the current join. A read must
+refer to a visible event at or after the member's first visible position.
+Check its recorded subject, installation, conversation and ID.
+The [child access checks](../main/src/turns/child-access.ts) identify the parent
+and creator records for inherited access. A private session also requires
+the correct assistant and, where applicable, its owning group.
+
+The command has ten seconds. Before each append or confirmation, check the
+small access records again with the original deadline. Retry a conflict at
+most twice. A repeated command ID must match the original member, subject,
+request digest and data, including the original archive position.
+
+## Confirming a saved choice
+
+For `stateChange`, Server supplies the current join ID. Match the member,
+conversation and command before comparing the conversations checkpoint
+with the saved sequence. An absent or earlier checkpoint means `applying`.
+A missing or mismatched command returns no status.
+
+## Verification
+
+The [direct chat tests](../../../apps/server/test/conversations/direct/closing.test.ts)
+cover access, archive and read retries. The [list cases](../../../apps/server/test/conversations/direct/lists.test.ts)
+check archived and hidden chats. Run both with the Server test services.

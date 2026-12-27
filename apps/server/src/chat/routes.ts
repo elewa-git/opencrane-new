@@ -49,7 +49,7 @@ import {
 } from '@opencrane/conversations/private-session';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
-import { stateCommand, stateChange } from '@opencrane/conversations/state';
+import { stateCommand, stateChange } from '@opencrane/conversations-preferences';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';

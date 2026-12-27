@@ -16,7 +16,8 @@ a cursor so hidden chats cannot affect the page the member sees.
 ## How it connects
 
 The [chat routes](../routes.ts) check the member and filters. The [list reader](../../../../../libs/projections/conversations/list/README.md)
-supplies candidates. The Conversations library checks participation and signs the
+supplies candidates. [Preferences](../../../../../libs/conversations/preferences/README.md)
+reads the member's saved choice for the current join. The Conversations library checks participation and signs the
 cursor for that person, search and list revision. The [row contract](../../../../../libs/protocol/conversations/main/README.md)
 defines the conversation marker and the closed status used to decide whether
 to offer the close action.

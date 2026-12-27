@@ -4,7 +4,7 @@ import { conversationPreferenceSubject } from '@opencrane/events-conversations/i
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
-import { inheritedChildSubjects } from '../child-access.ts';
+import { inheritedChildSubjects } from '@opencrane/conversations/children/access';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
@@ -18,10 +18,10 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationAccessFence } from '@opencrane/authz/checks/authority';
 import { chatStateCommandSchema } from '@opencrane/protocol/chat';
 import { isHiddenConversationRow } from '@opencrane/projections/conversations';
-import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
+import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { privateSessionCreation, requirePrivateReader } from '../../sessions/private-session.ts';
-import { ChatConflict } from '../messages/commands.ts';
+import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
+import { ChatConflict } from '@opencrane/conversations/commands';
 
 type Input = z.infer<typeof chatStateCommandSchema>;
 type Archive = { archived: boolean; position: number };

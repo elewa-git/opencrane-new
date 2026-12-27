@@ -99,7 +99,7 @@ flowchart LR
 5. **The member loses permission to spend.** If they still have access to the
    group assistant, they can open their private chat and stop a reply already
    under way. They cannot send another message at the group's expense.
-6. **A member archives a chat.** [Conversations](src/turns/history/state.ts)
+6. **A member archives a chat.** [Preferences](../preferences/README.md)
    checks the current membership and saves that person's choice. A retry
    after a lost reply can return the original result. Leaving and rejoining
    starts a fresh set of choices.

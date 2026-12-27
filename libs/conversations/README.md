@@ -12,7 +12,8 @@ history for each conversation.
 [Conversations](../../docs/architecture/areas.md#conversations) runs inside
 the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/README.md)
 check whether a request contains the right fields. The [main package](main/README.md)
-checks participation and saves messages. [Context](context/README.md) selects
+checks participation and saves messages.
+[Preferences](preferences/README.md) keeps a member's archive and read choices separate from the chat. [Context](context/README.md) selects
 the earlier exchanges an assistant may receive.
 Server sends the work to the [assistant computer](../../apps/computer/README.md)
 and receives its replies. [Frames](frames/README.md) identifies the type

@@ -22,7 +22,7 @@ import {
   ParticipationApplying as ChatAccessApplying,
 } from '@opencrane/conversations/participation';
 import { privateSessionReader } from '@opencrane/conversations/private-session';
-import { listPreference } from '@opencrane/conversations/state';
+import { listPreference } from '@opencrane/conversations-preferences';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';

@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/conversations-preferences",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Save a member’s archive choice and read position for their current join.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/state.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

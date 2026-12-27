@@ -142,6 +142,7 @@
                 "@opencrane/conversations-commands",
                 "@opencrane/conversations-context",
                 "@opencrane/conversations-frames",
+                "@opencrane/conversations-preferences",
                 "@opencrane/conversations-reports",
                 "@opencrane/conversations-turns",
                 "@opencrane/demo-mcp",

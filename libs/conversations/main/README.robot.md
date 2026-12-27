@@ -242,18 +242,11 @@ colleagues and commands visible since the current join. A missing feed row
 can still yield a saved message or close by that member. Match the original
 command at its saved position before reporting that the read table is catching up.
 
-[`@opencrane/conversations/state`](src/turns/history/state.ts) records one
-member's archive and read choices on `chat-state-<memberId>`. Use the
-[member subject](../../events/conversations/main/README.robot.md#preferences)
-when reading, saving or checking a command. Require the
-current join and verify the visible read target against its saved event.
-Before each append or retry, recheck membership, participation and any inherited
-or private session access. Retry a stream conflict at most twice. After a lost
-reply, match the full request before returning the saved position.
-
-For status, Server passes the current join ID. Match the saved member,
-conversation and command before comparing the conversations checkpoint with
-the saved sequence. An absent or earlier checkpoint means `applying`.
+[Preferences](../preferences/README.robot.md) handles archive and read choices.
+Its write check uses `inheritedChildSubjects` from
+`@opencrane/conversations/children/access` to include any parent and creator
+records that grant inherited child access. Main checks the current participation
+and any private session on each attempt.
 
 [`@opencrane/conversations/list-welcome`](src/turns/history/list-welcome.ts)
 selects the member's own completed welcome. If the read table is behind, check

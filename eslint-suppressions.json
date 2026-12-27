@@ -72,7 +72,7 @@
       "count": 1
     }
   },
-  "libs/conversations/main/src/turns/history/state.ts": {
+  "libs/conversations/preferences/src/state.ts": {
     "max-params": {
       "count": 2
     }
