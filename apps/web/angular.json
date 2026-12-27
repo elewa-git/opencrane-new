@@ -225,6 +225,7 @@
                 "@opencrane/models-spending-cursors",
                 "@opencrane/models-spending-pages",
                 "@opencrane/observability",
+                "@opencrane/observability-context",
                 "@opencrane/observability-handlers",
                 "@opencrane/observability-redaction",
                 "@opencrane/ops",

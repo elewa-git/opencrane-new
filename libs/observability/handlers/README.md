@@ -11,7 +11,7 @@ lets an operator see how far the work got and whether a retry succeeded.
 The [job queue](../../handlers/main/src/queue.ts) and the
 [projection runner](../../projections/main/src/runner.ts) use this
 [Observability](../README.md) library inside their own process.
-It adds the event and attempt to the [shared log context](../main/src/context.ts).
+It adds the event and attempt to the [shared log context](../context/src/context.ts).
 When the host enables OpenTelemetry, a span records the timing of the operation.
 Without a trace collector, the service still writes its logs.
 [Redaction](../redaction/README.md) supplies the marker used for a failure
@@ -24,6 +24,7 @@ flowchart LR
   attempts -.-> rules["Redaction marker"]
   attempts -.-> context["Observability<br/>Request context"]
   attempts -->|records outcome| logs["Service logger"]
+  logs -.-> context
   attempts -->|when enabled| spans["OpenTelemetry<br/>Trace timing"]
 ```
 

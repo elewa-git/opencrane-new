@@ -4,7 +4,7 @@ import type { Attributes, Span } from '@opentelemetry/api';
 import type { Logger } from 'pino';
 import type { z } from 'zod';
 
-import { getContext, runWithContext } from '@opencrane/observability/context';
+import { getContext, runWithContext } from '@opencrane/observability-context';
 import type { HandlerRun } from './handler-log.types.ts';
 import { REDACTED_VALUE } from '@opencrane/observability-redaction';
 import { logCauseSchema } from '@opencrane/observability/sanitize';

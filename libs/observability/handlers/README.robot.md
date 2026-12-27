@@ -6,7 +6,8 @@ Import `runHandler` from `@opencrane/observability-handlers` and `HandlerRun`
 from `@opencrane/observability-handlers/types`. Supply the host logger, a
 handler name, event id, type, stream, attempt number starting at one and a
 function returning a promise. That function runs once inside the trace span
-and the [request context](../main/src/context.ts). A nested attempt inherits
+and the [request context](../context/src/context.ts) from
+`@opencrane/observability-context`. A nested attempt inherits
 outer fields and replaces matching keys with its own values.
 
 Callers choose whether an event may be identified in a log. The

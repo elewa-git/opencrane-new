@@ -15,7 +15,7 @@ trace.
 - [`recording-logger.ts`](recording-logger.ts) sends the shared logger's output to memory.
 - [`cause.test.ts`](cause.test.ts) checks error details and redaction of nested causes.
 - [`sanitize.test.ts`](sanitize.test.ts) covers headers, nested fields and malformed log lines.
-- [`context.test.ts`](context.test.ts) checks how request context travels.
+- [Context tests](../../context/test/README.md) check how request details reach the logger.
 
 ## How it connects
 

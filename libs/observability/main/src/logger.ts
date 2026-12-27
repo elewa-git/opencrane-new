@@ -1,7 +1,7 @@
 /** @file Create a service logger that redacts every line before writing it. */
 import pino, { type Logger } from 'pino';
 
-import { contextMixin } from './context.ts';
+import { contextMixin } from '@opencrane/observability-context';
 import { sanitizeLogLine } from './sanitize.ts';
 
 import type { CreateLoggerOptions } from './logger.types.ts';

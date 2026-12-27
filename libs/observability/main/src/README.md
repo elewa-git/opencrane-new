@@ -10,7 +10,7 @@ trace details when the host enables tracing.
 
 ## Main files
 
-- [`context.ts`](context.ts) keeps request details together while work is running.
+- [Request context](../../context/src/README.md) supplies the active request and span details.
 - [`logger.ts`](logger.ts) creates the shared logger.
   [Service logger](service-logger.types.ts) describes the instance callers pass to other modules.
 - [`sanitize.ts`](sanitize.ts) checks causes before logging and removes private

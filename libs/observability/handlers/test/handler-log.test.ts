@@ -8,7 +8,7 @@ import {
 import { afterAll, assert, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { getContext, runWithContext } from '@opencrane/observability/context';
+import { getContext, runWithContext } from '@opencrane/observability-context';
 import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
 import { runHandler } from '../src/handler-log.ts';

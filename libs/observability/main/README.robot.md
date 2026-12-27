@@ -2,7 +2,7 @@
 
 For people, read [README.md](README.md) first.
 
-This package supplies structured logs and request context for Node services.
+This package writes structured logs with request details for Node services.
 Server, background workers, event handlers and projections use the logger.
 Only Server starts tracing. Business history stays in the event store.
 A collector can miss traces if the service shuts down before export.
@@ -18,7 +18,7 @@ node --experimental-strip-types --input-type=module -e "import { createLogger } 
 ```
 
 The package root loads only the logger and its dependencies. Import the
-[request context](src/context.ts) from `@opencrane/observability/context` and
+[request context](../context/README.robot.md) from `@opencrane/observability-context` and
 the [handler recorder](../handlers/README.robot.md) from `@opencrane/observability-handlers`.
 [Server](../../../apps/server/src/telemetry/README.md) owns the trace exporter and its shutdown.
 Use `@opencrane/observability/service-logger.types` for the `Logger` returned by
@@ -76,11 +76,14 @@ npm test -- libs/observability
 npm run typecheck -w libs/observability/main
 ```
 
-Tests cover nested credential redaction, whole-query removal, context isolation
-and span identifiers. [Handler tests](../handlers/test/README.md) cover success and failure.
-The tests use a local recorder. They do not check delivery to a live collector.
-The shared modules use Pino, Zod and the OpenTelemetry API. Only Server imports
-the SDK and OTLP exporter. Tests may inject disposable providers.
-This package owns process-local context only. Restart loses buffered diagnostics;
-event replay and business recovery belong elsewhere.
+Tests cover nested credential redaction and removal of whole query strings.
+[Context tests](../context/test/README.md) check which request and span
+identifiers the logger receives. The [handler tests](../handlers/test/README.md)
+check success, failure and two concurrent requests using the same logger.
+
+Pino writes the log entries. Zod validates their fields. Request context
+reads the active span through the OpenTelemetry API. Only Server starts
+the SDK and OTLP exporter. Tests use local recorders and disposable
+providers without a live collector. Restarts lose buffered diagnostics.
+Event replay and business recovery belong elsewhere.
 See the [architecture and plan](../../../plan.md) and [engineering standard](../../../docs/process/standards.md).

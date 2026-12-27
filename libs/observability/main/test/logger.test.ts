@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createLogger } from '../src/logger.ts';
-import { runWithContext } from '../src/context.ts';
+import { runWithContext } from '@opencrane/observability-context';
 import { memorySink } from './memory-sink.ts';
 import { recordingLogger } from './recording-logger.ts';
 

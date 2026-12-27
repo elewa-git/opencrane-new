@@ -16,15 +16,17 @@ The [Observability domain](../README.md) gives the
 a common way to report a failure. This package filters the log fields and writes
 to the program's console. The hosting system collects that output. Server also
 starts tracing and sends timings to a collector when one is configured.
-[Handler recording](../handlers/README.md) uses the same logger and request
-context when a worker processes an event. The [redaction rules](../redaction/README.md)
+[Handler recording](../handlers/README.md) uses the same logger and
+[request context](../context/README.md) when a worker processes an event.
+The [redaction rules](../redaction/README.md)
 identify sensitive fields and filter addresses in the final output.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>back end"] -.-> obs["libs/observability/main<br/>logs and context"]
+  server["apps/server<br/>back end"] -.-> obs["libs/observability/main<br/>service logger"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  workers["Handlers and Projections"] -.-> attempts["Handler attempts"]
+  attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
+  obs -.-> context
   attempts -.-> obs
   obs -.-> rules["Redaction rules"]
   server -.-> rules

@@ -8,7 +8,6 @@
   "types": "./src/logger.ts",
   "exports": {
     ".": "./src/logger.ts",
-    "./context": "./src/context.ts",
     "./logger.types": "./src/logger.types.ts",
     "./service-logger.types": "./src/service-logger.types.ts",
     "./sanitize": "./src/sanitize.ts",
@@ -19,13 +18,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/observability-context": "0.1.0",
     "@opencrane/observability-redaction": "0.1.0",
-    "@opentelemetry/api": "1.9.1",
     "pino": "10.3.1",
     "zod": "4.6.6"
-  },
-  "devDependencies": {
-    "@opentelemetry/context-async-hooks": "2.11.0",
-    "@opentelemetry/sdk-trace-base": "2.11.0"
   }
 }

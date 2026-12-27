@@ -15,6 +15,8 @@ It writes structured logs to the process output. The hosting system collects the
 [Handler recording](handlers/README.md) uses that logger to follow one attempt
 to handle a saved event. [Redaction rules](redaction/README.md) help Server
 and the logger decide which details to hide.
+[Request context](context/README.md) keeps concurrent requests separate
+when handlers share a logger.
 
 [Server](../../apps/server/src/main.ts) can also send traces to a configured
 OpenTelemetry collector. A trace shows the timing of related steps.
@@ -25,7 +27,8 @@ OpenTelemetry collector. A trace shows the timing of related steps.
 flowchart LR
   server["apps/server<br/>member requests"] -.-> obs["libs/observability<br/>logs and timing"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  workers["Handlers and Projections"] -.-> attempts["Handler attempts"]
+  attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
+  obs -.-> context
   attempts -.-> obs
   attempts -.-> rules["Redaction rules"]
   server -.-> rules
@@ -65,7 +68,7 @@ Attach a request ID to a log line without including the request body.
 
 ```ts
 import { createLogger } from '@opencrane/observability';
-import { runWithContext } from '@opencrane/observability/context';
+import { runWithContext } from '@opencrane/observability-context';
 
 const log = createLogger('server');
 function recordStart() {
