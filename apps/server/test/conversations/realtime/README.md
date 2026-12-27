@@ -15,7 +15,8 @@ the reply if access to its source ends, even when other messages continue to arr
 - [socket-inbox.test.ts](socket-inbox.test.ts)
 - [Private replies](private-output.test.ts) check delivery to the original session
   and clearance after a stop, a change to Memory or a lost connection.
-- [member-budget-live.test.ts](member-budget-live.test.ts)
+- [Private budgets](member-budget-live.test.ts) check each member’s charges
+  through the shared socket validator and the close code after removal.
 - [Live updates across replicas](replicas/README.md)
 
 ## How it connects
