@@ -4,6 +4,24 @@ import { test } from 'node:test';
 
 import { inspectArchitecture } from './architecture.mjs';
 
+const permissionPaths = [
+  'libs/models/decisions/activity/src/decision-activity.ts',
+  'libs/models/decisions/egress/src/egress-admission.ts',
+  'libs/models/decisions/internal-routes/src/decision-internal.ts',
+  'libs/models/decisions/memory/src/memory-context.ts',
+  'libs/models/decisions/model-admission/src/decision-context.ts',
+  'libs/models/decisions/native-delegation/src/native-call-check.ts',
+  'libs/models/decisions/refusals/src/decision-refusal.ts',
+  'libs/models/decisions/retries/src/call-retry.ts',
+  'libs/models/decisions/tool-preparation/src/tool-authority.ts',
+  'libs/models/decisions/turn-claims/src/turn-allocation.ts',
+  'libs/models/providers/policy/src/decision-provider.ts',
+  'libs/tools/approval-decisions/src/approvals.ts',
+  'libs/tools/personal-permissions/src/tool-permissions.ts',
+  'libs/models/decisions/turn-claims/src/decision-turn-token.ts',
+  'libs/models/decisions/turn-claims/src/decision-context.types.ts',
+];
+
 function violations(source, path = 'apps/server/src/routes.ts')
 {
   // A declared dependency must still obey the restrictions on who can load it.
@@ -31,6 +49,11 @@ function violations(source, path = 'apps/server/src/routes.ts')
     ['libs/tools/remote/package.json', '{}'],
     [path, source],
   ]);
+  if (permissionPaths.includes(path))
+  {
+    const [folder] = path.split('/src/');
+    tree.set(folder + '/package.json', JSON.stringify(permissions));
+  }
   const rules = [];
   for (const issue of inspectArchitecture(tree))
     rules.push(issue.rule);
@@ -69,6 +92,23 @@ function serviceOwners()
 }
 
 test('keep each service launch in its own application', serviceOwners);
+
+/** Check the direct writer export, including aliases, without blocking type-only consumers. */
+function budgetWriterOwner()
+{
+  const source = [
+    "import { BudgetActor as Writer } from '@opencrane/budgets-actor';",
+    "import * as budget from '@opencrane/budgets-actor';",
+    'new Writer(store, silo);',
+    'new budget.BudgetActor(store, silo);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['budget-writer', 'budget-writer']);
+  assert.deepEqual(violations(source, 'apps/budget/src/main.ts'), []);
+  assert.deepEqual(violations("import type { BudgetActor } from '@opencrane/budgets-actor';"), []);
+  assert.deepEqual(violations("import { BudgetActor } from 'other'; new BudgetActor();"), []);
+}
+
+test('only Budget constructs a writer from the dedicated actor library', budgetWriterOwner);
 
 function writerAliases()
 {
@@ -518,6 +558,7 @@ function deniesRoutineDependencies()
     'libs/models/main/src/admission/turn-allocation.ts',
     'libs/models/main/src/admission/decision-refusal.ts',
     'libs/models/main/src/call-retry.ts',
+    ...permissionPaths,
   ];
   for (const path of paths) {
     for (const source of samples)
@@ -532,6 +573,9 @@ function deniesRoutineDependencies()
   const call = "import { prepareRoutineDispatch } from './admission/turn-allocation.ts';";
   const retired = call + ' prepareRoutineDispatch(actor, claims);';
   assert.deepEqual(violations(retired, 'libs/models/main/src/decision.ts'), ['routine-dispatch']);
+  const direct = retired.replace('./admission/turn-allocation.ts',
+    '@opencrane/models-decisions-turn-claims/allocation');
+  assert.deepEqual(violations(direct), ['routine-dispatch']);
 }
 
 test('Approver uses the saved turn policy without importing Routines', deniesRoutineDependencies);

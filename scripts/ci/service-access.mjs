@@ -21,6 +21,8 @@ function modelOperation(binding, path)
 {
   if (!binding || !operations.has(binding.name))
     return;
+  if (binding.name === 'BudgetActor' && binding.path === '@opencrane/budgets-actor')
+    return operations.get(binding.name);
   const relativeIndex = binding.path.startsWith('.') &&
     join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
   if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
@@ -422,6 +424,10 @@ const permissionSources = new Set([
 function checksPermission(path)
 {
   return path.startsWith('apps/approver/src/') || permissionSources.has(path) ||
+    path.startsWith('libs/models/decisions/') ||
+    path.startsWith('libs/models/providers/policy/src/') ||
+    path.startsWith('libs/tools/approval-decisions/src/') ||
+    path.startsWith('libs/tools/personal-permissions/src/') ||
     /^libs\/models\/main\/src\/(?:admission\/)?decision(?:-|\.)/u.test(path);
 }
 
