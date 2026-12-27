@@ -20,6 +20,8 @@ trace.
 ## How it connects
 
 These checks exercise the [implementation](../src/README.md).
+[Redaction examples](../../redaction/test/README.md) check field names and paths
+before the logger puts them into a record.
 The [handler tests](../../handlers/test/README.md) also use the recording logger
 through `@opencrane/observability/testing/recording-logger`. The [worker
 tests](../../../handlers/main/test/README.md) cover the job itself.

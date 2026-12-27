@@ -425,7 +425,7 @@ declaration, even when a later export renames it. Describe when to use the value
 or what behaviour depends on it. Put a separate summary above an anonymous
 default export. A file introduction, tags alone and a restatement of the name
 cannot serve as that summary. For example, the
-[log redaction helper](../../libs/observability/main/src/redact.ts) explains
+[log redaction helper](../../libs/observability/redaction/src/redact.ts) explains
 which data it removes and why operators need a marker for a hidden field.
 
 Describe each exported type, class, function and public member separately. Include

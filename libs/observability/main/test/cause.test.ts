@@ -1,7 +1,7 @@
 /** @file Check the diagnostics that survive redaction of a rejected value. */
 import { assert, expect, it } from 'vitest';
 import { logCauseSchema, serviceLogCause } from '../src/sanitize.ts';
-import { REDACTED_VALUE } from '../src/redact.ts';
+import { REDACTED_VALUE } from '@opencrane/observability-redaction';
 import { recordingLogger } from './recording-logger.ts';
 
 /** Keep error details available to the serialiser and hide private fields attached to the error. */

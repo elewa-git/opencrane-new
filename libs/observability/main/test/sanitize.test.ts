@@ -1,6 +1,6 @@
 /** @file Verify redaction, truncation and the fallback for malformed log lines. */
 import { describe, expect, it } from 'vitest';
-import type { LogFields } from '../src/sanitize.types.ts';
+import type { LogFields } from '@opencrane/observability-redaction/types';
 import { sanitizeLogFields, sanitizeLogLine } from '../src/sanitize.ts';
 import { parseLogLine } from './record.ts';
 

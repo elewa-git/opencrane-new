@@ -15,8 +15,9 @@ trace details when the host enables tracing.
   [Service logger](service-logger.types.ts) describes the instance callers pass to other modules.
 - [`sanitize.ts`](sanitize.ts) checks causes before logging and removes private
   fields from complete log lines.
-  [`sanitize.types.ts`](sanitize.types.ts) describes the nested data that the logger can write.
-- [`redact.ts`](redact.ts) masks private parts of web addresses.
+  [Log fields](../../redaction/src/sanitize.types.ts) describe the nested data.
+  [Redaction](../../redaction/src/README.md) identifies private values and masks
+  sensitive parts of web addresses.
 
 ## How it connects
 

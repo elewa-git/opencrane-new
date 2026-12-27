@@ -17,15 +17,18 @@ a common way to report a failure. This package filters the log fields and writes
 to the program's console. The hosting system collects that output. Server also
 starts tracing and sends timings to a collector when one is configured.
 [Handler recording](../handlers/README.md) uses the same logger and request
-context when a worker processes an event.
+context when a worker processes an event. The [redaction rules](../redaction/README.md)
+identify sensitive fields and filter addresses in the final output.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>back end"] -.-> obs["libs/observability/main<br/>logs and context"]
   ops["apps/ops<br/>background workers"] -.-> obs
-  handlers["libs/handlers<br/>background jobs"] -.-> attempts["Handler attempts"]
-  projections["libs/projections<br/>read tables"] -.-> attempts
+  workers["Handlers and Projections"] -.-> attempts["Handler attempts"]
   attempts -.-> obs
+  obs -.-> rules["Redaction rules"]
+  server -.-> rules
+  attempts -.-> rules
   obs -->|writes logs| output["Console output<br/>collected by hosting"]
   server -->|sends timing records| collector["Trace collector<br/>optional service"]
 ```
@@ -72,6 +75,6 @@ logger.info({ operation: 'startup' }, 'ready');
 ## Where to read more
 
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
-- [README.robot.md](README.robot.md): redaction rules, settings, shutdown behaviour and tests.
+- [Logger details](README.robot.md) describe output checks, settings and tests.
 - [The background workers](../../../apps/ops/README.md) and [event handlers](../../handlers/README.md) use these logs.
 - [The glossary](../../../GLOSSARY.md) explains shared system terms.

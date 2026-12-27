@@ -19,9 +19,10 @@ a second signal or failed cleanup makes the process exit with an error.
 ## How it connects
 
 [Server startup](../main.ts) supplies the two servers, the grace period and
-the cleanup function. [Observability](../../../../libs/observability/README.md)
-removes sensitive values. [Telemetry](../telemetry/README.md) flushes pending traces
-alongside the other cleanup work.
+the cleanup function. [Redaction](../../../../libs/observability/redaction/README.md)
+removes private details from the request address. The
+[logger](../../../../libs/observability/main/README.md) checks the complete record.
+[Telemetry](../telemetry/README.md) flushes pending traces during shutdown.
 
 ## How to run or test it
 

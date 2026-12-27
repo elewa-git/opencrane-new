@@ -11,7 +11,6 @@
     "./context": "./src/context.ts",
     "./logger.types": "./src/logger.types.ts",
     "./service-logger.types": "./src/service-logger.types.ts",
-    "./redact": "./src/redact.ts",
     "./sanitize": "./src/sanitize.ts",
     "./testing": "./test/memory-sink.ts",
     "./testing/recording-logger": "./test/recording-logger.ts"
@@ -20,6 +19,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/observability-redaction": "0.1.0",
     "@opentelemetry/api": "1.9.1",
     "pino": "10.3.1",
     "zod": "4.6.6"

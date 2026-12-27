@@ -14,11 +14,14 @@ The [job queue](../../handlers/main/src/queue.ts) and the
 It adds the event and attempt to the [shared log context](../main/src/context.ts).
 When the host enables OpenTelemetry, a span records the timing of the operation.
 Without a trace collector, the service still writes its logs.
+[Redaction](../redaction/README.md) supplies the marker used for a failure
+that cannot be safely converted to text.
 
 ```mermaid
 flowchart LR
   jobs["Handlers<br/>Job queue"] -.-> attempts["Observability<br/>Handler attempts"]
   tables["Projections<br/>Table updates"] -.-> attempts
+  attempts -.-> rules["Redaction marker"]
   attempts -.-> context["Observability<br/>Request context"]
   attempts -->|records outcome| logs["Service logger"]
   attempts -->|when enabled| spans["OpenTelemetry<br/>Trace timing"]

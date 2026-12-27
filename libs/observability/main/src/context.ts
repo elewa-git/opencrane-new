@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { isSpanContextValid, trace } from '@opentelemetry/api';
 
 import type { LogContext } from './context.types.ts';
-import type { LogFields } from './sanitize.types.ts';
+import type { LogFields } from '@opencrane/observability-redaction/types';
 
 const store = new AsyncLocalStorage<LogContext>();
 

@@ -22,6 +22,7 @@ const reviewedModules = [
   'libs/protocol/tools/definitions/src/tool-definition.types.ts',
   'libs/observability/handlers/src',
   'libs/observability/main/src',
+  'libs/observability/redaction/src',
   'tests/fixtures/demo-mcp/src',
 ];
 

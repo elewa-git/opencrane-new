@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 
 import { createLogger } from '@opencrane/observability';
-import { REDACTED_VALUE } from '@opencrane/observability/redact';
+import { REDACTED_VALUE } from '@opencrane/observability-redaction';
 import { memorySink } from '@opencrane/observability/testing';
 
 import { withPersonalSetup } from '../../../src/chat/commands/personal-chat-setup.ts';

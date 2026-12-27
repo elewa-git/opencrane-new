@@ -1,9 +1,9 @@
 /** @file Check log values, bound nested data and remove secrets from the finished output. */
 import { z } from 'zod';
 
-import type { LogFields, LogValue } from './sanitize.types.ts';
-import { isSensitiveFieldName } from './names.ts';
-import { REDACTED_VALUE, redactUrl } from './redact.ts';
+import type { LogFields, LogValue } from '@opencrane/observability-redaction/types';
+import { isSensitiveFieldName } from '@opencrane/observability-redaction/names';
+import { REDACTED_VALUE, redactUrl } from '@opencrane/observability-redaction';
 
 /** Write this marker when data is nested deeper than MAX_DEPTH. */
 const TRUNCATED = '[Truncated]';

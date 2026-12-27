@@ -1,5 +1,5 @@
 /** @file Describe the request data that all log lines in a scope may share. */
-import type { LogFields } from './sanitize.types.ts';
+import type { LogFields } from '@opencrane/observability-redaction/types';
 
 /** Fields carried through one request or handler run. */
 export interface LogContext

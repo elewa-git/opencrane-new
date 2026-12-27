@@ -1,6 +1,6 @@
 /** @file Capture complete service logs so tests can inspect the output for leaks. */
 import type { LogDestination } from '../src/logger.types.ts';
-import type { LogFields } from '../src/sanitize.types.ts';
+import type { LogFields } from '@opencrane/observability-redaction/types';
 import { parseLogLine } from './record.ts';
 
 /** Keep Pino's exact output and expose the same records as checked log fields. */

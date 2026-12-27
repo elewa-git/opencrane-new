@@ -1,7 +1,7 @@
 /** @file Distinguish revoked chat access from an unavailable lookup on the live socket. */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, it, vi } from 'vitest';
-import { REDACTED_VALUE } from '@opencrane/observability/redact';
+import { REDACTED_VALUE } from '@opencrane/observability-redaction';
 import { memorySink } from '@opencrane/observability/testing';
 import { chatContextFixture } from '../../support/conversations/chat-context-fixture.ts';
 

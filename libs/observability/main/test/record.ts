@@ -1,6 +1,6 @@
 /** @file Read a log record without losing fields with unusual JSON keys. */
 import { z } from 'zod';
-import type { LogFields } from '../src/sanitize.types.ts';
+import type { LogFields } from '@opencrane/observability-redaction/types';
 
 // JSON.parse checks every nested value. Check the root separately so a record
 // copy cannot drop fields called "__proto__" before the test inspects them.

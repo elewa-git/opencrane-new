@@ -17,6 +17,7 @@ trace span even if the operation fails.
 The [queue](../../../handlers/main/src/queue.ts) and
 [projection runner](../../../projections/main/src/runner.ts) supply the logger
 and work. The [shared logger](../../main/src/README.md) checks the final output.
+[Redaction](../../redaction/src/README.md) supplies the marker used in traces.
 No listener, exporter or worker starts here.
 
 ## How to run or test it

@@ -25,7 +25,7 @@ Use `@opencrane/observability/service-logger.types` for the `Logger` returned by
 `createLogger`. Modules that only accept a logger need no runtime import.
 Use `@opencrane/observability/logger.types` for log destinations,
 `@opencrane/observability/sanitize` for causes and
-`@opencrane/observability/redact` for web addresses.
+[`@opencrane/observability-redaction`](../redaction/README.robot.md) for web addresses.
 
 Tests import `memorySink` from `@opencrane/observability/testing`. It collects the
 actual log bytes. Use `text()` to check the complete output for leaks. Use
@@ -45,17 +45,15 @@ Keep personal content out of logs.
 [Handler failure recording](../handlers/README.robot.md#output) preserves
 the original cause and passes checked fields to the service logger.
 
-Pass plain [log fields](src/sanitize.types.ts) to `sanitizeLogFields`. The copy
+Pass plain [log fields](../redaction/src/sanitize.types.ts) to `sanitizeLogFields`. The copy
 keeps nested arrays and objects. The logger can omit undefined fields before
 writing JSON. Check the values at each level with Zod. An object at depth 12
 is replaced with `[Truncated]`, with the root at depth zero. An unsupported
 value such as a symbol causes a single redaction marker for the whole record.
-The logger redacts sensitive field names and drops entire URL queries and fragments
-after serialisation, including child bindings and Error properties. Text following
-a query is dropped too; Fastify route messages retain their fixed `not found` suffix.
-Conversation history paths mask the conversation id. Organisation history detail
-paths mask the audit id. Member change paths mask both the member id and command
-id, including role and removal changes. PostgreSQL errors retain their SQLSTATE code and a fixed safe message. Their
+Apply the [field and address rules](../redaction/README.robot.md) after
+serialisation, including child bindings and Error properties. The rules cover
+conversation and organisation history, member change paths and Fastify messages.
+PostgreSQL errors retain their SQLSTATE code and a fixed safe message. Their
 message, stack, detail and context can quote private values, so none is emitted.
 Use [logCauseSchema](src/sanitize.ts) for a caught error or other rejected value
 before passing it to the shared logger as `err`. The check keeps the original
