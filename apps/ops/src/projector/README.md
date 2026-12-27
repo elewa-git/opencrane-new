@@ -15,6 +15,7 @@ to the operator.
   to choose a main table. It leaves Memory off when the keys are unavailable.
 - [Projector startup](startup.ts) includes the
   [profile index](../../../../libs/projections/connections/profiles/README.md)
+  and the [add-on request list](../../../../libs/projections/tools/addons/README.md)
   in the tool catalogue worker and the
   [child request index](../../../../libs/projections/conversations/children/README.md)
   in the conversations worker. It prepares the selected tables and polls

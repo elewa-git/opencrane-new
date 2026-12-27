@@ -1,7 +1,7 @@
 /** @file Initialise live read tables in order and poll until the Ops launcher stops. */
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { addonRequests } from '@opencrane/projections/addon-requests';
+import { addonRequests } from '@opencrane/projections-tools-addons';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import type { Db } from '@opencrane/projections/db';

@@ -12,7 +12,7 @@ The [Web store](../../../../apps/web/state/tools/register/requests/README.md) an
 [Server routes](../../../../apps/server/src/integrations/requests/README.md) use
 the same paths and checks. This part of [Protocol](../README.md) runs in
 memory. [Tools](../../../tools/addons/README.md) checks access and saves
-the request or decision in the event log. [Projections](../../../projections/main/src/addon-requests.ts)
+the request or decision in the event log. [Projections](../../../projections/tools/addons/README.md)
 builds the lists that Web can read.
 
 ```mermaid

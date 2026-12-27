@@ -5,7 +5,6 @@
   "type": "module",
   "description": "Build and read rebuildable PostgreSQL tables from events.",
   "exports": {
-    "./addon-requests": "./src/addon-requests.ts",
     "./audit": "./src/audit.ts",
     "./audit-outcomes": "./src/audit-outcomes.ts",
     "./audit-rebuild": "./src/audit-rebuild.ts",
@@ -89,7 +88,6 @@
     "@opencrane/events-tools-instances": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
-    "@opencrane/events-tools-requests": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/observability-handlers": "0.1.0",
@@ -99,7 +97,6 @@
     "@opencrane/protocol-computers-inventory": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",
-    "@opencrane/protocol-tools-addons": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",
     "pg": "8.16.3",

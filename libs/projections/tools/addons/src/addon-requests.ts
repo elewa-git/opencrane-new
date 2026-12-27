@@ -1,18 +1,22 @@
+/** @file Keep add-on requests and replies available for the requester and the review queue. */
 import { addonRequestedDataSchema, addonDecidedDataSchema } from '@opencrane/events-tools-requests';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
-import type { Query } from './db.ts';
-import type { Projection } from './runner.ts';
+import type { Query } from '@opencrane/projections/db';
+import type { Projection } from '@opencrane/projections/runner';
 
+/** Keep one row for each request in its own installation. */
 async function create(db: Query) {
   await db.query(`CREATE TABLE IF NOT EXISTS addon_requests (
     silo TEXT NOT NULL, request_id TEXT NOT NULL, member_id TEXT NOT NULL,
     requested_at TEXT NOT NULL, details JSONB NOT NULL, decision JSONB,
     PRIMARY KEY (silo, request_id))`);
 }
+/** Remove the list before the worker replays the saved requests and decisions. */
 async function drop(db: Query) {
   await db.query('DROP TABLE IF EXISTS addon_requests');
 }
+/** Save a request once and omit the decision maker’s ID from the public reply. */
 async function apply(db: Query, event: EventEnvelope) {
   if (event.type === 'addon.requested') {
     const data = addonRequestedDataSchema.parse(event.data);
@@ -27,8 +31,10 @@ async function apply(db: Query, event: EventEnvelope) {
   }
 }
 
+/** Track progress separately from the tool catalogue in the same worker. */
 export const addonRequests: Projection = { name: 'addon-requests', create, drop, apply };
 
+/** Supply a member ID for a private list. Verify administrator access before returning the full queue. */
 export async function readAddonRequests(db: Query, silo: string, memberId?: string) {
   const result = await db.query(`SELECT requests.details,
     requests.requested_at AS "requestedAt", requests.decision,

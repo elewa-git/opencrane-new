@@ -20,7 +20,7 @@ decision records an answer. Granting permission is a separate action.
 
 [Protocol](../../../../../libs/protocol/tools/addons/README.md) checks the submitted fields.
 [Server](../../../README.md) reads the list from the
-[projection](../../../../../libs/projections/main/src/addon-requests.ts).
+[projection](../../../../../libs/projections/tools/addons/README.md).
 [Tools](../../../../../libs/tools/addons/README.md) checks the current
 review and records a request or decision in the event log.
 

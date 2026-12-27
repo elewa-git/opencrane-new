@@ -11,7 +11,7 @@ import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
-import { readAddonRequests } from '@opencrane/projections/addon-requests';
+import { readAddonRequests } from '@opencrane/projections-tools-addons';
 import {
   AddonRefusal,
   AddonRequestStatus,

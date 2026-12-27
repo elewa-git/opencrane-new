@@ -11,7 +11,7 @@ added or explains why the request was declined.
 This part of [Tool events](../README.md) runs in memory. The [web contract](../../../protocol/tools/addons/src/addon-requests.ts)
 checks incoming text. [Tools](../../../tools/addons/README.md) checks the member's access
 and records the result. The [event parser](../../main/src/parse.ts) and
-[request list](../../../projections/main/src/addon-requests.ts) use the same record checks.
+[request list](../../../projections/tools/addons/README.md) use the same record checks.
 
 ```mermaid
 flowchart LR

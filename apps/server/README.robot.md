@@ -8184,7 +8184,9 @@ read admission, held writes and owner-claim refusal.
 admin queue and decision POST. It binds the caller to the session. For a write,
 Server checks the member's current role before checking the decision path or
 command. The [Tools commands](../../libs/tools/addons/src/addon-requests.ts)
-also check direct calls. GET checks membership after loading. The
+also check direct calls. GET loads the
+[request list](../../libs/projections/tools/addons/README.robot.md) and checks
+current membership before returning rows. The
 [API](../../docs/api/addon-requests.md) gives fields, limits and refusal reasons.
 
 `test/support/tools/addon-requests.ts` shares the route fixture, session headers and

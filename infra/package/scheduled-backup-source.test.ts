@@ -20,7 +20,7 @@ import { egressPolicy } from '@opencrane/projections/egress-policy';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { routines } from '@opencrane/projections/routines';
-import { addonRequests } from '@opencrane/projections/addon-requests';
+import { addonRequests } from '@opencrane/projections-tools-addons';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import {
   backupNamespace, completedWriter, ExamplePhase, ExampleWatch, listServers, watchServer, writerList,

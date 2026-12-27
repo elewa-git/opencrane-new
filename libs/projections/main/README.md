@@ -5,7 +5,7 @@
 Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, personal tool choices, add-on requests, spending, routines and memory.
+files, computers, tools, personal tool choices, spending, routines and memory.
 The [catalogue](src/mcp-catalogue.ts) converts
 [saved rows](../tools/catalogue/README.md) to checked counts and status details for
 the [organisation register](../../protocol/tools/register/README.md).
@@ -29,9 +29,9 @@ tool definitions supplied by this installation.
 
 The conversations worker runs the [child request index](../conversations/children/README.md)
 alongside the feed. Each keeps its own progress.
-The catalogue worker runs the
-[personal profile index](../connections/profiles/README.md).
-The index has its own checkpoint and uses this package’s runner.
+The catalogue worker runs the [personal profile index](../connections/profiles/README.md)
+and the [add-on request list](../tools/addons/README.md).
+The runner keeps a separate position for each.
 
 Import each reader from the module that maintains its table. For example, use
 [`@opencrane/projections/members`](src/members.ts) for membership and

@@ -17,8 +17,8 @@ The [Connections folder](connections/README.md) holds the
 saved tool accounts in creation order.
 The [Conversations folder](conversations/README.md) indexes
 [unfinished side conversations](conversations/children/README.md) for recovery.
-The [Tools folder](tools/README.md) describes the
-[catalogue rows](tools/catalogue/README.md) that feed the organisation register.
+The [Tools folder](tools/README.md) holds the [add-on request list](tools/addons/README.md)
+and the [catalogue rows](tools/catalogue/README.md) that feed the organisation register.
 The [Memory folder](memory/README.md) contains the
 [installation review](memory/installation/README.md). It checks the review
 saved when the installation first made its own tools available.

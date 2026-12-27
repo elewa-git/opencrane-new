@@ -239,6 +239,7 @@
                 "@opencrane/projections-connections-profiles",
                 "@opencrane/projections-conversations-children",
                 "@opencrane/projections-memory-installation",
+                "@opencrane/projections-tools-addons",
                 "@opencrane/projections-tools-catalogue",
                 "@opencrane/protocol",
                 "@opencrane/protocol-agents-onboarding",

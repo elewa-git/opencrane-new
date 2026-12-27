@@ -12,7 +12,7 @@ why the organisation has declined the request.
 The [Server routes](../../../apps/server/src/integrations/requests/addon-requests.ts)
 identify the caller from the session. This package runs in Server. It checks
 the caller’s current role and records a change in the silo’s event log.
-The [request list](../../projections/main/src/addon-requests.ts) can be
+The [request list](../../projections/tools/addons/README.md) can be
 rebuilt from that log if PostgreSQL loses the read table.
 
 ```mermaid

@@ -12,7 +12,7 @@ import { modelAccess } from '@opencrane/projections/model-access';
 import { egressPolicy } from '@opencrane/projections/egress-policy';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { childRequests } from '@opencrane/projections-conversations-children';
-import { addonRequests } from '@opencrane/projections/addon-requests';
+import { addonRequests } from '@opencrane/projections-tools-addons';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import { routines } from '@opencrane/projections/routines';
 import type { Projection } from '@opencrane/projections/runner';

@@ -1389,9 +1389,6 @@ the newest feed position and projection generation. `streaming.test.ts` checks a
 
 ## Add-on request list
 
-`addonRequests` stores request details, the requester, time and optional final
-decision in `addon_requests`. `readAddonRequests` limits personal reads by member
-id and joins the member's display name for the admin queue. The caller checks
-current membership before returning rows. The MCP catalogue worker runs this
-projection. `ProjectionRunner` can drop and rebuild it from the event log without
-running commands or changing tool access.
+The [add-on request list](../tools/addons/README.robot.md) uses the projection
+runner and joins names from this package's member table. The caller checks
+current membership before returning rows.
