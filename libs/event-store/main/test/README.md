@@ -10,6 +10,9 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 ## Main files
 
 - [`append-outcomes.test.ts`](append-outcomes.test.ts) checks how uncertain and duplicate writes are reported.
+- [Clock checks](clock.test.ts) keep the short duplicate window used in
+  [account recovery tests](../../../models/main/test/README.robot.md#oauth-recovery-tests-under-load)
+  on a separate broker.
 - [Fixture settings](fixture/README.md) select the clock, test certificates and optional
   identities for Budget and offline restore.
 - [Permission tests](security.test.ts) verify broker refusals for unrelated writes and

@@ -436,6 +436,12 @@ fixtures. Each fixture still has its own NATS server, port and JetStream storage
 for trust refusal tests. The test helper generates fresh credentials for each
 direct `certificates(directory, days)` call. The development stack supplies
 the Ops launcher and requests 30-day certificates.
+The [test helper](test/testing.ts) offers `shortenDuplicateWindow(connection)`
+for the [OAuth recovery checks](../../models/main/test/README.robot.md#oauth-recovery-tests-under-load).
+Call it only on a fresh fixture before publishing the first event. It changes
+that broker's duplicate window to 100 ms. The [clock test](test/clock.test.ts)
+verifies the ordinary 120-second window remains on a second broker.
+
 Test stream creation uses the production provisioning timeout without a fixture retry
 or sleep. A failed creation closes the fixture before throwing.
 `test/provision.test.ts` holds real stream lookup and creation replies past 250 ms

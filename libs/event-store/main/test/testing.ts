@@ -164,6 +164,15 @@ const noJetStreamFile = 'no-js.conf';
 const reconnected = 'reconnect';
 const shuttingDown = 'SIGTERM';
 const fixtureStream = 'EVENTS';
+const shortDuplicateWindowNs = 100_000_000;
+
+/** Set a 100 ms duplicate window on a fresh fixture before publishing its first event. */
+export async function shortenDuplicateWindow(connection: NatsConnection): Promise<void>
+{
+  const manager = await jetstreamManager(connection);
+  const update = { duplicate_window: shortDuplicateWindowNs };
+  await manager.streams.update(fixtureStream, update);
+}
 
 /** Prepare one temporary configuration with the original issuer and server settings. */
 async function fixtureFiles(
