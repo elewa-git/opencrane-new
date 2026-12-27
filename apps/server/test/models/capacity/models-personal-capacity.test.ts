@@ -9,6 +9,7 @@ import { it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
+import { profileLock } from '@opencrane/tools-accounts/personal/setup';
 
 /** Hold an account lock while another account and a chat issue queries. */
 async function keepsOtherChatWorkDuringPersonalCredentialWork()
@@ -30,19 +31,28 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
   }
   onTestFinished(cleanup);
   const source = await readFile(new URL('../../../src/models-main.ts', import.meta.url), 'utf8');
-  const construction = /const credentialOptions = await (personalDispatchOptions\([^;]+\));/u
-    .exec(source);
-  assert.ok(construction?.[1]);
-  const expression = construction[1];
-  let coordination: Db | undefined;
-  /** Capture the session pool chosen by the model service. */
-  function personalDispatchOptions(selected: Db)
+  const selection = /\n +\}\n((?: +const [^;]+;\n)*) +const credentialOptions = await ([^;]+);/u;
+  const construction = selection.exec(source);
+  assert.ok(construction?.[2]);
+  const expression = construction[1] + construction[2];
+  const store = {};
+  const actor = { store, writer: {} };
+  let coordination: Pick<Db, 'lock'> | undefined;
+
+  /** Reject any database commands or spending operations in the dispatch settings. */
+  function personalDispatchOptions(selected: Pick<Db, 'lock'>, budget: Pick<typeof actor, 'store'>)
   {
+    const supplied = { database: Object.keys(selected), budget: Object.keys(budget) };
+    assert.deepEqual(supplied, { database: ['lock'], budget: ['store'] });
+    assert.equal(budget.store, store);
     coordination = selected;
     return {};
   }
-  // Select the same database as the real models entrypoint, without loading credentials.
-  const context = { db: database, personalDb, actor: {}, binding: {}, personalDispatchOptions };
+
+  // Use the real settings expression with a synthetic writer and no stored credentials.
+  const context = {
+    db: database, personalDb, actor, binding: {}, profileLock, personalDispatchOptions,
+  };
   runInNewContext(expression, context);
   if (!coordination) {
     throw new Error('Models did not configure personal credential coordination');

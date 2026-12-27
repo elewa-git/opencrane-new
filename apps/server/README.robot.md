@@ -6783,8 +6783,11 @@ An inactive member receives 403 and an active member receives 503. Both forms re
 configured and retains its previous access to stored generations.
 
 [Private dispatch](src/models/launch/personal-dispatch.ts) stays disabled without
-a configured custody file. When available, the launcher supplies a bound
-`readAccessMaterial` operation and the profile lock from the separate pool.
+a configured custody file. Startup receives the profile lock bound to its
+separate database pool and the silo event store. It cannot use that lock to
+run an unrelated query outside a profile session. The budget writer stays
+with the lease owner. When configured, dispatch gets a bound
+`readAccessMaterial` operation and the profile lock.
 It passes the settings reader and the
 [renewal callback](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)
 separately. Dispatch cannot stage, replace or retire credentials through that reader.

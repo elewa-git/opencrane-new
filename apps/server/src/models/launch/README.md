@@ -15,8 +15,9 @@ Memory destination before starting the services.
   as chat to decide when to require its dedicated grant directory.
 - [Memory route](models-memory.ts) checks the destination and generation together.
 - [Personal MCP dispatch](personal-dispatch.ts) gives the broker one credential reader
-  and a profile lock from the separate database pool. The provider settings and
-  renewal callback do not expose the store to the broker.
+  and a profile lock from the separate database pool. Startup receives the
+  bound lock and the silo event store. Only Budget keeps the writer.
+  The settings reader and renewal callback cannot return a key to the broker.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
   services that the launcher supplies. Gateway starts the private relays
   under the current budget lease. The launcher binds spending commands

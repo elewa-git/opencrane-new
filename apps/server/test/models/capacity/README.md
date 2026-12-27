@@ -11,8 +11,9 @@ can still confirm the current Memory policy.
 ## Main files
 
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
-  and a short OAuth renewal. The renewal check removes the Server type annotations
-  before checking which pool it supplies.
+  and a short OAuth renewal. They check that the private launcher passes only
+  the bound profile lock and event store to dispatch startup. The renewal check
+  removes the Server type annotations before checking which pool it supplies.
 - [Personal dispatch](personal-dispatch.test.ts) checks the database and budget inputs.
   It verifies that dispatch receives the same restricted reader and lock before
   and after checking for renewal, and that missing storage disables dispatch.
