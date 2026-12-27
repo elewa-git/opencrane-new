@@ -29,6 +29,9 @@ binding identifies the silo and file. See [Server's scanner settings](../../../a
 
 The client sends up to 20 MiB after the service accepts the headers. The
 attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
+The HTTPS client checks the strict reply schema before resolving the request.
+A malformed reply, unexpected field or invalid value returns the same scanner
+outage as a transport failure. The reply body stays private.
 The result must match the upload and the approved virus list. Only clean
 and infected verdicts are valid in the reply. The scanner client
 decides whether the approved list is out of date.

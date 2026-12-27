@@ -28,6 +28,9 @@ const resultSchema = z.strictObject({
   imageDigest: digest, manifestDigest: digest, databases: z.array(database).length(3),
   databaseUpdatedAt: date, checkedAt: date, expiresAt: date,
 });
+/** Carry only a complete reply that passed the scanner's strict wire schema. */
+type ScanReply = z.infer<typeof resultSchema>;
+
 interface ScannerSettings {
   url: string | undefined;
   caFile: string | undefined;
@@ -47,7 +50,7 @@ function requireScan(condition: boolean | string | undefined): asserts condition
 }
 
 /** Warn about an overdue list only when a verified scan found no malware. */
-function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], ageMs: number): ScanVerdict
+function uploadVerdict(verdict: ScanReply['verdict'], ageMs: number): ScanVerdict
 {
   if (verdict === FileScanResult.Infected)
     return FileScanResult.Infected;
@@ -108,9 +111,8 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
       'x-scan-sha256': input.sha256 };
     const options = { method: 'POST', ca, headers, signal: controller.signal, agent: false as const,
       rejectUnauthorized: true, minVersion: 'TLSv1.2' as const };
-    const value = await exchange(url, options, bytes);
+    const result = await exchange(url, options, bytes);
     requireScan(performance.now() - elapsedStart < 60000 && Date.now() - started < 60000);
-    const result = resultSchema.parse(value);
     /** Check the original pass, bytes and scan time again after the access check. */
     /** Check the result against the current approval list and expiry time. */
     async function validate() {
@@ -164,9 +166,15 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
 }
 
 /** Send the file over HTTPS and accept only a bounded reply. */
-function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffer) {
+function exchange(
+  url: URL,
+  options: Parameters<typeof request>[1],
+  bytes: Buffer,
+): Promise<ScanReply>
+{
   /** Wait for the service to accept the headers before sending the contents. */
-  function send(resolve: (value: unknown) => void, reject: (error: Error) => void) {
+  function send(resolve: (value: ScanReply) => void, reject: (error: Error) => void)
+  {
     const client = request(url, options);
     let continued = false;
     /** Close the request without exposing the service error. */
@@ -202,7 +210,8 @@ function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffe
         try {
           requireScan(reply.complete && count <= 4096);
           const body = Buffer.concat(chunks);
-          resolve(JSON.parse(body.toString()) as unknown);
+          const result = resultSchema.parse(JSON.parse(body.toString()));
+          resolve(result);
         } catch {
           fail();
         }
@@ -216,5 +225,5 @@ function exchange(url: URL, options: Parameters<typeof request>[1], bytes: Buffe
     client.once('error', fail);
     client.flushHeaders();
   }
-  return new Promise(send);
+  return new Promise<ScanReply>(send);
 }
