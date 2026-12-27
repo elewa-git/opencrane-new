@@ -18,6 +18,8 @@ const personal = 'personal';
 const bearerCreation = 'bearer_create';
 const reference = 'secret:fixture-only';
 const accountCreated = 'connection.created';
+const origin = 'opencrane-server';
+const humanMember = 'human';
 const anotherEvent = 'connection.revoked';
 const firstPosition = 7;
 const wrongStream = 'connection-bob-mail-work';
@@ -34,7 +36,8 @@ function creation(): EventEnvelope
     userId: member, serverId: server, profile, secretRef: reference, activation,
   };
   return {
-    id: 'created', source: 'opencrane-models', time: '2026-10-10T00:00:00Z',
+    id: activation.operationId, commandId: 'save-profile', source: origin,
+    principal: { kind: humanMember, id: member }, time: '2026-10-10T00:00:00Z',
     silo: testSilo, subject: 'connection-alice-mail-work', type: accountCreated,
     correlation: {}, data,
   };
