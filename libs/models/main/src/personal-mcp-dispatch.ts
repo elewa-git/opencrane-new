@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { RemoteSendDeadline } from '@opencrane/isolation/network/remote-https.types';
 import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange';
-import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
+import type { PersonalDelivery, RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
 import { credentialAccessMs } from './credential-release.ts';
@@ -54,35 +54,8 @@ export function personalDispatch(store: ToolEventLog['store'], silo: string,
   {
     if (!observer || res.destroyed || res.socket?.destroyed)
       throw new Error(personalUnavailable);
-    const disconnected = new AbortController();
-
-    /** Stop a pending TLS handshake when the caller leaves. */
-    function cancel()
-    {
-      disconnected.abort();
-    }
-
-    const existing = network.sendDeadline;
-    const signals = [disconnected.signal];
-    if (existing?.signal)
-      signals.push(existing.signal);
-    if (limit.signal)
-      signals.push(limit.signal);
-    const sendDeadline = {
-      signal: AbortSignal.any(signals),
-      deadline: Math.min(limit.deadline, deadline, existing?.deadline ?? Infinity),
-      expiresAt: Math.min(limit.expiresAt, permit.expiresAt, existing?.expiresAt ?? Infinity),
-    };
-    const approved = { ...call, network: { ...network, sendDeadline } };
-    res.once('close', cancel);
-    try
-    {
-      await forwardRemote(approved, res, observer, material);
-    }
-    finally
-    {
-      res.off('close', cancel);
-    }
+    const delivery = { call, response: res, observer, deadline, expiresAt: permit.expiresAt };
+    await forwardPersonal(delivery, material, limit);
   }
 
   /** Prepare the release evidence before entering the shared budget queue. */
@@ -107,4 +80,42 @@ export function personalDispatch(store: ToolEventLog['store'], silo: string,
     await sendCredential();
   }
   return { prepare, send };
+}
+
+/** Apply every send limit and cancel an unsent personal request if the caller leaves. */
+export async function forwardPersonal(
+  delivery: PersonalDelivery, material: string, limit: RemoteSendDeadline,
+): Promise<void>
+{
+  const { call, response: res, observer, deadline, expiresAt } = delivery;
+  const { network } = call;
+  const disconnected = new AbortController();
+
+  /** Stop a pending TLS handshake when the caller leaves. */
+  function cancel()
+  {
+    disconnected.abort();
+  }
+
+  const existing = network.sendDeadline;
+  const signals = [disconnected.signal];
+  if (existing?.signal)
+    signals.push(existing.signal);
+  if (limit.signal)
+    signals.push(limit.signal);
+  const sendDeadline = {
+    signal: AbortSignal.any(signals),
+    deadline: Math.min(limit.deadline, deadline, existing?.deadline ?? Infinity),
+    expiresAt: Math.min(limit.expiresAt, expiresAt, existing?.expiresAt ?? Infinity),
+  };
+  const approved = { ...call, network: { ...network, sendDeadline } };
+  res.once('close', cancel);
+  try
+  {
+    await forwardRemote(approved, res, observer, material);
+  }
+  finally
+  {
+    res.off('close', cancel);
+  }
 }
