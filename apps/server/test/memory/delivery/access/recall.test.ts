@@ -13,7 +13,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 
 import {

@@ -2,7 +2,7 @@
 import type { WebSocket } from 'ws';
 
 import type { tokenIssuer } from '@opencrane/auth/tokens';
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ArtifactPublication } from '@opencrane/files-submission/options';

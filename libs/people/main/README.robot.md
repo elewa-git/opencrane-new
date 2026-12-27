@@ -81,7 +81,7 @@ This function reads no streams and makes no decision about present access.
 
 [Conversations](../../conversations/main/README.robot.md#participation) also
 exports a function named `conversationParticipation` through
-`@opencrane/conversations/access`. Use that one to check current participation.
+`@opencrane/conversations-participation/access`. Use that one to check current participation.
 
 ## Shared chat access for delegated work
 

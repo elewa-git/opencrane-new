@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 
 import { ActorId, AccessRole } from '../../../conversations/examples.ts';

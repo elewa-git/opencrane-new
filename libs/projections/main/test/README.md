@@ -7,28 +7,28 @@
 Save sample changes → **Rebuild and compare tables** → Trust what readers show
 
 People should see the same information after a table has been rebuilt. These tests replay
-saved changes and check chats, memory, tools and change history. A failure could mean
-missing search results, a wrong tool status or a conversation that can no longer be opened
-after an interrupted write.
+saved changes through the runner and check the Routine tables. A failure could mean a skipped
+change, a wrong saved position or a review that misses an existing routine.
 
 ## What it is responsible for
 
-Exercise replay, recovery and the handling of protected fields. Check how interrupted writes affect
-the keys needed to read a conversation.
+Exercise replay, rollback and restart in the shared runner. Check that Routine rebuilds restore
+the same rows and keep encrypted content private.
 
 ## Main files
 
-- [Catalogue replay](../../tools/register/test/mcp-evidence.test.ts) checks discovery details, saved tool counts,
-  refusals before any database access and the fields kept in publication history.
-  It compares each stored lifecycle with its event and checks the source and status
-  shown in the register, including the fallback for an unfamiliar lifecycle.
-- [`memory.test.ts`](../../memory/facts/test/memory.test.ts) checks search and retained links after replay.
+- [`runner.test.ts`](runner.test.ts) uses the [member tables](../../people/members/README.md) to compare
+  rollback, restart and rebuild results. It also checks that an incomplete replay is refused
+  and that test databases are removed.
+- [`routines.test.ts`](routines.test.ts) checks rebuilt instructions and runs, interrupted rebuilds
+  and refusals for events from the wrong stream or silo.
+- [`provider-routine-presence.test.ts`](provider-routine-presence.test.ts) checks whether a silo has
+  saved routines, including when the table is behind or has been rebuilt.
 - [`database.ts`](../../database/test/database.ts) sets up the test database.
-- [`decision-index-lookup.test.ts`](../../conversations/decisions/test/decision-index-lookup.test.ts) checks which facts a call reads in a
-  long chat and how much of the index PostgreSQL visits.
-- [`decision-index-replay.test.ts`](../../conversations/decisions/test/decision-index-replay.test.ts) checks the decision index after replay.
-- [`keys.test.ts`](../../conversations/key-custody/test/keys.test.ts) covers protected conversation keys and interrupted writes.
-- [`audit.test.ts`](../../audit/history/test/audit.test.ts) checks what appears in change history.
+
+Tests for other tables sit with their owners, including [memory facts](../../memory/facts/README.md),
+[conversation keys](../../conversations/key-custody/README.md),
+[the tool register](../../tools/register/README.md) and [audit history](../../audit/history/README.md).
 
 ## How it connects
 
@@ -42,8 +42,9 @@ See the [projections guide](../README.md) for the wider context.
 
 ## How to run or test it
 
-Run this from the repository root.
+Run this from the repository root. The [package guide](../README.md#how-to-run-or-test-it) explains
+how to fetch the local NATS test server.
 
 ```sh
-nice -n 10 npm test -- libs/projections/conversations/key-custody/test/keys.test.ts
+nice -n 10 npm test -- libs/projections/main/test
 ```

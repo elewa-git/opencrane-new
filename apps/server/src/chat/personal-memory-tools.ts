@@ -2,7 +2,7 @@ import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readDeploymentQualification } from '../qualification/reader.ts';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';

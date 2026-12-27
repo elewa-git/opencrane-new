@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/conversations-children-publication",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the link to the parent chat and publish only the answer the member reviewed.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/publications.ts",
+    "./checks": "./src/publication.validators.ts",
+    "./origin": "./src/origin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations-history-public": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/protocol-conversations-children": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

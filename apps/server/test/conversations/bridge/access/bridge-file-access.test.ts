@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { assert, expect, it } from 'vitest';
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { fileCommand } from '@opencrane/files-submission/commands';

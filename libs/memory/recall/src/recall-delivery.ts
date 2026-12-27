@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex as digest } from '@opencrane/events-digest';

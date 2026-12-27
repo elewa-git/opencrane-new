@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { recordReport } from '../../../../src/chat/reports/reports.ts';
 
 async function recordsModelFailure(reason: string) {

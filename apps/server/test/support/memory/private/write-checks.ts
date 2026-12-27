@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { z } from 'zod';
 
-import { memoryAdmission } from '@opencrane/conversations/memory-admission';
-import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
+import { memoryAdmission } from '@opencrane/conversations-sessions-context/memory-admission';
+import { mayOfferTurnTools } from '@opencrane/conversations-tools';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { memoryRecallTool } from '@opencrane/events/memory-recall';
 import type { savedEventFields } from '@opencrane/events-envelope/testing';

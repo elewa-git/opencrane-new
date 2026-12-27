@@ -22,7 +22,7 @@ uses these checks to read creation and settings changes. The
 initial grants before a change is saved. [Budget choices](../../../budgets/choices/README.md)
 reads the same records when deciding which assistants can receive a limit.
 The [conversation response checks](../../../protocol/conversations/main/README.md)
-use the same two assistant kinds. A [session reader](../../../conversations/main/src/turns/admission.ts)
+use the same two assistant kinds. A [session reader](../../../conversations/admission/main/src/admission.ts)
 uses just the kind, owner and paying group. All checks run in memory.
 
 ```mermaid

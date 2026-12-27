@@ -1,6 +1,6 @@
 /** @file Show a source only if the current member can still open the original message. */
 
-import { isChatRefused } from '@opencrane/conversations/access';
+import { isChatRefused } from '@opencrane/conversations-participation/access';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

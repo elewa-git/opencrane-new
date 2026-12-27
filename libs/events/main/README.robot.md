@@ -124,7 +124,7 @@ Use [ConversationEventType](../conversations/main/src/chat-event-type.ts) for a 
 Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`
 for permission decisions and tool dispatch results.
 The event registry owns the complete saved fields.
-[Conversations](../../conversations/main/src/turns/messages/display.ts) selects
+[Conversations](../../conversations/history/public/src/display.ts) selects
 the fields a member may see. [Protocol](../../protocol/chat/feed/src/feed.ts)
 checks the row when the browser reads it.
 

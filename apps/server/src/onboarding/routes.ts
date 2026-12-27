@@ -6,9 +6,9 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
-import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
 import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations/participation';
+  from '@opencrane/conversations-participation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';

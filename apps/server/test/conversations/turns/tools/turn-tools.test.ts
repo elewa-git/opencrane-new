@@ -9,9 +9,9 @@ import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { ToolSubject, TurnToolServerState } from '@opencrane/tools-offers/types';
 import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
-  from '@opencrane/conversations/tool-delivery';
-import { turnMessage } from '@opencrane/conversations/bridge-input';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+  from '@opencrane/conversations-tools';
+import { turnMessage } from '@opencrane/conversations-bridge/input';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { parseComputerTurn } from '../../../../../computer/test/support/sessions/turn-parser.ts';
 

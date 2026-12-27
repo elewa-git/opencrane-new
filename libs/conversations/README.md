@@ -48,10 +48,18 @@ flowchart TD
 
 [Conversations](../../docs/architecture/areas.md#conversations) runs inside
 the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/README.md)
-check whether a request contains the right fields. The [main package](main/README.md)
-checks participation and saves messages.
-[Preferences](preferences/README.md) keeps a member's archive and read choices separate from the chat. [Context](context/README.md) selects
-the earlier exchanges an assistant may receive.
+check whether a request contains the right fields. [Participation](participation/README.md)
+checks membership and permission, [Groups](groups/README.md) checks group and participant
+changes and [Closure](closure/README.md) checks and saves chat closure.
+[Writes](writes/README.md) saves chat commands and checks reused command ids.
+[Private chat access](sessions/access/README.md) checks private sessions,
+[Visible history](history/public/README.md) selects chat lists and messages and
+[Main](main/README.md) supplies assistant creation, colleague, welcome and saved command
+lookups. [Preferences](preferences/README.md) keeps a member's archive and read choices
+separate from the chat. [Context](context/README.md) and
+[Turn history and replies](history/replies/README.md) select the earlier exchanges an
+assistant may receive. [Bridge](bridge/README.md) and
+[Turn admission](admission/main/README.md) prepare and admit assistant turns.
 Server sends the work to the [assistant computer](../../apps/computer/README.md)
 and receives its replies. [Frames](frames/README.md) identifies the type
 of each incoming message without discarding any fields.
@@ -114,5 +122,8 @@ const search = conversationListQuery.parse({ q: 'launch' });
 ## Where to read more
 
 - The [server chat guide](../../apps/server/src/chat/README.md) covers live updates and replies.
-- [Participation and message rules](main/README.robot.md) explain which history is visible.
+- [Participation and access](participation/README.md) checks membership and chat permission.
+- [Visible conversation history](history/public/README.md) selects permitted chat lists and messages.
+- [Saving chat commands](writes/README.md) saves messages and checks repeated command ids.
+- [Main lookups](main/README.md) covers assistant creation, colleague, welcome and saved command lookups.
 - [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains recovery.

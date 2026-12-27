@@ -35,7 +35,7 @@ does not spend the money.
 The side conversation rules pass the saved request to the budget checks, and the tests read
 the allowance again after a retry.
 
-The [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md)
+The [side conversation rules](../../../../../../libs/conversations/children/README.md)
 connect the saved request in NATS to the [budget checks](../../../../../../libs/budgets/README.md).
 These tests read the saved allowance after a retry.
 

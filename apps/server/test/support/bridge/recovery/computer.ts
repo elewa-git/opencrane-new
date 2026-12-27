@@ -11,7 +11,7 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 
 import { assistantReply } from '../../shared-assistant-messages.ts';
 import { socketInbox } from '../../sockets/socket-inbox.ts';

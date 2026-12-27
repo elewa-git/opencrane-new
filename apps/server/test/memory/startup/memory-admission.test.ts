@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { memoryAdmission } from '@opencrane/conversations/memory-admission';
+import { memoryAdmission } from '@opencrane/conversations-sessions-context/memory-admission';
 
 const successful = 'PASS';
 const result = z.optional(z.string());

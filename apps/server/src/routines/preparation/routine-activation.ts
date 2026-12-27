@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events-budgets/roots';
 import { rootStartBudget } from '@opencrane/models/root-budget';
 import { history } from '@opencrane/event-store/event-history';
-import { verifySaved } from '@opencrane/conversations/children/requests';
+import { verifySaved } from '@opencrane/conversations-children-requests';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { RoutineEventType, routineActivationSchema } from '@opencrane/events/routines';

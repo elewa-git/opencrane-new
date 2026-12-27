@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { history } from '@opencrane/event-store/event-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { ActorId, SessionFrame } from '../../../conversations/examples.ts';
 import { DeliveryExample } from '../examples.ts';

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

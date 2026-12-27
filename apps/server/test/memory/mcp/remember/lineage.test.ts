@@ -18,7 +18,7 @@ import { readdirSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';

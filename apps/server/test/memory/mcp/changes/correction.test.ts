@@ -17,7 +17,7 @@ import { decodeJwt } from 'jose';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import * as commandHistory from '@opencrane/memory-command-recovery/command-history';
 import * as correctionCommands from '@opencrane/memory-changes/correct';

@@ -12,7 +12,7 @@ details and a caller that can wait for approval. At most 20 servers fit in a
 48 KiB list. The complete turn has a 120 KiB limit. Each definition has a
 32,768 character limit. The Computer accepts at most 200 characters each for
 the server name and version. Check a definition with the [message JSON reader](../../protocol/json/README.md)
-but send its original text, including deeply nested schema fields. Conversations owns the [delivery type](../../conversations/main/src/turns/tool-delivery.ts).
+but send its original text, including deeply nested schema fields. Conversations owns the [delivery type](../../conversations/tools/src/tool-delivery.ts).
 
 Use `turnToolLogTag` from the same module for omitted servers and failures while
 preparing an offer. The log identifies the operation without naming a member or

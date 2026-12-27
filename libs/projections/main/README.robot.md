@@ -1,5 +1,7 @@
 # Projections
 
+This main package owns the event runner, the shared database operation types and the routine tables. This guide also covers contracts owned by domain packages, including [spending records](../budgets/README.md), [members](../people/members/README.md), [the conversation feed](../conversations/feed/README.md) and [the tool register](../tools/register/README.md), which own their tables and event handling.
+
 ## Spending tables
 
 [Budget accounting](../../budgets/accounting/README.md) imports [table setup](../budgets/src/tables.ts) from
@@ -213,7 +215,7 @@ is called in that transaction and delivered after commit, with no SQL business r
 close the feed on shutdown. See the [server contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
 An existing projection needs an offline rebuild to fill these new tables.
 This invitation view accompanies the catalogue's invitations
-projection; invitation delivery is outside this package.
+projection. Invitation delivery is outside the [members package](../people/members/README.md).
 
 `mcpCatalogue` projects registration, discovery, rejection, publication, removal,
 tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift leaves
@@ -1380,7 +1382,7 @@ sequence and leaves the displayed lifecycle and tool list intact.
 ## Conversation window reads
 
 `readConversationWindow` reads the newest posted turns and all their visible reports
-in descending position order using the conversation feed's primary key. It returns
+in descending position order using the [conversation feed's](../conversations/feed/README.md) primary key. It returns
 them in saved order.
 An exclusive `before` position reads older rows. The function honours the person's
 first visible position and skips output hidden after a close. The reply also carries
@@ -1390,5 +1392,5 @@ the newest feed position and projection generation. `streaming.test.ts` checks a
 ## Add-on request list
 
 The [add-on request list](../tools/addons/README.robot.md) uses the projection
-runner and joins names from this package's member table. The caller checks
+runner and joins names from the [members package's](../people/members/README.md) member table. The caller checks
 current membership before returning rows.

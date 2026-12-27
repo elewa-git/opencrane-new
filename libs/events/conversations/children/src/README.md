@@ -24,7 +24,7 @@ The caller decides whether the person may request or publish work.
 
 ## How it connects
 
-[Conversations](../../../../conversations/main/src/turns/children/README.md) checks live access.
+[Conversations](../../../../conversations/children/README.md) checks live access.
 The [registry](../../../main/src/registry.ts) includes the examples when validating saved changes.
 
 ### Business logic

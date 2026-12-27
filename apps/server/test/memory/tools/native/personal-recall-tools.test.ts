@@ -7,8 +7,8 @@ import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import {
   buildPrivateTurnRecallTools, buildTurnTools,
 } from '@opencrane/tools-offers/turn-tools';
-import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
-import { memoryAdmission } from '@opencrane/conversations/memory-admission';
+import { mayOfferTurnTools } from '@opencrane/conversations-tools';
+import { memoryAdmission } from '@opencrane/conversations-sessions-context/memory-admission';
 
 import { ActorId, Execution } from '../../../conversations/examples.ts';
 import {

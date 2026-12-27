@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
 const subject = 'conversation-chat';

@@ -1,5 +1,5 @@
 /** @file Identify desktop control refusals that Server can report to the requesting member. */
-import { ChatRefused } from '@opencrane/conversations/access';
+import { ChatRefused } from '@opencrane/conversations-participation/access';
 
 /** Explain that only the member who requested the work may control the desktop. */
 export const requesterOnlyMessage = 'Requester only';

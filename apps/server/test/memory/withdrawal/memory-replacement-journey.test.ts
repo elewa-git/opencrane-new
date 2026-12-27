@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';
 import { privateOutput, subscribePrivateOutput } from '../../../src/chat/live/private-output.ts';
@@ -18,10 +18,10 @@ import {
 } from './examples.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('@opencrane/conversations/chat-summary', { spy: true });
+vi.mock('@opencrane/conversations-history-summary', { spy: true });
 vi.mock('../../../src/chat/live/private-output.ts', { spy: true });
-const actualChat = await vi.importActual<typeof import('@opencrane/conversations/chat-summary')>(
-  '@opencrane/conversations/chat-summary');
+const actualChat = await vi.importActual<typeof import('@opencrane/conversations-history-summary')>(
+  '@opencrane/conversations-history-summary');
 const actualOutput = await vi.importActual<typeof import('../../../src/chat/live/private-output.ts')>(
   '../../../src/chat/live/private-output.ts');
 const simulatedStage = 'ended';

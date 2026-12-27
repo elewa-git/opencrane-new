@@ -17,7 +17,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { decodeJwt } from 'jose';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryCleanupRecordedEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

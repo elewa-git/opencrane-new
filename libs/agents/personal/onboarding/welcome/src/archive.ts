@@ -7,7 +7,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events-agents-onboarding';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { chatAccess, writeChatAccess } from '@opencrane/conversations/access';
+import { chatAccess, writeChatAccess } from '@opencrane/conversations-participation/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import type { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';

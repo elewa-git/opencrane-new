@@ -16,7 +16,7 @@ import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import * as refusalLog from '@opencrane/memory-operations/operations';
 import * as memoryContext from '@opencrane/models/memory-context';
 

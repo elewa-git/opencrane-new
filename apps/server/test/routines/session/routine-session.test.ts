@@ -14,8 +14,8 @@ import { conversations, readConversation } from '@opencrane/projections-conversa
 import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { until } from '@opencrane/authz/testing';
-import { summary } from '@opencrane/conversations/list-summary';
-import { chatSubscriptionAccess } from '@opencrane/conversations/access';
+import { summary } from '@opencrane/conversations-history-public/list-summary';
+import { chatSubscriptionAccess } from '@opencrane/conversations-participation/access';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -23,7 +23,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 

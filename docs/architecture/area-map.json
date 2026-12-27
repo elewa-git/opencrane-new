@@ -54,22 +54,39 @@
         {
           "name": "Participation",
           "paths": [
-            "libs/conversations/main/src/participation/",
+            "libs/conversations/groups/src/",
+            "libs/conversations/participation/src/",
             "libs/conversations/preferences/src/"
           ]
         },
         {
           "name": "Session capabilities",
           "paths": [
-            "libs/conversations/main/src/sessions/"
+            "libs/conversations/main/src/sessions/",
+            "libs/conversations/sessions/access/src/",
+            "libs/conversations/sessions/context/src/",
+            "libs/conversations/sessions/personal/src/"
           ]
         },
         {
           "name": "Turns",
           "paths": [
             "apps/server/src/chat/commands/close-cleanup.ts",
+            "libs/conversations/admission/authority/src/",
+            "libs/conversations/admission/main/src/",
+            "libs/conversations/admission/refusals/src/",
+            "libs/conversations/bridge/src/",
+            "libs/conversations/children/publication/src/",
+            "libs/conversations/children/recovery/src/",
+            "libs/conversations/children/requests/src/",
+            "libs/conversations/closure/src/",
+            "libs/conversations/history/public/src/",
+            "libs/conversations/history/replies/src/",
+            "libs/conversations/history/summary/src/",
             "libs/conversations/main/src/turns/",
-            "libs/conversations/turns/"
+            "libs/conversations/tools/src/",
+            "libs/conversations/turns/",
+            "libs/conversations/writes/src/"
           ]
         }
       ],

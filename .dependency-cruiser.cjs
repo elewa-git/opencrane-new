@@ -306,42 +306,42 @@ const pauseDeadline = _restrictedEntry('pause-deadline-only-in-pausing',
 
 // Require the authenticated chat route before reviewing or publishing child results.
 const childPublication = _restrictedEntry('child-publication-only-in-checked-route',
-  'libs/conversations/main/src/turns/children/publications.ts', [
+  'libs/conversations/children/publication/src/publications.ts', [
     'apps/server/src/chat/commands/publications.ts',
   ]);
 
 // Only the history route checks current participation after reading a page.
 const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
-  'libs/conversations/main/src/turns/history/rows.ts', [
+  'libs/conversations/history/public/src/rows.ts', [
     'apps/server/src/chat/live/history.ts',
   ]);
 
 // Keep the payment choice in setup. A send can only ask for a fresh permission check.
 const personalModels = _restrictedEntry('personal-models-only-in-setup-and-plan-check',
-  'libs/conversations/main/src/sessions/personal-chat.ts', [
+  'libs/conversations/sessions/personal/src/personal-chat.ts', [
     'apps/server/src/chat/commands/personal-chat-setup.ts',
-    'libs/conversations/main/src/sessions/plan-access.ts',
+    'libs/conversations/sessions/personal/src/plan-access.ts',
   ]);
 const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
-  'libs/conversations/main/src/sessions/plan-access.ts', [
+  'libs/conversations/sessions/personal/src/plan-access.ts', [
     'apps/server/src/chat/routes.ts',
   ]);
 
 // Only the bridge can prepare a reply with a signed pass after all access checks.
 const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
-  'libs/conversations/main/src/turns/history/initial-reply.ts', [
+  'libs/conversations/history/replies/src/initial-reply.ts', [
     'apps/server/src/chat/credentials/turn-credentials.ts',
   ]);
 
 // Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
 const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
-  'libs/conversations/main/src/turns/history/closure-history.ts', [
+  'libs/conversations/closure/src/closure-history.ts', [
     'apps/server/src/chat/commands/close-cleanup.ts',
   ]);
 
 // Keep the message, selected files and original Stop decision with the bridge.
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
-  'libs/conversations/main/src/turns/messages/bridge-input.ts', [
+  'libs/conversations/bridge/src/bridge-input.ts', [
     'apps/server/src/chat/turns/bridge-conversation.ts',
     'apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts',
     'apps/server/test/conversations/shared/shared-assistant.test.ts',

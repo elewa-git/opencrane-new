@@ -8,8 +8,8 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 import { sharedContext } from '@opencrane/conversations-context/shared';
-import * as commands from '@opencrane/conversations/commands';
-import { turnContextFor, TurnContextUnavailable } from '@opencrane/conversations/turn-context';
+import * as commands from '@opencrane/conversations-writes';
+import { turnContextFor, TurnContextUnavailable } from '@opencrane/conversations-history-replies/turn-context';
 
 /** Keep the recorded values independent of the code that validates a shared reply. */
 const Saved = {

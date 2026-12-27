@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import type { TurnCredentials } from '../../../../../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../../../../../src/chat/credentials/turn-credentials.ts';

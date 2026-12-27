@@ -1,8 +1,8 @@
 /** @file Describe the credentials and initial input issued after Computer turn admission. */
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { TurnStartReport } from '@opencrane/conversations/admission/types';
+import type { TurnStartReport } from '@opencrane/conversations-admission/types';
 import type { acknowledgementFrame } from '@opencrane/conversations-frames';
-import type { AdmittedTurnInput } from '@opencrane/conversations/initial-reply/types';
+import type { AdmittedTurnInput } from '@opencrane/conversations-history-replies/initial/types';
 
 /** Build the reply in steps as the turn passes admission and signing. */
 export type TurnCredentials = {

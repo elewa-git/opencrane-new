@@ -13,10 +13,10 @@ import {
   ControlFailure, type Grant, type Renew, type Return,
 } from '@opencrane/computers-control-leases/types';
 import { viewAccess } from '@opencrane/computers-viewing/access';
-import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
-import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
+import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations-participation/access';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
+import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations-sessions-access/private';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';

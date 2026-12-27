@@ -20,7 +20,7 @@ find and verify the original request before deciding whether work can continue.
 In [Conversation projections](../README.md), the
 [Ops worker](../../../../apps/ops/src/projector/README.md) reads the log and
 updates a PostgreSQL table alongside the conversation feed. Each has its own
-saved position. The [recovery reader](../../../conversations/main/src/turns/children/recover-child-requests.ts)
+saved position. The [recovery reader](../../../conversations/children/recovery/src/recover-child-requests.ts)
 uses the table to locate an earlier request. It checks the original event
 and current access before deciding whether work can continue.
 

@@ -2,140 +2,115 @@
 
 [OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Conversations](../README.md) › Main
 
-**Chatting with people and assistants**
+**Chat lookups for assistants, colleagues and history**
 
-Member sends a message → **Check access and save it** → Prepare the assistant's turn
+Server checks an assistant, colleague list, welcome row or retry → **Look up permitted chat details** → Server receives verified results
 
 ## What this is
 
-People need their messages to survive a lost connection and to reach only those allowed to
-read them. This part of OpenCrane saves chat messages and decides which history a person or
-assistant can use. Two people can share an assistant, for example, while their private
-messages stay separate.
+Server needs verified answers before starting an assistant chat, listing colleagues,
+including a welcome chat or checking a retried command. This package provides those
+three lookups for assistant creation details, active colleagues and saved command or
+welcome checks. Sibling packages under [Conversations](../README.md) create sessions,
+save messages, handle Stop requests and build full history pages.
 
 ## Where it fits
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
-  chat -.-> store["libs/event-store<br/>saved chat history"]
-  chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> memory["libs/memory/recorded-facts<br/>facts used during turns"]
-  chat -.-> spending["libs/models and libs/budgets/stops<br/>call limits and turn stops"]
-  chat -.-> auth["libs/authz<br/>assistant permissions"]
-  chat -.-> people["libs/people<br/>group membership"]
+  server["apps/server<br/>chat routes"] -.->|runs lookups| chat["libs/conversations/main<br/>chat lookups"]
+  chat -.->|verifies saved events| store["libs/event-store<br/>saved chat history"]
+  chat -->|reads assistant, welcome and chat records| db["PostgreSQL<br/>conversation read tables"]
+  chat -.->|checks access| auth["libs/authz<br/>assistant and colleague permissions"]
+  chat -.->|checks active members| people["libs/people<br/>group membership"]
 ```
 
 ### Business logic
 
-- Repeating an unchanged request can recover its original result, while changing the message
-  under the same request causes a conflict.
-- Stop waits for the current write to finish and then goes next in that chat, while other
-  chats carry on.
-- A member who can no longer spend may still open their private chat and stop a reply if
-  they keep access to the group assistant, but they cannot send another message at the
-  group's expense.
-- Sharing an answer from a side chat needs confirmation within ten minutes, and a change of
-  audience requires another review.
+- Permission is checked before reading an assistant record, and a request naming a different
+  paying group is refused.
+- Colleague lookups exclude anyone who is no longer an active member. A colleague without
+  access is skipped, and an unavailable access check is reported to the caller.
+- A completed welcome appears in the member's chat list with its own archive choice. The
+  list waits only when an unseen change could affect the welcome row.
+- Saved command lookups stay within history visible since the member joined. As the read
+  table catches up, recovery returns only the caller's own message or close.
 
 <details>
 <summary>Technical details</summary>
 
-[Server's chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
-member and ask [Conversations](../README.md) to save the message.
-Both use [the same request checks](../commands/README.md) for new chats,
-posts and requests to stop a turn.
-For an assistant turn, [Server](../../../apps/server/src/chat/turns/bridge-conversation.ts)
-sends the [permitted history](src/turns/history/turn-context.ts) from [Context](../context/README.md),
-[message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
-[Frames](../frames/README.md) identifies each reply so Server can validate it.
-Server keeps private text until the saved turn matches the connection and Computer.
-Before a start, [turn admission](src/turns/admission.ts) checks the request,
-the payer and whether an assistant may still use the selected thread.
-[Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
-[Reports](../reports/README.md) checks the Computer message and
-[selects](../reports/src/computer-report.ts) the fields to save.
-[Server](../../../apps/server/src/chat/reports/reports.ts) checks the turn,
-publishes files and saves the event.
-[Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
+[Server's chat routes](../../../apps/server/src/chat/routes.ts) call these lookups with the
+signed-in member and the connections Server supplies.
 
-[Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
-[Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL tables from them.
-Conversations uses the database connection supplied by Server to find older joins,
-removals and closures. It checks the original events before using those results.
-People identifies the participants listed when the chat began.
-[Memory](../../memory/recorded-facts/README.md) rebuilds the list of facts an assistant
-received during a turn. The chat summary keeps their revisions without the text.
-[Models](../../models/README.md) checks spending limits when an assistant asks to use a model.
-[Budget stops](../../budgets/stops/README.md) checks for a stop before the same turn starts again.
+- [Assistant creation lookup](src/sessions/session-creation.ts) checks permission in
+  [Authz](../../authz/README.md) before reading the assistant record and refuses a different
+  paying group.
+- [Welcome list lookup](src/turns/history/list-welcome.ts) includes a completed welcome with
+  its own archive choice in the member's chat list. If the welcome record is behind and an
+  unseen change could affect that row, the list waits before returning.
+- [History and colleague lookups](src/turns/history/reads.ts) filter joined colleagues using
+  [People](../../people/README.md) to drop inactive members and [Authz](../../authz/README.md)
+  to skip refused colleagues and report unavailable checks. The same module checks a saved
+  command within history visible since the member joined and reads
+  [Event Store](../../event-store/README.md) to recover only the caller's own message or close
+  as the PostgreSQL read table catches up.
 
-When chat opens, [the context reader](src/sessions/context.ts) finds the member's
-assistant in PostgreSQL and checks access in OpenFGA before showing it.
-
-[Starting a chat](src/sessions/session-creation.ts) requires access to the assistant.
-A group assistant needs its saved payer even on a retry. For a private chat
-with a group assistant, Conversations checks who started it before reopening it.
-[People](../../people/README.md) checks membership.
-[Authz](../../authz/README.md) checks permission to use the assistant in OpenFGA.
+Surrounding conversation work lives in sibling packages.
+[Participation](../participation/README.md) checks membership and permission,
+[Private chat access](../sessions/access/README.md) checks private sessions and
+[Groups](../groups/README.md) checks group and participant changes.
+[Writes](../writes/README.md) saves chat commands and checks reused ids, and
+[Closure](../closure/README.md) handles chat closure.
+[Visible history](../history/public/README.md) builds chat lists and full history pages,
+[Turn history and replies](../history/replies/README.md) and [Context](../context/README.md)
+select history for replies and [History summary](../history/summary/README.md) summarises
+recorded events. [Chat context](../sessions/context/README.md) and
+[Personal chat setup](../sessions/personal/README.md) prepare session views and setup choices.
+[Bridge](../bridge/README.md), [Turn admission](../admission/main/README.md),
+[Thread checks](../admission/authority/README.md),
+[Budget refusals](../admission/refusals/README.md), [Tools](../tools/README.md),
+[Turns](../turns/README.md), [Frames](../frames/README.md) and [Reports](../reports/README.md)
+handle assistant turns and Stop ordering. [Side conversation requests](../children/requests/README.md),
+[Side conversation recovery](../children/recovery/README.md) and
+[Side conversation publication](../children/publication/README.md) handle side chats.
+[Commands](../commands/README.md) validates request fields and
+[Preferences](../preferences/README.md) stores archive and read choices.
 
 </details>
 
 ## What it is responsible for
 
-- Check [group filters and membership](src/participation/groups.ts) before a
-  chat starts. Account and desktop control use the same saved joins.
-- Check who may join, leave or close a chat.
-- Start each [page](src/turns/history/rows.ts) at the earliest message the reader may see.
-  [Server](../../../apps/server/src/chat/live/history.ts) discards it if membership changes during the read.
-- Check [which models a person can use and who can pay](src/sessions/personal-chat.ts).
-- Check each colleague before listing them as someone to contact.
-- Keep each person's archive and read choices separate for each time they join.
-- Check who can read, stop or continue a private session with a group assistant.
-- Save a conversation, a message or a Stop request once, including after a lost reply.
-- Select the fields people may see in a chat and the earlier exchanges an assistant may use.
-- Save a side conversation and its first input. Check access again before activation.
-- Share only the reviewed text from a side conversation with the original chat.
-- Resume unfinished requests after an interruption using the original message and participants.
-- Check the model and computer before asking Models to record a side chat's spending limit.
-- Check the signed-in member and their permission to read or post in the requested chat.
-- Check that a conversation includes an assistant before accepting a turn or report.
-- Check the saved request, payer and computer before allowing a start.
-- Identify [unfinished work after closure](src/turns/history/closure-history.ts).
-- Reuse the tools offered for a message when the computer needs the same message again.
-- Keep each assistant thread with its original requester and conversation.
-- List chats using visible messages and show a side chat's source only to people who may read it.
-- Find saved messages and reports for retries and keep each list page tied to the same search.
-- Recover a missing record when a spending limit prevented a turn from starting.
+- Verify assistant access and paying group through
+  [assistant creation details](src/sessions/session-creation.ts).
+- Return active, permitted colleagues and verify a caller's own saved command within
+  visible history through [history and colleague reads](src/turns/history/reads.ts).
+- Supply a completed welcome's archive choice and delay condition through the
+  [welcome list lookup](src/turns/history/list-welcome.ts).
 
 ## Processes it handles
 
-1. **Someone sends a message and loses the reply.** They send the same request again.
-   Conversations checks the sender, text and attachments before returning the original
-   result. Changing the message under the same request ID causes a conflict.
-2. **A member asks an assistant a follow-up question.** Server selects the type of
-   session. In a private session, Conversations selects that member's earlier
-   messages and excludes assistant replies from turns that used Memory.
-   If the [turn input](src/turns/history/initial-reply.ts) is too large, Server withholds the pass.
-3. **The member presses Stop while a reply is arriving.** The current write finishes.
-   [Stop goes next](../turns/README.md) in that chat. Other chats can carry on.
-4. **A computer reconnects after a budget refusal.** Server checks the saved turn ending.
-   Conversations restores a missing refusal without reserving money or running the turn.
-5. **The member loses permission to spend.** If they still have access to the
-   group assistant, they can open their private chat and stop a reply already
-   under way. They cannot send another message at the group's expense.
-6. **A member archives a chat.** [Preferences](../preferences/README.md)
-   checks the current membership and saves that person's choice. A retry
-   after a lost reply can return the original result. Leaving and rejoining
-   starts a fresh set of choices.
-7. **A member shares an answer from a side chat.** The
-   [Server route](../../../apps/server/src/chat/commands/publications.ts) checks the
-   signed-in member. [Conversations](src/turns/children/publications.ts)
-   shows who will see the text and gives the member ten minutes to confirm.
-   If the audience changes, the person must review the answer again.
+1. **Server prepares a new chat with a group assistant.** It asks the
+   [assistant creation lookup](src/sessions/session-creation.ts) for the assistant details.
+   The lookup checks permission first, reads the assistant and refuses a request naming a
+   different paying group.
+2. **A member opens the colleague picker.** Server asks [colleagues](src/turns/history/reads.ts)
+   who can be listed. Anyone who is no longer an active member is dropped. A colleague
+   without access is skipped, and an unavailable access check is reported back.
+3. **A member opens their chat list with a welcome chat.** Server calls the
+   [welcome list lookup](src/turns/history/list-welcome.ts) to include a completed welcome
+   with its own archive choice. When the welcome record is behind and an unseen change
+   could affect that row, the list waits before returning.
+4. **A member retries a message or close as read tables lag.** Server calls
+   [chatChange](src/turns/history/reads.ts) to check the saved command within history
+   visible since the member joined. Recovery returns only the caller's own message or close.
 
 ## How to run or test it
 
-From the repository root, install NATS for the [chat summary test](../../../apps/server/test/conversations/summary/chat-summary.test.ts)
+From the repository root, run `typecheck` to check this lookup package. The Vitest commands
+below cover surrounding packages ([Context](../context/README.md),
+[Turns](../turns/README.md) and server summary flows) separately from lookup-only tests.
+Install NATS for the
+[chat summary test](../../../apps/server/test/conversations/summary/chat-summary.test.ts)
 with [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh).
 
 ```sh
@@ -145,30 +120,30 @@ nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.te
 ```
 
 The [publication tests](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts)
-also need PostgreSQL and OpenFGA. They check a repeated request after a lost
-reply and a change of access while the person reviews their answer.
-They use the [review checks](src/turns/children/publication.validators.ts)
-to read the signed details before testing a change of conversation or turn.
+cover [Side conversation publication](../children/publication/README.md) and also need
+PostgreSQL and OpenFGA. They check a repeated request after a lost reply and a change of
+access during review. They use the
+[review checks](../children/publication/src/publication.validators.ts) to read signed details
+before testing a change of conversation or turn.
 
-Keep internal routine sessions out of public chat requests. Server still checks
-the member's access to each conversation.
+[Private chat access](../sessions/access/README.md) keeps internal routine sessions out of
+public chat requests. Server still checks the member's access to each conversation.
 
 ```ts
-import { isPublicChatId } from '@opencrane/conversations/public-id';
+import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 
 const publicId = isPublicChatId('team-chat');
 ```
 
 ## Folders
 
-- [Participation](src/participation/README.md) checks access, invitations and closure.
-- [Sessions](src/sessions/README.md) checks private access and selects earlier exchanges.
-- [Turns](src/turns/README.md) connects a message to the work that follows.
+- [Sessions](src/sessions/README.md) holds the assistant creation lookup.
+- [Turns](src/turns/README.md) holds the colleague, saved command and welcome list lookups.
 
 ## Where to read more
 
-- [Source guide](src/README.md) traces a message through participation, sessions and turns.
+- [Source guide](src/README.md) maps the three lookup files in this package.
 - [Server chat](../../../apps/server/src/chat/README.md) explains the requests and live updates.
-- [Conversation contracts](README.robot.md) give the entry points, limits and failure cases.
+- [Lookup contracts](README.robot.md) give the entry points, limits and failure cases.
 - [Why NATS holds the event log](../../../docs/adr/0001-event-store-nats-jetstream.md) explains storage.
-- [The domain plan](../../../docs/architecture/areas.md#conversations) describes the intended split.
+- [The domain map](../../../docs/architecture/areas.md#conversations) shows how the conversation packages fit together.

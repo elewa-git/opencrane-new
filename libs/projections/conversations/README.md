@@ -13,7 +13,7 @@ activity order and makes unfinished requests easy to find again.
 ## What it is responsible for
 
 Read current joins in activity order. Keep unfinished requests searchable while the conversation feed continues
-to show messages.
+to show messages. Save each member's list choices and keep conversation keys locked.
 
 ## Main files
 
@@ -23,14 +23,22 @@ changes to the visible rows.
 [Child requests](children/README.md) records which requests still need
 attention and which attempts have failed.
 
+[Conversation feed](feed/README.md) keeps the history and chat lists that may appear in chat.
+
+[List preferences](preferences/README.md) saves a member's choice to archive or read a chat.
+
+[Decision index](decisions/README.md) checks that no chat facts are missing and returns them in order.
+
+[Key storage](key-custody/README.md) locks each conversation key and saves it for later reading.
+
 ## How it connects
 
 The background worker updates the request index beside the main conversation feed, and the
 recovery reader uses it to find the original request.
 
 [Ops](../../../apps/ops/src/projector/README.md) runs the index alongside the
-[conversation feed](feed/src/conversations.ts). The
-[recovery reader](../../conversations/main/src/turns/children/recover-child-requests.ts)
+[conversation feed](feed/README.md). The
+[recovery reader](../../conversations/children/recovery/src/recover-child-requests.ts)
 checks the original event and current permissions.
 
 ### Business logic

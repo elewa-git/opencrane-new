@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/conversations-sessions-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a signed-in member, private chat access and public conversation identifiers.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./private": "./src/private-session.ts",
+    "./public-id": "./src/public-id.ts",
+    "./authentication": "./src/session-auth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

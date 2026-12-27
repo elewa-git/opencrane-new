@@ -1,6 +1,6 @@
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
+import { creationEvent, sharedAssistantRead } from '@opencrane/conversations-sessions-access/private';
 import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { GroupRefused } from '@opencrane/people/member-authority';

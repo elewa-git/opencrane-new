@@ -9,7 +9,7 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import {
   event as fixtureEvent, countReads, expectNoWholeReads, natsFixture,
 } from '@opencrane/event-store/testing';
-import { requiredExecutionMode } from '@opencrane/conversations/admission';
+import { requiredExecutionMode } from '@opencrane/conversations-admission';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 import { personalMemoryKeysFixture } from '../support/memory/delivery/personal-memory-keys.ts';

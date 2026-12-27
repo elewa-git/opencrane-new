@@ -7,9 +7,9 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations/children/requests';
-import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
-import { ParticipationApplying } from '@opencrane/conversations/participation';
+  from '@opencrane/conversations-children-requests';
+import { chatHistory, ChatConflict } from '@opencrane/conversations-writes';
+import { ParticipationApplying } from '@opencrane/conversations-participation';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';

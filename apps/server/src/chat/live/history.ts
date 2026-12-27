@@ -5,8 +5,8 @@ import { readConversation } from '@opencrane/projections-conversations-feed';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { ChatRefused } from '@opencrane/conversations/access';
-import { displayHistory, historyQuery, loadHistory } from '@opencrane/conversations/history-rows';
+import { ChatRefused } from '@opencrane/conversations-participation/access';
+import { displayHistory, historyQuery, loadHistory } from '@opencrane/conversations-history-public';
 import type { ChatOptions } from '../options.ts';
 
 /** Limit the live subscription to the history visible at its latest access check. */

@@ -12,7 +12,7 @@ import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
-  from '@opencrane/conversations/children/root';
+  from '@opencrane/conversations-children-requests/root';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 

@@ -1,7 +1,7 @@
 /** @file Choose reviewed tools for a chat message and check the exact list issued to a private turn. */
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
-import type { TurnToolServer } from '@opencrane/conversations/tool-delivery';
+import type { TurnToolServer } from '@opencrane/conversations-tools';
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { createLogger } from '@opencrane/observability';

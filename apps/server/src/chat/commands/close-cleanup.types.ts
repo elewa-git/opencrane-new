@@ -1,6 +1,6 @@
 /** @file Describe the progress and saved evidence needed to finish a closed chat. */
-import type { ChatRows } from '@opencrane/conversations/bridge-input/types';
-import type { Assistant } from '@opencrane/conversations/closure-history/types';
+import type { ChatRows } from '@opencrane/conversations-bridge/input/types';
+import type { Assistant } from '@opencrane/conversations-closure/history/types';
 
 /** Let the next pass resume with the first input that still needs attention. */
 export type CloseCleanupCursor = {

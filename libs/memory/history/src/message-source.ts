@@ -1,5 +1,5 @@
 /** @file Verify a Memory citation against the saved message and the reader's current access. */
-import { chatAccess } from '@opencrane/conversations/access';
+import { chatAccess } from '@opencrane/conversations-participation/access';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

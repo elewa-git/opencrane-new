@@ -13,7 +13,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { computerReady } from '@opencrane/events-computers/lifecycle';

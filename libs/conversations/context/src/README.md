@@ -32,7 +32,7 @@ conversation when an agent retries a turn.
 Turn history supplies the saved events and receives the exchanges chosen for the next
 request.
 
-[Turn history](../../main/src/turns/history/turn-context.ts) passes the saved
+[Turn history](../../history/replies/src/turn-context.ts) passes the saved
 events. [Conversation prose](../../../events/conversations/prose/README.md)
 checks the text before a reader includes it.
 

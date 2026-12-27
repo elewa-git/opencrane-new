@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { readRecordedContext } from '@opencrane/events-memory-context';

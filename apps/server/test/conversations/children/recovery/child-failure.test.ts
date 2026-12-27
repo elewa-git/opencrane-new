@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { childStartState } from '@opencrane/conversations/children/failure';
+import { childStartState } from '@opencrane/conversations-children-requests/failure';
 
 function failure(patch: object = {}): StoredEvent {
   return { sequence: 1, event: { id: 'failure', commandId: 'failure', correlation: {},

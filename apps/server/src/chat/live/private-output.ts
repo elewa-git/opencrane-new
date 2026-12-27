@@ -3,10 +3,10 @@ import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
 
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz/checks/authority';
-import type { TurnHistoryOptions } from '@opencrane/conversations/admission/types';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { requireAdmission, savedBinding } from '@opencrane/conversations/private-reply';
-import type { ReplyIdentity } from '@opencrane/conversations/private-reply/types';
+import type { TurnHistoryOptions } from '@opencrane/conversations-admission/types';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
+import { requireAdmission, savedBinding } from '@opencrane/conversations-history-replies/private';
+import type { ReplyIdentity } from '@opencrane/conversations-history-replies/private/types';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';

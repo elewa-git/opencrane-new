@@ -1,0 +1,35 @@
+{
+  "name": "@opencrane/conversations-history-replies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Select the permitted history for a new turn and verify the identity of a private reply.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./initial": "./src/initial-reply.ts",
+    "./initial/types": "./src/initial-reply.types.ts",
+    "./private": "./src/private-reply.ts",
+    "./private/types": "./src/private-reply.types.ts",
+    "./turn-context": "./src/turn-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-admission": "0.1.0",
+    "@opencrane/conversations-admission-authority": "0.1.0",
+    "@opencrane/conversations-bridge": "0.1.0",
+    "@opencrane/conversations-context": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/isolation-workloads-readiness": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

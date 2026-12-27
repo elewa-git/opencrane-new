@@ -22,7 +22,7 @@ import { pgDb, connectMemberFeed } from '@opencrane/projections-database/postgre
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 
 import type { ChatOptions } from '../../../../src/chat/options.ts';
 import { buildServer } from '../../../../src/server.ts';

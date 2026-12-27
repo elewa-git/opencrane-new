@@ -5,7 +5,7 @@ import { buffer } from 'node:stream/consumers';
 import { expect, it, vi } from 'vitest';
 
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { event } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';

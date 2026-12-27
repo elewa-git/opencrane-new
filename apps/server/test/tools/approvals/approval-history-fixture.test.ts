@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { Query } from '@opencrane/projections/db';
 import { seedApprovalHistory } from '../../../../../infra/dev-stack/approval-history.ts';
 import { completedApprovalMessage } from '../../../../../infra/dev-stack/approval-tool.ts';

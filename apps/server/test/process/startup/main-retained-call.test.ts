@@ -212,7 +212,7 @@ vi.mock('@opencrane/tools-credentials-verification/client', verificationModule);
 vi.mock('@opencrane/observability', loggingModule);
 vi.mock('@opencrane/event-store/jetstream', eventModule);
 vi.mock('@opencrane/projections-database/postgres', projectionModule);
-vi.mock('@opencrane/conversations/participation', participationModule);
+vi.mock('@opencrane/conversations-participation', participationModule);
 vi.mock('../../../src/computers/desktop/desktop.ts', desktopModule);
 vi.mock('../../../src/telemetry/telemetry.ts', telemetryModule);
 vi.mock('../../../src/chat/children/child-recovery.ts', childRecoveryModule);

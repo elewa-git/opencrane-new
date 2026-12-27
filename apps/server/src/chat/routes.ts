@@ -21,11 +21,11 @@ import {
   writeChatAccess,
   activeChatMember,
   isChatRefused,
-} from '@opencrane/conversations/access';
-import { childOrigin } from '@opencrane/conversations/children/origin';
-import { closeCommand } from '@opencrane/conversations/close';
-import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
-import { personalContext } from '@opencrane/conversations/context';
+} from '@opencrane/conversations-participation/access';
+import { childOrigin } from '@opencrane/conversations-children-publication/origin';
+import { closeCommand } from '@opencrane/conversations-closure';
+import { chatCommand, ChatConflict } from '@opencrane/conversations-writes';
+import { personalContext } from '@opencrane/conversations-sessions-context';
 import {
   chatGroups,
   chatGroupSnapshot,
@@ -33,18 +33,18 @@ import {
   groupListQuery,
   reviewedGroup,
   GroupSnapshotTooLarge,
-} from '@opencrane/conversations/groups';
+} from '@opencrane/conversations-groups';
 import { ConversationListIncomplete } from '@opencrane/projections-conversations-list/order';
 import { ListChanged } from '@opencrane/projections-pagination';
-import { participantCommand, participantList } from '@opencrane/conversations/participants';
+import { participantCommand, participantList } from '@opencrane/conversations-groups/participants';
 import {
   ParticipationApplying as ChatAccessApplying,
-} from '@opencrane/conversations/participation';
-import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
+} from '@opencrane/conversations-participation';
+import { canChoosePersonalPlan } from '@opencrane/conversations-sessions-personal/access';
 import {
   sharedAssistantAuthority,
   writePrivateSession,
-} from '@opencrane/conversations/private-session';
+} from '@opencrane/conversations-sessions-access/private';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { stateCommand, stateChange } from '@opencrane/conversations-preferences';

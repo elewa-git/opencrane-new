@@ -18,7 +18,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, writeChatAccess }
-  from '@opencrane/conversations/access';
+  from '@opencrane/conversations-participation/access';
 import {
   RevisionMode,
   SurveyOperation,

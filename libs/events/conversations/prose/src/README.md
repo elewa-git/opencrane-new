@@ -23,7 +23,7 @@ The caller selects the conversation and checks access.
 ## How it connects
 
 [Fields](../../../fields/src/storage-safe-text.ts) checks whether the text
-can be stored. [Conversation history](../../../../conversations/main/src/turns/history/turn-context.ts)
+can be stored. [Conversation history](../../../../conversations/history/replies/src/turn-context.ts)
 uses the result when preparing a turn.
 
 ## How to run or test it

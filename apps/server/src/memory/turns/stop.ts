@@ -1,7 +1,7 @@
 /** @file Send Stop only when the saved withdrawal matches a live turn on this computer. */
 import { WebSocket } from 'ws';
 
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { MemoryContextAction } from '@opencrane/events-memory-context/values';
 import { confirmedBinding } from '@opencrane/memory-turn-privacy/stop';

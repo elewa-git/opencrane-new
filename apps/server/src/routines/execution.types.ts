@@ -1,5 +1,5 @@
 /** @file Keep each prepared thread, sender attempt and budget owner with its own checks. */
-import type { requireRootComputer } from '@opencrane/conversations/children/root';
+import type { requireRootComputer } from '@opencrane/conversations-children-requests/root';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 
 import type { connectBridge } from '../chat/bridge.ts';

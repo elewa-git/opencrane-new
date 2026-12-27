@@ -195,13 +195,13 @@ library that already uses Models. The ID alone grants no access.
 
 People also identifies the [original participants](../../libs/people/main/src/effective-access/initial-joins.ts)
 in a chat. Both Models and Conversations need those joins. Conversations
-chooses [where visible history begins](../../libs/conversations/main/src/participation/participation.ts)
+chooses [where visible history begins](../../libs/conversations/participation/src/participation.ts)
 and checks current access. Models passes the saved side chat to
 [People](../../libs/people/main/src/effective-access/shared-admission-access.ts)
 to recheck participation before admitting delegated work.
 
 [Server](../../apps/server/src/members/guard.ts) reads the cookie, checks Origin and
-sets the response headers. [Conversations](../../libs/conversations/main/src/participation/member-session.ts)
+sets the response headers. [Conversations](../../libs/conversations/participation/src/member-session.ts)
 ties the member to the organisation and checks chat access. The original inventory
 placed both checks in People. That would require People to import Conversations,
 which already uses People for membership and refusals.
@@ -210,8 +210,8 @@ which already uses People for membership and refusals.
 
 Move participation and turn checks with Conversations. Keep `chat/groups.ts` and
 `chat/budget-refusal.ts` there. Separate facts about a turn from publishing a file.
-[Chat context](../../libs/conversations/main/src/sessions/context.ts) returns
-a [fixed disabled status](../../libs/conversations/main/src/sessions/memory-admission.ts).
+[Chat context](../../libs/conversations/sessions/context/src/context.ts) returns
+a [fixed disabled status](../../libs/conversations/sessions/context/src/memory-admission.ts).
 This is the message for a chat with no Memory access. Keep it with the response
 until Server can supply an actual Memory decision. Conversations can rebuild
 the facts recorded for a turn through the [shared Memory readers](../../libs/memory/main/README.robot.md#shared-readers).
@@ -249,7 +249,7 @@ for older receipts and for a Computer that kept an existing file.
 
 ### Sending a tool offer
 
-[Conversations](../../libs/conversations/main/src/turns/tool-delivery.ts) decides whether
+[Conversations](../../libs/conversations/tools/src/tool-delivery.ts) decides whether
 a session can receive an offer and reuses it on repeated delivery. The
 [tool offer package](../../libs/tools/offers/src/README.md) selects reviewed
 definitions and checks account access. The installation check for private definitions
@@ -282,7 +282,7 @@ The pinned inventory proposed Conversations for all of `chat/child-start.ts`.
 The [start operation](../../libs/computers/lifecycle/src/child-start.ts)
 calls `turnCommand`, which saves the computer event. Moving it to
 Conversations would create a cycle. Computers owns that operation and
-calls [Conversations](../../libs/conversations/main/src/turns/admission.ts)
+calls [Conversations](../../libs/conversations/admission/main/src/admission.ts)
 for eligibility. The private listener supplies the operation to Models.
 
 The inventory also puts delegated work in Conversations.

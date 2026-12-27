@@ -6,7 +6,7 @@ import type { FastifyRequest } from 'fastify';
 import { expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import { z } from 'zod';
-import { bindingSchema } from '@opencrane/conversations/child-publication-checks';
+import { bindingSchema } from '@opencrane/conversations-children-publication/checks';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';

@@ -21,9 +21,10 @@ before returning private data from them.
 ```mermaid
 flowchart LR
   log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
-  ops -.->|run updates| main["Main projections"]
+  ops -.->|run updates| main["Main package<br/>shared runner and Routine tables"]
+  ops -.->|choose tables| topics["Topic packages<br/>table definitions and queries"]
   ops -.->|run profile index| profiles["Connection profiles"]
-  main -.->|check built-in tools| review["Memory installation review"]
+  topics -.->|check built-in tools| review["Memory installation review"]
   main -->|tables and progress| db["PostgreSQL"]
   profiles -->|identifiers and positions| db
   db -->|read tables| server["Server and Models"]
@@ -50,8 +51,11 @@ flowchart TD
 <summary>Technical details</summary>
 
 Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
-Its [main package](main/README.md) provides the table definitions, the worker
-that applies changes and the queries that read them.
+Its [main package](main/README.md) provides the shared database interfaces, the runner
+that applies changes and the Routine read tables. Each topic package defines its own
+tables and queries. The [database package](database/README.md) connects them to PostgreSQL.
+The [rebuild package](rebuild/README.md) prepares separate tables from saved history
+and replaces the live tables together.
 [Pagination](pagination/README.md) keeps the next page tied to the same
 list and saved position.
 The [Connections folder](connections/README.md) holds the
@@ -115,6 +119,13 @@ const terms = memorySearchTerms('Workshop booking');
 
 ## Where to read more
 
+- [Members](people/members/README.md) covers the directory and membership history.
+- [Conversations](conversations/feed/README.md) covers chat history and chat lists.
+- [Memory facts](memory/facts/README.md) covers searchable facts and their revisions.
+- [Tool policy](tools/policy/README.md) covers the saved records used to assess tools.
+- [Model access](models/access/README.md) covers the list administrators review.
+- [Budgets](budgets/README.md) covers spending records and replay checks.
+- [Audit history](audit/history/README.md) covers searchable history entries.
 - [Worker code](main/src/runner.ts) shows where progress is saved.
 - [PostgreSQL example](main/README.robot.md#postgresql-runner-example) shows how to update member tables.
 - [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.

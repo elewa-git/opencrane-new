@@ -7,20 +7,20 @@ import {
   chatAccess,
   conversationParticipationReader,
   isChatRefused,
-} from '@opencrane/conversations/access';
-import { chatDisplayData } from '@opencrane/conversations/display';
-import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access';
+} from '@opencrane/conversations-participation/access';
+import { chatDisplayData } from '@opencrane/conversations-history-public/display';
+import { canAdminCloseGroup } from '@opencrane/conversations-closure/group-access';
 import {
   newestListMatch,
   ConversationListIncomplete,
 } from '@opencrane/projections-conversations-list/order';
 import { listCursor, ListChanged } from '@opencrane/projections-pagination';
-import { summary } from '@opencrane/conversations/list-summary';
+import { summary } from '@opencrane/conversations-history-public/list-summary';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 import {
   ParticipationApplying as ChatAccessApplying,
-} from '@opencrane/conversations/participation';
-import { privateSessionReader } from '@opencrane/conversations/private-session';
+} from '@opencrane/conversations-participation';
+import { privateSessionReader } from '@opencrane/conversations-sessions-access/private';
 import { listPreference } from '@opencrane/conversations-preferences';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ConversationEventType } from '@opencrane/events-conversations/names';

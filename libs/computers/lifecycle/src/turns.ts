@@ -10,17 +10,17 @@ import { readStreamSummary, WrongSiloError } from '@opencrane/event-store/stream
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { AppendCommand, StoredEvent, AppendResult } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { requireThreadOwner } from '@opencrane/conversations/turn-threads';
+import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations-admission-authority';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
+import { requireThreadOwner } from '@opencrane/conversations-admission-authority/threads';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
-import { binding } from '@opencrane/conversations/admission/schema';
+import { binding } from '@opencrane/conversations-admission/schema';
 import {
   decideTurn,
   isFinalAdmissionRefusal,
   requestedTurn,
   startAuthority,
-} from '@opencrane/conversations/admission';
+} from '@opencrane/conversations-admission';
 import type {
   ComputerFacts,
   ExecutionMode,
@@ -28,7 +28,7 @@ import type {
   TurnContext,
   TurnInput,
   WriteAuthority,
-} from '@opencrane/conversations/admission/types';
+} from '@opencrane/conversations-admission/types';
 
 /** Keep the execution choice on a start and the outcome on a close. */
 type LifecycleDetails = {

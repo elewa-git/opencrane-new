@@ -18,7 +18,7 @@ Use the [member subject](../../events/conversations/main/README.robot.md#prefere
 for reads, commands and retries. Require the current join. A read must
 refer to a visible event at or after the member's first visible position.
 Check its recorded subject, installation, conversation and ID.
-The [child access checks](../main/src/turns/child-access.ts) identify the parent
+The [child access checks](../participation/src/child-access.ts) identify the parent
 and creator records for inherited access. A private session also requires
 the correct assistant and, where applicable, its owning group.
 

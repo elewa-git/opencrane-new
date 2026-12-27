@@ -3,9 +3,9 @@ import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { PayingGroupRefused } from '@opencrane/people/paying-group';
-import { ChatRefused } from '../participation/access.ts';
+import { ChatRefused } from '@opencrane/conversations-participation/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { creationEvent } from './private-session.ts';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 
 const assistantFields = { kind: true, payingGroupId: true } as const;
 const selectedAssistantFields = sessionAssistantSchema.pick(assistantFields);

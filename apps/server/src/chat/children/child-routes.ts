@@ -23,11 +23,11 @@ import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
-import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
 import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations/participation';
+  from '@opencrane/conversations-participation';
 import type { ChatOptions } from '../options.ts';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import {
   reviewChildRequest,
   requestChild,
@@ -38,9 +38,9 @@ import {
   ChildRequestChanged,
   ChildRequestFailed,
   retryChildRequest,
-} from '@opencrane/conversations/children/requests';
-import { childStartFailure } from '@opencrane/conversations/children/failure';
-import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';
+} from '@opencrane/conversations-children-requests';
+import { childStartFailure } from '@opencrane/conversations-children-requests/failure';
+import type { ChildRequestInput } from '@opencrane/conversations-children-requests/types';
 
 /** Identify a child request in the access log without recording its contents. */
 const childRequestLabel = 'child-request';

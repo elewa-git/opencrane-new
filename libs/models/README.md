@@ -69,7 +69,7 @@ list and the tariff used for an earlier reservation or a new call.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
 The [spending report](spending/README.md) [page readers](spending/pages/README.md)
 use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
-[Conversations](../conversations/main/src/turns/admission.ts)
+[Conversations](../conversations/admission/main/src/admission.ts)
 checks whether a turn can start. The [computer proxy](../../apps/computer/src/gateway/proxy.ts)
 uses the task to choose a model. Both import the [main package](main/README.md),
 which supplies the selection, access and spending rules.

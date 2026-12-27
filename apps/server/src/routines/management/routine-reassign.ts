@@ -15,7 +15,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
-import { sharedAssistantAuthority } from '@opencrane/conversations/private-session';
+import { sharedAssistantAuthority } from '@opencrane/conversations-sessions-access/private';
 import { RoutineEventType } from '@opencrane/events/routines';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { RequiredMemberPermission } from '@opencrane/people/member-permissions';

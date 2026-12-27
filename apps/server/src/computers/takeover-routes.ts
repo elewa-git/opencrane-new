@@ -11,7 +11,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { ControlConflict, RequesterOnly } from '@opencrane/computers-control/errors';
 import { controlStatus, requestControl } from '@opencrane/computers-control/request';
-import { isChatRefused, ChatRefused } from '@opencrane/conversations/access';
+import { isChatRefused, ChatRefused } from '@opencrane/conversations-participation/access';
 import { TakeoverRefusal } from '@opencrane/events-computers-control/control';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 

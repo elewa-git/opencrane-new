@@ -36,7 +36,7 @@ saved provider choice to prepare each turn.
 
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
 the admin's switch-on request.
-[Conversations](../../../../../conversations/main/src/turns/admission.ts)
+[Conversations](../../../../../conversations/admission/main/src/admission.ts)
 uses the saved [provider choices](../../selection/providers/README.md) to prepare
 each turn. The [decision service](../../decision.ts) checks the call before using
 a provider key from [Secrets](../../../../../secrets/README.md).

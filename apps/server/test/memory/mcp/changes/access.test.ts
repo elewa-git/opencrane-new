@@ -14,7 +14,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';

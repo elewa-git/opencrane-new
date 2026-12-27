@@ -36,7 +36,7 @@ work in a shared chat.
 [Authz](../../../../authz/README.md) checks the required permission in OpenFGA.
 A saved promotion alone cannot grant admin access while permissions catch up.
 
-[Conversations](../../../../conversations/main/src/participation/README.md)
+[Conversations](../../../../conversations/participation/README.md)
 needs the first joins to work out what history a person can see.
 [Models](../../../../models/main/src/admission/descendant-admission.ts) needs the same
 joins to check access when an assistant delegates work in a shared chat.

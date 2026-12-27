@@ -17,7 +17,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';

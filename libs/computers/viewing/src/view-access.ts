@@ -1,8 +1,8 @@
-import { chatAccess, ChatRefused, isChatRefused } from '@opencrane/conversations/access';
-import { isPublicChatId } from '@opencrane/conversations/public-id';
+import { chatAccess, ChatRefused, isChatRefused } from '@opencrane/conversations-participation/access';
+import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 import {
   conversationClosed, participationChanges, ParticipationApplying as ChatAccessApplying,
-} from '@opencrane/conversations/participation';
+} from '@opencrane/conversations-participation';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { AuthorisationUnavailable } from '@opencrane/authz/client';
 import { AuthorityApplying } from '@opencrane/people/paying-group';

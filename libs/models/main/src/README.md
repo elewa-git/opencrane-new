@@ -71,7 +71,7 @@ Choose a model, check access before sending and account for usage afterwards.
 Conversations uses this code to prepare a turn, and Approver uses it to check requests from
 Agent Gateway. Ops sends saved usage reports back so Budget can settle the charge.
 
-[Conversations](../../../conversations/main/src/turns/admission.ts) checks the turn.
+[Conversations](../../../conversations/admission/main/src/admission.ts) checks the turn.
 The [models process](../../../../apps/server/src/models-main.ts) runs the checks
 and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
 reports for settlement. A missing report leaves the charge open for review.

@@ -224,7 +224,7 @@ it('recovers the server connector from the NATS report sequence without gaps or 
 async function recoverFromReportSequence()
 {
   const { natsFixture } = await import('@opencrane/event-store/testing');
-  const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
+  const { chatCommand, chatHistory } = await import('@opencrane/conversations-writes');
   const { connectBridge } = await import('../../../../src/chat/bridge.ts');
   const { reportPosition } = await import('../../../../src/chat/reports/reports.ts');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`);

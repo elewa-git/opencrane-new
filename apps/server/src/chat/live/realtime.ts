@@ -3,13 +3,13 @@ import { subscribePrivateOutput } from './private-output.ts';
 import type { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
-import { validChatSession } from '@opencrane/conversations/session-auth';
+import { validChatSession } from '@opencrane/conversations-sessions-access/authentication';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations/access';
+import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations-participation/access';
 import { chatRows } from './history.ts';
-import { isPublicChatId } from '@opencrane/conversations/public-id';
+import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 import type { ChatOptions } from '../options.ts';
 
 type Mode = 'agent_session' | 'direct' | 'group';

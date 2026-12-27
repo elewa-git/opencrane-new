@@ -16,13 +16,13 @@ import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/even
 import { FileEventType } from '@opencrane/events-files/names';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import {
   participation,
   ParticipationRefused,
   chatMembership,
-} from '@opencrane/conversations/participation';
-import { chatHistory } from '@opencrane/conversations/commands';
+} from '@opencrane/conversations-participation';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { FileRefusal, FileRefusalKind, parseFileInput } from '@opencrane/files/refusals';
 
 import type { FileAccess, FileCommand } from './options.types.ts';

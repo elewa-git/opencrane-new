@@ -5,7 +5,7 @@ import { decodeJwt } from 'jose';
 import { afterEach, beforeEach, vi, type TestContext } from 'vitest';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events/memory';

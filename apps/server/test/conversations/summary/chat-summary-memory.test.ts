@@ -6,7 +6,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 

@@ -1,0 +1,40 @@
+{
+  "name": "@opencrane/conversations-children-requests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare a side conversation, assign its allowance and verify that its first input is ready.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/child-requests.ts",
+    "./types": "./src/child-requests.types.ts",
+    "./activation": "./src/child-activation.ts",
+    "./failure": "./src/child-failure.ts",
+    "./root": "./src/child-root.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/protocol-conversations-children": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -10,7 +10,7 @@ import { assert, expect, it } from 'vitest';
 import { WebSocketServer, type RawData } from 'ws';
 import { z } from 'zod';
 
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

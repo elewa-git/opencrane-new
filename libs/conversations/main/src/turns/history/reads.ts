@@ -2,11 +2,11 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { activeChatMember, isChatRefused } from '../../participation/access.ts';
+import { activeChatMember, isChatRefused } from '@opencrane/conversations-participation/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { readChatCommandFacts } from './chat-summary.ts';
-import { savedCloseMatches } from '../../participation/close.ts';
-import { matchesHumanChatCommand } from '../messages/commands.ts';
+import { readChatCommandFacts } from '@opencrane/conversations-history-summary';
+import { savedCloseMatches } from '@opencrane/conversations-closure';
+import { matchesHumanChatCommand } from '@opencrane/conversations-writes';
 
 const colleagueQuery = z.object({
   after: recordIdSchema.default(''),

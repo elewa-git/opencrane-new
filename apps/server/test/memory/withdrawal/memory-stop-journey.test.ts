@@ -5,7 +5,7 @@ import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';
 import { stopInvalidatedMemory } from '../../../src/memory/turns/stop.ts';
@@ -16,11 +16,11 @@ import {
 
 vi.mock('node:child_process', { spy: true });
 vi.mock('../../../src/memory/turns/stop.ts', { spy: true });
-vi.mock('@opencrane/conversations/chat-summary', { spy: true });
+vi.mock('@opencrane/conversations-history-summary', { spy: true });
 const actualStop = await vi.importActual<typeof import('../../../src/memory/turns/stop.ts')>(
   '../../../src/memory/turns/stop.ts');
-const actualChat = await vi.importActual<typeof import('@opencrane/conversations/chat-summary')>(
-  '@opencrane/conversations/chat-summary');
+const actualChat = await vi.importActual<typeof import('@opencrane/conversations-history-summary')>(
+  '@opencrane/conversations-history-summary');
 const simulatedStage = 'loaded';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

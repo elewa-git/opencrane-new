@@ -5,8 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import type { Binding } from '@opencrane/authz/client';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';

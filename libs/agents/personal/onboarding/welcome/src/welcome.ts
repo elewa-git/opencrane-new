@@ -29,7 +29,7 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people/ownership/state';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, writeChatAccess }
-  from '@opencrane/conversations/access';
+  from '@opencrane/conversations-participation/access';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import {
   OnboardingEventType,

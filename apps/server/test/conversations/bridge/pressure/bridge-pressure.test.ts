@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 
 it.each(['count', 'bytes'])('bounds queued report %s while another thread is acknowledged independently', async limit => {
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-pressure-`);

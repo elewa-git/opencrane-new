@@ -4,7 +4,7 @@ import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { DocumentRefusal, FileEventType, FileScanResult } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import {
   FileDependency,

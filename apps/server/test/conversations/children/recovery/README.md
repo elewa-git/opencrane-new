@@ -41,7 +41,7 @@ until the permission update is visible.
 
 [Server chat handlers](../../../../src/chat/README.md) read pending work
 from PostgreSQL and the saved conversation history from NATS. The
-[side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md)
+[side conversation rules](../../../../../../libs/conversations/children/README.md)
 determine whether that work may continue.
 
 ## How to run or test it

@@ -6,7 +6,7 @@ import { decodeJwt } from 'jose';
 
 import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 import { history } from '@opencrane/event-store/event-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

@@ -413,7 +413,7 @@ async function rebuildScannedUploads()
     assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode, 201);
     const { uploadComputer } = await import('../../../../../tests/fixtures/computer/src/upload-computer.ts');
     const { connectBridge } = await import('../../../src/chat/bridge.ts');
-    const { chatCommand } = await import('@opencrane/conversations/commands');
+    const { chatCommand } = await import('@opencrane/conversations-writes');
     const { tokenIssuer } = await import('@opencrane/auth/tokens');
     const { generateKeyPairSync } = await import('node:crypto');
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
@@ -616,7 +616,7 @@ async function checkWorkspaceAfterReconnect()
   const { computerChannel } = await import('../../../../computer/test/support/bridge/channel.ts');
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { connectBridge } = await import('../../../src/chat/bridge.ts');
-  const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
+  const { chatCommand, chatHistory } = await import('@opencrane/conversations-writes');
   const { fileCommand } = await import('@opencrane/files-submission/commands');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`);

@@ -21,7 +21,7 @@ current access before saving the choices.
 These [conversation messages](../README.md) run in memory in the
 [Web review store](../../../../apps/web/state/conversations/direct/review/README.md),
 [Server](../../../../apps/server/src/chat/children/README.md) and
-[Conversations](../../../conversations/main/src/turns/children/README.md).
+[Conversations](../../../conversations/children/README.md).
 The command checks current access and saves the agreed choices.
 [Conversation events](../../../events/conversations/children/README.md)
 supply the allowance and failure checks that also apply during replay.

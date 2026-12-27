@@ -12,27 +12,34 @@ review matches a list OpenCrane has shipped.
 
 ## What it is responsible for
 
-Check those reviews during replay. The [Memory domain](../../memory/README.md)
-owns the contents of a person's memory and the rules for searching it.
+Check those reviews during replay. Build the word search index for saved facts, and keep
+revision keys and maintenance records. The [Memory domain](../../memory/README.md)
+owns the memory rules and authorised operations.
 
 ## Main files
 
 [Installation](installation/README.md) compares each saved tool and choice
 with the lists that OpenCrane has shipped.
 
+[Facts](facts/README.md) builds the searchable facts and revision links that memory history reads.
+
+[Key custody](key-custody/README.md) checks the size of a proposed fact or correction and manages its revision key.
+
+[Maintenance](maintenance/README.md) selects whole facts that fit the review limit for the nightly memory job.
+
 ## How it connects
 
 The tool policy calls this check while reading saved events and uses the answer when
 rebuilding the register.
 
-[Tool policy](../tools/policy/src/tool-policy.ts) calls the review check while reading
+[Tool policy](../tools/policy/README.md) calls the review check while reading
 saved events. The check uses only the current policy and the saved review.
 
 ### Business logic
 
 - Every saved tool and choice is compared with the shipped lists.
-- The check uses only the current policy and the saved review. What a person's memory
-  contains and how it is searched are handled elsewhere.
+- The check uses only the current policy and the saved review. It does not read a person's
+  memory.
 
 ## How to run or test it
 

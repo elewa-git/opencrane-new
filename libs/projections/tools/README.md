@@ -13,7 +13,8 @@ Both views are prepared from saved changes.
 ## What it is responsible for
 
 Keep a list of member requests. Prepare the source and status labels
-that the tool register can show for each server.
+that the tool register can show for each server. Keep the register, current tool policy,
+members' saved choices and the latest state of each tool run up to date.
 
 ## Main files
 
@@ -23,13 +24,21 @@ up to date from saved requests and decisions.
 [Catalogue](catalogue/README.md) describes the saved columns and turns
 them into a source label, a version and a report of the last change.
 
+[Register](register/README.md) updates the tool register and its publication history.
+
+[Policy](policy/README.md) works out the current tool policy from saved registrations, reviews and publication records.
+
+[Permissions](permissions/README.md) keeps each member's current choice for each tool.
+
+[Instances](instances/README.md) keeps the latest state of each personal tool run.
+
 ## How it connects
 
-Server checks current access before returning requests or replies, while Main reads the
-tables and applies publication checks for the administrator's register.
+Server checks current access before returning requests or replies, while the register package
+prepares the publication status for the administrator's register.
 
-[Main](../main/README.md) replays tool server events, reads the tables
-and applies publication checks. [Protocol](../../protocol/tools/register/README.md)
+[Main](../main/README.md) replays saved events in order. [Register](register/README.md) keeps
+the tool register and publication history. [Protocol](../../protocol/tools/register/README.md)
 defines the result the administrator can see. [Server](../../../apps/server/src/integrations/requests/README.md)
 checks current access before returning requests or replies.
 

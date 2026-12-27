@@ -25,7 +25,7 @@ import {
 } from '@opencrane/auth-oidc';
 import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
 import type { LoginRedirect } from '@opencrane/auth-oidc/types';
-import { requireMemberSession } from '@opencrane/conversations/member-session';
+import { requireMemberSession } from '@opencrane/conversations-participation/member-session';
 import { sha256Hex } from '@opencrane/events-digest';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { SetupPage } from '@opencrane/protocol-agents-onboarding/entry';

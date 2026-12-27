@@ -1,8 +1,8 @@
 /** @file Resume side conversations left incomplete by an earlier failure. */
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { recoverPage } from '@opencrane/conversations/child-recovery';
-import type { ChildRequestOptions } from '@opencrane/conversations/children/requests/types';
+import { recoverPage } from '@opencrane/conversations-children-recovery';
+import type { ChildRequestOptions } from '@opencrane/conversations-children-requests/types';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 

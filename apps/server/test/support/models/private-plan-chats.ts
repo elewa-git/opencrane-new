@@ -8,8 +8,8 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
 import { chatContextSchema } from '@opencrane/protocol-chat-context';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData } from '@opencrane/conversations/display';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
+import { chatDisplayData } from '@opencrane/conversations-history-public/display';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

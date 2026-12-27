@@ -1,6 +1,6 @@
 /** @file Confirm one personal change against its original command before returning a receipt. */
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
-import { isChatRefused } from '@opencrane/conversations/access';
+import { isChatRefused } from '@opencrane/conversations-participation/access';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import type { ParticipationOptions } from '@opencrane/people/group-options';

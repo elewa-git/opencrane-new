@@ -1,6 +1,6 @@
 /** @file Describe the revision checks and the private page Server asks Recall to record. */
 
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import type { listFacts, memorySnapshot } from '@opencrane/memory-history';

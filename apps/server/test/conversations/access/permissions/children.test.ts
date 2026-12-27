@@ -13,7 +13,7 @@ import { conversations } from '@opencrane/projections-conversations-feed';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol-chat-feed';
-import { conversationParticipationReader } from '@opencrane/conversations/access';
+import { conversationParticipationReader } from '@opencrane/conversations-participation/access';
 import { sha256Hex } from '@opencrane/events-digest';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { chatListSchema } from '@opencrane/protocol-chat-directory';

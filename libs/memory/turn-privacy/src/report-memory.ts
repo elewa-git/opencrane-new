@@ -1,7 +1,7 @@
 /** @file Prevent shared and routine sessions from reporting private Memory as public output. */
 
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { SessionMemory } from '@opencrane/events/session-configuration/types';

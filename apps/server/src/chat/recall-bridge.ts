@@ -6,7 +6,7 @@ import { privateCallers } from '@opencrane/models/private-callers';
 import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { preparePersonalRecallLoad } from './personal-memory-tools.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import type { TurnDelivery } from '@opencrane/conversations-tools';
 
 type Input = Parameters<typeof preparePersonalRecallLoad>[0];
 type Options = Pick<Input, 'store' | 'silo'> & Partial<Pick<Input, 'binding'>>;

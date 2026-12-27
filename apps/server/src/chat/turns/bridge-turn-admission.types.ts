@@ -1,6 +1,6 @@
 /** @file Keep the saved report and its replay status together during Computer admission. */
-import type { TurnContext, TurnInput } from '@opencrane/conversations/admission/types';
-import type { childRequestStage } from '@opencrane/conversations/children/hold';
+import type { TurnContext, TurnInput } from '@opencrane/conversations-admission/types';
+import type { childRequestStage } from '@opencrane/conversations-children-recovery/hold';
 
 import type { BridgeInput, BridgeOptions } from '../reports/reports.types.ts';
 

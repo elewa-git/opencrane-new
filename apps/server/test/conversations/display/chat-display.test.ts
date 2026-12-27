@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol-chat-feed';
-import { chatDisplayData } from '@opencrane/conversations/display';
+import { chatDisplayData } from '@opencrane/conversations-history-public/display';
 
 import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
 import {

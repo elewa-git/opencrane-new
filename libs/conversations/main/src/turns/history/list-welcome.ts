@@ -1,6 +1,6 @@
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { readSurvey } from '@opencrane/projections-people-settings';
-import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
+import { ParticipationApplying as ChatAccessApplying } from '@opencrane/conversations-participation';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 
 /** Include a completed welcome with its own archive choice in the member’s chat list. */

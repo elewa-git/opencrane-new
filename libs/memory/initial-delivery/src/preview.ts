@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import { readFacts } from '@opencrane/events-grants/changes';

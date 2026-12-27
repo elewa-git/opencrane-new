@@ -14,7 +14,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { participation } from '@opencrane/conversations/participation';
+import { participation } from '@opencrane/conversations-participation';
 
 /** Check the membership values accepted when a side conversation is replayed. */
 const Saved = {

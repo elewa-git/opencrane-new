@@ -15,11 +15,11 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { history } from '@opencrane/event-store/event-history';
-import { activateRequestedChild } from '@opencrane/conversations/children/activation';
-import { allocateChildRoot } from '@opencrane/conversations/children/root';
+import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
+import { allocateChildRoot } from '@opencrane/conversations-children-requests/root';
 import {
   addChildFirstInput, createRequestedChild, requestChild,
-} from '@opencrane/conversations/children/requests';
+} from '@opencrane/conversations-children-requests';
 import {
   startActivatedChild, startRecordedChild,
 } from '@opencrane/computers-lifecycle/child-start';

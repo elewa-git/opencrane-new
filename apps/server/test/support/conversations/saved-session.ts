@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { ExecutionMode } from '@opencrane/conversations/admission/types';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import type { ExecutionMode } from '@opencrane/conversations-admission/types';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { summonFixture } from './sessions/child-summon.ts';
 
 export type SavedSessionOptions = {

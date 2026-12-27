@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@opencrane/authz": "0.1.0",
-    "@opencrane/conversations": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",

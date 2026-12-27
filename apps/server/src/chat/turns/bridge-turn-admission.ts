@@ -1,14 +1,14 @@
 /** @file Decide whether a Computer may start or finish the reported turn. */
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { recordBudgetRefusal } from '@opencrane/conversations-admission-refusals';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import {
   ChildStage, childRequestStage, waitsForChildStart,
-} from '@opencrane/conversations/children/hold';
+} from '@opencrane/conversations-children-recovery/hold';
 import {
   BudgetAdmissionRejected, TurnAdmissionRejected,
-} from '@opencrane/conversations/turn-authority';
+} from '@opencrane/conversations-admission-authority';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';

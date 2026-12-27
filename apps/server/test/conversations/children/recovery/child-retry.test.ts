@@ -7,15 +7,15 @@ import { z } from 'zod';
 
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import * as authz from '@opencrane/authz/members';
-import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
-import { childRequestHeld } from '@opencrane/conversations/children/hold';
+import { recoverChildRequest } from '@opencrane/conversations-children-recovery';
+import { childRequestHeld } from '@opencrane/conversations-children-recovery/hold';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import {
   requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged,
-} from '@opencrane/conversations/children/requests';
-import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
-import { chatHistory } from '@opencrane/conversations/commands';
+} from '@opencrane/conversations-children-requests';
+import { recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';
+import { chatHistory } from '@opencrane/conversations-writes';
 import {
   childRetryRequestedDataSchema,
 } from '@opencrane/events-conversations-children/request';

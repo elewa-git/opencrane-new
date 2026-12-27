@@ -7,7 +7,7 @@ import { expect, vi } from 'vitest';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import {
   invalidateMemoryAccess, invalidateMemoryContext,
 } from '@opencrane/memory-turn-privacy/withdrawal';

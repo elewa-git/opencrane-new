@@ -10,7 +10,7 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import type { TurnCredentials } from '../../../../../src/chat/credentials/turn-credentials.types.ts';

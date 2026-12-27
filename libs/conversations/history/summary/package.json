@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/conversations-history-summary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read saved conversation events to check chat commands and turn status.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/chat-summary.ts",
+    "./types": "./src/chat-summary.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/memory-recorded-facts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

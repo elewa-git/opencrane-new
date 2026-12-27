@@ -1532,50 +1532,68 @@ test('keeps pause writes and the private clock out of other tests', _refusesPaus
 const checkedChatRoutes = [
   {
     entry: 'child-publication',
-    target: 'turns/children/publications.ts',
+    folder: 'conversations/children/publication',
+    name: '@opencrane/conversations-children-publication',
+    path: '',
+    target: 'publications.ts',
     route: 'apps/server/src/chat/commands/publications.ts',
     guard: 'child-publication-only-in-checked-route',
   },
   {
     entry: 'history-rows',
-    target: 'turns/history/rows.ts',
+    folder: 'conversations/history/public',
+    name: '@opencrane/conversations-history-public',
+    path: '',
+    target: 'rows.ts',
     route: 'apps/server/src/chat/live/history.ts',
     guard: 'history-rows-only-in-checked-route',
   },
   {
     entry: 'personal-chat',
-    target: 'sessions/personal-chat.ts',
+    folder: 'conversations/sessions/personal',
+    name: '@opencrane/conversations-sessions-personal',
+    path: '',
+    target: 'personal-chat.ts',
     route: 'apps/server/src/chat/commands/personal-chat-setup.ts',
     guard: 'personal-models-only-in-setup-and-plan-check',
   },
   {
     entry: 'initial-reply',
-    target: 'turns/history/initial-reply.ts',
+    folder: 'conversations/history/replies',
+    name: '@opencrane/conversations-history-replies',
+    path: '/initial',
+    target: 'initial-reply.ts',
     route: 'apps/server/src/chat/credentials/turn-credentials.ts',
     guard: 'initial-reply-only-in-turn-credentials',
   },
   {
     entry: 'closure-history',
-    target: 'turns/history/closure-history.ts',
+    folder: 'conversations/closure',
+    name: '@opencrane/conversations-closure',
+    path: '/history',
+    target: 'closure-history.ts',
     route: 'apps/server/src/chat/commands/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {
     entry: 'plan-access',
-    target: 'sessions/plan-access.ts',
+    folder: 'conversations/sessions/personal',
+    name: '@opencrane/conversations-sessions-personal',
+    path: '/access',
+    target: 'plan-access.ts',
     route: 'apps/server/src/chat/routes.ts',
     guard: 'plan-access-only-in-chat-route',
   },
 ];
 
 /** Bind the restricted entry to the same source used by the real package. */
-function _chatRouteFixture({ entry, target })
+function _chatRouteFixture({ target, folder, name, path })
 {
   const source = './src/' + target;
-  const entries = { ['./' + entry]: source };
-  library('conversations/main', '@opencrane/conversations', entries);
-  write('libs/conversations/main/src/' + target, 'export function load() {}');
-  return "'@opencrane/conversations/" + entry + "'";
+  const entries = { ['.' + path]: source };
+  library(folder, name, entries);
+  write('libs/' + folder + '/src/' + target, 'export function load() {}');
+  return "'" + name + path + "'";
 }
 
 /** Route the command or page through Server's existing access checks. */
@@ -1602,7 +1620,7 @@ function _refusesChatBarrel(operation)
 {
   _chatRouteFixture(operation);
   const barrel = "export * from './" + operation.target + "';";
-  write('libs/conversations/main/src/index.ts', barrel);
+  write('libs/' + operation.folder + '/src/index.ts', barrel);
   expect(ruleNames(['libs'])).toEqual([operation.guard]);
 }
 test.each(checkedChatRoutes)('rejects a public chat export for $entry', _refusesChatBarrel);
@@ -1619,18 +1637,18 @@ test.each(checkedChatRoutes)('rejects a direct chat test import for $entry', _re
 /** A send must check plan access before confirmation without choosing the payer again. */
 function _separatesPersonalModelChecks()
 {
-  const sessions = 'libs/conversations/main/src/sessions/';
+  const sessions = 'libs/conversations/sessions/personal/src/';
   const entries = {
-    './personal-chat': './src/sessions/personal-chat.ts',
-    './plan-access': './src/sessions/plan-access.ts',
+    '.': './src/personal-chat.ts',
+    './access': './src/plan-access.ts',
   };
-  library('conversations/main', '@opencrane/conversations', entries);
+  library('conversations/sessions/personal', '@opencrane/conversations-sessions-personal', entries);
   write(sessions + 'personal-chat.ts', 'export function chatModel() {}');
   write(sessions + 'plan-access.ts', "import './personal-chat.ts';");
-  const allowed = "import '@opencrane/conversations/plan-access';";
+  const allowed = "import '@opencrane/conversations-sessions-personal/access';";
   write('apps/server/src/chat/routes.ts', allowed);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
-  const forbidden = "import '@opencrane/conversations/personal-chat';";
+  const forbidden = "import '@opencrane/conversations-sessions-personal';";
   write('apps/server/src/chat/routes.ts', forbidden);
   write('apps/server/src/chat/commands/personal-chat-setup.ts', allowed);
   const expected = ['personal-models-only-in-setup-and-plan-check', 'plan-access-only-in-chat-route'];
@@ -1638,14 +1656,14 @@ function _separatesPersonalModelChecks()
 }
 test('keeps model selection separate from plan confirmation', _separatesPersonalModelChecks);
 const bridgeMessageGuard = 'bridge-input-only-in-message-delivery';
-const bridgeMessageImport = "import '@opencrane/conversations/bridge-input';";
+const bridgeMessageImport = "import '@opencrane/conversations-bridge/input';";
 
 /** Locate the operation that assembles the text and files for one assistant turn. */
 function _bridgeMessageFixture()
 {
-  const entry = { './bridge-input': './src/turns/messages/bridge-input.ts' };
-  library('conversations/main', '@opencrane/conversations', entry);
-  write('libs/conversations/main/src/turns/messages/bridge-input.ts',
+  const entry = { './input': './src/bridge-input.ts' };
+  library('conversations/bridge', '@opencrane/conversations-bridge', entry);
+  write('libs/conversations/bridge/src/bridge-input.ts',
     'export function turnMessage() {}');
 }
 
@@ -1668,8 +1686,8 @@ function _refusesOtherMessageCallers()
   _bridgeMessageFixture();
   write('apps/server/src/chat/turns/bridge-conversation-copy.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([bridgeMessageGuard]);
-  const barrel = "export * from './turns/messages/bridge-input.ts';";
-  write('libs/conversations/main/src/index.ts', barrel);
+  const barrel = "export * from './bridge-input.ts';";
+  write('libs/conversations/bridge/src/index.ts', barrel);
   expect(ruleNames(['libs'])).toEqual([bridgeMessageGuard]);
 }
 test('rejects a copied caller or a public bridge input export', _refusesOtherMessageCallers);
@@ -1678,7 +1696,7 @@ test('rejects a copied caller or a public bridge input export', _refusesOtherMes
 function _refusesCopiedDeliveryTests()
 {
   _bridgeMessageFixture();
-  const dynamic = "await import('@opencrane/conversations/bridge-input');";
+  const dynamic = "await import('@opencrane/conversations-bridge/input');";
   write('apps/server/test/turn-tools-copy.test.ts', dynamic);
   expect(ruleNames(['apps'], testConfig)).toEqual([bridgeMessageGuard]);
 }

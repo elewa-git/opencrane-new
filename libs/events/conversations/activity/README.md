@@ -17,7 +17,7 @@ decide which details a Computer's activity report may leave in the conversation.
 This part of [Conversation events](../README.md) runs in memory.
 [Server](../../../../apps/server/src/chat/reports/reports.ts) checks the active turn.
 The [registry](../../main/src/registry.ts) checks the saved fields.
-The [chat reader](../../../conversations/main/src/turns/messages/display.ts)
+The [chat reader](../../../conversations/history/public/src/display.ts)
 and [Protocol](../../../protocol/chat/feed/src/feed.ts) use the same command labels
 when presenting the activity in a browser.
 

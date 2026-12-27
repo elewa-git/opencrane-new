@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
-import { binding } from '@opencrane/conversations/admission/schema';
+import { binding } from '@opencrane/conversations-admission/schema';
 import {
   TurnExecutionMode, turnSharingClassSchema,
 } from '@opencrane/events-conversations-turns/fields';

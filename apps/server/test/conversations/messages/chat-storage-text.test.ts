@@ -5,7 +5,7 @@ import { conversations, readConversation } from '@opencrane/projections-conversa
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/logging-fixture';
-import { chatCommand } from '@opencrane/conversations/commands';
+import { chatCommand } from '@opencrane/conversations-writes';
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 
 const canary = 'private-chat-storage-canary';

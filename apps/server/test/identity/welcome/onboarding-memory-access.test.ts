@@ -13,7 +13,7 @@ import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';
 import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

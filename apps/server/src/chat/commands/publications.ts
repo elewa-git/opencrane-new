@@ -7,15 +7,15 @@ import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { staleChildReview } from '@opencrane/protocol-conversations-children';
 import { requireMember } from '../../members/guard.ts';
-import { isChatRefused } from '@opencrane/conversations/access';
+import { isChatRefused } from '@opencrane/conversations-participation/access';
 import type { ChatOptions } from '../options.ts';
 import {
   load,
   review,
   publish,
   PublicationConflict,
-} from '@opencrane/conversations/child-publication';
-import { reviewInput, publishInput } from '@opencrane/conversations/child-publication-checks';
+} from '@opencrane/conversations-children-publication';
+import { reviewInput, publishInput } from '@opencrane/conversations-children-publication/checks';
 
 /** Limit the request before reading either conversation or its members. */
 const bodyLimit = 160_000;

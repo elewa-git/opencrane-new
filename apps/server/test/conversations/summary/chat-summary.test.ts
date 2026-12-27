@@ -15,10 +15,10 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads,
   natsFixture } from '@opencrane/event-store/testing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import type { chatInput } from '@opencrane/conversations-commands';
-import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
-import { chatDisplayData } from '@opencrane/conversations/display';
+import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations-history-summary';
+import { chatDisplayData } from '@opencrane/conversations-history-public/display';
 
 import { recordReport, recordReports, reportPosition } from '../../../src/chat/reports/reports.ts';
 import {

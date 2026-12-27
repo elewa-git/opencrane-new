@@ -4,13 +4,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import { conversationAccessFence } from '@opencrane/authz/checks/authority';
-import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
-import { inheritedChildSubjects } from '@opencrane/conversations/children/access';
-import { ChatConflict } from '@opencrane/conversations/commands';
+import { activeChatMember, conversationParticipation } from '@opencrane/conversations-participation/access';
+import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';
+import { ChatConflict } from '@opencrane/conversations-writes';
 import {
   privateSessionCreation,
   requirePrivateReader,
-} from '@opencrane/conversations/private-session';
+} from '@opencrane/conversations-sessions-access/private';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';

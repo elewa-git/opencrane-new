@@ -9,7 +9,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import { uploadFile } from '../files/inspection/upload.ts';

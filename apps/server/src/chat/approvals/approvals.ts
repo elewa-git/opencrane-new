@@ -8,12 +8,12 @@ import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { currentAuthority } from '@opencrane/authz/checks/authority';
 import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations/participation';
+  from '@opencrane/conversations-participation';
 import {
   conversationParticipation,
   isChatRefused,
   writeChatAccess,
-} from '@opencrane/conversations/access';
+} from '@opencrane/conversations-participation/access';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';

@@ -6,7 +6,7 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import {
   WelcomeRefusal,
   type WelcomeRefusalReason,

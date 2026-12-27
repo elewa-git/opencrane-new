@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { loadRoutinePreparation } from './routine-session.ts';
 
 /** Save user instructions without admitting a turn or starting a computer. */

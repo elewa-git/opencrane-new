@@ -15,7 +15,7 @@ import { database } from '@opencrane/projections-database/testing';
 import { SandboxClient } from '../../apps/server/src/computers/sandbox.ts';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { computerTemplate, fixtureImage, podImage } from '../../tests/fixtures/computer/pod-template.ts';

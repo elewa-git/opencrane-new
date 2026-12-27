@@ -32,14 +32,14 @@ An unfinished or skipped welcome returns HTTP 409 with
 `{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
 human chats and routine delivery retain their existing rules. The check reads history
 before the final short write access check and changes no Memory permissions.
-The route uses `@opencrane/conversations/commands` to save the checked message.
+The route uses `@opencrane/conversations-writes` to save the checked message.
 
 For chat context and assignment updates, [Server](commands/personal-chat-setup.ts)
 checks restore mode, assignment and welcome. It uses
-[`@opencrane/conversations/personal-chat`](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+[`@opencrane/conversations-sessions-personal`](../../../../libs/conversations/sessions/personal/src/personal-chat.ts)
 to check the member's and assistant's grants for the current chat model.
 On a send, [Server](routes.ts) uses
-[`@opencrane/conversations/plan-access`](../../../../libs/conversations/main/src/sessions/plan-access.ts)
+[`@opencrane/conversations-sessions-personal/access`](../../../../libs/conversations/sessions/personal/src/plan-access.ts)
 to check permission before confirming the selected offer with Models. If the personal model differs, both also need access
 to that model before the server asks Models about a plan. Losing only that access leaves
 company chat available. No plan is offered during a drain or pause, without a paying
@@ -87,16 +87,16 @@ command id and returns its position with `projection.content: applying`.
 
 ## Session settings
 
-[admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
-[child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
-[tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
-[turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
+[admission.ts](../../../../libs/conversations/admission/main/src/admission.ts),
+[child-turn.ts](../../../../libs/conversations/admission/main/src/child-turn.ts),
+[tool delivery](../../../../libs/conversations/tools/src/tool-delivery.ts),
+[turn input](../../../../libs/conversations/bridge/src/bridge-input.ts),
 [Conversation delivery](turns/bridge-conversation.ts) and [turn credentials](credentials/turn-credentials.ts) read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
 [Session creation](../../../../libs/conversations/main/src/sessions/session-creation.ts)
-and `@opencrane/conversations/private-session` share the assistant schema
+and `@opencrane/conversations-sessions-access/private` share the assistant schema
 and payer comparison. Server checks permission to use the assistant before
 reading its creation event, then repeats the check within the original write
 deadline for both new requests and retries.
@@ -122,7 +122,7 @@ turns keep the current message's checked attachments; shared assistants still re
 Forget removes a fact from future Memory reads. It does not erase saved replies, command
 results or files that include that fact.
 Shared, group and routine refusals retain their existing rules.
-[turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts) keeps the existing requester binding and fresh-process reuse
+[turn-threads.ts](../../../../libs/conversations/admission/authority/src/turn-threads.ts) keeps the existing requester binding and fresh-process reuse
 checks, using the configuration's process field for new admission.
 Deployment qualification stays outside the pure function. Explicit memory-free
 requests retain their separate offer suppression. Initial memory still excludes
@@ -141,14 +141,14 @@ the installation. Private sessions require their requester. The browser uses thi
 field only to show the action. The command repeats the access checks.
 
 `POST /api/conversations/:conversationId/close` accepts only `{id}`. Server passes the signed-in
-member to [Conversations](../../../../libs/conversations/main/src/participation/close.ts),
+member to [Conversations](../../../../libs/conversations/closure/src/close.ts),
 which binds `closedBy` to that person and saves one `conversation.closed` on
 `conversation-<id>`. Either current direct participant may close. Only the
 current group creator or the session requester may close their chat. An Owner or
 Admin may also close a group after its creator is removed from the installation.
 That exception grants no participation, history or file access and returns only
 the saved close position. Direct and private chats have no such exception.
-The server reads the latest joins from `@opencrane/conversations/participation`.
+The server reads the latest joins from `@opencrane/conversations-participation`.
 Ordinary closers need current membership, participation and read permission. A group creator
 also needs `manage_participants`. Shared sessions retain their requester and
 assistant-group checks.
@@ -168,7 +168,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/closure/src/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
@@ -249,7 +249,7 @@ Assistant session history and the existing WebSocket `ready` frame carry
 `false` when the dev stack's dispatcher marker is missing or
 does not match the recorded dispatcher PID and process start. This rejects a stale
 marker after its PID is reused. After checking access, [Server](live/history.ts) lets
-[Conversations](../../../../libs/conversations/main/src/turns/history/rows.ts)
+[Conversations](../../../../libs/conversations/history/public/src/rows.ts)
 ask for this status when preparing the page.
 The live subscription checks it on its existing 100 ms cycle and sends a new `ready`
 frame when it changes, even if no conversation event was saved. Direct and group
@@ -261,7 +261,7 @@ The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.
 describes personal execution-mode selection, initial input delivery and its checks.
 Qualified personal starts use the existing one-use memory consumer after loaded evidence.
 After signing and checking access again, [Server](credentials/turn-credentials.ts) calls
-[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+[Conversations](../../../../libs/conversations/history/replies/src/initial-reply.ts)
 in the same process to prepare the initial input and check the encoded sizes.
 The private bridge acknowledgement carries the rendered input with its short-lived pass.
 Memory-free and shared work cannot receive this field. Generated memory output is still
@@ -391,7 +391,7 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
-`needsPrivateExit` in `@opencrane/conversations/bridge-report-kind` reads the saved assistant kind and shared session settings.
+`needsPrivateExit` in `@opencrane/conversations-bridge/report-kind` reads the saved assistant kind and shared session settings.
 Completed or failed personal Memory turns close their computer turn immediately.
 Isolated shared and team turns still require `agent.private_exited` before that closure.
 Routine turns keep their separate ending rules. Missing assistant evidence refuses.
@@ -487,7 +487,7 @@ the computer completed before receiving cancellation. The first closure remains 
 ## Saved first child turn
 
 The [child routes](children/child-routes.ts) match the signed review to the saved request.
-`childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
+`childRequestHeld` in `@opencrane/conversations-children-recovery/hold` waits for the matching activation and checks that
 Server has a private `GATEWAY_COMMAND_URL`. The bridge saves the computer's restricted
 start report before [the client](children/child-start-client.ts) asks Agent Gateway for
 admission. The request carries only the

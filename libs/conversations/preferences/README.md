@@ -15,7 +15,7 @@ archive choice and how far they have read, for their current time in the chat.
 ## Where it fits
 
 Within [Conversations](../README.md), [Server](../../../apps/server/src/chat/README.md)
-passes a member's command here. [Participation](../main/src/participation/access.ts)
+passes a member's command here. [Participation](../participation/src/access.ts)
 checks the current join. [Authz](../../authz/main/README.md) checks that the
 records granting access stay current until the write.
 [Event Store](../../event-store/main/README.md) saves the command.

@@ -14,7 +14,7 @@ const spending = join(source, 'models', 'spending');
 const spendingHandlerFile = join(spending, 'report.ts');
 const spendingRouteFile = join(spending, 'spending.ts');
 const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-requests'));
-const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));
+const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations-participation/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
 // organisation, even in development. A person allowed in by name from elsewhere cannot join
 // through an invitation.

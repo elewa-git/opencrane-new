@@ -10,8 +10,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { turnTokenAudience } from '@opencrane/auth/tokens';
 import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/computers-lifecycle';
 
 import { type AssistantReply } from '../../../support/shared-assistant-messages.ts';

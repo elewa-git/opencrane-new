@@ -6,7 +6,7 @@ import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';

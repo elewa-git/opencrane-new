@@ -7,7 +7,7 @@ import { until } from '@opencrane/authz/testing';
 import { suspendComputer } from '@opencrane/computers-lifecycle';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';

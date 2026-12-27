@@ -1,7 +1,7 @@
 /** @file Bind each control decision to its requester and to the permission check for that attempt. */
 import type { z } from 'zod';
 
-import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
 

@@ -4,7 +4,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { affectedRoutineOccurrence } from '../delivery/routine-bridge.ts';
 import { applyRoutineStop } from './routine-stop-budget.ts';

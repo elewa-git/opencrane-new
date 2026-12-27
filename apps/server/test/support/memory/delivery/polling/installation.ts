@@ -20,8 +20,8 @@ import { database } from '@opencrane/projections-database/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { createLogger } from '@opencrane/observability';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 

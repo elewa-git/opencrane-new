@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import type { Data } from 'ws';
 
 import { history } from '@opencrane/event-store/event-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-turn-privacy/withdrawal';
 
 import { ActorId, SharedEvent, MessageField } from '../../../conversations/examples.ts';

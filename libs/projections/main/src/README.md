@@ -12,31 +12,22 @@ results ready to query. It also tracks progress and supports rebuilding.
 
 ## What it is responsible for
 
-Apply saved changes in order, track progress and rebuild views of conversations, computers and
-change history.
+Apply saved changes in order, track progress and define the database operations projections use.
+Build, read and rebuild the Routine tables.
 
 ## Main files
 
-- [Tool policy](../../tools/policy/src/tool-policy.ts) uses the [Memory installation review](../../memory/installation/README.md) while replaying the saved tool list.
-- [Catalogue columns](../../tools/catalogue/src/mcp-catalogue.types.ts)
-  describe the rows [PostgreSQL](../../database/src/pg.ts) returns
-  to the [tool register](../../tools/register/src/mcp-catalogue.ts). It maps each event to the saved
-  lifecycle and checks policy and discovery results before choosing a status.
-  [Catalogue labels](../../tools/catalogue/README.md) describe the source and outcome.
-- [Budgets](../../budgets/README.md) prepares spending tables and compares replayed rows.
-- [`memory-keys.ts`](../../memory/key-custody/src/memory-keys.ts) checks the storage size and manages the key for each revision.
-- [`memory.ts`](../../memory/facts/src/memory.ts) indexes words and records the facts behind each revision.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
   [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
-- [`model-access.ts`](../../models/access/src/model-access.ts) lists possible recipients for grants and spending limits.
 - [`db.ts`](db.ts) defines the database operations available to projections.
-- [`pg.ts`](../../database/src/pg.ts) connects to PostgreSQL.
-- [`conversations.ts`](../../conversations/feed/src/conversations.ts) builds the conversation view.
-- [`decision-conversation-index.ts`](../../conversations/decisions/src/decision-conversation-index.ts) finds saved facts for call checks.
-- [`audit.ts`](../../audit/history/src/audit.ts) builds the change history.
-- [`delegations.ts`](../../delegations/src/delegations.ts) rebuilds parent and child turns from
-  [Computer records](../../../events/computers/main/src/delegation.ts).
-- [`audit-filters.ts`](../../audit/history/src/audit-filters.ts) selects recorded event types and filters the history.
+- [`routines.ts`](routines.ts) builds the Routine tables and reads them in original event order.
+- [`routine-rebuild.ts`](routine-rebuild.ts) rebuilds the Routine tables from saved events.
+- [`provider-routine-presence.ts`](provider-routine-presence.ts) checks whether a silo has any routines.
+
+Workers pass the runner projections from other packages, such as
+[members](../../people/members/README.md) and [conversations](../../conversations/feed/README.md).
+The [database package](../../database/README.md) connects to PostgreSQL, and the
+[rebuild package](../../rebuild/README.md) replaces live tables after a replay.
 
 ## How it connects
 
@@ -51,8 +42,9 @@ See the [projections guide](../README.md) for the wider context.
 ### Business logic
 
 - Each saved change is applied in order, with progress recorded as the tables advance.
-- Policy and discovery results are checked before a tool's status is chosen.
-- Rebuilt spending rows can be compared with the existing ones.
+- A failed update keeps the last saved position, so the worker can try again.
+- A missing event stops progress, which prevents a change from being skipped.
+- Routine readers and workers stay stopped until the entire rebuild has committed.
 
 <details>
 <summary>Technical details</summary>

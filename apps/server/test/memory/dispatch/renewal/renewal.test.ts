@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import {
   loadedChanges, LoadedChange,

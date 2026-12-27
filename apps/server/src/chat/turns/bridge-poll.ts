@@ -7,10 +7,10 @@ import { ComputerControlPhase, readComputerControl } from '@opencrane/auth/compu
 import { history } from '@opencrane/computers-lifecycle';
 import { forgetPauseDeadline } from '@opencrane/computers-control-pausing/observation';
 import { stopFrame } from '@opencrane/conversations-frames';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { readChatStopRows } from '@opencrane/conversations/chat-summary';
-import type { chatHistory } from '@opencrane/conversations/commands';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
+import { readChatStopRows } from '@opencrane/conversations-history-summary';
+import type { chatHistory } from '@opencrane/conversations-writes';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import { ConversationEventType } from '@opencrane/events-conversations/names';

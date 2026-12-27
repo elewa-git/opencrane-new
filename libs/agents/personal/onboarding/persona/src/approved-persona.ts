@@ -1,7 +1,7 @@
 /** @file Supply instructions only to the personal assistant whose member approved them. */
 import type { ReadApprovedPersona } from '@opencrane/agents-personal-onboarding/options';
-import { creationEvent } from '@opencrane/conversations/private-session';
-import { requireTurnMember } from '@opencrane/conversations/turn-authority';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
+import { requireTurnMember } from '@opencrane/conversations-admission-authority';
 import { decryptPersona, personaEvent, surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { AssistantIdentityRequest, PersonaOptions } from './approved-persona.types.ts';
 import { checkedPersona } from './persona.ts';

@@ -24,7 +24,7 @@
       "count": 1
     }
   },
-  "libs/conversations/main/src/participation/access.ts": {
+  "libs/conversations/participation/src/access.ts": {
     "max-params": {
       "count": 1
     }
@@ -47,22 +47,22 @@
       "count": 4
     }
   },
-  "libs/conversations/main/src/turns/history/chat-summary.ts": {
+  "libs/conversations/history/summary/src/chat-summary.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/conversations/main/src/turns/children/child-failure.ts": {
+  "libs/conversations/children/requests/src/child-failure.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/conversations/main/src/turns/children/child-root.ts": {
+  "libs/conversations/children/requests/src/child-root.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/conversations/main/src/participation/participation.ts": {
+  "libs/conversations/participation/src/participation.ts": {
     "max-params": {
       "count": 2
     }
@@ -416,7 +416,7 @@
       "count": 2
     }
   },
-  "libs/conversations/main/src/turns/admission.ts": {
+  "libs/conversations/admission/main/src/admission.ts": {
     "max-params": {
       "count": 3
     }

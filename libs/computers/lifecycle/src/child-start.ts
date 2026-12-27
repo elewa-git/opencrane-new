@@ -12,16 +12,16 @@ import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { requireRootStartCapacity } from '@opencrane/models/root-budget';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { currentAuthority } from '@opencrane/authz/checks/authority';
-import type { TurnInput } from '@opencrane/conversations/admission/types';
-import { checkedChildActivation } from '@opencrane/conversations/children/activation';
-import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';
-import { childStartState } from '@opencrane/conversations/children/failure';
-import { ChildRequestChanged } from '@opencrane/conversations/children/requests';
+import type { TurnInput } from '@opencrane/conversations-admission/types';
+import { checkedChildActivation } from '@opencrane/conversations-children-requests/activation';
+import type { ChildRequestInput } from '@opencrane/conversations-children-requests/types';
+import { childStartState } from '@opencrane/conversations-children-requests/failure';
+import { ChildRequestChanged } from '@opencrane/conversations-children-requests';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
-  from '@opencrane/conversations/children/root';
+  from '@opencrane/conversations-children-requests/root';
 import { turnCommand } from './turns.ts';
-import { chatHistory } from '@opencrane/conversations/commands';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { chatHistory } from '@opencrane/conversations-writes';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 
 type Options = Parameters<typeof allocateChildRoot>[0];
 type Selection = Parameters<typeof allocateChildRoot>[5];

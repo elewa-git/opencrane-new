@@ -6,10 +6,10 @@ import { WebSocket } from 'ws';
 
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import type { ExecutionMode } from '@opencrane/conversations/admission/types';
-import { turnMessage } from '@opencrane/conversations/bridge-input';
-import { chatHistory } from '@opencrane/conversations/commands';
-import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import type { ExecutionMode } from '@opencrane/conversations-admission/types';
+import { turnMessage } from '@opencrane/conversations-bridge/input';
+import { chatHistory } from '@opencrane/conversations-writes';
+import type { TurnDelivery } from '@opencrane/conversations-tools';
 import { history } from '@opencrane/event-store/event-history';
 
 import {

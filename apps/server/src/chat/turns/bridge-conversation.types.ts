@@ -2,8 +2,8 @@
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import type { WebSocket } from 'ws';
 
-import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
-import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations-bridge/input/types';
+import type { TurnDelivery } from '@opencrane/conversations-tools';
 import type { ArtifactPublication } from '@opencrane/files-submission/options';
 import type { OAuthConfigurationLoader, PreparePersonalOAuth }
   from '@opencrane/tools-credentials-selection/types';

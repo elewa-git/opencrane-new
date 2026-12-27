@@ -5,7 +5,7 @@ import { setImmediate } from 'node:timers/promises';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock, type Clock } from '@opencrane/event-store/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import {
   MessageField, SessionContext, SharedEvent,

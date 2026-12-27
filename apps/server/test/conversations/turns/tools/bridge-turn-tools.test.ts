@@ -14,12 +14,12 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { systemClock } from '@opencrane/event-store/clock';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
-import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import type { TurnDelivery } from '@opencrane/conversations-tools';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 

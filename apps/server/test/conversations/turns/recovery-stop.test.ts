@@ -5,8 +5,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData, hasDisplayText } from '@opencrane/conversations/display';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
+import { chatDisplayData, hasDisplayText } from '@opencrane/conversations-history-public/display';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol-chat-feed';

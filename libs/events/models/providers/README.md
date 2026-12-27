@@ -56,7 +56,7 @@ flowchart TD
 
 ## Processes it handles
 
-**Admit a turn.** [Conversations](../../../conversations/main/src/turns/admission.schema.ts)
+**Admit a turn.** [Conversations](../../../conversations/admission/main/src/admission.schema.ts)
 and [Budget reservations](../../../budgets/reservations/src/reservation.ts)
 check the provider and the position that selected it. Both can read older
 records that omit the pair.

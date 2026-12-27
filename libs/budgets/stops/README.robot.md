@@ -13,7 +13,7 @@ Renewal reads only later rows while the summary remains available.
   generation and paying group. [Models](../../models/main/src/admission/descendant-admission.ts)
   checks the other grants separately.
 - `turnBudgetStop` checks the work at the human message position using the
-  current time. [Conversations](../../conversations/main/src/turns/admission.ts)
+  current time. [Conversations](../../conversations/admission/main/src/admission.ts)
   also checks current access.
 - `turnBudgetStopDetails` reads the stop and calls at one position. A saved
   stop ID takes precedence. Reject a missing reference with `Saved stop unavailable`.

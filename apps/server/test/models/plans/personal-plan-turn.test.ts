@@ -5,8 +5,8 @@ import { modelForTask } from '@opencrane/models/routing';
 import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
-import { ChatConflict } from '@opencrane/conversations/commands';
-import { BudgetAdmissionRejected } from '@opencrane/conversations/turn-authority';
+import { ChatConflict } from '@opencrane/conversations-writes';
+import { BudgetAdmissionRejected } from '@opencrane/conversations-admission-authority';
 import { privatePlanChats, privatePlanMessages } from '../../support/models/private-plan-chats.ts';
 
 const usePlan = { useChatGptPlan: true };

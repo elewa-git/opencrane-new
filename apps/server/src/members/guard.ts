@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { requireMemberSession } from '@opencrane/conversations/member-session';
-import type { MemberOptions, MemberChecks } from '@opencrane/conversations/member-session';
+import { requireMemberSession } from '@opencrane/conversations-participation/member-session';
+import type { MemberOptions, MemberChecks } from '@opencrane/conversations-participation/member-session';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 export function sameOrigin(request: Pick<FastifyRequest, 'headers'>, config: AuthConfig) {

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
-import * as access from '@opencrane/conversations/access';
+import * as access from '@opencrane/conversations-participation/access';
 import { encodeSession } from '@opencrane/auth/session';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { createEventStore } from '@opencrane/event-store/jetstream';

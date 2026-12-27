@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import {
   ActorId, GrantResource, AccessRole,

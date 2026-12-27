@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {

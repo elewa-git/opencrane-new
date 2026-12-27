@@ -31,7 +31,7 @@ checks entitlement. The caller cannot supply a private plan reference.
 
 Use `ChatSubmission` and `ChatCommand` from `@opencrane/conversations-commands/types`.
 A submitted mode is still unverified. After `chatInput.parse`, the checked
-command carries only supported choices. The [writer](../main/src/turns/messages/commands.ts)
+command carries only supported choices. The [writer](../writes/src/commands.ts)
 checks every command, including ones sent directly by workers.
 
 ## Access before writing

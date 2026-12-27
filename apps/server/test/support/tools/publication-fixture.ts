@@ -10,7 +10,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { history } from '@opencrane/event-store/event-history';
 import { freePort } from '@opencrane/event-store/testing';
 import { GrantAction } from '@opencrane/events-grants/changes';

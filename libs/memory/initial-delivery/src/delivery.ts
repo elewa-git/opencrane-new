@@ -8,8 +8,8 @@ import {
   type InitialMemoryReadStart, decisionAuthorityFence, MemoryAccessWindow,
 } from '@opencrane/authz/checks/authority';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
-import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { creationEvent } from '@opencrane/conversations/private-session';
+import { readChatFacts } from '@opencrane/conversations-history-summary';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';

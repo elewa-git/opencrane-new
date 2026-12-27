@@ -52,7 +52,7 @@ flowchart TD
 
 This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
-[Conversations](../../conversations/main/src/turns/admission.ts) uses it
+[Conversations](../../conversations/admission/main/src/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
 imports the [routing rules](src/selection/routing.ts) from `@opencrane/models/routing`.
 Use the [package exports](package.json) to load only the module you need. A caller

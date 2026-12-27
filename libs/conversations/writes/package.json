@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/conversations-writes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check chat commands and retries before saving an authorised conversation change.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/commands.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-commands": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/observability-sanitisation": "0.1.0"
+  }
+}

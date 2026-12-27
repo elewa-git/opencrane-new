@@ -26,7 +26,7 @@ and saved choices used by the summary.
 
 [Server](../../../../apps/server/src/chat/routes.ts) supplies the signed-in member
 and the command checked by [Protocol](../../../protocol/conversations/list/README.md).
-[Conversation access](../../main/src/participation/access.ts) checks the current join.
+[Conversation access](../../participation/src/access.ts) checks the current join.
 The [list reader](../../../projections/conversations/list/README.md) supplies visible choices.
 
 ### Business logic

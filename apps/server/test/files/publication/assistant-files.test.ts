@@ -8,7 +8,7 @@ import { it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 
 import { encodeSession } from '@opencrane/auth/session';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { conversations } from '@opencrane/projections-conversations-feed';

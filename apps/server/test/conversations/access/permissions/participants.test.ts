@@ -15,8 +15,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { chatParticipantsSchema } from '@opencrane/protocol-chat-participants';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
-import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
-import * as chatAccess from '@opencrane/conversations/access';
+import { requireLegacyClosesProjected } from '@opencrane/conversations-participation';
+import * as chatAccess from '@opencrane/conversations-participation/access';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 import { chatParticipantCommandSchema } from '@opencrane/protocol-chat-participants';
 

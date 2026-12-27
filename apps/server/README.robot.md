@@ -697,14 +697,14 @@ event. Fresh-install qualification: NOT RUN.
 ## Child origin GET
 
 Server registers `GET /api/conversations/:conversationId/origin` in `registerChatRoutes`
-and calls [Conversations](../../libs/conversations/main/src/turns/children/origin.ts).
+and calls [Conversations](../../libs/conversations/children/publication/src/origin.ts).
 The [API contract](../../docs/api/group-chats.md#child-origin)
 defines the strict linked and restricted replies. Session and active membership checks
 precede creation and source reads, which share a separate ten-second deadline.
 The source uses `readEventAt`; it must match the saved id, type, silo and parent id.
 Child and parent participation checks follow, without an `authorityFence`.
 Only a visible source allows the
-[list reader](../../libs/conversations/main/src/turns/history/list-summary.ts) to read a title.
+[list reader](../../libs/conversations/history/public/src/list-summary.ts) to read a title.
 Errors carry no parent details. `test/conversations/children/requests/child-origin.test.ts` uses real NATS, PostgreSQL
 and OpenFGA, including permission outages, delayed reads, removal and unchanged state.
 Fresh-install qualification is NOT RUN.
@@ -712,7 +712,7 @@ Fresh-install qualification is NOT RUN.
 ## Closed chat display (P4-6 PR 4b; Part of #88)
 
 The [history route](src/chat/live/history.ts) and its socket helper use
-[Conversations](../../libs/conversations/main/src/turns/history/rows.ts)
+[Conversations](../../libs/conversations/history/public/src/rows.ts)
 to prepare rows. For HTTP, `loadHistory` reads the join facts and the page
 before Server checks current access once with `requireMember`.
 It displays prose only after that check. Join changes refuse the loaded page. No conversation
@@ -934,7 +934,7 @@ Account, chat, approval, file and personal tool routes import
 live view and integrations keep their existing checks pending migration in #121.
 
 The HTTP guard supplies the session and the result of the Origin check to
-[Conversations](../../libs/conversations/main/src/participation/member-session.ts).
+[Conversations](../../libs/conversations/participation/src/member-session.ts).
 `requireMemberSession` returns the verified session, member id, configured
 options and chat access result. It checks the issuer-bound cookie, configured organisation and silo,
 exact identity exceptions, Origin for writes, current event-log membership,
@@ -2714,7 +2714,7 @@ repeat returns `duplicate` without calling `append`. A new report passes
 append. It checks the digest of the event at the returned position, including its
 id, and keeps the existing refusal messages.
 
-`turnCommand` gets creation, message and closed status from `@opencrane/conversations/chat-summary`.
+`turnCommand` gets creation, message and closed status from `@opencrane/conversations-history-summary`.
 It also uses the shared auth `computer` summary for readiness, turn bindings,
 start command keys and thread checks. It copies these facts and the position
 in one `take`, before any access check. The conditional append names that position.
@@ -2793,7 +2793,7 @@ and keeps sending later reports through its open socket.
 ## Retained chat summary budget
 
 Server keeps up to 64 chat summaries within a shared estimate of 32 MiB.
-The [size calculation](../../libs/conversations/main/src/turns/history/chat-summary.ts)
+The [size calculation](../../libs/conversations/history/summary/src/chat-summary.ts)
 counts 256 bytes for a message, 128 for a closed turn id, 256 for a Computer
 report tracker and 64 for a report position. It also counts the first
 position of every event id so a later command cannot reuse that id.
@@ -3174,7 +3174,7 @@ reporting success, so a binding cannot be mistaken for a saved model change.
 
 ## Conversation participation reads
 
-Chat, approvals, files and desktop checks use `@opencrane/conversations/participation` for NATS joins.
+Chat, approvals, files and desktop checks use `@opencrane/conversations-participation` for NATS joins.
 Removal refuses access before OpenFGA applies it. Joins need their
 applied receipt. Sockets watch member and participation streams, plus the actual team
 for private team sessions. They keep polling during blocked content reads and drain
@@ -4313,7 +4313,7 @@ replacement. No preparation worker is connected.
 
 ## Internal child requests (P4-8 PR 6 and PR 6b)
 
-[Conversations](../../libs/conversations/main/src/turns/children/child-requests.ts)
+[Conversations](../../libs/conversations/children/requests/src/child-requests.ts)
 exports review, intent, creation and first-input commands. The parent
 history loads with a ten-second deadline before the two-second access check. Each write
 checks membership, current parent joins, assistant permission and owner/payer membership.
@@ -4552,7 +4552,7 @@ The [publication routes](src/chat/commands/publications.ts) enforce the 160,000-
 body limit, check the signed-in member and return the
 [HTTP response](../../docs/api/group-chats.md#reviewed-child-publication).
 Only these routes call
-[`@opencrane/conversations/child-publication`](../../libs/conversations/main/src/turns/children/publications.ts)
+[`@opencrane/conversations-children-publication`](../../libs/conversations/children/publication/src/publications.ts)
 to load both conversations, review the text and save it in the parent chat.
 `test/conversations/children/delivery/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
 retries, access refusals, closure, HTTP/socket display and projection replay.
@@ -4788,7 +4788,7 @@ chat activity and unavailable or lagging history. Fresh-install qualification: N
 [Server](src/main.ts) starts [recovery](src/chat/children/child-recovery.ts) when chat
 is configured and writes are enabled. It stops recovery before its
 connections close. The conversations worker builds `childRequests`.
-[Conversations](../../libs/conversations/main/src/turns/children/recover-child-requests.ts)
+[Conversations](../../libs/conversations/children/recovery/src/recover-child-requests.ts)
 reads up to 32 candidates in saved order with Server's read-only PostgreSQL account.
 Server waits one second between pages. It extends the pause to at most 30 seconds
 when the outcome is uncertain. A full page continues the scan after the last
@@ -4810,7 +4810,7 @@ removes the candidate so later scans stop reading it. Tests cover crashes before
 append, lost replies beyond broker deduplication, two workers, restart and retained holds.
 
 Ops runs the durable handlers. Server calls `recoverPage` in
-`@opencrane/conversations/child-recovery`. Recovery stops at activation.
+`@opencrane/conversations-children-recovery`. Recovery stops at activation.
 It does not set a spending limit or send work to a computer.
 `test/conversations/children/recovery/child-recovery.test.ts` covers crashes, competing workers, changed index records,
 replay and access refusals with disposable NATS, PostgreSQL and OpenFGA.
@@ -5427,7 +5427,7 @@ Full root suite and fresh-install qualification: NOT RUN. The PR remains a draft
 
 ## Checked child activation, first part
 
-`@opencrane/conversations/children/activation` exports `activateRequestedChild(options, memberId, input, attempt)`.
+`@opencrane/conversations-children-requests/activation` exports `activateRequestedChild(options, memberId, input, attempt)`.
 The input uses the existing child-request shape and must match the original request id.
 It reuses `checkedChildInput` for history, saved creation/input and current access checks.
 Both histories load before the two-second write check. A final incremental parent read
@@ -5454,7 +5454,7 @@ Conflicts and uncertain writes remain queued for another recovery pass.
 
 ### Checked child root allocation
 
-[`@opencrane/conversations/children/root`](../../libs/conversations/main/src/turns/children/child-root.ts)
+[`@opencrane/conversations-children-requests/root`](../../libs/conversations/children/requests/src/child-root.ts)
 provides `allocateChildRoot(options, actor, memberId, input, attempt, selected)`.
 It shares `checkedChildActivation` with activation and requires an existing exact saved record.
 The request, creation, first input and current attempt supply the requester, child,

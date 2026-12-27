@@ -26,7 +26,7 @@ Its reader returns participant IDs from a checked creation record.
 ## How it connects
 
 [Conversation fields](../../main/README.md) supplies identifiers and conversation modes.
-[Participation](../../../../conversations/main/src/participation/README.md) reads the audience.
+[Participation](../../../../conversations/participation/README.md) reads the audience.
 
 ### Business logic
 

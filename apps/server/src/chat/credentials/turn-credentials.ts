@@ -26,15 +26,15 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 import type { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { modelForTask } from '@opencrane/models/routing';
-import { creationEvent } from '@opencrane/conversations/private-session';
-import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
+import { creationEvent } from '@opencrane/conversations-sessions-access/private';
+import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations-admission-authority';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { ChatOptions } from '../options.ts';
-import type { TurnStartReport } from '@opencrane/conversations/admission/types';
+import type { TurnStartReport } from '@opencrane/conversations-admission/types';
 import { requireOpenConversation, turnContextFor, TurnContextUnavailable }
-  from '@opencrane/conversations/turn-context';
+  from '@opencrane/conversations-history-replies/turn-context';
 
-import { renderInitialInput, initialReply } from '@opencrane/conversations/initial-reply';
+import { renderInitialInput, initialReply } from '@opencrane/conversations-history-replies/initial';
 import type { TurnCredentialDelivery } from './turn-credentials.types.ts';
 
 const initialDependenciesUnavailable = 'Initial Memory dependencies unavailable';

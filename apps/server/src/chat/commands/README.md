@@ -36,9 +36,9 @@ The chat handlers use these checks for signed-in members before acting on a requ
 [Conversations](../../../../../libs/conversations/main/src/sessions/README.md)
 reserves routine session ids. [Request checks](../../../../../libs/conversations/commands/README.md)
 validate the rest of a new conversation, message or Stop request.
-[Personal chat](../../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+[Personal chat](../../../../../libs/conversations/sessions/personal/src/personal-chat.ts)
 supplies the model and available payment options.
-[Closure history](../../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[Closure history](../../../../../libs/conversations/closure/src/closure-history.ts)
 identifies the turns the server can safely finish.
 
 ### Business logic

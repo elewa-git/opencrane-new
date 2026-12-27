@@ -4,79 +4,52 @@
 
 **Reading and continuing a chat**
 
-Member opens a chat → **Load the permitted history** → Show the page or prepare a reply
+Member opens or returns to a chat → **Look up colleagues, saved records and the welcome** → Caller receives the permitted result
 
-A member may scroll back through a chat or wonder whether a message was saved when the
-connection dropped. The history readers find the rows that member can see and link each
-message, reply and Stop to its turn.
+A member may look for a colleague or wonder whether a message was saved when the
+connection dropped. These readers find the answer within what that member can see.
 
 ## What it is responsible for
 
-Keep the first position of each command and track which messages, replies
-and Stops belong to each turn. Return only the rows this member can see.
+Find active colleagues for chat and check whether a command was saved. Decide whether
+the member's completed welcome belongs in their chat list.
 
 ## Main files
 
-- [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
-- [initial-reply.ts](initial-reply.ts) keeps facts separate from instructions.
-  It checks that both the reply and the turn fit before a pass can leave Server.
-- [Initial reply types](initial-reply.types.ts) describe the selected history,
-  thread and model for a turn.
-- [Closure history](closure-history.ts) checks which requests started and
-  whether a private process on the original computer has exited.
-- [Closure types](closure-history.types.ts) identify the computer that started
-  each turn and the endings already recorded.
-- [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
-  turn and has one saved report without the text.
-- [private-reply.types.ts](private-reply.types.ts) identifies the turn, thread and computer
-  that supplied a private reply.
-- [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
-- [Summary types](chat-summary.types.ts) describe the fields retained for each turn and report.
-- [Visible rows](rows.ts) load history from the current join. Server checks access
-  again before asking for display text and computer status.
-- [History options](rows.types.ts) let Server supply the current dispatcher status.
-- [public-history.ts](public-history.ts) checks creation details even when a page starts later.
 - [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
-- [Preferences](../../../../preferences/README.md) saves the read position
-  and archive choice for the member’s current join.
 - [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
-- [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
-- [Pagination](../../../../../projections/pagination/README.md) signs the position
-  for the next page and checks it on return.
-  [Protocol](../../../../../protocol/conversations/list/README.md) checks the query first.
 
 ## How it connects
 
-The [history route](../../../../../../apps/server/src/chat/live/history.ts) uses the
-same display rules for a page and a live socket. A change of join while
-loading invalidates the page.
+[Visible conversation history](../../../../history/public/README.md) selects the messages
+and summaries a member can see. [Turn history and replies](../../../../history/replies/README.md)
+prepares the history for an assistant's turn.
 
-[Server](../../../../../../apps/server/src/chat/credentials/turn-credentials.ts) checks the saved
-session and the first start report before sending any earlier exchanges to a
-computer. A replay cannot turn a shared conversation into a private one.
+The [command reader](reads.ts) uses the [history summary](../../../../history/summary/README.md)
+to find the original command. Event Store reads the earlier events on the first request
+and can reuse the summary as new events arrive.
 
-The [command reader](reads.ts) uses the summary to find
-the original command. Event Store reads the earlier events on the first request
-and can reuse the summary as new events arrive. A changed page token makes
-[the route](../../../../../../apps/server/src/chat/routes.ts) return a conflict.
+[Preferences](../../../../preferences/README.md) saves the member's archive choices.
+The welcome has its own archive choice in the chat list.
 
 ### Business logic
 
 ```mermaid
 flowchart TD
-  decision{"Did the join change while loading?"} -->|Yes| yesPath["Discard the page"]
-  decision -->|No| noPath["Check access before showing it"]
+  decision{"Can this active colleague join the chat?"} -->|Allowed| include["Include the colleague"]
+  decision -->|Refused| skip["Skip the colleague"]
+  decision -->|Check unavailable| report["Report the unavailable check"]
 ```
 
-- If the marker used to request the next page has been changed, Server reports a conflict.
-- If the prepared reply or turn is too large to send, Server does not release the pass the
-  computer needs for that turn.
+- A saved command must fall within the history visible since the member joined.
+- While the read table catches up, a member can recover only their own message or close.
+- The chat list waits only when an unseen change could affect the welcome row.
 
 <details>
 <summary>Technical details</summary>
 
-A member can scroll back through earlier messages and check whether a message
-was saved after losing the server's reply.
+`colleagues` finds people for chat. `chatChange` checks a saved command.
+`welcomeListChoice` decides how the completed welcome appears in the list.
 
 See [Conversation turns](../README.md) for the surrounding code.
 
@@ -84,8 +57,9 @@ See [Conversation turns](../README.md) for the surrounding code.
 
 ## How to run or test it
 
-Run [the chat summary test](../../../../../../apps/server/test/conversations/summary/chat-summary.test.ts)
-from the repository root with the local NATS test server installed.
+The [chat summary test](../../../../../../apps/server/test/conversations/summary/chat-summary.test.ts)
+covers the surrounding [history summary package](../../../../history/summary/README.md).
+Run it from the repository root with the local NATS test server installed.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
@@ -94,15 +68,17 @@ nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.te
 With the Server test services, run the [access tests](../../../../../../apps/server/test/conversations/access/permissions/chat-access-regression.test.ts)
 to check removal while loading history. The
 [initial delivery tests](../../../../../../apps/server/test/memory/delivery/initial/release/credentials.test.ts)
-check that a reply too large to send releases no pass.
+cover the surrounding [turn history and replies package](../../../../history/replies/README.md).
+They check that a reply too large to send releases no pass.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/conversations/access/permissions/chat-access-regression.test.ts
 nice -n 10 npx vitest run apps/server/test/memory/delivery/initial/release/credentials.test.ts
 ```
 
-[Bridge control](../../../../../../apps/server/test/computers/control/bridge/bridge-control.test.ts) checks
-that closing a chat stops active work and leaves finished turns alone.
+The [bridge control test](../../../../../../apps/server/test/computers/control/bridge/bridge-control.test.ts)
+covers the surrounding Computer controls. It checks that closing a chat stops active work
+and leaves finished turns alone.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/computers/control/bridge/bridge-control.test.ts

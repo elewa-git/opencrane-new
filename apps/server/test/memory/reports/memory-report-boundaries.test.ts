@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

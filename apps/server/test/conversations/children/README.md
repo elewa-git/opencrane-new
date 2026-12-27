@@ -42,7 +42,7 @@ The side conversation rules check the source message, access and activation befo
 assistant starts, and the tests read back the saved events.
 
 [Server](../../../src/chat/README.md) handles incoming requests.
-The [side conversation rules](../../../../../libs/conversations/main/src/turns/children/README.md)
+The [side conversation rules](../../../../../libs/conversations/children/README.md)
 check the source message, access and activation before an assistant may
 start. The tests read back the events saved in NATS.
 

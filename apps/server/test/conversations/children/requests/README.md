@@ -34,7 +34,7 @@ The tests compare each reply from Server with the original saved request and the
 conversation list.
 
 [Server chat handlers](../../../../src/chat/README.md) use the
-[side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).
+[side conversation rules](../../../../../../libs/conversations/children/README.md).
 The tests compare the HTTP response with the original request saved in NATS
 and the conversation list read from PostgreSQL.
 [Saved side chat checks](../../../../../../libs/events/conversations/membership/src/children.ts)

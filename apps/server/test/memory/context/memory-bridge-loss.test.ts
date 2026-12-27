@@ -16,7 +16,7 @@ import { conversations, readConversation } from '@opencrane/projections-conversa
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { recordBridgeReports, reportPosition } from '../../../src/chat/reports/reports.ts';

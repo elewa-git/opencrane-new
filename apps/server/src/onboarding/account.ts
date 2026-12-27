@@ -12,8 +12,8 @@ import {
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { savedMemberGroups } from '@opencrane/conversations/groups';
-import { memberCandidate } from '@opencrane/conversations/member-session';
+import { savedMemberGroups } from '@opencrane/conversations-groups';
+import { memberCandidate } from '@opencrane/conversations-participation/member-session';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import type { MemberAccount } from '@opencrane/people/admission';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

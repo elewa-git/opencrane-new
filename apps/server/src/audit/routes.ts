@@ -14,7 +14,7 @@ import { currentMembership } from '@opencrane/people/ownership/state';
 import { readAccountingProgress } from '@opencrane/budgets-accounting/progress';
 import { readMembershipProgress } from '@opencrane/people/membership-progress';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
 
 export interface AuditOptions {
   silo: string; store: EventStore; db: Query; binding: Binding;

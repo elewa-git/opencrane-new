@@ -12,7 +12,7 @@ import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { databases, until } from '@opencrane/authz/testing';
-import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { history } from '@opencrane/computers-lifecycle';
 
 import { assistantReply, type AssistantReply } from '../../../support/shared-assistant-messages.ts';

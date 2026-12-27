@@ -17,7 +17,7 @@ original conversation.
 
 This part of [Conversation events](../README.md) runs in memory.
 [Server](../../../../apps/server/src/chat/children/child-routes.ts) passes the member's request to
-[Conversations](../../../conversations/main/src/turns/children/README.md).
+[Conversations](../../../conversations/children/README.md).
 The command checks current access before saving a change.
 The [event reader](../../main/src/parse.ts) and [Projections](../../../projections/conversations/children/src/child-requests.ts)
 use the same rules when reading it back.

@@ -34,9 +34,9 @@ The tests send requests through Server's chat handlers and read the saved events
 what was actually shared.
 
 [Server chat handlers](../../../../src/chat/README.md) check the request
-against the [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).
+against the [side conversation rules](../../../../../../libs/conversations/children/README.md).
 The tests read the events in NATS to check what was actually shared.
-The [review checks](../../../../../../libs/conversations/main/src/turns/children/publication.validators.ts)
+The [review checks](../../../../../../libs/conversations/children/publication/src/publication.validators.ts)
 read the signed review fields before a test changes the turn or conversation.
 The [chat row checks](../../../../../../libs/protocol/chat/feed/src/feed.ts) keep extra
 fields in each message so a replay must match the whole original row.

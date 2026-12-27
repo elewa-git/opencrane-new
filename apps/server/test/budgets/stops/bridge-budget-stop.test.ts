@@ -16,8 +16,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { chatHistory } from '@opencrane/conversations/commands';
+import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { sha256Hex } from '@opencrane/events-digest';
 import { messageJsonSchema, messageObjectSchema } from '@opencrane/protocol-json';
 

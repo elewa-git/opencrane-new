@@ -12,7 +12,7 @@ import { wireSubject } from '@opencrane/event-store/contract';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { envelope } from '@opencrane/event-store/model-event';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
-import { conversationParticipationReader } from '@opencrane/conversations/access';
+import { conversationParticipationReader } from '@opencrane/conversations-participation/access';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';

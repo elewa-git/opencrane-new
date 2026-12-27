@@ -11,7 +11,7 @@ import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files-scanning';
 import { uploadFile } from '../apps/server/src/files/inspection/upload.ts';
 import { uploadFile as submitFile } from '@opencrane/files-submission/upload';
-import { chatHistory } from '@opencrane/conversations/commands';
+import { chatHistory } from '@opencrane/conversations-writes';
 import { fileCommand, ownConversation } from '@opencrane/files-submission/commands';
 
 async function commands(importOriginal) {
@@ -22,7 +22,7 @@ vi.mock('@opencrane/files-submission/commands', commands);
 function conversation() {
   return { chatHistory: vi.fn() };
 }
-vi.mock('@opencrane/conversations/commands', conversation);
+vi.mock('@opencrane/conversations-writes', conversation);
 let directory, server, settings, tls, now, mode, received, requests, options, previous;
 let heldReply;
 const bytes = Buffer.from('Meeting at ten.');
