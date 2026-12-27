@@ -30,3 +30,21 @@ export interface WebsiteIdentity
   /** Require this peer's certificate in addition to checking the issuer. */
   peer: Buffer;
 }
+
+/** Choose a private website connection by installation and role, without a configurable URL. */
+export interface WebsiteConnection
+{
+  /** Give this participant only its own private key and the expected peer's public certificate. */
+  identity: WebsiteIdentity;
+  /** Select the listener's port. Only the app opening a socket may request an ephemeral port. */
+  port: number;
+  /** Use a single DNS label for this installation. Omit only for a loopback certificate. */
+  namespace?: string;
+}
+
+/** Bind a website listener to its own Pod IP or keep an isolated test on loopback. */
+export interface WebsiteListenerSettings extends WebsiteConnection
+{
+  /** Require one IP with a namespace. Omit both when using loopback certificates. */
+  address?: string;
+}
