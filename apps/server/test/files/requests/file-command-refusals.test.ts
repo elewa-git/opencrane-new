@@ -9,6 +9,15 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files/refusals';
 
+// Keep the original wire values independent of the command’s validator.
+const uploadRecorded = 'file.uploaded';
+const deliveryRecorded = 'file.delivered';
+const conversationCreated = 'conversation.created';
+const memberJoined = 'member.joined';
+const assistantCreated = 'assistant.created';
+const personal = 'personal';
+const human = 'human';
+
 async function malformedCommand()
 {
   const store = {
@@ -31,7 +40,7 @@ async function malformedCommand()
     silo: 'test',
     memberId: 'alice',
     eventId: 'malformed',
-    type: 'file.uploaded',
+    type: uploadRecorded,
     value: malformed,
   } as const;
   try {
@@ -53,23 +62,28 @@ async function missingUpload()
     sequence: 1,
     event: {
       id: 'created', commandId: 'created', silo: 'test', subject: 'conversation-conversation',
-      type: 'conversation.created', data: { conversationId: 'conversation', createdBy: 'alice', assistantId: 'personal' },
+      type: conversationCreated,
+      data: {
+        conversationId: 'conversation',
+        createdBy: 'alice',
+        assistantId: 'personal',
+      },
       correlation: {},
-      principal: { kind: 'human', id: 'alice' }, source: 'test', time: new Date().toISOString(),
+      principal: { kind: human, id: 'alice' }, source: 'test', time: new Date().toISOString(),
     },
   };
   const membership: StoredEvent = {
     sequence: 1,
     event: {
       id: 'joined', commandId: 'joined', silo: 'test', subject: 'member-alice',
-      type: 'member.joined', data: { memberId: 'alice' },
+      type: memberJoined, data: { memberId: 'alice' },
       correlation: {},
-      principal: { kind: 'human', id: 'alice' }, source: 'test', time: new Date().toISOString(),
+      principal: { kind: human, id: 'alice' }, source: 'test', time: new Date().toISOString(),
     },
   };
   const assistant: StoredEvent = { ...conversation, event: { ...conversation.event,
-    type: 'assistant.created', subject: 'assistant-personal',
-    data: { assistantId: 'personal', ownerId: 'alice', kind: 'personal' },
+    type: assistantCreated, subject: 'assistant-personal',
+    data: { assistantId: 'personal', ownerId: 'alice', kind: personal },
   } };
   const rowsBySubject = new Map([
     ['assistant-personal', [assistant]],
@@ -102,7 +116,7 @@ async function missingUpload()
     silo: 'test',
     memberId: 'alice',
     eventId: 'delivery-event',
-    type: 'file.delivered',
+    type: deliveryRecorded,
     value,
   } as const;
   try {

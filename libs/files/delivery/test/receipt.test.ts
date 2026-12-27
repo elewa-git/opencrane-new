@@ -6,6 +6,10 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 
 import { alreadyDelivered } from '../src/receipt.ts';
 
+// Keep the historical wire values independent of the current event definitions.
+const deliveryRecorded = 'file.delivered';
+const uploadRecorded = 'file.uploaded';
+const human = 'human';
 const fileId = 'notes';
 const computerId = 'desktop';
 const receipt: StoredEvent = {
@@ -14,11 +18,11 @@ const receipt: StoredEvent = {
     id: 'saved',
     commandId: 'delivery',
     subject: 'conversation-chat',
-    type: 'file.delivered',
+    type: deliveryRecorded,
     source: 'test',
     silo: 'test',
     time: '2026-11-07T10:00:00.000Z',
-    principal: { kind: 'human', id: 'alice' },
+    principal: { kind: human, id: 'alice' },
     correlation: {},
     data: { conversationId: 'chat', fileId, computerId, sha256: 'a'.repeat(64) },
   },
@@ -39,7 +43,7 @@ function acceptsRecordedOutcomes()
 
 function requiresBothIdentifiers()
 {
-  const event = { ...receipt.event, type: 'file.uploaded', data: {} };
+  const event = { ...receipt.event, type: uploadRecorded, data: {} };
   const unrelated = { ...receipt, event };
   const differentFile = alreadyDelivered([receipt], 'other', computerId);
   const differentComputer = alreadyDelivered([receipt], fileId, 'laptop');

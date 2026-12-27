@@ -103,14 +103,14 @@ it('rejects malformed roles instead of treating them as removals', rejectsNonTex
 it('accepts command digests and refuses private invitation data', keepsPrivateFieldsOut);
 it('limits each list of completed departure actions', boundsDepartureSections);
 
-
 /** Pin the three records older installations replay when rebuilding a team. */
 function teamChangesInOrder()
 {
+  const teamStream = 'team';
   const names: string[] = [];
   for (const entry of identityEvents)
   {
-    if (entry.stream === 'team')
+    if (entry.stream === teamStream)
       names.push(entry.type);
   }
   const recorded = ['team.created', 'team.member_added', 'team.member_removed'];
