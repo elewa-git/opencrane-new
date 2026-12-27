@@ -20,6 +20,10 @@ and the sign-in response before the store can save a grant.
 settings after checking the client registration. The [grant store](credentials.ts)
 uses the directory to locate a private file and the client ID to check its intended audience.
 
+The [private file checks](../../../../files/README.robot.md) distinguish a missing
+grant from a file the service could not read. Only a missing file means the member
+has no linked account.
+
 ## How to run or test it
 
 From the repository root, run the linking and renewal tests with a simulated provider.

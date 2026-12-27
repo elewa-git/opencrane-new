@@ -1,15 +1,18 @@
+/** @file Store a personal ChatGPT grant and serialise changes for the same member. */
+
 import { randomBytes } from 'node:crypto';
 import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { sha256Hex } from '@opencrane/events-digest';
+
 import { EncryptJWT, jwtDecrypt } from 'jose';
-import { z } from 'zod';
-import { credential, type Credential } from './schema.ts';
-import type { CredentialClient as Client } from './schema.ts';
+
+import { sha256Hex } from '@opencrane/events-digest';
+import { missingFile } from '@opencrane/secrets-files/missing';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 
-const missing = z.object({ code: z.literal('ENOENT') });
+import { credential, type Credential, type CredentialClient as Client } from './schema.ts';
+
 const prefix = 'secret:provider-';
 const issuer = 'OpenCrane ChatGPT link';
 const storedCredential = credential.partial({ consentId: true });
@@ -47,7 +50,7 @@ export function credentialStore(config: Client, key: Uint8Array) {
       // Identify an older grant by its encrypted file until renewal saves the id with it.
       return { ...saved, consentId: saved.consentId ?? sha256Hex(encrypted) };
     } catch (error) {
-      if (missing.safeParse(error).success) return undefined;
+      if (missingFile.safeParse(error).success) return undefined;
       throw error;
     }
   }
