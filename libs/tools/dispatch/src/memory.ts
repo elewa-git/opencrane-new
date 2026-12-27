@@ -11,6 +11,11 @@ import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request'
 import { mcpDispatchRouteSchema } from './route.ts';
 
 type Route = z.infer<typeof mcpDispatchRouteSchema>;
+/** A policy without a published destination can have either identifier unset. */
+type Destination = {
+  serverId: Route['serverId'] | null;
+  connectionId: Route['connectionId'] | null;
+};
 type Operation = typeof MemoryTool[keyof typeof MemoryTool];
 
 const preparationReply = z.strictObject({ preparationId: z.uuid(), inputGeneration: z.string() });
@@ -18,7 +23,7 @@ const historyReadMs = 10_000;
 const unavailable = 'Memory preparation unavailable';
 
 /** Exclude other tools, including a connection that shares only the server name. */
-function builtInMemory(route: Route)
+export function isBuiltInMemory(route: Destination)
 {
   return route.serverId === memoryPolicyServerId && route.connectionId === memoryPolicyConnectionId;
 }
@@ -29,7 +34,7 @@ export function memoryPreparation(routes: readonly Route[])
   /** Bind the address before Approver signs the generation. Refuse remote locators. */
   function preparationRoute()
   {
-    const selected = routes.find(builtInMemory);
+    const selected = routes.find(isBuiltInMemory);
     if (!selected?.generation)
       throw new Error(unavailable);
     const { upstream } = mcpDispatchRouteSchema.parse(selected);

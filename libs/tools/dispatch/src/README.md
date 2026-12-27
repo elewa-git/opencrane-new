@@ -13,7 +13,8 @@ decision to send to the [dispatcher](../../../models/main/src/mcp-dispatch.ts).
 check a local destination. The local tool receives the revision and generation.
 The gateway consumes the permit before contacting that tool.
 
-[Memory](memory.ts) sends a signed preparation to the bound local address.
+[Memory](memory.ts) matches the built-in server and connection for both
+permit checks and signed preparation at the bound local address.
 It rejects redirects and checks the returned preparation before the access check.
 
 [Observation](observation.ts) interprets gateway log lines and remote outcomes separately.

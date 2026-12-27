@@ -1,6 +1,10 @@
 /** @file Use one permitted tool call and record whether it reached its destination. */
 
 import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
+import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';
 import {
   remoteDispatchAdapter,
   ToolAdmissionEventType,
@@ -51,8 +55,9 @@ const personalUnavailable = 'Personal tool unavailable';
 type Policy = McpPermitRequest['policy'];
 /** Require a way to release the selected personal credential when a remote tool needs one. */
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
-  if (policy.policy.accountMode === 'none') return true;
-  return policy.policy.accountMode === 'personal' && Boolean(policy.personal) &&
+  if (policy.policy.accountMode === ToolAccountMode.None)
+    return true;
+  return policy.policy.accountMode === ToolAccountMode.Personal && Boolean(policy.personal) &&
     hasCredentialDispatch;
 }
 
@@ -65,11 +70,6 @@ function requirePersonalRelease(policy: Policy,
       release.selectionRevision !== policy.personal.selectionRevision) {
     throw new Error(personalUnavailable);
   }
-}
-
-/** Recognise the silo’s Memory tool so it can use its own lifetime and local route. */
-function isBuiltInMemory(policy: Policy) {
-  return policy.policy.serverId === 'memory' && policy.policy.connectionId === 'server';
 }
 
 /** Reject an unregistered destination or one that cannot verify the approved revision. */
@@ -91,8 +91,8 @@ function routeFor(serverId: string, connectionId: string,
 function requireContract(policy: Policy, options: McpDispatchOptions | undefined): Route
 {
   // Keep built-in memory on this path. Other hosted images still need image admission.
-  const builtInMemory = isBuiltInMemory(policy);
-  if (policy.serverKind === 'hosted' && !builtInMemory) {
+  const builtInMemory = isBuiltInMemory(policy.policy);
+  if (policy.serverKind === ToolServerSource.Hosted && !builtInMemory) {
     throw new Error('Hosted image admission unavailable');
   }
   /** Check whether this policy refers to a route in the installed catalogue. */
@@ -103,7 +103,7 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
   if (!policy.personal && (options?.routes.some(configured) || builtInMemory)) {
     return routeFor(policy.policy.serverId!, policy.policy.connectionId!, options);
   }
-  if (!policy.gatewayBinding || !policy.locator || policy.serverKind !== 'remote' ||
+  if (!policy.gatewayBinding || !policy.locator || policy.serverKind !== ToolServerSource.Remote ||
       !remoteAccountAvailable(policy, Boolean(options?.credentialDispatch))) {
     throw new Error('Remote MCP unavailable');
   }
@@ -119,7 +119,7 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
 
 /** Limit each permit according to the tool and the credential it needs. */
 function dispatchLifetimeMs(policy: Policy) {
-  if (isBuiltInMemory(policy)) {
+  if (isBuiltInMemory(policy.policy)) {
     return memoryContextLifetimeMs(policy.name);
   }
   if (policy.personal) {
@@ -499,8 +499,9 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
       // Published calls also recheck this position after saving their start.
       const command = { event, expectedSequence, deadline, historyChecked: true as const };
       const result = await store.append(command);
-      if (result.status === 'appended') return result.sequence;
-      if (result.status !== 'conflict' || attempt === 2) {
+      if (result.status === AppendStatus.Appended)
+        return result.sequence;
+      if (result.status !== AppendStatus.Conflict || attempt === 2) {
         throw new Error('MCP admission refused');
       }
       const currentPosition = await store.head(subject, deadline);

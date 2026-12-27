@@ -1,7 +1,7 @@
 /** @file Check the published tool route before a gateway can use it as a destination. */
 import { assert, it } from 'vitest';
 
-import { memoryPreparation } from '../src/memory.ts';
+import { isBuiltInMemory, memoryPreparation } from '../src/memory.ts';
 import { mcpDispatchRouteSchema } from '../src/route.ts';
 
 const destination = {
@@ -66,3 +66,15 @@ function refusesUnboundPreparation()
 }
 
 it('prepares Memory only on a versioned local route', refusesUnboundPreparation);
+
+/** Keep the longer Memory permit lifetime exclusive to the built-in connection. */
+function recognisesMemoryConnection()
+{
+  assert.isTrue(isBuiltInMemory(destination));
+  assert.isFalse(isBuiltInMemory({ serverId: 'memory', connectionId: 'other' }));
+  assert.isFalse(isBuiltInMemory({ serverId: 'other', connectionId: 'server' }));
+  assert.isFalse(isBuiltInMemory({ serverId: 'memory', connectionId: null }));
+  assert.isFalse(isBuiltInMemory({ serverId: null, connectionId: 'server' }));
+}
+
+it('requires both identifiers for the built-in Memory policy', recognisesMemoryConnection);

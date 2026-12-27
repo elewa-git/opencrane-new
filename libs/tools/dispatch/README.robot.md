@@ -23,6 +23,10 @@ including a remote locator. The dispatcher obtains that from the checked policy.
 
 ## Signed Memory preparation
 
+Use `isBuiltInMemory` from `@opencrane/tools-dispatch/memory` when choosing
+the local route or its permit lifetime. Require both exact identifiers.
+A partial policy cannot select the built-in receiver.
+
 Only [Agent Gateway](../../../apps/agent-gateway/src/tool-listener.ts) binds
 `memoryPreparation` from `@opencrane/tools-dispatch/memory`. Look up the
 built-in `memory/server` route for each request. Require a generation and
