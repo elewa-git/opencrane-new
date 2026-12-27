@@ -53,9 +53,10 @@ Dates use `z.iso.datetime({ offset: true })`, so UTC and explicit offsets are ac
 | `@opencrane/events-grants/changes` | Grant states |
 | `@opencrane/events-grants/recipients` | Recipient kinds |
 | `@opencrane/events-tools-catalogue/modes` | Account modes |
-| `@opencrane/protocol-record-receipts/progress` | Progress states |
+| `@opencrane/protocol-record-receipts/progress` | Progress states via `projectionState` |
 | `@opencrane/protocol-tools-register/availability` | Base availability fields |
 | `@opencrane/protocol-tools-access/membership` | Membership status |
+| `@opencrane/protocol-tools-publication` | Publication result via `PublicationResult` |
 | `zod` | Schema construction and parsing |
 
 ## Callers

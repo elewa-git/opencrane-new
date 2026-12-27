@@ -6,8 +6,8 @@ This folder holds the contracts that My tools and Server share when a member man
 
 ## Main files
 
-- [personal-connections.ts](personal-connections.ts) contains the schemas, shared values and their main types. It is the package's `.` export.
-- [personal-connections.types.ts](personal-connections.types.ts) contains types for a profile detail, a profile row and a connection need. It is the `/types` export.
+- [personal-connections.ts](personal-connections.ts) contains the runtime schemas and shared values. It is the package's `.` export.
+- [personal-connections.types.ts](personal-connections.types.ts) contains the type declarations for tools, profiles, connection settings, connection needs, pending keys and sign-in chats. It is the type-only `/types` export.
 
 ## How the source is grouped
 

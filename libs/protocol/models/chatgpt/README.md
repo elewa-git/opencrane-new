@@ -20,9 +20,11 @@ flowchart LR
   Server[Server]
   Package["@opencrane/protocol-models-chatgpt"]
   Zod[zod]
+  ConversationIds["@opencrane/events-conversations/ids"]
   Web -.->|imports| Package
   Server -.->|imports| Package
   Package -.->|imports| Zod
+  Package -.->|imports| ConversationIds
   Server -->|account status and usage| Web
 ```
 
@@ -87,7 +89,7 @@ The [test guide](test/README.md) describes the usage behaviour covered by tests.
 
 ## Where to read more
 
-[plan.ts](src/plan.ts) exports `chatGptPlanRefusalSchema`, `ChatGptPlanRefusal` and `chatGptPlanOfferIdSchema` at `@opencrane/protocol-models-chatgpt/plan`.
+[plan.ts](src/plan.ts) exports `chatGptPlanRefusalSchema` and `chatGptPlanOfferIdSchema` at `@opencrane/protocol-models-chatgpt/plan`. [plan.types.ts](src/plan.types.ts) exports `ChatGptPlanRefusal` at `@opencrane/protocol-models-chatgpt/plan/types`. Sign-in and usage contracts stay at the package root.
 
 - [Technical guide](README.robot.md) for exact fields and limits
 - [Source guide](src/README.md) for the layout of the code

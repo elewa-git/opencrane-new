@@ -6,9 +6,11 @@ This folder holds the checks for chat rows, history pages and live updates.
 
 ## Main file
 
-[feed.ts](feed.ts) contains every schema and type in the package. The root import `@opencrane/protocol-chat-feed` exposes it directly.
+[feed.ts](feed.ts) contains every schema in the package. The root import `@opencrane/protocol-chat-feed` exposes it directly.
 
-The file starts with computer state and subscribe requests. It then builds the row check, the live update messages and the history page.
+[feed.types.ts](feed.types.ts) contains the `ComputerState` and `ChatRow` types. The type-only import `@opencrane/protocol-chat-feed/types` exposes it directly.
+
+The schema file starts with computer state and subscribe requests. It then builds the row check, the live update messages and the history page.
 
 ## Boundaries
 

@@ -8,9 +8,9 @@
 | `.` export | [src/personal-connections.ts](src/personal-connections.ts) |
 | `/types` export | [src/personal-connections.types.ts](src/personal-connections.types.ts) |
 | Callers | My tools and Server |
-| Source imports | `zod`, `@opencrane/events-fields/ids`, `@opencrane/protocol-tools-register` |
+| Source imports | `zod`, `@opencrane/events-connections/identifiers`, `@opencrane/events-connections/profiles`, `@opencrane/events-fields/ids`, `@opencrane/protocol-tools-register` |
 
-Unless stated otherwise, identifiers use `recordIdSchema` from `@opencrane/events-fields/ids`.
+Connection identifiers come from `@opencrane/events-connections/identifiers`. Profile choices come from `@opencrane/events-connections/profiles`. Unless stated otherwise, other identifiers use `recordIdSchema` from `@opencrane/events-fields/ids`.
 
 ## Shared values
 
@@ -105,9 +105,9 @@ The key receipt, pending key, assistant and revocation schemas strip unknown fie
 
 ## Types
 
-The `.` export provides `MyTool`, `PersonalProfileMetadata`, `PersonalConnectionSettings`, `PendingPersonalKey` and `PersonalOAuthChat`.
+The type-only `/types` export provides `MyTool`, `PersonalProfileMetadata`, `PersonalConnectionSettings`, `PendingPersonalKey`, `PersonalOAuthChat`, `PersonalProfileDetail`, `PersonalProfileRow` and `PersonalConnectionNeed`.
 
-The `/types` export provides `PersonalProfileDetail`, `PersonalProfileRow` and `PersonalConnectionNeed`.
+Use the `.` export for runtime schemas and shared values.
 
 ```ts
 import type { PersonalProfileRow } from '@opencrane/protocol-tools-personal/types'

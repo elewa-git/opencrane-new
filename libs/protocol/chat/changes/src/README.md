@@ -1,6 +1,6 @@
 # Chat change source
 
-[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat change replies](../README.md) › Chat change source
+[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat Message Contracts](../../README.md) › [Chat change replies](../README.md) › Chat change source
 
 This folder holds the schemas that check replies to chat changes. Callers reach them through `@opencrane/protocol-chat-changes`.
 
@@ -18,7 +18,7 @@ The saved message schema reuses the `status` and `commandId` definitions from th
 
 The code here describes and checks data. Saving changes, deciding on access or refusals, updating projections and retrying requests all belong to other parts of the system.
 
-The welcome refusal reason comes from `@opencrane/protocol-agents-welcome/types`.
+The welcome refusal reason comes from `@opencrane/protocol-agents-welcome/types`. The append status and projection progress checks come from `@opencrane/protocol-record-receipts/progress`.
 
 ## Who calls it
 

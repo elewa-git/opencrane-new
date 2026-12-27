@@ -1,14 +1,18 @@
 # Chat Feed Technical Contract
 
-Root import `@opencrane/protocol-chat-feed` exposes `src/feed.ts` directly.
+Root import `@opencrane/protocol-chat-feed` exposes the runtime schemas in `src/feed.ts` directly.
+
+Type-only import `@opencrane/protocol-chat-feed/types` exposes `ComputerState` and `ChatRow` from `src/feed.types.ts` directly.
 
 ## Exports
 
 | Symbol | Contract |
 | --- | --- |
-| `computerStateSchema`, `ComputerState` | `ready`, `starting`, `recovering` or `not_applicable` |
+| `computerStateSchema` | Root export. `ready`, `starting`, `recovering` or `not_applicable` |
+| `ComputerState` | `/types` export. Type for the computer state |
 | `chatSubscribeSchema` | Strict `subscribe` request for topic `conversation`, with `conversationId`, non-negative integer `since` and optional non-negative integer `generation` |
-| `chatRowSchema`, `ChatRow` | Display row with rules that depend on `type` |
+| `chatRowSchema` | Root export. Display row with rules that depend on `type` |
+| `ChatRow` | `/types` export. Type for a display row |
 | `chatUpdateKind` | Enum values `event`, `ready`, `resync` and `refused` |
 | `chatMessageSchema` | Union of the conversation update and `budget_stop` |
 | `privateReplySchema` | Strict `private_reply` message |
@@ -52,7 +56,9 @@ An invalid creation row reports one issue, `Invalid conversation mode`, at path 
 
 ## Dependencies
 
-`zod`, `protocol-json`, `events-conversations`, `events-conversations-activity`, `events-conversations-membership`, `events-conversations-reports`, `events-decisions` and `events-tools-calls`.
+`zod`, `protocol-json`, `events-conversations`, `events-conversations-activity`, `events-conversations-children`, `events-conversations-membership`, `events-conversations-reports`, `events-decisions` and `events-tools-calls`.
+
+`ChildPublicationKind` from `@opencrane/events-conversations-children/publication` supplies the final and interim kinds.
 
 Runtime importers are server, web, conversations and `protocol-connection-socket`.
 

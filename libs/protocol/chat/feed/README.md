@@ -24,6 +24,7 @@ flowchart LR
   feed -.-> json["protocol-json"]
   feed -.-> convo["events-conversations"]
   feed -.-> activity["events-conversations-activity"]
+  feed -.-> children["events-conversations-children"]
   feed -.-> membership["events-conversations-membership"]
   feed -.-> reports["events-conversations-reports"]
   feed -.-> decisions["events-decisions"]
@@ -69,7 +70,7 @@ Callers handle access, storage, delivery and the order in which updates are appl
 
 ## How to run or test it
 
-This package is a library, so callers import it from `@opencrane/protocol-chat-feed`.
+This package is a library. Callers import its checks from `@opencrane/protocol-chat-feed` and its types from `@opencrane/protocol-chat-feed/types`.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/protocol/chat/feed

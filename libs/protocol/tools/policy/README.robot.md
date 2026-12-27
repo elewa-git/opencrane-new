@@ -2,13 +2,15 @@
 
 ## Contract
 
-The package root import is `@opencrane/protocol-tools-policy`. The source file is `src/integrations.ts`.
+The package root import is `@opencrane/protocol-tools-policy`. It provides the runtime schemas and `readSavedToolPolicy` from [src/integrations.ts](src/integrations.ts).
+
+The type-only import is `@opencrane/protocol-tools-policy/types`. It provides `ToolPolicy` and `ToolModeCommand` from [src/integrations.types.ts](src/integrations.types.ts).
 
 | Export | Purpose |
 | --- | --- |
 | `toolPolicySchema` | Checks a saved server policy |
-| `ToolPolicy` | Output type inferred from `toolPolicySchema` |
-| `ToolModeCommand` | Type for a request to change one tool's mode |
+| `ToolPolicy` | Output type inferred from `toolPolicySchema`, in the `/types` export |
+| `ToolModeCommand` | Type for a request to change one tool's mode, in the `/types` export |
 | `toolPolicyReplySchema` | Checks the outer save reply |
 | `readSavedToolPolicy` | Returns the checked policy from an appended reply |
 
@@ -49,7 +51,7 @@ Policy dates use `z.iso.datetime()` with its default options, so they must be in
 
 ## Mode command
 
-`ToolModeCommand` contains `commandId`, nullable `connectionId`, `toolName`, `toolRevision`, `mode` and `expectedSequence`. It is a TypeScript type and has no runtime check in this package.
+`ToolModeCommand` contains `commandId`, nullable `connectionId`, `toolName`, `toolRevision`, `mode` and `expectedSequence`. It is a type only, imported from `/types`, and has no runtime check in this package.
 
 ## Save reply
 
@@ -57,7 +59,7 @@ Policy dates use `z.iso.datetime()` with its default options, so they must be in
 
 `readSavedToolPolicy` applies these rules in order.
 
-1. A missing policy, or a status refused by `appendReceiptSchema.shape.status`, throws `The save reply did not include a policy`. The same message covers both cases.
+1. A missing policy, or a status refused by `appendStatusSchema`, throws `The save reply did not include a policy`. The same message covers both cases.
 2. The policy is parsed with `toolPolicySchema`. Invalid fields cause a Zod error.
 3. The parsed policy is returned.
 
@@ -71,7 +73,7 @@ The tests use `appended` as the accepted status.
 | `@opencrane/events-tools-catalogue` | Discovered server data |
 | `@opencrane/events-tools-catalogue/modes` | Tool and account modes |
 | `@opencrane/events-tools-catalogue/publication` | Publication intent |
-| `@opencrane/protocol-record-receipts` | Append status |
+| `@opencrane/protocol-record-receipts/progress` | Append status through `appendStatusSchema` |
 | `zod` | Schema construction and parsing |
 
 ## Callers

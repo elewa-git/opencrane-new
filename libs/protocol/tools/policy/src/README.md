@@ -6,7 +6,9 @@ This folder defines saved tool policies, tool mode commands and the check for sa
 
 ## Main file
 
-[`integrations.ts`](integrations.ts) holds every declaration in the package. `toolPolicySchema` checks a policy, and `readSavedToolPolicy` returns one from a confirmed save reply.
+[`integrations.ts`](integrations.ts) holds the runtime schemas and is the package root export. `toolPolicySchema` checks a policy, and `readSavedToolPolicy` returns one from a confirmed save reply.
+
+[`integrations.types.ts`](integrations.types.ts) holds the `ToolPolicy` and `ToolModeCommand` types. It is the type-only `/types` export.
 
 ## Boundaries
 

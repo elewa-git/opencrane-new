@@ -6,7 +6,9 @@ This folder holds the definitions that Server and Web share when they handle a l
 
 ## Main files
 
-[plan.ts](plan.ts) exports `chatGptPlanRefusalSchema`, `ChatGptPlanRefusal` and `chatGptPlanOfferIdSchema` at `@opencrane/protocol-models-chatgpt/plan`.
+[plan.ts](plan.ts) defines `chatGptPlanRefusalSchema` and `chatGptPlanOfferIdSchema` for `@opencrane/protocol-models-chatgpt/plan`, with 64-character lower-case hexadecimal offer identifiers and imports from `@opencrane/events-conversations/ids`.
+
+[plan.types.ts](plan.types.ts) holds the standalone `ChatGptPlanRefusal` type for `@opencrane/protocol-models-chatgpt/plan/types`.
 
 [chatgpt.ts](chatgpt.ts) is the package's main public entry point. It contains three groups of definitions.
 

@@ -18,8 +18,9 @@ identifiers Web can receive when it asks for a status.
 
 ## Main files
 
-[Chat origin](origin.ts) checks a chat's origin with `chatOriginSchema`,
-available from `@opencrane/protocol-conversations-children/origin`.
+[Chat origin](origin.ts) exports `chatOriginSchema` via
+`@opencrane/protocol-conversations-children/origin` and reveals the original
+message only if the requester can see the parent.
 
 [Child requests](child-requests.ts) requires explicit reviewed choices
 and recognises stale reviews and queued, failed or unconfirmed starts.

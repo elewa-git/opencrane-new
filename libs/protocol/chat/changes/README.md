@@ -1,6 +1,6 @@
 # Chat change replies
 
-[OpenCrane](../../../../README.md) › [Shared libraries](../../../README.md) › [Protocol](../../README.md) › Chat change replies
+[OpenCrane](../../../../README.md) › [Shared libraries](../../../README.md) › [Protocol](../../README.md) › [Chat Message Contracts](../README.md) › Chat change replies
 
 Save a chat change → **Check the reply** → Show the result
 
@@ -14,7 +14,7 @@ For example, Web can check the reply to a sent message. A valid receipt gives it
 
 ## Where it fits
 
-The server, Web and `conversations-preferences` import this package at runtime. It uses Zod for checking and takes one refusal reason from the welcome protocol.
+The server, Web and `conversations-preferences` import this package at runtime. It uses Zod for checking and takes one refusal reason from the welcome protocol. The checks for saved status and projection progress come from the record receipts protocol.
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,7 @@ flowchart LR
   preferences[conversations-preferences] -.-> changes
   changes -.-> zod[zod]
   changes -.-> welcome[protocol-agents-welcome]
+  changes -.-> receipts[protocol-record-receipts]
   reply[Reply data] -->|checked by caller| changes
   changes -->|parsed value or validation error| result[Caller handles result]
 ```

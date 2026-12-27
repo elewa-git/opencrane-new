@@ -1,13 +1,17 @@
 # Chat Context Technical Contract
 
-Root import `@opencrane/protocol-chat-context` exposes `src/context.ts` directly.
+Root import `@opencrane/protocol-chat-context` exposes the runtime schemas in `src/context.ts` directly.
+
+Type-only import `@opencrane/protocol-chat-context/types` exposes `ChatContext` and `MemoryAdmission` from `src/context.types.ts` directly.
 
 ## Exports
 
 | Symbol | Contract |
 | --- | --- |
-| `chatContextSchema`, `ChatContext` | Member, assistant and optional chat details |
-| `memoryAdmissionSchema`, `MemoryAdmission` | Strict object with `state` set to `disabled` and `failing` as an array of strings |
+| `chatContextSchema` | Root export. Member, assistant and optional chat details |
+| `ChatContext` | `/types` export. Type for the chat context |
+| `memoryAdmissionSchema` | Root export. Strict object with `state` set to `disabled` and `failing` as an array of strings |
+| `MemoryAdmission` | `/types` export. Type for the disabled memory report |
 
 ## Context fields
 

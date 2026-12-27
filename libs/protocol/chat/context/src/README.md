@@ -8,6 +8,8 @@ This folder holds the checks for the member, assistant and options that surround
 
 [context.ts](context.ts) contains the chat context, plan offer and memory status checks. The root import `@opencrane/protocol-chat-context` exposes the file directly. The plan offer check is used inside the file and has no export of its own.
 
+[context.types.ts](context.types.ts) contains the `ChatContext` and `MemoryAdmission` types. The type-only import `@opencrane/protocol-chat-context/types` exposes it directly.
+
 ## Boundaries
 
 Role, model and ChatGPT account rules come from the packages that own them. This file combines those rules into one context. The decisions behind the reported values are made elsewhere.

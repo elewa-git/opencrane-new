@@ -8,10 +8,9 @@ These tests check that valid chat data passes and malformed data is rejected bef
 
 | File | Area covered |
 | --- | --- |
-| [chat-mode.test.ts](chat-mode.test.ts) | Members and assistant on a newly created chat |
+| [chat-mode.test.ts](chat-mode.test.ts) | Members and assistant on a newly created chat, and command activity shown in a row |
 | [chat-update.test.ts](chat-update.test.ts) | Live conversation updates |
 | [child-publication.test.ts](child-publication.test.ts) | Rows published from child chats |
-| [chat-mode.test.ts](chat-mode.test.ts) | Command activity shown in a row |
 
 ## Boundaries
 

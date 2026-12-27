@@ -1,6 +1,6 @@
 # Chat directory tests
 
-[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat directory protocol](../README.md) › Chat directory tests
+[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat Message Contracts](../../README.md) › [Chat directory protocol](../README.md) › Chat directory tests
 
 This folder contains the automated Vitest checks for `@opencrane/protocol-chat-directory`.
 

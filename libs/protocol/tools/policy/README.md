@@ -21,7 +21,7 @@ flowchart LR
   Catalogue["Tool catalogue facts"]
   Policy["@opencrane/protocol-tools-policy"]
   Events["Tool catalogue and gateway event schemas"]
-  Receipts["@opencrane/protocol-record-receipts"]
+  Receipts["@opencrane/protocol-record-receipts/progress"]
   Zod["zod"]
 
   Projections -.->|imports| Policy
@@ -54,7 +54,7 @@ flowchart TD
 
 ## What it is responsible for
 
-The package owns the policy shape, the tool mode command type and the check applied to a save reply.
+The package owns the policy shape, the tool mode command type and the check applied to a save reply. Import the `ToolPolicy` and `ToolModeCommand` types from `@opencrane/protocol-tools-policy/types`. Runtime checks stay at the package root.
 
 Callers store policies, apply choices and control access. [Integration facts](../facts/README.md) have their own package, and hosted admission is handled separately.
 

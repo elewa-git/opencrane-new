@@ -1,6 +1,6 @@
 # Chat participants source
 
-[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat participants protocol](../README.md) › Chat participants source
+[OpenCrane](../../../../../README.md) › [Shared libraries](../../../../README.md) › [Protocol](../../../README.md) › [Chat Message Contracts](../../README.md) › [Chat participants protocol](../README.md) › Chat participants source
 
 This folder holds the strict Zod schemas exported by `@opencrane/protocol-chat-participants`.
 
@@ -10,7 +10,7 @@ This folder holds the strict Zod schemas exported by `@opencrane/protocol-chat-p
 
 ## Callers
 
-Runtime importers in `web` and `conversations` import directly from `@opencrane/protocol-chat-participants`, which resolves to [participants.ts](participants.ts).
+At runtime, `web` and `conversations` import directly from `@opencrane/protocol-chat-participants`, which resolves to [participants.ts](participants.ts).
 
 ## Boundaries
 

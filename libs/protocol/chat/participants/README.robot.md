@@ -5,17 +5,17 @@
 - Root import `@opencrane/protocol-chat-participants` exposes [src/participants.ts](src/participants.ts).
 - Dependencies `zod` and `@opencrane/events-conversations` (`@opencrane/events-conversations/ids`).
 - Dependency cycles none.
-- Consumers 19 files across runtime importers `web` and `conversations`.
+- Runtime consumers are `web` and `conversations`.
 
 ## Exports
 
-| Symbol | Kind | Usage (all / production) | Contract |
-| --- | --- | --- | --- |
-| `chatColleaguesSchema` | Zod strict object | 4 / 2 | `rows` array of strict `{ memberId: string, displayName: string \| null }`, `next` string or null |
-| `chatGroupsSchema` | Zod strict object | 7 / 3 | `rows` array of strict `{ groupId: string, name: string }`, `next` string or null |
-| `chatGroupSnapshotSchema` | Zod strict object | 7 / 5 | `groupId` string, `name` string, `position` non-negative integer, `members` reusing `chatColleaguesSchema.shape.rows` |
-| `chatParticipantCommandSchema` | Zod union of 3 strict objects | 4 / 3 | Branch 1 `{ id: chatIdSchema, action: 'add', participantId: chatIdSchema, expectedAccessPosition: int >= 0, historyReleaseAcknowledged: true }`, Branch 2 `{ id: chatIdSchema, action: 'add' \| 'remove', participantId: chatIdSchema, expectedAccessPosition: int >= 0 }`, Branch 3 `{ id: chatIdSchema, action: 'leave', expectedAccessPosition: int >= 0 }` |
-| `chatParticipantsSchema` | Zod strict object | 4 / 1 | `rows` array of strict `{ memberId: chatIdSchema, displayName: string \| null }`, `joinPosition` positive integer, `accessPosition` positive integer, `canManage` boolean, `canLeave` boolean |
+| Symbol | Kind | Contract |
+| --- | --- | --- |
+| `chatColleaguesSchema` | Zod strict object | `rows` array of strict `{ memberId: string, displayName: string \| null }`, `next` string or null |
+| `chatGroupsSchema` | Zod strict object | `rows` array of strict `{ groupId: string, name: string }`, `next` string or null |
+| `chatGroupSnapshotSchema` | Zod strict object | `groupId` string, `name` string, `position` non-negative integer, `members` reusing `chatColleaguesSchema.shape.rows` |
+| `chatParticipantCommandSchema` | Zod union of 3 strict objects | Branch 1 `{ id: chatIdSchema, action: 'add', participantId: chatIdSchema, expectedAccessPosition: int >= 0, historyReleaseAcknowledged: true }`, Branch 2 `{ id: chatIdSchema, action: 'add' \| 'remove', participantId: chatIdSchema, expectedAccessPosition: int >= 0 }`, Branch 3 `{ id: chatIdSchema, action: 'leave', expectedAccessPosition: int >= 0 }` |
+| `chatParticipantsSchema` | Zod strict object | `rows` array of strict `{ memberId: chatIdSchema, displayName: string \| null }`, `joinPosition` positive integer, `accessPosition` positive integer, `canManage` boolean, `canLeave` boolean |
 
 ## Boundaries and limitations
 

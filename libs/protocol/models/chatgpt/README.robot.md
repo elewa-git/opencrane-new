@@ -5,18 +5,20 @@
 | Item | Value |
 | --- | --- |
 | Package | `@opencrane/protocol-models-chatgpt` |
-| Public export | `.` from [src/chatgpt.ts](src/chatgpt.ts) |
+| Public exports | `.` from [src/chatgpt.ts](src/chatgpt.ts), `./plan` from [src/plan.ts](src/plan.ts) and `./plan/types` from [src/plan.types.ts](src/plan.types.ts) |
 | Callers | Server and Web |
-| Source import | `zod` |
+| Source imports | `zod` and `@opencrane/events-conversations/ids` |
 
 ## Exports
 
-| Kind | Names |
-| --- | --- |
-| Schemas | `chatGptCommandSchema`, `chatGptUsageSchema`, `chatGptAccountSchema`, `chatGptResultSchema` |
-| Types | `ChatGptCommand`, `ChatGptUsage`, `ChatGptResult` |
-| Constant | `CHATGPT_USAGE_MAX_AGE_SECONDS`, equal to `300` |
-| Function | `currentChatGptUsage(usage, nowSeconds)` |
+| Export | Kind | Names |
+| --- | --- | --- |
+| `@opencrane/protocol-models-chatgpt` | Schemas | `chatGptCommandSchema`, `chatGptUsageSchema`, `chatGptAccountSchema`, `chatGptResultSchema` |
+| `@opencrane/protocol-models-chatgpt` | Types | `ChatGptCommand`, `ChatGptUsage`, `ChatGptResult` |
+| `@opencrane/protocol-models-chatgpt` | Constant | `CHATGPT_USAGE_MAX_AGE_SECONDS`, equal to `300` |
+| `@opencrane/protocol-models-chatgpt` | Function | `currentChatGptUsage(usage, nowSeconds)` |
+| `@opencrane/protocol-models-chatgpt/plan` | Schemas | `chatGptPlanRefusalSchema`, `chatGptPlanOfferIdSchema` |
+| `@opencrane/protocol-models-chatgpt/plan/types` | Type | `ChatGptPlanRefusal` |
 
 All object schemas are strict and reject unknown fields.
 
@@ -78,6 +80,12 @@ A redirect URL has a maximum length of 8192 characters and must meet all these c
 - The origin is `https://auth.openai.com`.
 - The path is `/api/accounts/authorize`.
 - There is no username, password or fragment.
+
+## Plan refusals
+
+`@opencrane/protocol-models-chatgpt/plan` from [src/plan.ts](src/plan.ts) exports `chatGptPlanRefusalSchema` and `chatGptPlanOfferIdSchema`, and imports `@opencrane/events-conversations/ids`. `chatGptPlanOfferIdSchema` requires exactly 64 lower-case hexadecimal characters.
+
+The named `ChatGptPlanRefusal` type lives alone at `@opencrane/protocol-models-chatgpt/plan/types` from [src/plan.types.ts](src/plan.types.ts). Sign-in and usage contracts remain at the package root `@opencrane/protocol-models-chatgpt`.
 
 ## Limitations
 

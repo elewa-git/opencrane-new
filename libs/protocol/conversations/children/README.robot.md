@@ -31,3 +31,9 @@ reason and attempt.
 `childRetryInputSchema` accepts only `retryId` and `failureEventId`.
 [Retry tests](test/child-retry.test.ts) reject attempts to replace the
 audience, cost, text or source.
+
+## Chat origin
+
+Import `chatOriginSchema` from `@opencrane/protocol-conversations-children/origin`
+([src/origin.ts](src/origin.ts)). The schema uses `@opencrane/events-conversations/ids`
+and includes the original message only when the requester can see the parent.

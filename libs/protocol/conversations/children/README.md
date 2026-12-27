@@ -34,6 +34,8 @@ flowchart LR
   server -->|submit choices| commands["Conversations<br/>check access"]
   commands -.-> messages
   messages -.-> fields["Conversation events<br/>allowance and failures"]
+  messages -.-> groups["Conversation membership<br/>audience limits"]
+  messages -.-> ids["Conversation events<br/>conversation IDs"]
   commands -->|record one change| log["Event log"]
 ```
 
@@ -78,8 +80,9 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/conversations/children/te
 
 ## Where to read more
 
-[origin.ts](src/origin.ts) checks a chat's origin with `chatOriginSchema`,
-available from `@opencrane/protocol-conversations-children/origin`.
+[origin.ts](src/origin.ts) exports `chatOriginSchema` from
+`@opencrane/protocol-conversations-children/origin`. It names the original
+message only when the requester can see the parent.
 
 See the [HTTP API](../../../../docs/api/group-chats.md#reviewed-child-requests),
 [message details](README.robot.md), [source guide](src/README.md), [domain map](../../../../docs/architecture/areas.md) and

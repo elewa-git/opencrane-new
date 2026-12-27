@@ -1,20 +1,20 @@
 # Chat participants protocol
 
-[OpenCrane](../../../../README.md) › [Shared libraries](../../../README.md) › [Protocol](../../README.md) › Chat participants protocol
+[OpenCrane](../../../../README.md) › [Shared libraries](../../../README.md) › [Protocol](../../README.md) › [Chat Message Contracts](../README.md) › Chat participants protocol
 
-User manages chat members -> **Participant command or snapshot checked** -> Conversation membership updated or displayed
+User manages chat members → **Participant command or response checked** → Conversation membership updated or displayed elsewhere
 
 ## What this is
 
-`@opencrane/protocol-chat-participants` defines the strict Zod schemas for colleague lists, group directories, group snapshots, conversation participant rosters and participant membership commands.
+People need to find colleagues and groups, see who is in a chat, add or remove members and leave when they no longer need to take part. `@opencrane/protocol-chat-participants` checks the format of the commands and responses used for these tasks.
 
-People collaborating in chats need to look up colleagues and groups, inspect who belongs to a conversation and add, remove or leave a chat safely. Sharing one strict protocol prevents Web and the conversation service from disagreeing on command shapes, optimistic concurrency positions or pagination cursors.
+Sharing these checks helps Web and the conversation service agree on what each message means, including its place in a list or the version of a chat it refers to. Actions are authorised and carried out elsewhere.
 
-Callers in `web` and `conversations` import this package directly from `@opencrane/protocol-chat-participants` (mapped to `src/participants.ts`) to validate outgoing participant commands and incoming colleague, group and roster payloads.
+Callers in `web` and `conversations` import the checks directly from `@opencrane/protocol-chat-participants` (mapped to `src/participants.ts`). They get back checked participant commands and checked colleague, group and roster responses.
 
 ## Where it fits
 
-This package sits on the boundary between `web` and `conversations`. It depends on `zod` and `@opencrane/events-conversations`, with zero dependency cycles. Across the codebase, 19 files consume its exports across `web` and `conversations`.
+This package sits on the boundary between `web` and `conversations`, giving both the same format for participant commands and responses.
 
 ```mermaid
 flowchart LR

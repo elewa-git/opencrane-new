@@ -60,7 +60,7 @@ Role assignment, plan eligibility, spending limits and memory availability are d
 
 ## How to run or test it
 
-This package is a library, so callers import it from `@opencrane/protocol-chat-context`.
+This package is a library. Callers import its checks from `@opencrane/protocol-chat-context` and its types from `@opencrane/protocol-chat-context/types`.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/protocol/chat/context

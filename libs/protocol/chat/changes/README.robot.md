@@ -18,6 +18,8 @@ All three exports are Zod schemas. The package exports no named TypeScript types
 
 Every field is required. The outer object and `projection` are both strict, so unknown fields fail validation.
 
+`status` uses `appendStatusSchema` and `projection` uses the strict form of `projectionProgressSchema`. Both come from `@opencrane/protocol-record-receipts/progress`.
+
 | Field | Accepted value |
 | --- | --- |
 | `status` | `appended` |
@@ -52,7 +54,7 @@ This object is not strict. Unknown fields are accepted and removed from the pars
 
 ## Dependencies and callers
 
-- Runtime dependencies are `zod` and `@opencrane/protocol-agents-welcome`.
+- Runtime dependencies are `zod`, `@opencrane/protocol-agents-welcome` and `@opencrane/protocol-record-receipts`.
 - Runtime importers are the server, Web and `conversations-preferences`.
 - The package has no dependency cycle.
 

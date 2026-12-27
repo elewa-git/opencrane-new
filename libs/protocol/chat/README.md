@@ -20,7 +20,7 @@ These five packages define the data that OpenCrane services and the web app exch
 
 The web app imports all five packages. The server imports `feed`, `directory`, `changes` and `context`. The conversations code imports `feed`, `directory`, `participants` and `context`. The socket protocol package imports `feed` and `context`.
 
-Each package has one root import named `@opencrane/protocol-chat-<folder>`, which exposes `src/<folder>.ts` directly.
+Each package has one root import named `@opencrane/protocol-chat-<folder>`, which exposes `src/<folder>.ts` directly. The `feed`, `directory` and `context` packages also have a `/types` import for shared types.
 
 ## Boundaries
 

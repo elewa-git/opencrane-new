@@ -20,11 +20,13 @@ flowchart LR
   Facts["@opencrane/protocol-tools-facts"]
   Events["Event field, grant and catalogue schemas"]
   Protocol["Receipt progress, availability and membership schemas"]
+  Publication["@opencrane/protocol-tools-publication"]
   Zod["zod"]
 
   Catalogue -.->|imports| Facts
   Facts -.->|imports| Events
   Facts -.->|imports| Protocol
+  Facts -.->|imports| Publication
   Facts -.->|imports| Zod
   Catalogue -->|passes the response| Facts
   Facts -->|returns checked facts or throws| Catalogue
@@ -51,7 +53,7 @@ flowchart TD
 
 The package owns the combined shape of the integration facts, including the saved grant and publication details within it.
 
-Its callers read the records and decide what the facts should say. Shared rules for identifiers, grants, account modes, availability and membership belong to the packages it imports.
+Its callers read the records and decide what the facts should say. Shared rules for identifiers, grants, account modes, receipt progress, publication results, availability and membership belong to the packages it imports.
 
 ## Processes it handles
 

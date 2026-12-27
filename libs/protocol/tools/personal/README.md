@@ -22,11 +22,15 @@ flowchart LR
   Zod[zod]
   Fields["@opencrane/events-fields/ids"]
   Register["@opencrane/protocol-tools-register"]
+  Identifiers["@opencrane/events-connections/identifiers"]
+  Profiles["@opencrane/events-connections/profiles"]
   Tools -.->|imports| Package
   Server -.->|imports| Package
   Package -.->|imports| Zod
   Package -.->|imports| Fields
   Package -.->|imports| Register
+  Package -.->|imports| Identifiers
+  Package -.->|imports| Profiles
   Tools -->|connection choices| Server
   Server -->|status and receipts| Tools
 ```
