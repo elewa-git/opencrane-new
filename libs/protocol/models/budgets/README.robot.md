@@ -52,5 +52,5 @@ Each row names a model and how much the member spent in whole euro cents.
 ## Verification
 
 Run `nice -n 10 npx vitest run libs/protocol/models/budgets/test`.
-The [context examples](../../main/test/member-budget.test.ts) also verify that
+The [context examples](../../main/test/conversation-frames.test.ts) also verify that
 older chat messages without a private budget still parse.

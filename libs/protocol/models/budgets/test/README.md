@@ -15,7 +15,7 @@ check older payer IDs, page size and the exact refusal for a stale choice.
 ## How it connects
 
 The tests pass replies directly to the [budget checks](../src/budgets.ts).
-The [chat tests](../../../main/test/member-budget.test.ts) cover the optional
+The [chat tests](../../../main/test/conversation-frames.test.ts) cover the optional
 monthly summary separately.
 
 ## How to run or test it

@@ -16,7 +16,7 @@ requests, the role names and the public fields on replies.
 ## How it connects
 
 Vitest checks messages with the [member schemas](../src/realtime.ts).
-[Socket examples](../../../main/test/realtime.test.ts) also check these
+[Socket examples](../../../main/test/messages.test.ts) also check these
 messages alongside the other topics.
 
 ## How to run or test it
