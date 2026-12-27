@@ -72,7 +72,7 @@ export function oauthFixture(withTools = false, serverId = 'server-a') {
   return { context, configuration, rows };
 }
 
-export type IdentityVerification = { algorithm: 'RS256'; publicKey: string };
+type IdentityVerification = { algorithm: 'RS256'; publicKey: string };
 
 export async function consentStartFixture(identityVerification?: IdentityVerification) {
   const store = await fixture();

@@ -6,7 +6,7 @@ import { expect } from 'vitest';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { pgDb } from '@opencrane/projections/postgres';
 import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
-import { type IdentityVerification, callbackFixture } from './consent.ts';
+import { callbackFixture } from './consent.ts';
 import { events, consentBinding, storage } from './runtime.ts';
 
 function refreshLifetime(mode: string) {
@@ -23,7 +23,7 @@ function refreshLifetime(mode: string) {
 }
 
 export async function exchangeFixture(mode = 'valid', signed = false, lifetime = 3600) {
-  let identityVerification: IdentityVerification | undefined;
+  let identityVerification: Parameters<typeof callbackFixture>[0];
   const keys = await generateKeyPair('RS256');
   if (signed) {
     identityVerification = { algorithm: 'RS256', publicKey: await exportSPKI(keys.publicKey) };
