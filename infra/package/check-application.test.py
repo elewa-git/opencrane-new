@@ -29,6 +29,10 @@ class ApplicationTests(unittest.TestCase):
             if not pattern.startswith(('apps/', 'libs/')):
                 continue
             for manifest in root.glob(pattern + '/package.json'):
+                # A deep workspace glob also reaches installed dependencies after npm ci.
+                # The full image scan checks these packages under their own licence entries.
+                if 'node_modules' in manifest.relative_to(root).parts:
+                    continue
                 if manifest.parent == root / 'apps/computer':
                     continue
                 package = application.licences.read_json(manifest)
