@@ -2,7 +2,7 @@
 import { WrongSiloError } from '@opencrane/event-store/stream-summary';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
-import { conversationRefused, FileRefusal } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { listFiles } from '@opencrane/projections/files';
 
 import type { FileListOptions, UploadProgress, UploadRow } from './list.types.ts';
@@ -67,7 +67,7 @@ export async function findFileAtPath(options: FileListOptions, conversationId: s
     if (saved.event.type !== FileEventType.Uploaded || saved.event.silo !== options.silo ||
         saved.event.subject !== `conversation-${conversationId}` ||
         file.conversationId !== conversationId || file.fileId !== candidate.fileId)
-      throw new FileRefusal(conversationRefused);
+      throw new FileRefusal(FileRefusalKind.Conversation);
 
     return file;
   }
@@ -89,6 +89,6 @@ export async function visibleFiles(options: FileListOptions, conversationId: str
   }
   const visible = rows.filter(isScreenshot);
   if (!visible.length)
-    throw new FileRefusal(conversationRefused);
+    throw new FileRefusal(FileRefusalKind.Conversation);
   return visible;
 }

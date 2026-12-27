@@ -17,7 +17,7 @@ import {
   chatMembership,
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { fileIdReused, FileRefusal, parseFileInput } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind, parseFileInput } from '@opencrane/files/refusals';
 import type { FileCommand } from './options.types.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
@@ -42,7 +42,7 @@ export async function ownConversation(
   const created = findEventOfType(rows, 'conversation.created');
   const data = conversationCreatedDataSchema.parse(created?.event.data);
   if (data.mode !== 'agent_session') {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   const event = await creationEvent(store, silo, `assistant-${data.assistantId}`,
     'assistant.created');
@@ -51,19 +51,19 @@ export async function ownConversation(
     memoryEnabled: false });
   if (assistant.kind === 'team') {
     await requireTeamSession(store, silo, assistant.ownerId, data.createdBy, memberId);
-    if (uploading && !configuration.uploads) throw new FileRefusal('team_files_refused');
+    if (uploading && !configuration.uploads) throw new FileRefusal(FileRefusalKind.SharedWorkspace);
     allowParticipant = false;
   }
   try {
     await participation(store, silo, conversationId, memberId, rows);
   } catch (error) {
     if (!(error instanceof ParticipationRefused)) throw error;
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   const allowed = allowParticipant || data.createdBy === memberId;
   const closed = findEventOfType(rows, 'conversation.closed');
   if (!allowed || closed) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   return rows;
 }
@@ -71,15 +71,15 @@ export async function ownConversation(
 /** Require the creator to remain a member of the team in this silo. */
 async function requireTeamSession(store: Pick<EventStore, 'readStream'>, silo: string,
   groupId: string, creatorId: string, memberId: string) {
-  if (creatorId !== memberId) throw new FileRefusal('conversation_refused');
+  if (creatorId !== memberId) throw new FileRefusal(FileRefusalKind.Conversation);
   let member = false;
   for await (const row of store.readStream(`team-${groupId}`)) {
-    if (row.event.silo !== silo) throw new FileRefusal('conversation_refused');
+    if (row.event.silo !== silo) throw new FileRefusal(FileRefusalKind.Conversation);
     if (!['team.member_added', 'team.member_removed'].includes(row.event.type)) continue;
     const membership = memberDetails.parse(row.event.data);
     if (membership.memberId === memberId) member = row.event.type === 'team.member_added';
   }
-  if (!member) throw new FileRefusal('conversation_refused');
+  if (!member) throw new FileRefusal(FileRefusalKind.Conversation);
 }
 
 /** Refuse an inactive member and preserve the cause of a participation refusal. */
@@ -96,10 +96,10 @@ async function verifyCurrentMember(
       throw error;
     }
     const cause = { cause: error };
-    throw new FileRefusal('conversation_refused', cause);
+    throw new FileRefusal(FileRefusalKind.Conversation, cause);
   }
   if (!active) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
 }
 
@@ -124,7 +124,7 @@ export async function fileCommand(
   const context = fileContext.parse(data);
   const { conversationId, screenshot } = context;
   if (screenshot !== undefined && !checkAccess) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   const rows = screenshot !== undefined
     ? await chatHistory(store, silo, conversationId)
@@ -157,7 +157,7 @@ export async function fileCommand(
   // Two scans can finish on opposite sides of an update. Use the committed receipt.
   const savedRows = await chatHistory(store, silo, conversationId);
   const saved = findEventById(savedRows, eventId);
-  if (!saved) throw new FileRefusal(fileIdReused);
+  if (!saved) throw new FileRefusal(FileRefusalKind.ReusedId);
   return savedReceipt(saved, command, data);
 }
 
@@ -180,17 +180,17 @@ type UploadSource = z.infer<typeof uploadSource>;
 export function verifySavedUpload(previous: StoredEvent, expected: UploadSource) {
   const { event } = previous;
   if (event.type !== FileEventType.Uploaded && event.type !== FileEventType.Rejected) {
-    throw new FileRefusal(fileIdReused);
+    throw new FileRefusal(FileRefusalKind.ReusedId);
   }
   const saved = uploadSource.parse(event.data);
   if (event.principal?.id !== expected.uploadedBy || !isDeepStrictEqual(saved, expected)) {
-    throw new FileRefusal(fileIdReused);
+    throw new FileRefusal(FileRefusalKind.ReusedId);
   }
   if (event.type === FileEventType.Rejected)
     return undefined;
   const file = fileUploadedDataSchema.parse(event.data);
   if (file.scanWarning && (file.turnId !== undefined || file.screenshot !== undefined)) {
-    throw new FileRefusal(fileIdReused);
+    throw new FileRefusal(FileRefusalKind.ReusedId);
   }
   return file;
 }
@@ -199,19 +199,19 @@ export function verifySavedUpload(previous: StoredEvent, expected: UploadSource)
 function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown) {
   const { event, sequence } = previous;
   if (event.type !== command.type || event.principal?.id !== command.memberId) {
-    throw new FileRefusal(fileIdReused);
+    throw new FileRefusal(FileRefusalKind.ReusedId);
   }
   const receipt = { status: 'appended' as const, sequence };
   if (event.type === FileEventType.Uploaded) {
     const input = fileUploadedDataSchema.parse(data);
     const file = verifySavedUpload(previous, uploadSource.parse(input));
     if (!file || file.mime !== input.mime || file.objectKey !== input.objectKey) {
-      throw new FileRefusal(fileIdReused);
+      throw new FileRefusal(FileRefusalKind.ReusedId);
     }
     if (file.scanWarning) return { ...receipt, scanWarning: file.scanWarning };
     return receipt;
   }
-  if (!isDeepStrictEqual(event.data, data)) throw new FileRefusal(fileIdReused);
+  if (!isDeepStrictEqual(event.data, data)) throw new FileRefusal(FileRefusalKind.ReusedId);
   return receipt;
 }
 
@@ -230,6 +230,6 @@ function verifyDelivery(rows: StoredEvent[], data: unknown, memberId: string) {
     }
   }
   if (!upload || upload.sha256 !== delivery.sha256 || upload.uploadedBy !== memberId) {
-    throw new FileRefusal('delivery_refused');
+    throw new FileRefusal(FileRefusalKind.Delivery);
   }
 }

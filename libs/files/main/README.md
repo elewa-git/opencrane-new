@@ -51,9 +51,9 @@ nice -n 10 npx vitest run apps/server/test/files/requests/file-command-refusals.
 Use the shared class when refusing an inaccessible conversation.
 
 ```ts
-import { conversationRefused, FileRefusal } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 
-const refusal = new FileRefusal(conversationRefused);
+const refusal = new FileRefusal(FileRefusalKind.Conversation);
 ```
 
 ## Where to read more

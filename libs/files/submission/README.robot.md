@@ -8,7 +8,7 @@ constructor from the [shared module](../main/README.robot.md).
 
 ## Retried file ids
 
-Use `fileIdReused` from `@opencrane/files/refusals` for the
+Use `FileRefusalKind.ReusedId` from `@opencrane/files/refusals` for the
 `id_reused` response (HTTP 409). A member upload, screenshot and assistant
 publication cannot use one another’s receipts. A [replayed Computer report](../../../apps/server/src/chat/reports/README.md)
 that would change the saved publication remains refused.

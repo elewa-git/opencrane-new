@@ -26,7 +26,7 @@ import { sharedChildContext } from '@opencrane/events-conversations-membership/c
 import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { sha256Hex } from '@opencrane/events-digest';
-import { fileIdReused, FileRefusal } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-turn-privacy/reports';
 import { readEvents } from '@opencrane/projections/runner';
 
@@ -234,7 +234,7 @@ async function publishReportArtifacts(store: EventStore, report: Report, context
   try {
     await publishArtifacts(context, authorId, report.conversationId, report.turnId, report.artifacts);
   } catch (error) {
-    if (error instanceof FileRefusal && error.kind === fileIdReused) {
+    if (error instanceof FileRefusal && error.kind === FileRefusalKind.ReusedId) {
       throw new ReportRejected('Artifact publication set changed');
     }
     throw error;

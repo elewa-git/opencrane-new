@@ -19,7 +19,9 @@ import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { uploadFile } from './inspection/upload.ts';
 import {
+  FileDependency,
   FileRefusal,
+  FileRefusalKind,
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
@@ -55,7 +57,7 @@ export function registerFileRoutes(
       authenticated: HookHandlerDoneFunction,
     ) {
       if (!sessionFor(request, config, new Date())) {
-        authenticated(new FileRefusal('unauthenticated'));
+        authenticated(new FileRefusal(FileRefusalKind.Unauthenticated));
         return;
       }
       authenticated();
@@ -88,7 +90,7 @@ function handleParserError(error: FastifyError, _request: FastifyRequest, reply:
   reply.header('cache-control', 'no-store');
   if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
     const cause = { cause: error };
-    const refusal = new FileRefusal('file_too_large', cause);
+    const refusal = new FileRefusal(FileRefusalKind.TooLarge, cause);
     return refuse(reply, refusal);
   }
   if (error instanceof FileRefusal) {
@@ -115,13 +117,13 @@ async function handleFileView(
     const { path, preview } = parseFileInput(viewQuery, request.query);
     const file = await findFileAtPath(options, conversationId, path, joinPosition);
     if (!file) {
-      if (createdBy !== memberId) throw new FileRefusal('conversation_refused');
+      if (createdBy !== memberId) throw new FileRefusal(FileRefusalKind.Conversation);
       const response = { status: 'not_found' };
       reply.code(404);
       return reply.send(response);
     }
     if (!file.screenshot) {
-      if (createdBy !== memberId) throw new FileRefusal('conversation_refused');
+      if (createdBy !== memberId) throw new FileRefusal(FileRefusalKind.Conversation);
     }
     let stream: Awaited<ReturnType<Client['getObject']>>;
     try {
@@ -129,7 +131,7 @@ async function handleFileView(
     } catch (error) {
       if (isDependencyOutage(error)) {
         const cause = { cause: error };
-        throw new FileUnavailable('object_store', cause);
+        throw new FileUnavailable(FileDependency.ObjectStore, cause);
       }
       throw error;
     }
@@ -176,7 +178,7 @@ async function handleFileRequest(
     const name = parseUploadName(request.headers['x-file-name']);
     const key = parseFileInput(id, request.headers['idempotency-key']);
     if (!Buffer.isBuffer(request.body)) {
-      throw new FileRefusal('invalid_request');
+      throw new FileRefusal(FileRefusalKind.InvalidRequest);
     }
     const input = { key, name, bytes: request.body };
     const result = await uploadFile(options, memberId, conversationId, input);
@@ -196,7 +198,7 @@ async function authorise(options: FileOptions, config: AuthConfig,
   const { memberId, access } = context;
   const { historyPosition: joinPosition, createdBy } = access;
   if (access.mode !== 'agent_session' || !createdBy) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   if (request.method === 'POST') {
     await ownConversation(options.store, options.silo, conversationId, memberId, false, true);
@@ -224,11 +226,11 @@ function refuse(reply: FastifyReply, error: unknown) {
   // Keep the file API's existing refusal messages.
   if (error instanceof MemberRefusal) {
     if (error.statusCode === 401) {
-      const refusal = new FileRefusal('unauthenticated');
+      const refusal = new FileRefusal(FileRefusalKind.Unauthenticated);
       return refuse(reply, refusal);
     }
     if (error.statusCode === 403) {
-      const refusal = new FileRefusal('conversation_refused');
+      const refusal = new FileRefusal(FileRefusalKind.Conversation);
       return refuse(reply, refusal);
     }
     return reply.code(error.statusCode).send({ status: error.status });
@@ -258,7 +260,7 @@ function parseUploadName(value: unknown) {
   const parsed = filename.safeParse(value);
   if (!parsed.success) {
     const details = { reason: DocumentRefusal.UnsafeName };
-    throw new FileRefusal('invalid_request', details);
+    throw new FileRefusal(FileRefusalKind.InvalidRequest, details);
   }
   return parsed.data;
 }

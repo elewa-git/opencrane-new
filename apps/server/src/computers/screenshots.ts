@@ -10,7 +10,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { fileIdReused, FileRefusal } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.ts';
@@ -70,7 +70,7 @@ function savedScreenshot(previous: StoredEvent, fileId: string): Result {
       fileRejectedDataSchema.parse(event.data).screenshot) {
     return { status: 'infected', fileId, sequence, error: 'File rejected: malware detected' };
   }
-  throw new FileRefusal(fileIdReused);
+  throw new FileRefusal(FileRefusalKind.ReusedId);
 }
 
 /** Let concurrent requests for the same file share the running capture. */
@@ -98,7 +98,7 @@ async function captureComputer(view: LiveViewOptions, memberId: string, conversa
     return await viewAccess(view, memberId, conversationId);
   } catch (error) {
     if (error instanceof ViewAccessRefused) {
-      throw new FileRefusal('conversation_refused', { cause: error });
+      throw new FileRefusal(FileRefusalKind.Conversation, { cause: error });
     }
     throw error;
   }
@@ -110,27 +110,27 @@ async function authoriseCapture(config: AuthConfig, files: FileOptions, view: Li
   const session = sessionFor(request, config, new Date());
   if (!session || !isOrganisationSession(config, session) || !sameOrigin(request, config) ||
       request.headers[viewRequestHeader] !== viewRequestMarker) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   // Check that desktop access and file storage refer to the same silo and event log.
   if (files.silo !== view.silo || files.store !== view.store || files.binding.silo !== files.silo) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   const { conversationId } = z.object({ conversationId: recordIdSchema }).parse(request.params);
   const key = recordIdSchema.parse(request.headers['idempotency-key']);
   z.undefined().parse(request.body);
   const resolved = await files.feed.memberId(files.silo, config.issuerUrl, session.sub);
-  if (!resolved) throw new FileRefusal('conversation_refused');
+  if (!resolved) throw new FileRefusal(FileRefusalKind.Conversation);
   const memberId = resolved;
   const computer = await captureComputer(view, memberId, conversationId);
   /** Reject a closed session or a different computer before saving private pixels. */
   async function checkAccess() {
     if (!sessionFor(request, config, new Date())) {
-      throw new FileRefusal('conversation_refused');
+      throw new FileRefusal(FileRefusalKind.Conversation);
     }
     const current = await captureComputer(view, memberId, conversationId);
     if (!sameViewComputer(current, computer)) {
-      throw new FileRefusal('conversation_refused');
+      throw new FileRefusal(FileRefusalKind.Conversation);
     }
   }
   const uploadKey = `screenshot-${key}`;
@@ -163,7 +163,7 @@ async function captureFile(files: FileOptions, view: LiveViewOptions,
 
 /** Keep diagnostic details in the log and return a safe refusal to Web. */
 function captureFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
-  const access = error instanceof FileRefusal && error.kind === 'conversation_refused';
+  const access = error instanceof FileRefusal && error.kind === FileRefusalKind.Conversation;
   const reason = access ? 'access_changed' : 'capture_failed';
   request.log.warn({ operation: 'screenshot.capture', reason, err: error }, 'Screenshot refused');
   if (access) {

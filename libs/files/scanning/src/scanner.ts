@@ -10,7 +10,7 @@ import { ScannerPurpose, ScannerService, tokenIssuer } from '@opencrane/auth/tok
 import { sha256Hex as hash } from '@opencrane/events-digest';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { FileScanResult } from '@opencrane/events-files/names';
-import { FileUnavailable } from '@opencrane/files/refusals';
+import { FileDependency, FileUnavailable } from '@opencrane/files/refusals';
 
 import type { ScannerSettings, ScanVerdict, UploadBinding } from './scan.types.ts';
 
@@ -54,7 +54,7 @@ type ScanReply = z.infer<typeof resultSchema>;
 function requireScan(condition: boolean | string | undefined): asserts condition
 {
   if (!condition) {
-    throw new FileUnavailable('scanner');
+    throw new FileUnavailable(FileDependency.Scanner);
   }
 }
 
@@ -81,7 +81,7 @@ async function approvedManifests(settings: ScannerSettings)
     return approvedDigests.parse(entries);
   } catch {
     // Keep file paths and parser details out of upload refusals.
-    throw new FileUnavailable('scanner');
+    throw new FileUnavailable(FileDependency.Scanner);
   }
 }
 
@@ -97,7 +97,7 @@ function scanCancellation(signal: AbortSignal): Promise<never>
     /** Expose the same fixed failure for a cancelled scan. */
     function fail()
     {
-      reject(new FileUnavailable('scanner'));
+      reject(new FileUnavailable(FileDependency.Scanner));
     }
     signal.addEventListener('abort', fail, { once: true });
   }
@@ -192,7 +192,7 @@ export async function scanFile(
     return await Promise.race([checks, cancellation]);
   } catch {
     // Discard service replies, credentials and parser details at this boundary.
-    throw new FileUnavailable('scanner');
+    throw new FileUnavailable(FileDependency.Scanner);
   } finally {
     clearTimeout(timer);
     controller.abort();
@@ -215,7 +215,7 @@ function exchange(
     function fail()
     {
       client.destroy();
-      reject(new FileUnavailable('scanner'));
+      reject(new FileUnavailable(FileDependency.Scanner));
     }
     /** Send the bytes only after the scanner has agreed to receive them. */
     function continueUpload()

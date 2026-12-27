@@ -7,7 +7,7 @@ import {
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
-import { fileIdReused, FileRefusal } from '@opencrane/files/refusals';
+import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { FileOptions } from '@opencrane/files-submission/options';
 import { withInspection } from './inspection/upload.ts';
@@ -31,11 +31,11 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     const previous = findPreviousUpload(rows, fileId);
     let resultData;
     if (previous?.event.type === FileEventType.Uploaded) {
-      if ('reason' in artifact || remaining < 0) throw new FileRefusal(fileIdReused);
+      if ('reason' in artifact || remaining < 0) throw new FileRefusal(FileRefusalKind.ReusedId);
       const { name, size, sha256 } = artifact;
       const source = { conversationId, fileId, turnId, uploadedBy: memberId, name, size, sha256 };
       const file = verifySavedUpload(previous, source);
-      if (!file) throw new FileRefusal(fileIdReused);
+      if (!file) throw new FileRefusal(FileRefusalKind.ReusedId);
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
       const submission = withInspection(files);
@@ -74,7 +74,7 @@ export async function pullArtifact(socket: WebSocket, artifact: Artifact) {
     if (performance.now() > deadline) throw new Error('Artifact read timed out');
     const bytes = await pullChunk(socket, artifact.id, offset);
     if (!bytes.length || bytes.length > Math.min(32768, artifact.size - offset)) {
-      throw new FileRefusal('invalid_request', { reason: DocumentRefusal.InvalidFile });
+      throw new FileRefusal(FileRefusalKind.InvalidRequest, { reason: DocumentRefusal.InvalidFile });
     }
     chunks.push(bytes);
     offset += bytes.length;

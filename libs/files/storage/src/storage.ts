@@ -10,7 +10,7 @@ import { CredentialProvider } from 'minio/dist/esm/CredentialProvider.mjs';
 import { Credentials } from 'minio/dist/esm/Credentials.mjs';
 
 import { readStorageLease } from '@opencrane/auth/storage-lease';
-import { FileUnavailable } from '@opencrane/files/refusals';
+import { FileDependency, FileUnavailable } from '@opencrane/files/refusals';
 
 const defaultTimeoutMs = 60_000;
 const maximumHeaderBytes = 16 * 1024;
@@ -84,7 +84,7 @@ function storageTransport(useSSL: boolean, context: AsyncLocalStorage<RequestBou
     {
       outgoing.destroy();
       // Report body failures even if consuming the response already closed the socket.
-      outgoing.emit('error', new FileUnavailable('object_store'));
+      outgoing.emit('error', new FileUnavailable(FileDependency.ObjectStore));
     }
     /** Handle outages and unexpected bodies before the storage client reads them. */
     function handleResponse(response: IncomingMessage)
@@ -136,10 +136,10 @@ async function boundedResponse(response: StorageResponse, callback?: ResponseCal
   try {
     for await (const chunk of response) {
       if (!Buffer.isBuffer(chunk))
-        throw new FileUnavailable('object_store');
+        throw new FileUnavailable(FileDependency.ObjectStore);
       count += chunk.length;
       if (count > maximumBufferedBytes)
-        throw new FileUnavailable('object_store');
+        throw new FileUnavailable(FileDependency.ObjectStore);
       chunks.push(chunk);
     }
     // Give the SDK a completed, bounded response with the original status and headers.

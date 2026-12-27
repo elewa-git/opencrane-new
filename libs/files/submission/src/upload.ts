@@ -5,7 +5,13 @@ import { DocumentRefusal, FileEventType, FileScanResult } from '@opencrane/event
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
-import { FileRefusal, FileUnavailable, isDependencyOutage } from '@opencrane/files/refusals';
+import {
+  FileDependency,
+  FileRefusal,
+  FileRefusalKind,
+  FileUnavailable,
+  isDependencyOutage,
+} from '@opencrane/files/refusals';
 import { inspectionReason } from '@opencrane/files-inspection/refusal';
 import type { FileOptions, InspectedFileOptions, UploadInput } from './options.types.ts';
 import type { ScanVerdict } from '@opencrane/files-scanning/types';
@@ -18,7 +24,7 @@ async function inspectUpload(options: InspectedFileOptions, name: string, bytes:
   } catch (error) {
     const reason = error instanceof Error ? inspectionReason(error) : DocumentRefusal.InvalidFile;
     const details = { reason };
-    throw new FileRefusal('unsupported_file', details);
+    throw new FileRefusal(FileRefusalKind.Unsupported, details);
   }
 }
 
@@ -53,13 +59,13 @@ export async function uploadFile(
   const { key, name, bytes, screenshot, turnId, checkAccess } = input;
   const { store, silo } = options;
   if (!bytes.length) {
-    throw new FileRefusal('invalid_request');
+    throw new FileRefusal(FileRefusalKind.InvalidRequest);
   }
   if (screenshot && !checkAccess) {
-    throw new FileRefusal('conversation_refused');
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   if (bytes.length > maximumFileBytes) {
-    throw new FileRefusal('file_too_large');
+    throw new FileRefusal(FileRefusalKind.TooLarge);
   }
   const mime = await inspectUpload(options, name, bytes);
   const sha256 = sha256Digest(bytes);
@@ -88,7 +94,7 @@ export async function uploadFile(
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
   // Only a member attaching their own file can proceed with an overdue virus list.
   if (verdict === FileScanResult.Outdated && (turnId !== undefined || screenshot !== undefined)) {
-    throw new FileUnavailable('scanner');
+    throw new FileUnavailable(FileDependency.Scanner);
   }
   const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
   const { type, details } = scanned;
@@ -107,7 +113,7 @@ async function scanUpload(options: FileOptions, bytes: Buffer,
   await checkAccess?.();
   const verdict = await validate();
   if (sha256Digest(bytes) !== identity.sha256) {
-    throw new FileUnavailable('scanner');
+    throw new FileUnavailable(FileDependency.Scanner);
   }
   return verdict;
 }
@@ -132,7 +138,7 @@ async function storeScannedFile(options: FileOptions,
   } catch (error) {
     if (isDependencyOutage(error)) {
       const cause = { cause: error };
-      throw new FileUnavailable('object_store', cause);
+      throw new FileUnavailable(FileDependency.ObjectStore, cause);
     }
     throw error;
   }
@@ -144,7 +150,7 @@ async function storeScannedFile(options: FileOptions,
 function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
   if (result.status === 'unavailable') {
     if (result.cause instanceof FileRefusal) throw result.cause;
-    throw new FileUnavailable('event_store', { cause: result.cause });
+    throw new FileUnavailable(FileDependency.EventStore, { cause: result.cause });
   }
   if (result.status === 'rejected') {
     throw new Error('File event rejected');
