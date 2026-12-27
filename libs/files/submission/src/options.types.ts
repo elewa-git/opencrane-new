@@ -96,3 +96,29 @@ export type ArtifactPublication = {
   /** Read the reported bytes from the Computer for the current turn. */
   readArtifact?: (artifact: Artifact) => Promise<Buffer>;
 };
+
+/** Tell the access check which rights this operation needs for the current conversation. */
+export interface FileAccess
+{
+  /** Admit current participants where a private session allows them to receive a file. */
+  allowParticipant?: boolean;
+  /** Enforce the shared workspace restriction before submitting a file or receipt. */
+  uploading?: boolean;
+}
+
+/** Identify one assistant file and its remaining allowance within the turn. */
+export interface ArtifactSubmission
+{
+  /** Bind the upload to the member who requested the turn. */
+  memberId: string;
+  /** Identify the chat that will receive the file. */
+  conversationId: string;
+  /** Identify the turn that reported this file. */
+  turnId: string;
+  /** Reuse this id if a previous publication stopped after saving the upload. */
+  key: string;
+  /** Supply the Computer’s report of the file or its refusal. */
+  artifact: Artifacts[number];
+  /** Include the reported size of this file when deducting from the turn allowance. */
+  remainingBytes: number;
+}

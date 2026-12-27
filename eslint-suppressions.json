@@ -95,16 +95,6 @@
       "count": 1
     }
   },
-  "libs/files/submission/src/assistant-file.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/files/submission/src/commands.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/tools/catalogue/src/hosted/hosted-capture.ts": {
     "max-params": {
       "count": 2

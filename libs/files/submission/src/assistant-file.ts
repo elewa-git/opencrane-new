@@ -6,17 +6,23 @@ import { FileRefusal } from '@opencrane/files/refusals';
 import { uploadFile } from './upload.ts';
 import type {
   ArtifactPublication,
-  Artifacts,
+  ArtifactSubmission,
   InspectedFileOptions,
 } from './options.types.ts';
 
 /** Check the reported size and digest before submitting one file for this turn. */
-async function publishArtifact(files: InspectedFileOptions, readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
-  memberId: string, conversationId: string, turnId: string, key: string,
-  artifact: Artifacts[number], remaining: number) {
+export async function publishArtifact(
+  files: InspectedFileOptions,
+  readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
+  report: ArtifactSubmission,
+)
+{
+  const { memberId, conversationId, turnId, key, artifact, remainingBytes } = report;
   const refused = { path: 'unavailable' };
-  if ('reason' in artifact) return { ...refused, reason: artifact.reason };
-  if (remaining < 0)
+  if ('reason' in artifact) {
+    return { ...refused, reason: artifact.reason };
+  }
+  if (remainingBytes < 0)
     return { ...refused, reason: DocumentRefusal.TooLarge };
   try {
     const bytes = await readArtifact(artifact);
@@ -32,9 +38,9 @@ async function publishArtifact(files: InspectedFileOptions, readArtifact: NonNul
     }
     return { path: `uploads/${conversationId}/${result.fileId}/${artifact.name}`, reason: undefined };
   } catch (error) {
-    if (!(error instanceof FileRefusal) || !error.reason) throw error;
+    if (!(error instanceof FileRefusal) || !error.reason) {
+      throw error;
+    }
     return { ...refused, reason: error.reason };
   }
 }
-
-export { publishArtifact };

@@ -22,7 +22,8 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
   const { files, readArtifact } = context;
   if (!files || !readArtifact) throw new Error('Artifact publication unavailable');
   await bindPublication(files, memberId, conversationId, turnId, artifacts);
-  const rows = await ownConversation(files.store, files.silo, conversationId, memberId, false, true);
+  const access = { uploading: true };
+  const rows = await ownConversation(files.store, files.silo, conversationId, memberId, access);
   let remaining = 20 * 1024 * 1024;
   for (const artifact of artifacts) {
     const key = `artifact-${sha256HexOfJson([conversationId, turnId, artifact.id])}`;
@@ -43,8 +44,15 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
       const submission = withInspection(files);
-      resultData = await publishArtifact(submission, readArtifact, memberId,
-        conversationId, turnId, key, artifact, remaining);
+      const report = {
+        memberId,
+        conversationId,
+        turnId,
+        key,
+        artifact,
+        remainingBytes: remaining,
+      };
+      resultData = await publishArtifact(submission, readArtifact, report);
     }
     const { path, reason } = resultData;
     const changeType = reason ? FileChangeType.Deleted : FileChangeType.Created;

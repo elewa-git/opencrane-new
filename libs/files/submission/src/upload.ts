@@ -81,9 +81,10 @@ export async function uploadFile(
     sha256,
     ...(screenshot ? { screenshot } : {}),
   };
+  const access = { uploading: true };
   const rows = screenshot
     ? await chatHistory(store, silo, conversationId)
-    : await ownConversation(store, silo, conversationId, memberId, false, true);
+    : await ownConversation(store, silo, conversationId, memberId, access);
   const previous = findPreviousUpload(rows, fileId);
   if (previous) {
     const saved = verifySavedUpload(previous, data);

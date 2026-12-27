@@ -144,7 +144,9 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   if (bytes.length !== file.size || digest !== file.sha256) {
     throw new Error('Stored file digest mismatch');
   }
-  await ownConversation(options.store, options.silo, file.conversationId, file.uploadedBy, true);
+  const participantAccess = { allowParticipant: true };
+  const { conversationId, uploadedBy } = file;
+  await ownConversation(options.store, options.silo, conversationId, uploadedBy, participantAccess);
   // Check after waiting for earlier transfers and reading delivery history.
   let control: boolean;
   if (checkControl) {

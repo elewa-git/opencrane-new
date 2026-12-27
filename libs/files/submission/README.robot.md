@@ -32,6 +32,12 @@ access, a request is invalid or an upload dependency is unavailable.
 
 ## Inputs from Server
 
+`ownConversation` requires the creator unless `FileAccess.allowParticipant`
+permits a participant. A team session always requires the creator and
+current team membership. Set `uploading` for writes to enforce the shared
+workspace rule. A delivery command checks both rights.
+
+
 Import `UploadInput` and `FileCommand` from `@opencrane/files-submission/options`.
 Upload input carries the original bytes. A command carries only the fields for
 a file event. Use the registered event schema before reading the chat.
@@ -70,8 +76,9 @@ Use [`@opencrane/files-submission/assistant-file`](src/assistant-file.ts)
 for one file in a completed turn report. Import the report types and
 `ArtifactPublication` from [the submission options](src/options.types.ts).
 [Server](../../../apps/server/src/files/artifacts.ts)
-records the original list and supplies the remaining byte allowance, turn ID,
-upload key and a function that reads the bytes from the computer.
+records the original list and sends an `ArtifactSubmission` for each new file.
+Deduct its size from the turn allowance before reporting `remainingBytes`.
+Supply the reader separately so a reported refusal never reads the bytes.
 
 `publishArtifact` returns a reported refusal or `too_large` without reading
 the file. A size or SHA-256 mismatch returns `invalid_file`. Otherwise the

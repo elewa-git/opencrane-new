@@ -201,7 +201,8 @@ async function authorise(options: FileOptions, config: AuthConfig,
     throw new FileRefusal(FileRefusalKind.Conversation);
   }
   if (request.method === 'POST') {
-    await ownConversation(options.store, options.silo, conversationId, memberId, false, true);
+    const upload = { uploading: true };
+    await ownConversation(options.store, options.silo, conversationId, memberId, upload);
   }
   return { memberId, conversationId, joinPosition, createdBy };
 }

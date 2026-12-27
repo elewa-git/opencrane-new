@@ -208,7 +208,10 @@ async function removedParticipantReaders()
   const context = await fixture();
   try {
     await context.agentSession('agent');
-    const chatOwner = expect(ownConversation(context.nats.store, 'test', 'agent', ActorId.Alice, true));
+    const delivery = { allowParticipant: true };
+    const store = context.nats.store;
+    const initialAccess = ownConversation(store, 'test', 'agent', ActorId.Alice, delivery);
+    const chatOwner = expect(initialAccess);
     await chatOwner.resolves.toBeDefined();
     await context.append('computer-assistant', SharedEvent.ComputerClaimed, {
       assistantId: 'assistant', computerId: 'desktop', generation: 1, tokenId: 'token:test',
@@ -226,8 +229,8 @@ async function removedParticipantReaders()
     const approvals = await context.app.inject({ url: '/api/conversations/agent/approvals',
       headers: context.headers() });
     assert.equal(approvals.statusCode, 403, approvals.body);
-    const chatOwnerAfterChange = expect(ownConversation(context.nats.store, 'test', 'agent',
-      ActorId.Alice, true));
+    const removedAccess = ownConversation(store, 'test', 'agent', ActorId.Alice, delivery);
+    const chatOwnerAfterChange = expect(removedAccess);
     await chatOwnerAfterChange.rejects.toMatchObject({ kind: conversationRefused });
     const file = { conversationId: 'agent', fileId: 'not-saved', uploadedBy: ActorId.Alice,
       name: 'notes.txt', size: 5, sha256: 'a'.repeat(64), mime: 'text/plain',

@@ -21,7 +21,7 @@ import {
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal, FileRefusalKind, parseFileInput } from '@opencrane/files/refusals';
-import type { FileCommand } from './options.types.ts';
+import type { FileAccess, FileCommand } from './options.types.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
 const fileAssistantSchema = assistantFields.extend({ kind: z.string() });
@@ -37,9 +37,11 @@ export async function ownConversation(
   silo: string,
   conversationId: string,
   memberId: string,
-  allowParticipant = false,
-  uploading = false,
-) {
+  access: FileAccess = {},
+)
+{
+  let { allowParticipant = false } = access;
+  const { uploading = false } = access;
   const rows = await chatHistory(store, silo, conversationId);
   await verifyCurrentMember(store, silo, memberId);
   const created = findEventOfType(rows, 'conversation.created');
@@ -130,10 +132,10 @@ export async function fileCommand(
   if (screenshot !== undefined && !checkAccess) {
     throw new FileRefusal(FileRefusalKind.Conversation);
   }
+  const access = { allowParticipant: type === FileEventType.Delivered, uploading: true };
   const rows = screenshot !== undefined
     ? await chatHistory(store, silo, conversationId)
-    : await ownConversation(store, silo, conversationId, memberId, type === FileEventType.Delivered,
-      true);
+    : await ownConversation(store, silo, conversationId, memberId, access);
   if (type === FileEventType.Delivered) {
     verifyDelivery(rows, data, memberId);
   }
