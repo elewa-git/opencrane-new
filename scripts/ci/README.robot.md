@@ -251,9 +251,8 @@ The documentation step runs `lint:docs`, `lint:readmes`, `lint:guides`,
 only the catalogue still has to match the registry and its subscriptions.
 Both paths use the same locked dependencies installed at the start of the job.
 `select.test.mjs` runs the workflow's documentation commands in a temporary Git
-repository with a ticket reference in a folder guide. Only the README checker runs
-for real; the other npm commands are replaced. The test requires the README error
-and refuses any npm installation command.
+repository with a missing guide. Only the folder checker runs for
+real. The test expects its error and rejects any npm installation command.
 
 ## Fixture startup
 
@@ -419,18 +418,20 @@ deciding whether to extract another workspace.
 
 ## Guide evidence
 
-`npm run lint:guides` checks every app, library and shared fixture package
-in addition to the folder rules. It permits no historical exceptions.
-Each needs a technical guide with topics, links to its
-neighbours and a command in the run section. Libraries need an example and
-links in both directions between the package and its domain. Include one
-flowchart with up to eight named boxes. Label solid runtime arrows.
-The checker resolves example imports through workspace exports and checks
-that the guide uses a real public name. A type cannot act as a runtime value.
-It does not run the examples or check their arguments or external packages.
-`npm run audit:guides` runs the same complete check during the full inventory.
-Inspect the linked code, the retry and failure descriptions and the meaning of
-the arrows during review. A code block alone cannot prove the example works.
+`npm run lint:readmes` checks for non-empty guides in the folders covered by
+the [README standard](../../docs/process/standards.md#readme-standard).
+It also checks the library layout and workspace declarations.
+
+`npm run lint:guides` checks for workspace technical companions. It uses
+markdown-it to read fenced code blocks and Mermaid to parse diagrams wherever
+they appear. It checks npm script names against the manifests and checks
+JavaScript and TypeScript syntax and OpenCrane imports against public exports.
+It runs no commands from guides and does no full TypeScript compilation.
+`npm run audit:guides` runs the same check during the full inventory.
+`npm run lint:links` checks local links and fragments offline.
+
+Writers and reviewers decide how to organise a guide and which diagrams help.
+Check the examples, business rules and arrows against the code and tests.
 
 ## Angular and public contracts
 

@@ -1,5 +1,5 @@
-# Check root docs, docs/**/*.md, spike guides and README*.md under apps, libs, infra and tools.
+# Check the documentation and local links in every guide, including nested app folders.
 # Leave out dependency trees, Angular caches and generated build output.
 offline = true
 include_fragments = true
-exclude_path = ['(^|/)node_modules/']
+exclude_path = ['(^|/)(node_modules|dist|coverage|out-tsc|\.angular)/']

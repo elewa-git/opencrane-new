@@ -41,55 +41,46 @@ function validGuide()
 
 test('allow linked package guides with a diagram, test command and working example', validGuide);
 
-function missingEvidence()
+function checkRequiredGuides()
 {
-  const changed = guide.replace('nice -n 10 npx vitest run libs/agents/shared/test', 'TODO');
-  const tree = workspace(changed.replace('## Where it fits', '## Missing'));
+  const tree = workspace('A short guide.');
+  assert.deepEqual(inspectGuides(tree), []);
   tree.delete(root + '/README.robot.md');
-  tree.set('libs/agents/README.md', 'Documentation');
-  const rules = new Set();
-  for (const finding of inspectGuides(tree))
-    rules.add(finding.rule);
-  assert.ok(rules.has('technical-guide'));
-  assert.ok(rules.has('domain-map'));
-  assert.ok(rules.has('verification'));
-  assert.ok(rules.has('neighbours'));
+  assert.deepEqual(inspectGuides(tree), [{ path, rule: 'technical-guide' }]);
+  tree.delete(path);
+  assert.ok(inspectGuides(tree).some(issue => issue.rule === 'guide'));
 }
 
-test('empty commands and missing guides cannot be hidden by the right headings', missingEvidence);
+test('require human and technical guides without imposing a layout', checkRequiredGuides);
 
-function checkDiagram()
+function allowEditorialChoices()
 {
-  const extra = guide + '\n```mermaid\nflowchart LR\n```';
-  assert.equal(inspectGuides(workspace(extra))[0].rule, 'diagram');
-  const sequence = guide.replace('flowchart LR', 'sequenceDiagram');
-  assert.equal(inspectGuides(workspace(sequence))[0].rule, 'diagram');
-  const plain = guide.replace('-->|asks|', '-->');
-  assert.equal(inspectGuides(workspace(plain))[0].rule, 'diagram');
+  const sections = [
+    '# Sharing', '### What should I know?', 'Some background.',
+    '```mermaid', 'flowchart LR', '  web --> server', '```',
+    '### What else?', '```mermaid', 'sequenceDiagram', '  A->>B: Ask', '```',
+    '```ts', "import { create } from '@opencrane/agents-shared';", '```',
+  ];
+  const tree = workspace(sections.join('\n'));
+  tree.set(root + '/README.robot.md', 'Details for maintainers.');
+  assert.deepEqual(inspectGuides(tree), []);
 }
 
-test('require one small flowchart and labelled runtime arrows', checkDiagram);
+test('allow multiple diagram types, custom headings and optional examples', allowEditorialChoices);
 
-function refuseEmptyEvidence()
+function checkCommands()
 {
-  let content = guide.replace('nice -n 10 npx vitest run libs/agents/shared/test', 'npm run nonexistent');
-  content = content.replace("import { create } from '@opencrane/agents-shared';\ncreate(group);", '// TODO');
-  content = content.replace(' runs in [Server](../../../apps/server/README.md)', '');
-  const tree = workspace(content);
-  tree.set(root + '/README.robot.md', '## TODO');
-  const rules = new Set();
-  for (const issue of inspectGuides(tree))
-    rules.add(issue.rule);
-  assert.deepEqual(rules, new Set(['verification', 'technical-guide', 'neighbours', 'example']));
+  const content = '## Quick start\n\n~~~sh\nnpm run nonexistent\n~~~';
+  assert.deepEqual(inspectGuides(workspace(content)), [{ path, rule: 'verification' }]);
+  const exampleOfMarkdown = '````md\n' + content + '\n````';
+  assert.deepEqual(inspectGuides(workspace(exampleOfMarkdown)), []);
 }
 
-test('reject a missing command, a placeholder example, empty technical text and a lone parent link',
-  refuseEmptyEvidence);
+test('check real npm commands under any heading and ignore quoted Markdown', checkCommands);
 
 function checkExampleSyntax()
 {
   const invalid = [
-    "import { create } from '@opencrane/agents-shared';",
     "import { create } from '@opencrane/agents-shared';\ncreate(group",
     "import { other } from '@opencrane/people';\nother(group);",
   ];
@@ -102,7 +93,7 @@ function checkExampleSyntax()
   assert.deepEqual(inspectGuides(workspace(formatted)), []);
 }
 
-test('accept indented examples and require a usable reference to the library', checkExampleSyntax);
+test('accept indented examples and reject syntax errors or unresolved imports', checkExampleSyntax);
 
 function checkImportedNames()
 {
@@ -205,7 +196,7 @@ function unrelatedNames()
   for (const use of ['other.create();', 'function demo(create) { create(); }', '/* create() */'])
   {
     const tree = workspace(guide.replace(example, prefix + use));
-    assert.deepEqual(inspectGuides(tree), [{ path, rule: 'example' }], use);
+    assert.deepEqual(inspectGuides(tree), [], use);
   }
 }
 
@@ -225,24 +216,16 @@ function mixedExamples()
 
 test('a valid use cannot hide another broken workspace import', mixedExamples);
 
-function checkEveryBox()
+function checkElsewhere()
 {
-  const extra = 'server["Server"] -->|reads| a -->|writes| b -->|uses| c -->|uses| d' +
-    ' -->|uses| e -->|uses| f -->|uses| g';
-  const content = guide.replace('server["Server"]', extra);
-  assert.ok(inspectGuides(workspace(content)).some(issue => issue.rule === 'diagram'));
+  const tree = workspace(guide);
+  const source = "import { missing } from '@opencrane/agents-shared';";
+  const outside = 'scripts/README.md';
+  tree.set(outside, '### Sample\n~~~typescript\n' + source + '\n~~~');
+  assert.deepEqual(inspectGuides(tree), [{ path: outside, rule: 'example' }]);
 }
 
-test('unlabelled nodes cannot hide an oversized diagram', checkEveryBox);
-
-function acceptFolderMap()
-{
-  const folder = 'parent["libs/<br/>shared libraries"] --> child["libs/agents<br/>shared assistants"]';
-  const content = guide.replace('web["Web"] -->|asks| server["Server"]', folder);
-  assert.deepEqual(inspectGuides(workspace(content)), []);
-}
-
-test('allow an unlabelled arrow from a folder to its own package', acceptFolderMap);
+test('check workspace imports in examples outside packages', checkElsewhere);
 
 function verifyInlineCommands()
 {
@@ -270,7 +253,7 @@ function fixtureWorkspaces()
     ['libs/tools/main/test/fixtures/tool/package.json', '{}'],
   ]);
   const findings = inspectGuides(tree);
-  assert.ok(findings.some(issue => issue.rule === 'diagram'));
+  assert.ok(findings.some(issue => issue.rule === 'guide'));
   assert.ok(findings.every(issue => issue.path === 'tests/fixtures/tool/README.md'));
 }
 
@@ -284,8 +267,25 @@ function integrationSuiteGuides()
     ['tests/events/children/test/examples/package.json', '{}'],
   ]);
   const findings = inspectGuides(tree);
-  assert.ok(findings.some(issue => issue.rule === 'diagram'));
+  assert.ok(findings.some(issue => issue.rule === 'guide'));
   assert.ok(findings.every(issue => issue.path === 'tests/events/children/README.md'));
 }
 
 test('check the registry suite guide without treating examples as packages', integrationSuiteGuides);
+
+function checkFixtureImports()
+{
+  const tree = workspace(guide);
+  const fixture = 'tests/fixtures/logging';
+  const data = { name: '@opencrane/logging-fixture', exports: { '.': './src/log.ts' } };
+  tree.set(fixture + '/package.json', JSON.stringify(data));
+  tree.set(fixture + '/README.robot.md', 'Log details');
+  tree.set(fixture + '/src/log.ts', 'export function capture() {}');
+  const example = "import { capture } from '@opencrane/logging-fixture'; capture();";
+  tree.set(fixture + '/README.md', '```ts\n' + example + '\n```');
+  assert.deepEqual(inspectGuides(tree), []);
+  tree.delete(fixture + '/src/log.ts');
+  assert.deepEqual(inspectGuides(tree), [{ path: fixture + '/README.md', rule: 'example' }]);
+}
+
+test('resolve a public fixture import in the same way as a library', checkFixtureImports);

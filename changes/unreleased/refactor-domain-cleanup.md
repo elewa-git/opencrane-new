@@ -117,3 +117,6 @@
   Approver now returns 404 for both settlement routes.
 - Check private turns on the selected local test cluster, including interruption,
   reconnection and recovery after Pod replacement.
+- Let guides use decision trees, state diagrams and sequences alongside
+  architecture diagrams. Check guide presence, links, Mermaid syntax and
+  example imports while leaving layout and wording to reviewers.

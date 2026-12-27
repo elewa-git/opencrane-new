@@ -97,7 +97,7 @@ To restructure code safely, first pin what it does with tests, then change the s
 | Errors | Follow the Errors row under [Code](#code-strict-where-behaviour-depends-on-it). Keep the cause (`new Error(message, { cause })`) and log it through the structured logger, which hides credentials and private content, before returning the safe message. A refusal carries a `reason` from a named union type, as existing routes do, not only a sentence. | Review. |
 | Tests | Follow [Tests and evidence](#tests-and-evidence): check what the user of the code would see, use the shared test helpers, control time (pass it in, or use Vitest fake timers) instead of sleeping, and delete tests the change makes redundant. | Review and ESLint `max-lines` error at 1,500 counted lines for test files. |
 | Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, when #1034 merges. |
-| READMEs | Describe the package as it is now. Edit the sentence that changed; never append a note per change. | Use `npm run lint:readmes` for folder coverage, heading order, package descriptions, diagrams and size. Review the boundaries and the test instructions. |
+| READMEs | Explain the problem, the steps and the decisions in plain words. Keep examples and diagrams current. | Check [guide coverage, syntax, links and examples](#readme-checks). Reviewers judge layout, clarity and accuracy. |
 
 A check marked "when … merges" is not enabled yet. The manual clean-code probe below
 installs and measures `dryer`, `crapper` and `mutator`; it enables no check. Outside
@@ -228,167 +228,114 @@ without importing an application's routes, launchers or workers.
 
 ### README standard
 
-Owner decision (5 October 2026): each package README carries one small diagram.
-
-Each package gets a README.md for people. When it needs one, it also gets a README.robot.md for agents.
+A person who opens a folder from a search result should recognise the wider task,
+see which step belongs here and understand why it matters. The headings and visual
+examples below are guidance for writers and reviewers. Adapt them to the reader.
 
 #### README.md, for people
 
-Write for someone who landed in this directory from a search result. Start at the
-scope of the directory they opened. A domain guide describes the decisions that
-belong together and helps the reader choose a subdomain. A module guide explains
-how one part works. For example, Agents explains which assistant belongs to a
-person or group. Personal onboarding explains how a member finishes welcome.
+Write in everyday UK English. Give the guide a clear title. Under it, add a
+breadcrumb with relative links from OpenCrane through each parent guide. Skip
+missing guides and leave the current name as plain text. Omit it at the root.
 
-A reader should be able to follow one real action through the repository.
+Name the wider process before introducing services. Show the previous step,
+**this step** and what happens next. Link to the product journey where one exists.
+For example, the [personal onboarding guide](../../libs/agents/personal/onboarding/README.md)
+can show the path for someone invited with a personal assistant.
 
-- **Purpose.** Who needs this part, what can they do, and which decision does it own?
-  Name a neighbouring domain and the decision that stays there.
-- **Architecture.** Link to the [domain map](../architecture/areas.md) and the
-  relevant caller or entry point. Explain where control passes to another module.
-  Encourage subfolders when a distinct responsibility has a name and real code.
-  Give each child a guide and a link back to the parent.
-- **Runtime and infrastructure.** Say which process runs the code. Distinguish an
-  imported library from a deployed service. Explain which record is authoritative,
-  what is rebuilt, and which adapter talks to an outside service. Say when a module
-  only transforms input in memory. Keep planned deployment in the architecture plan.
-- **Behaviour.** Follow one success and one meaningful failure. Explain the effect
-  the person sees, including whether a retry can repeat a change. Link to the
-  relevant test, with a command a reader can run from the repository root.
+Accept an invitation and sign in → **Set up the assistant and answer the welcome question** → Start a personal chat
 
-Keep the detail at the level that owns it. Link to settings and precise contracts
-in README.robot.md. The [GitHub README guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+Explain why someone needs the step and which problem it solves. For example,
+a member can edit draft instructions while their assistant keeps using the last
+version they approved. Explain any technical term when it first appears or link
+to the [glossary](../../GLOSSARY.md). Update the affected sentences and diagrams
+with the code. Describe what works today and identify plans clearly. Keep ticket
+numbers, evidence codes and the history of changes in the technical companion.
+
+For a domain, app or package, use these sections as a starting point.
+
+| Section | What a reader should learn |
+| --- | --- |
+| What this is | Who needs this part, what they can do and why. Keep the package description consistent with the opening. |
+| Where it fits | How the caller uses the result, which process runs the code, which record is authoritative and what can be rebuilt. Say when work happens only in memory. Link to the entry point and [domain map](../architecture/areas.md). |
+| What it is responsible for | Which decisions belong here and which belong to a neighbour. Start each job with a verb. |
+| Processes it handles | Follow a real action from start to finish. Show what the person sees on success and after a failure or retry. |
+| How to run or test it | Give prerequisites, one verified command from the repository root and the expected result. Show a short working example for a library. |
+| Folders | Where useful, link to each child by the question it answers. |
+| Where to read more | Link to the technical guide, related code and relevant decisions by purpose, such as [why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md). |
+
+#### Business logic and diagrams
+
+Under **Where it fits** or **How it connects**, follow the caller and result with
+a **Business logic** subsection. Cover the decisions this folder owns at a high
+level. Group rules by the questions people ask. Show conditions and outcomes,
+including defaults, exceptions, refusals and which rule takes priority. Explain
+the effects of edits and retries. Link to the child that owns each detailed rule.
+If the code simply passes information along, point to the owner instead.
+
+Let each picture answer a different question. Use Mermaid so GitHub can display
+the diagrams alongside the text. Give each a short explanation that also works
+when the drawing is unavailable.
+
+- **Where does the work happen?** Draw an architecture diagram of the direct
+  neighbours. Aim for eight boxes or fewer. Label runtime actions on solid arrows.
+  Use dotted arrows for imports so a reader can distinguish a library from a service.
+- **What happens in my case?** Use a decision tree for branching rules. Label the
+  paths and outcomes. Use a table when comparing roles and permissions.
+- **What changes after an edit or approval?** Draw a state diagram. Identify what
+  stays in effect while a change is pending.
+- **Who finishes the work?** Show a sequence of requests, events and background
+  checks where order matters. Make the difference between saving an answer and
+  confirming it visible.
+
+Check every arrow against the code. The [GitHub README guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
 and [Google's package guide](https://google.github.io/styleguide/docguide/READMEs.html)
-cover purpose, entry points and examples. The [arc42 architecture views](https://arc42.org/overview)
-distinguish source structure, runtime behaviour and deployment. The
-[C4 component guide](https://c4model.com/diagrams/component) describes how to
-show the components inside a running application and their direct neighbours.
-
-It is written for a new engineer, or for a manager who is not an engineer. It uses these fixed headings, in this order:
-
-1. `## What this is`: the first sentence is the one-line summary. If the folder has a package.json, use the same words as its `description`. Then add two to four short sentences.
-2. `## Where it fits`: which layer the package belongs to (the root README names the layers), who talks to it and what it talks to. Then one small diagram.
-3. `## What it is responsible for`: one line per job, each starting with a verb. If part of the job is not built yet, end with a short "Not built yet" list in plain words.
-4. `## Processes it handles`: short stories from start to finish, two or three sentences each. For example: "A person uploads a file. The server scans it, stores it and passes it to their computer."
-5. `## How to run or test it`: the two or three commands people actually use. For a library, add one short real example of calling it.
-6. `## Where to read more`: README.robot.md, related packages, and decisions in `docs/adr`, each linked with a plain description of the decision, not its file title, for example [why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-
-An optional `## Folders` heading may appear straight before `## Where to read more`.
-Keep `## What this is` at or under 10 non-blank lines and the whole file at or under
-150 lines. `npm run lint:readmes` enforces these limits, the heading order and the
-opening description for package READMEs directly inside `apps`, `libs`, `infra` and
-`tools`. It ignores headings inside fenced code blocks.
-
-Rules for the diagram:
-
-- Use a Mermaid `flowchart` (GitHub draws it) with at most 8 boxes.
-- Put the package in the middle. Show its parent layer or main callers, and the packages and services it deals with directly. Leave out anything further away.
-- Each box holds the folder or service name, then two to four plain words. Put labels in double quotes and use `<br/>` for a line break.
-- A solid arrow is something that happens while the system runs. A dotted arrow points from a package to the shared code it uses, or marks a part that is only planned. Label every solid arrow with a few words. A dotted 'uses' arrow, or an arrow from a folder to a part inside it, may stay unlabelled.
-- Check every arrow against the real imports and calls. The drafts in the sub-issues are a head start, not proof.
-
-Writing rules:
-
-- No ticket, issue, board, phase, experiment, handoff or wireframe codes.
-- No evidence or receipt links, and no test status codes such as PASS or NOT RUN. Say plainly what works and what does not work yet.
-- Use short sentences and everyday words. Explain a technical word in a few words the first time, or link it to GLOSSARY.md.
-- Name other parts by their folder (`apps/server`) and say what they are the first time.
-- Describe today's code. Mark anything planned as planned.
-- Keep it current, not chronological. When a change alters a fact, edit the sentence that states it. Never add a paragraph per change: the PR and the release note record what changed.
-- Use UK English and the active voice.
-- Aim for about 50 to 120 lines. The limit is 150 lines; put further detail in README.robot.md.
-
-Template:
-
-````markdown
-# apps/example
-
-## What this is
-
-One plain sentence, the same as the package.json description. Then two to four short
-sentences. Explain a technical word the first time, or link it to
-[the glossary](../../GLOSSARY.md).
-
-## Where it fits
-
-Link to the parent domain and entry point. Explain who calls this code, which
-process runs it and how it reaches any data or external services it needs.
-
-```mermaid
-flowchart LR
-  caller["apps/caller<br/>what it is"] -->|what travels| me["apps/example<br/>what it is"]
-  me -.->|uses| lib["libs/shared<br/>what it is"]
-```
-
-## What it is responsible for
-
-- One line per job, starting with a verb.
-- Not built yet: say it plainly, only if true.
-
-## Processes it handles
-
-1. **A person signs in.** Follow the request from the caller to the decision and result.
-   Explain what the person sees if access is refused.
-
-## How to run or test it
-
-```sh
-npm test -w @opencrane/example
-```
-
-## Where to read more
-
-- [README.robot.md](README.robot.md): exact contracts, settings, limits, test detail and history.
-- Related packages, and decisions described in plain words.
-````
-
-#### README.robot.md, for agents and maintainers
-
-Keep each file at or under 1,500 lines. `npm run lint:readmes` enforces this for every
-README.robot.md under `apps`, `libs`, `infra` and `tools`.
-
-Existing offenders are listed in `scripts/readme-baseline.json`. Listed package
-READMEs may not grow beyond their recorded line or opening-section counts. Listed
-robot files may grow until they are tidied. Remove an entry when its file passes.
-Against the base commit, no entry may be added and no recorded count may rise.
-The first introduction of the list, or a checkout without a base commit, skips that
-comparison. Heading and opening exceptions last only until the file passes.
-
-- **What goes in it.** Everything agents need and people do not:
-  - ticket and issue ids, handoff and state codes, phase numbers;
-  - dated owner decisions;
-  - evidence and receipt links, and test status;
-  - exact limits and full API contracts;
-  - one table of all settings (environment variables);
-  - test commands and what each one proves;
-  - licence audit notes and implementation detail.
-- **Moved, not deleted.** For each package, start with `git mv README.md README.robot.md`, then write a fresh README.md. Git and GitHub show this as a rewritten README.md and a new README.robot.md. To prove nothing was lost, run `git diff -B -M --stat main...HEAD`: each move must show as `…/README.md => …/README.robot.md` with only a few changed lines. Old history is found with `git log -B -M --follow -- <folder>/README.robot.md`. Old section links keep working once the link points at the new file name.
-- **First line.** Keep the existing title as the first line. Put one line straight under it that points back: `For people, read [README.md](README.md) first.` (The Markdown check needs a title on the first line.) Fix statements that are plainly wrong, and otherwise keep the content as it is. Tidying the robot file is optional.
-- **Ordered by topic, edited in place.** Group the file by subject (contracts, settings, limits, tests, recovery), not by the order changes arrived. A change replaces the lines it makes out of date; it does not add a dated paragraph. Git holds the history.
-- **Only when needed.** If a package has nothing for agents beyond its README.md, it has no robot file.
-
-#### What the standard covers
-
-- Each direct child of `apps/`, `libs/`, `infra/` and `tools/` uses the six package sections above, including packages without a manifest.
-- Each of those four areas, `scripts/` and every grouped folder below them has its own `README.md`. Include source roots, test folders, fixtures and assets. Use the short guide below or retain a complete package guide.
-- `npm run lint:readmes` checks tracked and new local files, respecting Git ignores and excluding dependency and build output.
-- The root README is the system map.
-- `docs/design` and `spikes` follow a lighter rule. Each has one index README.md with one diagram. Each folder inside gets a short README.md of about 3 to 15 lines. It says what the folder is, whether live code still uses it, and links to its README.robot.md. Notes copied from the design tool stay word for word in README.robot.md, under one line on top that says what is out of date.
-- Not covered: the evidence folders under `docs/process`, `docs/adr/README.md` and `docs/specs`. They are records for agents, not guides.
+cover entry points and examples. See [arc42](https://arc42.org/overview) for runtime
+and deployment views and [C4](https://c4model.com/diagrams/component) for direct neighbours.
 
 #### Short folder guide
 
-Start with a title and one sentence describing the outcome. Use these four
-headings in order. Keep the guide close enough to the code that a change to an
-entry point, dependency or test command can update both together.
+For a source, test or fixture folder, keep the breadcrumb, the wider task and
+the reason for this step. Use **What it is responsible for**, **Main files**,
+**How it connects** and **How to run or test it** to help someone find the
+right starting point and verify a change. For test data, explain what it
+represents and whether it is synthetic when known. Include diagrams where they
+make a decision or an exchange easier to follow.
 
-1. `## What it is responsible for` explains what belongs here and who owns neighbouring work.
-2. `## Main files` links to the best starting points and explains when to open each one.
-3. `## How it connects` names callers, dependencies and any trust or data boundary.
-4. `## How to run or test it` gives a command from the repository root and any prerequisites. For static files, describe a concrete check.
+Design, decision and experiment guides keep their own purpose. Explain the
+question, what was learnt and what remains unproven. Preserve indexes, dates,
+evidence, links, status and the original design records. Distinguish earlier
+findings from today's product behaviour.
 
-See the [ChatGPT connection guide](../../libs/models/main/src/chatgpt/README.md)
-for a working example.
+#### README.robot.md, for agents and maintainers
+
+Keep the visible effect of a limit in the human guide. Link to the technical
+companion for precise contracts, settings, limits, permissions, recovery steps,
+troubleshooting and test details. A small folder can share its parent's companion.
+Group details by topic and link back to the human guide. Preserve the technical
+history, evidence, licence notes and links that other documents rely on.
+Update facts in place when the code changes.
+
+#### What the standard covers
+
+Give each folder under `apps/`, `libs/`, `infra/`, `tools/`, `tests/` and
+`scripts/` a human guide, including the top level of each area. Cover source,
+tests, fixtures and assets. Each app, library and shared test workspace also
+needs a technical companion.
+
+#### README checks
+
+Run `nice -n 10 npm run quality:docs` before review.
+
+- `lint:readmes` checks for non-empty folder guides in tracked and new local
+  files. It respects Git ignores and skips dependency and build output. It also
+  checks the library layout and workspace declarations.
+- `lint:guides` checks workspace companions, Mermaid syntax, npm script names,
+  JavaScript and TypeScript examples and their OpenCrane imports. It does not
+  execute guide commands or fully typecheck the examples.
+- `lint:links` checks local links and page fragments offline.
+- Reviewers judge the wording, organisation, length and choice of diagrams.
+  Trace the business rules to the code and verify that examples work.
 
 ### The root README: the system map
 
@@ -397,7 +344,7 @@ The root README.md is the front page for the whole system. It:
 - explains OpenCrane in a few sentences: every person gets an AI assistant with its own safe computer, and the company sets the rules (models, tools, approvals and spending);
 - names the layers that every package README refers to: browser app, back end, background workers, personal computers, event core, shared libraries, infrastructure, developer tools, design notes and early experiments;
 - has a folder map with one plain line for every folder;
-- has one whole-system diagram of the parts that exist today, with about 12 boxes (the only diagram allowed more than 8);
+- shows how the parts of the running system work together in a diagram, with links to more detailed views;
 - walks through one request in plain words;
 - says honestly what works today on the dev stack and what is still planned;
 - states the open-source licence rule in one line;
@@ -480,7 +427,7 @@ home-directory paths, private dev-stack paths and email addresses. Public eviden
 uses placeholders such as `<home>`, `<worktree>`, `<stack-dir-1>` and `<email>`.
 Screenshots need visual inspection before publication.
 
-Use [markdownlint](https://github.com/DavidAnson/markdownlint) for headings, lists, fences and duplicate headings. Use [Lychee](https://lychee.cli.rs/) for local file links in required checks and external links on a scheduled run; transient remote failures should not block an unrelated code change. Keep site dead-link checking when there is a website. Use [Vale](https://docs.vale.sh/) as an advisory UK-English/clarity check with a short domain allowlist, not a ban on technical vocabulary. Tools cannot verify that a claim is true: review consequential promises against code and evidence.
+Use [markdownlint](https://github.com/DavidAnson/markdownlint) for headings, lists and fences in other documentation. Human guides follow the [README checks](#readme-checks). Use [Lychee](https://lychee.cli.rs/) for local file links in required checks and external links on a scheduled run; transient remote failures should not block an unrelated code change. Keep site dead-link checking when there is a website. Use [Vale](https://docs.vale.sh/) as an advisory UK-English/clarity check with a short domain allowlist, not a ban on technical vocabulary. Tools cannot verify that a claim is true: review consequential promises against code and evidence.
 
 ## Prompt set to keep
 
@@ -503,7 +450,7 @@ Dropped from OpenCrane 1:
 - Grep-based formatting and prose compliance tables: established linters do the repeatable work.
 - Per-file ownership inventories and SQL business-authority gates: wrong abstraction for rebuildable projections and event-only truth.
 - Decorative diagrams, comments on every data field and ASK quotas rewarded document shape over useful explanations.
-  Package READMEs now carry one small diagram (owner decision, 5 October 2026). Large or decorative diagrams stay out.
+  Choose diagrams that help a reader understand a process, decision or dependency.
 - Pre-MVP release trains, version-to-version migration machinery and mandatory semantic-search setup: no demonstrated need in the present build loop.
 - Standing reaper/observability/specialist passes: use tools and targeted questions inside the one review.
 
@@ -531,8 +478,8 @@ Defer Prettier's formatting rollout (`.prettierrc.json`, `.prettierignore`, pinn
 
 The first implementation is installed. `lint` runs code, recorded size debt, dependency direction,
 unused code, Markdown and offline local-link checks in that order. Spikes and
-infrastructure code stay separately qualified. Markdown inputs are root documents,
-`docs/**/*.md`, and README.md and README.robot.md files under apps, libs and infra.
+infrastructure code stay separately qualified. See the [README checks](#readme-checks)
+for the checks that apply to guides.
 Generated builds, dependency trees and vendored material stay outside those inputs. ESLint explicitly excludes dependency/build/cache output, spikes and infra.
 
 Typed lint enforces every `no-unsafe-*` rule plus the named promise, `any`, error and

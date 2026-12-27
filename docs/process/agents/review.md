@@ -76,9 +76,9 @@ change. Do not ask for clean-up of a breach the change did not add or worsen; su
 an issue instead.
 
 Plain writing is part of readability. Check new and changed comments, and
-each changed README.md, against "Writing for people" in AGENTS.md. A
-README.md also needs the fixed headings of the README standard and a
-diagram of at most 8 boxes that matches the real imports and calls. Raise a
+each changed README.md, against "Writing for people" in AGENTS.md. Check
+why the step matters, who uses its result and whether the diagrams and
+business rules match the code. Allow the layout to suit the reader. Raise a
 fix finding for any comment or README.md that holds a ticket id, phase
 number, or decision, handoff or evidence code, that uses shorthand we made
 up or heavy words, or that a newcomer cannot follow. Raise one for a comment

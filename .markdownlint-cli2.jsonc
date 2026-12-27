@@ -1,6 +1,6 @@
 {
-  // Keep long design records intact while checking the short guides for people.
-  "ignores": ["**/node_modules/**", "docs/design/chat/README.robot.md", "docs/design/handoff-v2/[0-9]*/README.robot.md"],
+  // Review human guides for clarity and layout. Check their links and code separately.
+  "ignores": ["README.md", "**/README.md", "**/node_modules/**", "docs/design/chat/README.robot.md", "docs/design/handoff-v2/[0-9]*/README.robot.md"],
   "globs": ["*.md", "docs/**/*.md", "spikes/README.md", "spikes/*/README.md", "apps/*/README*.md", "libs/**/README*.md", "tests/**/README*.md", "infra/*/README*.md", "tools/*/README*.md"],
   "config": {
     "default": true,

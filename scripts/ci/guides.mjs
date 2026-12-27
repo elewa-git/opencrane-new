@@ -1,85 +1,39 @@
-/** @file Check package navigation, runnable examples and diagrams in every workspace. */
+/** @file Verify named scripts, workspace imports and diagrams without executing README examples. */
 import { dirname, extname, join } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { readSections } from '../check-folder-readmes.mjs';
+import { checkDiagrams, readMarkdown } from './guide-diagrams.mjs';
 import { workingTree } from './quality-files.mjs';
 
-const roots = ['apps', 'libs', 'tests/events', 'tests/fixtures', 'package.json'];
-const diagramLimit = 8;
+const roots = ['.'];
+const shellLanguages = new Set(['sh', 'bash', 'shell', 'console']);
+const sourceLanguages = new Set(['ts', 'typescript', 'js', 'javascript']);
 const guidePath = /\/(?:package\.json|README(?:\.robot)?\.md)$/u;
 
 /** Leave example packages and their sample data to the enclosing test folder. */
-function select(path)
+function workspaceFile(path)
 {
+  if (!/^(?:apps|libs|tests\/events|tests\/fixtures)\//u.test(path))
+    return false;
   if (/^tests\/fixtures\/[^/]+\/(?:package\.json|README(?:\.robot)?\.md)$/u.test(path))
     return true;
-  if (/^libs\/.+\/src\/.+\.[cm]?[jt]sx?$/u.test(path))
-    return true;
-  if (path === 'package.json')
+  if (/\/src\/.+\.[cm]?[jt]sx?$/u.test(path))
     return true;
   return guidePath.test(path) && !/\/(?:src|tests?|fixtures|node_modules)\//u.test(path);
 }
 
-/** Follow a relative Markdown link even if it includes an anchor or a leading dot. */
-function links(folder, text)
+/** Read examples from any human guide, including the root and grouped folders. */
+function select(path)
 {
-  const destinations = new Set();
-  for (const match of text.matchAll(/\]\(([^\s)#]+)(?:#[^)]*)?\)/gu))
-  {
-    if (!match[1].includes('://'))
-      destinations.add(join(folder, match[1]));
-  }
-  return destinations;
+  return path === 'package.json' || isHumanGuide(path) || workspaceFile(path);
 }
 
-/** Count labelled nodes in the prescribed flowchart format. Reviewers verify the arrows. */
-function diagramFits(content, section)
+/** Keep the technical companions separate from the human examples. */
+function isHumanGuide(path)
 {
-  const blocks = [...content.matchAll(/^ {0,3}(`{3,}|~{3,})mermaid[ \t]*\r?\n([\s\S]*?)^ {0,3}\1\s*$/gmu)];
-  if (blocks.length !== 1 || !section.includes(blocks[0][2]))
-    return false;
-  const chart = blocks[0][2].trim();
-  if (!/^flowchart\s+(?:LR|RL|TD|TB|BT)\b/u.test(chart))
-    return false;
-  return labelledNodes(chart);
-}
-
-/** Folder diagrams can point to a child package without implying a runtime operation. */
-function containsPackage(parent, child)
-{
-  const folder = parent.split('<br/>')[0].replace(/\/$/u, '');
-  return /^(?:libs|apps)(?:\/|$)/u.test(folder) && child.startsWith(folder + '/');
-}
-
-/** Every endpoint needs a named box, even if its label appears on a different line. */
-function labelledNodes(chart)
-{
-  const boxes = new Map();
-  const labels = /\b([\w-]+)\s*\[\s*"([^"]+)"\s*\]/gu;
-  for (const box of chart.matchAll(labels))
-    boxes.set(box[1], box[2]);
-  if (boxes.size < 2 || boxes.size > diagramLimit)
-    return false;
-  const named = chart.replace(labels, '$1');
-  const endpoints = /([\w-]+)\s*(-->|-\.->)\s*(?:\|([^|\n]+)\|\s*)?(?=([\w-]+))/gu;
-  const arrows = named.match(/-->|-\.->/gu);
-  if (!arrows)
-    return false;
-  let remaining = arrows.length;
-  for (const edge of named.matchAll(endpoints))
-  {
-    const from = boxes.get(edge[1]);
-    const to = boxes.get(edge[4]);
-    if (!from || !to)
-      return false;
-    if (edge[2] === '-->' && !edge[3]?.trim() && !containsPackage(from, to))
-      return false;
-    remaining--;
-  }
-  return remaining === 0;
+  return path === 'README.md' || path.endsWith('/README.md');
 }
 
 /** Check command names against the root or selected workspace in the same revision. */
@@ -110,26 +64,16 @@ function npmCommand(line, scripts)
   return available?.has(script[1] ?? script[2]) ?? false;
 }
 
-/** Accept the documented local tools and refuse invented npm script names. */
-function canVerify(section, scripts)
+/** Only check explicit npm scripts. Other shells and examples are never executed. */
+function validCommands(text, scripts)
 {
-  let found = false;
-  const rows = section.split('\n');
-  for (const inline of section.matchAll(/`([^`\n]+)`/gu))
-    rows.push(inline[1]);
-  for (const row of rows)
+  for (const row of text.split('\n'))
   {
-    const line = row.trim().replace(/^nice -n 10 /u, '');
-    if (/^npm (?:run|test|start)\b/u.test(line))
-    {
-      if (!npmCommand(line, scripts))
-        return false;
-      found = true;
-    }
-    if (/^(?:npx (?:vitest|ng)|node|python3|bash|sh|docker)\s+\S/u.test(line))
-      found = true;
+    const line = row.trim().replace(/^\$ /u, '').replace(/^nice -n 10 /u, '');
+    if (/^npm (?:run [\w:.-]+|test|start)(?:\s|$)/u.test(line) && !npmCommand(line, scripts))
+      return false;
   }
-  return found;
+  return true;
 }
 
 /** Resolve the package root and each subpath to the file a consumer can import. */
@@ -138,7 +82,7 @@ function publicEntries(tree)
   const entries = new Map();
   for (const [path, text] of tree)
   {
-    if (!path.startsWith('libs/') || !path.endsWith('/package.json') || !select(path))
+    if (!path.endsWith('/package.json') || !workspaceFile(path))
       continue;
     const manifest = JSON.parse(text);
     const targets = manifest.exports ?? manifest.main ?? './index.js';
@@ -227,7 +171,7 @@ function importedNames(clause)
 }
 
 /** Preserve type-only restrictions even when the public name forwards a class or function. */
-function exampleImports(file, name, checker)
+function exampleImports(file, checker)
 {
   const imports = new Map();
   for (const statement of file.statements)
@@ -235,8 +179,7 @@ function exampleImports(file, name, checker)
     if (!ts.isImportDeclaration(statement) || !statement.importClause)
       continue;
     const specifier = statement.moduleSpecifier.text;
-    const own = specifier === name || specifier.startsWith(name + '/');
-    if (!own && !specifier.startsWith('@opencrane/'))
+    if (!specifier.startsWith('@opencrane/'))
       continue;
     for (const local of importedNames(statement.importClause))
     {
@@ -251,7 +194,7 @@ function exampleImports(file, name, checker)
         checker.getTypeOnlyAliasDeclaration(symbol)))
         return;
       const namespace = ts.isNamespaceImport(local.parent);
-      imports.set(symbol, { target, typeOnly, namespace, own });
+      imports.set(symbol, { target, typeOnly, namespace });
     }
   }
   return imports;
@@ -304,18 +247,17 @@ function referenceSymbol(node, checker)
   if (ts.isQualifiedName(parent) && parent.right === node)
     return;
   const meanings = ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Alias;
-  return checker.getSymbolAtLocation(node) ?? checker.resolveName(node.text, node, meanings, false);
+  return checker.resolveName(node.text, node, meanings, false) ?? checker.getSymbolAtLocation(node);
 }
 
-/** Reject a broken import and leave unrelated snippets out of the package's usage evidence. */
-function usesLibrary(file, name, checker)
+/** Check syntax and workspace references wherever an example occurs. */
+function validExample(file, checker)
 {
   if (file.parseDiagnostics.length)
     return false;
-  const imports = exampleImports(file, name, checker);
+  const imports = exampleImports(file, checker);
   if (!imports)
     return false;
-  let used = false;
 
   /** Check all references, including those after the first valid use. */
   function invalidReference(node)
@@ -327,159 +269,100 @@ function usesLibrary(file, name, checker)
       const binding = imports.get(referenceSymbol(node, checker));
       if (binding)
       {
-        if (binding.own)
-          used = true;
         if (!validReference(node, binding, checker))
           return true;
       }
     }
     return ts.forEachChild(node, invalidReference);
   }
-  if (invalidReference(file))
-    return false;
-  if (used)
-    return true;
+  return !invalidReference(file);
 }
 
-/** Inspect fenced JavaScript and TypeScript snippets without running any of them. */
-function collectExamples(section, folder, examples)
+/** Check inline script names while leaving prose and quoted Markdown alone. */
+function validInlineCommands(token, scripts)
 {
-  const fence = /^ {0,3}(\x60{3,}|~{3,})(?:ts|js|typescript|javascript)[ \t]*\r?\n([\s\S]*?)^ {0,3}\1\s*$/gmu;
-  const paths = [];
-  for (const block of section.matchAll(fence))
+  for (const child of token.children ?? [])
   {
-    const path = folder + '/example-' + paths.length + '.ts';
-    paths.push(path);
-    examples.set(path, block[2]);
+    if (child.type === 'code_inline' && !validCommands(child.content, scripts))
+      return false;
   }
-  return paths;
+  return true;
 }
 
-/** A topic heading alone gives the maintainer no contract or verification instructions. */
-function hasTechnicalDetail(text)
+/** Collect source snippets and check commands independently of section names. */
+function collectExamples(text, path, scripts, examples)
 {
-  for (const section of readSections(text))
+  let valid = true;
+  for (const token of readMarkdown(text))
   {
-    const body = section.lines.join('\n').trim();
-    if (body && !/^(?:todo|tbd|fixme)\b/iu.test(body))
-      return true;
-  }
-  return false;
-}
-
-/** Distinguish caller and dependency links from navigation back to the package index. */
-function hasNeighbour(folder, context)
-{
-  const prose = context.replace(/^ {0,3}(\x60{3,}|~{3,}).*?$\n[\s\S]*?^ {0,3}\1\s*$/gmu, '');
-  const domain = folder.split('/').slice(0, 2).join('/');
-  const parent = dirname(folder);
-  for (const destination of links(folder, prose))
-  {
-    if (destination.startsWith(folder + '/') || destination === parent + '/README.md' ||
-      destination === domain + '/README.md')
+    if (token.type === 'inline' && !validInlineCommands(token, scripts))
+      valid = false;
+    if (token.type !== 'fence')
       continue;
-    return true;
+    const language = token.info.trim().split(/\s+/u)[0].toLowerCase();
+    if (shellLanguages.has(language) && !validCommands(token.content, scripts))
+      valid = false;
+    if (sourceLanguages.has(language))
+    {
+      const file = path + '.' + token.map[0] + '.ts';
+      examples.set(file, token.content);
+    }
   }
-  return false;
+  return valid;
 }
 
-/** Give the domain guide a direct link to each package and the package a way back. */
-function checkLinks(folder, sections, tree, report)
-{
-  const context = sections.get('Where it fits') ?? '';
-  if (!hasNeighbour(folder, context))
-    report('neighbours');
-  if (!folder.startsWith('libs/'))
-    return;
-  const domain = folder.split('/').slice(0, 2).join('/');
-  const map = tree.get(domain + '/README.md') ?? '';
-  const children = links(domain, map);
-  if (!children.has(folder + '/README.md') && !children.has(folder + '/'))
-    report('domain-map');
-  const guide = tree.get(folder + '/README.md') ?? '';
-  const destinations = links(folder, guide);
-  const parent = dirname(folder);
-  if (!destinations.has(domain + '/README.md') && !destinations.has(parent + '/README.md'))
-    report('parent-guide');
-}
-
-/** Keep distinct failures visible even when another part of the same guide improves. */
-function checkGuide(folder, tree, scripts, findings, examples)
+/** Require both guides for workspace packages while leaving layout to reviewers. */
+function checkPackage(folder, tree, findings)
 {
   const path = folder + '/README.md';
-  const content = tree.get(path) ?? '';
-  const sections = new Map();
-  for (const section of readSections(content))
-    sections.set(section.heading, section.lines.join('\n'));
-
-  /** Include the path and rule so a reader can find the omitted evidence. */
-  function report(rule)
-  {
-    findings.push({ path, rule });
-  }
-
-  const robot = folder + '/README.robot.md';
-  const details = tree.get(robot) ?? '';
-  if (!hasTechnicalDetail(details) || !links(folder, content).has(robot))
-    report('technical-guide');
-  if (!diagramFits(content, sections.get('Where it fits') ?? ''))
-    report('diagram');
-  const run = sections.get('How to run or test it') ?? '';
-  if (!canVerify(run, scripts))
-    report('verification');
-  checkLinks(folder, sections, tree, report);
-  if (folder.startsWith('libs/'))
-    return collectExamples(run, folder, examples);
+  if (!tree.get(path)?.trim())
+    findings.push({ path, rule: 'guide' });
+  if (!tree.get(folder + '/README.robot.md')?.trim())
+    findings.push({ path, rule: 'technical-guide' });
 }
 
-/** Inspect workspace manifests rather than assuming a fixed nesting depth. */
+/** Validate examples against the workspace in the same checkout as the guide. */
 export function inspectGuides(tree)
 {
   const findings = [];
   const scripts = commandScripts(tree);
   const examples = new Map();
-  const libraries = new Map();
-  for (const path of tree.keys())
+  for (const [path, text] of tree)
   {
-    if (!path.endsWith('/package.json') || !select(path))
-      continue;
-    const snippets = checkGuide(dirname(path), tree, scripts, findings, examples);
-    if (snippets)
-      libraries.set(path, snippets);
+    if (path.endsWith('/package.json') && workspaceFile(path))
+      checkPackage(dirname(path), tree, findings);
+    if (isHumanGuide(path) && !collectExamples(text, path, scripts, examples))
+      findings.push({ path, rule: 'verification' });
   }
+
   const program = exampleProgram(tree, examples);
   const checker = program.getTypeChecker();
-  for (const [path, snippets] of libraries)
+  for (const snippet of examples.keys())
   {
-    const manifest = JSON.parse(tree.get(path));
-    let used = false;
-    for (const snippet of snippets)
+    if (!validExample(program.getSourceFile(snippet), checker))
     {
-      const valid = usesLibrary(program.getSourceFile(snippet), manifest.name, checker);
-      if (valid === false)
-      {
-        used = false;
-        break;
-      }
-      if (valid)
-        used = true;
+      const path = snippet.replace(/\.\d+\.ts$/u, '');
+      findings.push({ path, rule: 'example' });
     }
-    if (!used)
-      findings.push({ path: dirname(path) + '/README.md', rule: 'example' });
   }
   return findings;
 }
 
-/** Fail on every missing guide requirement, including those in unchanged workspaces. */
-function main()
+/** Report a path for every failure and a source line for malformed diagrams. */
+async function main()
 {
-  const current = inspectGuides(workingTree(select, roots));
-  console.log('Outstanding package guide findings', current.length);
+  const tree = workingTree(select, roots);
+  const current = inspectGuides(tree);
+  current.push(...await checkDiagrams(tree));
+  console.log('Outstanding guide findings', current.length);
   for (const issue of current)
-    console.error(issue.path, issue.rule);
+  {
+    const location = issue.line ? issue.path + ':' + issue.line : issue.path;
+    console.error(location, issue.rule, issue.message ?? '');
+  }
   if (current.length)
     process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  main();
+  await main();

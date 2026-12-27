@@ -236,18 +236,16 @@ for a newcomer to read.
 - Don't put ticket ids, phase numbers, or decision, handoff or evidence
   codes in comments or README.md files. Say what is true now. The pull
   request, git history and README.robot.md hold the rest.
-- **READMEs.** Every package has a README.md for people, with the fixed
-  headings and the one small diagram set out in the
-  [engineering standard](docs/process/standards.md#readme-standard). Give each
-  grouped folder, including source, tests and scripts, a short guide to its purpose,
-  boundaries, main files, dependencies and verification. Update it with the code.
-  Run `npm run lint:readmes` before review. Put exact contracts,
-  settings, limits and test detail in a README.robot.md next to it,
-  ordered by topic. Before changing a package, read the parts of its
-  README.robot.md that cover what you change. When a change alters what a
-  package does or who it talks to, edit the sentences that are now wrong
-  in both files, and the diagram. Never append a note per change: the pull
-  request and the release note record what changed.
+- **READMEs.** Follow the [README standard](docs/process/standards.md#readme-standard).
+  Give each folder a human guide with a breadcrumb, the wider task and why this
+  step matters. Explain who calls it, how they use the result and which decisions
+  belong here. Draw the process, dependencies and business rules where useful.
+  Adapt headings and diagrams to the reader. Keep exact contracts, settings,
+  limits, recovery and test details in `README.robot.md`, ordered by topic.
+  Read the relevant parts before changing a package. Update both guides and
+  diagrams when behaviour changes. Replace outdated statements in place.
+  Run `nice -n 10 npm run quality:docs` before review. Check clarity and accuracy
+  against the code and tests.
 
 ## Secrets
 
@@ -257,7 +255,7 @@ by id, never by value, in events or in code.
 
 ## Where to look
 
-- [README.md](README.md) — the system map: layers, folders and one diagram.
+- [README.md](README.md) — the system map and folder guide.
 - [GLOSSARY.md](GLOSSARY.md) — the plain meaning of the words the READMEs share.
 - [plan.md](plan.md) — phases, spikes, decisions and the current plan.
 - [docs/architecture/events.md](docs/architecture/events.md) — the event

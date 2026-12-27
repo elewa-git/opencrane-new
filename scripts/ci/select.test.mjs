@@ -109,7 +109,7 @@ function documentationCommands() {
   return match[1];
 }
 
-function documentationChecksRejectTicketReference() {
+function documentationChecksRejectMissingGuide() {
   const directory = mkdtempSync(join(tmpdir(), 'ci-docs-'));
   const options = { cwd: directory, encoding: 'utf8' };
   const npmFixture = `#!${process.execPath}
@@ -135,8 +135,10 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     const runner = new URL('./quality.mjs', import.meta.url);
     writeFileSync(join(directory, 'scripts/ci/quality.mjs'), readFileSync(runner));
     writeFileSync(join(directory, 'bin/npm'), npmFixture, executableOptions);
-    writeFileSync(join(directory, 'scripts/readme-baseline.json'), '[]\n');
-    writeFileSync(join(directory, 'libs/example/README.md'), '# Example\n\nAdded in #123.\n');
+    writeFileSync(join(directory, 'scripts/README.md'), 'Scripts.\n');
+    writeFileSync(join(directory, 'scripts/ci/README.md'), 'CI jobs.\n');
+    writeFileSync(join(directory, 'libs/README.md'), 'Libraries.\n');
+    writeFileSync(join(directory, 'libs/example/example.ts'), '');
     execFileSync('git', ['init', '--quiet'], options);
     execFileSync('git', ['add', 'libs'], options);
     const checker = new URL('../check-folder-readmes.mjs', import.meta.url);
@@ -155,12 +157,12 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     assert.match(result.stdout, /lint:workspaces.*PASS/u);
     assert.match(result.stdout, /lint:changelog.*PASS/u);
     assert.match(result.stdout, /check:events.*PASS/u);
-    assert.match(result.stderr, /Remove ticket or phase references from libs\/example\/README.md:3/u);
+    assert.match(result.stderr, /Missing README\.md in folder: libs\/example/u);
   } finally {
     const cleanup = { recursive: true, force: true };
     rmSync(directory, cleanup);
   }
 }
 
-test('documentation CI rejects ticket references in folder guides without installs',
-  documentationChecksRejectTicketReference);
+test('documentation CI rejects missing folder guides without installs',
+  documentationChecksRejectMissingGuide);
