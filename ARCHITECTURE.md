@@ -111,6 +111,8 @@ or destination has changed. The permit still lives in the same process.
 For an approved connection to an outside site, the process supplies
 a [local TCP listener](apps/agent-gateway/src/README.md) to the
 [relay registry](libs/models/main/src/admission/egress-relay.ts).
+If shutdown starts before or during [receipt recovery](apps/agent-gateway/src/relay-listener.ts),
+Gateway finishes checking the saved receipts and refuses all new relay permits.
 The [general Approver listener](apps/approver/src/main.ts) opens a loopback port
 and uses the budget actor in the same Node process. The [package chart](infra/package/chart/templates/apps.yaml)
 runs the models container beside Server in one Pod. For personal key checks the chart
@@ -544,7 +546,14 @@ The [exchange tests](apps/approver/test/approval-exchange.test.ts) and
 dispatch permits still share a process with the budget writer. The separate
 Pods need live qualification.
 
-For ordinary agent requests the [credential broker](libs/models/main/src/credential-broker.ts)
+For ordinary agent requests, the [private launcher](infra/dev-stack/private-gateway.ts)
+asks [Agent Gateway](apps/agent-gateway/src/credentials/personal-dispatch.ts) to
+open the credential reader and set up OAuth renewal. Server owns member settings
+and records the saved connection. Gateway receives the profile lock and event
+store for renewal. The launcher keeps general database queries and the budget
+writer out of [personal dispatch startup](apps/agent-gateway/README.robot.md#personal-dispatch-startup).
+
+The [credential broker](libs/models/main/src/credential-broker.ts)
 checks release and passes the remaining access time to the
 [MCP adapter](libs/tools/remote/src/exchange.ts). For both bearer keys and OAuth
 tokens, the [HTTPS sender](libs/isolation/main/src/network/remote-https.ts) waits
