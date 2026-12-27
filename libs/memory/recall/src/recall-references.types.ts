@@ -133,3 +133,14 @@ export type RecallPosition = {
   /** Use the same time in milliseconds for expiry checks and the saved record. */
   checkedAt: number;
 };
+
+/** Name a revision already supplied to this private input. */
+export type Dependency = MemoryContextRecord['additions'][number];
+
+/** Check a proof against the exact input generation and the revision a change would replace. */
+export type RecallClaim = {
+  /** Refuse proofs saved for an earlier input of the same turn. */
+  inputGeneration: string;
+  /** Require this returned revision for Correct and Forget. Remember has no target. */
+  target?: Dependency;
+};
