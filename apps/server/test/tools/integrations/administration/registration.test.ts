@@ -7,7 +7,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { mcpDiscoveryStatusSchema } from '@opencrane/protocol-tools-installation';

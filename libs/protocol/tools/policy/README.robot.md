@@ -78,7 +78,7 @@ The tests use `appended` as the accepted status.
 
 ## Callers
 
-- `libs/projections/main/src/tool-policy.ts`, `mcp-catalogue.ts`, `publication-status.ts` and `pg.ts` parse policies.
+- `libs/projections/tools/policy/src/tool-policy.ts`, `mcp-catalogue.ts`, `publication-status.ts` and `pg.ts` parse policies.
 - `apps/server/src/overview/routes.ts` checks recorded policies with `safeParse`.
 - `libs/tools/catalogue/src/facts.ts` uses the `ToolPolicy` type.
 - Server integration tests and the tool publication tests also use the schema.

@@ -9,9 +9,9 @@ import { until } from '@opencrane/authz/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 
 import { AccessRole, ActorId, SessionFrame, SharedEvent, WorkStatus } from '../../examples.ts';
 import { MemberExample } from './support/examples.ts';

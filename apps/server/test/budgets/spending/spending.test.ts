@@ -22,7 +22,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';
 import { budgetSummarySchema } from '@opencrane/protocol-models-budgets';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { OverviewRow } from '@opencrane/admin-overview/types';
 

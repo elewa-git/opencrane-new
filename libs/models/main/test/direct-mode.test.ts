@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 it.each(['conversation.created', 'participant.added', 'agent.turn_started'])(
   'rejects %s when replay would change a direct conversation audience or dispatch mode',

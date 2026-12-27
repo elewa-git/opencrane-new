@@ -13,10 +13,10 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections-people-groups';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol-people-members';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';

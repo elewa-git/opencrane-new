@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { Pool } from 'pg';
 import { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }
   from './pilot-restore-postgres-fixture.ts';

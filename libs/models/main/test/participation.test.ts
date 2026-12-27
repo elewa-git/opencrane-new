@@ -7,7 +7,7 @@ import {
   conversations, readConversation, rebuildConversationsProjection,
 } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 async function replaysParticipation() {
   const nats = await natsFixture();

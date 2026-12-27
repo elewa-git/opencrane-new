@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
-import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { captureWaitingApproval } from '../infra/dev-stack/stage-b-capture.ts';
 import {
   createStageBCollector, collectStageBApprovalResponse, collectStageBRecords,

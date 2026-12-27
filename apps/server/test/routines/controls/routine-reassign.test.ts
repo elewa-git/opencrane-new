@@ -21,7 +21,7 @@ import { history } from '@opencrane/event-store/event-history';
 
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { reassignRoutine } from '../../../src/routines/management/routine-reassign.ts';
 import { retireRoutine } from '../../../src/routines/management/routine-retire.ts';

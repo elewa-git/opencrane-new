@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers, readProviders } from '@opencrane/projections-models-providers';
 
 import { WorkStatus, HttpMethod } from '../../../conversations/examples.ts';

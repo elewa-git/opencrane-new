@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import { createLogger } from "@opencrane/observability";
-import { pgDb } from "@opencrane/projections/postgres";
+import { pgDb } from "@opencrane/projections-database/postgres";
 import type { Query } from "@opencrane/projections/db";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { event, natsFixture } from "@opencrane/event-store/testing";

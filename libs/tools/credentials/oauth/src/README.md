@@ -29,7 +29,7 @@ The account worker contacts the provider and handles tokens, while these separat
 tell callers whether the saved records agree.
 
 [Connection events](../../../../events/connections/main/README.md) describe attempts
-and claims. The [review check](../../../../projections/main/src/tool-policy.ts)
+and claims. The [review check](../../../../projections/tools/policy/src/tool-policy.ts)
 decides whether a recovered catalogue is current. The
 [account worker](../../../accounts/src/oauth/README.md) performs the external operation.
 

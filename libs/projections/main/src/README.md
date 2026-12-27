@@ -17,10 +17,10 @@ change history.
 
 ## Main files
 
-- [Tool policy](tool-policy.ts) uses the [Memory installation review](../../memory/installation/README.md) while replaying the saved tool list.
+- [Tool policy](../../tools/policy/src/tool-policy.ts) uses the [Memory installation review](../../memory/installation/README.md) while replaying the saved tool list.
 - [Catalogue columns](../../tools/catalogue/src/mcp-catalogue.types.ts)
-  describe the rows [PostgreSQL](pg.ts) returns
-  to the [tool register](mcp-catalogue.ts). It maps each event to the saved
+  describe the rows [PostgreSQL](../../database/src/pg.ts) returns
+  to the [tool register](../../tools/register/src/mcp-catalogue.ts). It maps each event to the saved
   lifecycle and checks policy and discovery results before choosing a status.
   [Catalogue labels](../../tools/catalogue/README.md) describe the source and outcome.
 - [Budgets](../../budgets/README.md) prepares spending tables and compares replayed rows.
@@ -30,7 +30,7 @@ change history.
   [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
 - [`model-access.ts`](../../models/access/src/model-access.ts) lists possible recipients for grants and spending limits.
 - [`db.ts`](db.ts) defines the database operations available to projections.
-- [`pg.ts`](pg.ts) connects to PostgreSQL.
+- [`pg.ts`](../../database/src/pg.ts) connects to PostgreSQL.
 - [`conversations.ts`](conversations.ts) builds the conversation view.
 - [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
 - [`audit.ts`](audit.ts) builds the change history.

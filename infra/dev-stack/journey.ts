@@ -19,7 +19,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readEvents } from '@opencrane/projections/runner';
 import { models } from '@opencrane/models-pricing';

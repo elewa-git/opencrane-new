@@ -24,7 +24,7 @@ import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import type { Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';

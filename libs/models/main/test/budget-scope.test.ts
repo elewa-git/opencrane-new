@@ -6,7 +6,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';

@@ -16,7 +16,7 @@ Check the latest request on the same subject and in the same silo.
 The ten-second deadline for checking a request also applies to loading tool policy.
 A decline needs a reason. For an addition, load the current policy from
 `@opencrane/tools-review/choices`. Use `isToolReviewCurrent` from
-`@opencrane/projections/tool-policy` and carry the reviewed sequence into the
+`@opencrane/projections-tools-policy` and carry the reviewed sequence into the
 [final check](src/addon-append.types.ts).
 
 ## Access and replay

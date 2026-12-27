@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 
 import { HttpMethod } from '../../../conversations/examples.ts';
 import { IntegrationExample } from '../../../tools/integrations/support/examples.ts';

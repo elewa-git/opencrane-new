@@ -6,7 +6,7 @@ import { createLogger } from '@opencrane/observability';
 import { egressPolicy, readEgressRule, egressGrantStream } from '../src/egress-policy.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
 const siloRule = { silo: 'test', scope: 'silo' as const, subjectId: 'test', ...destination };

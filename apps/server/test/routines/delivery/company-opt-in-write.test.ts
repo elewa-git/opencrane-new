@@ -11,7 +11,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

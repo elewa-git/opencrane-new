@@ -8,7 +8,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';

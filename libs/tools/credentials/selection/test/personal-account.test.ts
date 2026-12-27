@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
-import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
+import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import * as connections from '@opencrane/tools-credentials-history/personal';
 import * as policyReader from '@opencrane/tools-review/choices';
 

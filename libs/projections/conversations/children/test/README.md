@@ -25,7 +25,7 @@ Developers run the tests against a temporary PostgreSQL database, reopening it t
 stored identifiers and positions. Separate server tests cover the decisions made after those
 rows are read.
 
-The [database fixture](../../../main/test/database.ts) creates and drops a
+The [database fixture](../../../database/test/database.ts) creates and drops a
 PostgreSQL database. The [Server recovery cases](../../../../../apps/server/test/conversations/children/recovery/README.md)
 also check the decisions made after reading these rows.
 

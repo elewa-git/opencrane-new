@@ -14,9 +14,9 @@ import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';
 import { groups } from '@opencrane/projections-people-groups';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { modelAccess } from '@opencrane/projections-models-access';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 import type { IntegrationOptions } from '../../../src/integrations/routes.ts';

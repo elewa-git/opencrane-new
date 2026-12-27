@@ -100,9 +100,9 @@ async function rebuildScannedUploads()
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
-  const { pgDb, connectMemberFeed } = await import('@opencrane/projections/postgres');
+  const { pgDb, connectMemberFeed } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
-  const { members } = await import('@opencrane/projections/members');
+  const { members } = await import('@opencrane/projections-people-members');
   const { conversations } = await import('@opencrane/projections/conversations');
   const { files } = await import('@opencrane/projections-files');
   const { BudgetActor } = await import('@opencrane/models/budget-actor');

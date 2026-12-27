@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { mcpInstanceId } from '@opencrane/projections-tools-instances';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

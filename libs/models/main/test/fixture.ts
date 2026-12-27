@@ -31,7 +31,7 @@ import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations } from '@opencrane/projections/conversations';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

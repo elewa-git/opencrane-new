@@ -23,7 +23,7 @@ import { listCursor } from '@opencrane/projections-pagination';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { RoutineRecord, RoutineExample, RefusalCase, restartReply } from '../examples.ts';
 import { ActorId, AccessRole } from '../../conversations/examples.ts';
 import { buildServer } from '../../../src/server.ts';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
 import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { messageObjectSchema } from '@opencrane/protocol-json';

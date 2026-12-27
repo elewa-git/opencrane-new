@@ -10,7 +10,7 @@ are available to tests. No deployment enables them yet.
 
 ## Lease and defaults
 
-[runBudget](src/main.ts) calls the PostgreSQL [session lock](../../libs/projections/main/src/pg.ts)
+[runBudget](src/main.ts) calls the PostgreSQL [session lock](../../libs/projections/database/src/pg.ts)
 with `budget-leader:<silo>`. Inside that callback it creates one
 [BudgetActor](../../libs/models/main/src/budgets/actor.ts) on the supplied event store.
 `DEFAULT_PAYING_GROUP_ID` falls back to `installation-default` when unset.

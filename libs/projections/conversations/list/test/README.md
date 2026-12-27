@@ -25,7 +25,7 @@ rejects it. They also check the response to a missing generation.
 Developers run the tests with a fresh PostgreSQL database and a local event server. The
 cases include active joins, archive choices, damaged records and a missing table generation.
 
-The [PostgreSQL fixture](../../../main/test/database.ts) creates a fresh database.
+The [PostgreSQL fixture](../../../database/test/database.ts) creates a fresh database.
 The [runner](../../../main/src/runner.ts) prepares tables with a local NATS server.
 
 <details>

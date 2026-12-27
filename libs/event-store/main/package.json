@@ -40,5 +40,9 @@
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0"
   }
 }

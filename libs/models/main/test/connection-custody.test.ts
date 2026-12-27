@@ -30,7 +30,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { databases, until } from '@opencrane/authz/testing';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Db, Query } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';

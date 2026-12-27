@@ -8,7 +8,7 @@ import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { upgradeHandlers } from '@opencrane/handlers/upgrade';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 
 import { OperatorCommand, upgradeOptions } from './upgrade-options.ts';
 

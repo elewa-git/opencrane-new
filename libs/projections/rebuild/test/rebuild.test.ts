@@ -4,11 +4,11 @@ import { Pool } from "pg";
 import { expect, it } from "vitest";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
-import { members } from "../src/members.ts";
-import { pgDb } from "../src/pg.ts";
-import { ProjectionRunner, type EventSource } from "../src/runner.ts";
+import { members } from "@opencrane/projections-people-members";
+import { pgDb } from "@opencrane/projections-database/postgres";
+import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { rebuildMemberProjection } from "../src/rebuild.ts";
-import { database } from "./database.ts";
+import { database } from "@opencrane/projections-database/testing";
 
 it.skipIf(!process.env["PG_TEST_URL"])(
   "leaves the live members projection untouched and removes shadow tables after failure",

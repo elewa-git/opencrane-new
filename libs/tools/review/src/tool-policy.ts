@@ -26,7 +26,7 @@ import {
   isToolPolicyAvailable,
   isToolReviewCurrent,
   reviewedToolChoices,
-} from '@opencrane/projections/tool-policy';
+} from '@opencrane/projections-tools-policy';
 import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 
 import { foldPolicy, toolPolicyExpiryMs, toolPolicyFromRows } from './choices.ts';

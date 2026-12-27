@@ -16,12 +16,12 @@ import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-cata
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections/conversations';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { routines } from '@opencrane/projections/routines';
-import { computers } from '@opencrane/projections/computers';
-import { pgDb } from '@opencrane/projections/postgres';
+import { computers } from '@opencrane/projections-computers';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,

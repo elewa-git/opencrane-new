@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
 import { providerSecretRef } from '@opencrane/models/providers';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers, readProviders } from '@opencrane/projections-models-providers';
 
 import { AccessRole, HttpMethod } from '../../../conversations/examples.ts';

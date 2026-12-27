@@ -19,8 +19,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail } from '@opencrane/projections/audit';
-import { members } from '@opencrane/projections/members';
-import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections-people-members';
+import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../src/server.ts';

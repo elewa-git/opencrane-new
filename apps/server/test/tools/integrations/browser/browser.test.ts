@@ -12,8 +12,8 @@ import type { Request, Locator, BrowserContext } from 'playwright';
 
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { encodeSession } from '@opencrane/auth/session';
-import { pgDb } from '@opencrane/projections/postgres';
-import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections-database/postgres';
+import { members } from '@opencrane/projections-people-members';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { checkSpendingEditor } from '../../../support/budgets/spending-journey.ts';

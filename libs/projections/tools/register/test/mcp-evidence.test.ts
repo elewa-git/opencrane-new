@@ -10,12 +10,12 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '../src/tool-policy.ts';
+import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { mapMcpCatalogueRows, mcpCatalogue } from '../src/mcp-catalogue.ts';
-import { ProjectionRunner } from '../src/runner.ts';
-import { rebuildMcpCatalogueProjection } from '../src/rebuild.ts';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildMcpCatalogueProjection } from '@opencrane/projections-rebuild';
 import { applyPublicationRecord } from '../src/publication-status.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 function exampleDigest(text: string)
 {

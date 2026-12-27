@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { cancelFailedJob, listFailedJobs } from '@opencrane/handlers-jobs';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 
 import { OperatorCommand } from './upgrade-options.ts';
 

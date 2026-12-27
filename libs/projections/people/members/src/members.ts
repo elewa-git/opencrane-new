@@ -12,8 +12,8 @@ import {
 } from "@opencrane/events-people-membership";
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
-import type { Query } from "./db.ts";
-import type { Projection } from "./runner.ts";
+import type { Query } from "@opencrane/projections/db";
+import type { Projection } from "@opencrane/projections/runner";
 
 import { applyInventoryInput, createInventoryInputs } from './inventory-inputs.ts';
 

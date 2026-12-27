@@ -7,7 +7,7 @@ import { connectNats } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { deleteStoreById, type Binding } from '@opencrane/authz/client';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { eventWriters } from './pilot-writers.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { captureBounds, infoSchema, eventBackupMaximumBytes } from './event-backup.ts';

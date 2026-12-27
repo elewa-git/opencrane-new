@@ -19,7 +19,7 @@ import { connectEventStore, createEventStore } from '@opencrane/event-store/jets
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections-memory-maintenance/database';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz/members';

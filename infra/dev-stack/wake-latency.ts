@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { database } from '../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { SandboxClient } from '../../apps/server/src/computers/sandbox.ts';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';

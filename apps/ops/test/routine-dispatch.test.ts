@@ -14,7 +14,7 @@ import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
 import { openfga } from '../../../libs/authz/main/test/services.ts';

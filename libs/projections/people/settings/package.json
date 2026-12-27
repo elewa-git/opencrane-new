@@ -20,6 +20,7 @@
   "devDependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/observability": "0.1.0",
-    "@opencrane/projections-conversations-key-custody": "0.1.0"
+    "@opencrane/projections-conversations-key-custody": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
   }
 }

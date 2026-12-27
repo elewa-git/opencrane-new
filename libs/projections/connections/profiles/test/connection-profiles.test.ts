@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { it } from 'vitest';
 
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { pgliteDb } from '@opencrane/projections/pglite';
+import { pgliteDb } from '@opencrane/projections-database/pglite';
 
 import { connectionProfiles } from '../src/connection-profiles.ts';
 

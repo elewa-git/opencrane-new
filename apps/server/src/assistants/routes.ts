@@ -5,7 +5,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { z } from 'zod';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections/computers';
+import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';

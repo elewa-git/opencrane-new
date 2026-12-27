@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { seedOwnership } from '@opencrane/people/ownership/state';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections/conversations';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { readEvents } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

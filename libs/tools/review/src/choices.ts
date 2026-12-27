@@ -3,7 +3,7 @@ import { readCataloguePolicy } from '@opencrane/authz/checks/catalogue-renewal';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable }
-  from '@opencrane/projections/tool-policy';
+  from '@opencrane/projections-tools-policy';
 
 /** Convert a saved review deadline to milliseconds. Missing dates stay invalid like malformed ones. */
 export function toolPolicyExpiryMs(expiresAt: string | null): number

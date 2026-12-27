@@ -32,6 +32,7 @@
   "devDependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/observability": "0.1.0",
-    "@opencrane/projections": "0.1.0"
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
   }
 }

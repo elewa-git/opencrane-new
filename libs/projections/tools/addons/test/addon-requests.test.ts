@@ -7,8 +7,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { addonRequestedDataSchema } from '@opencrane/events-tools-requests';
 
 import { addonRequests, readAddonRequests } from '../src/addon-requests.ts';
-import { members } from '@opencrane/projections/members';
-import { database } from '@opencrane/projections/testing';
+import { members } from '@opencrane/projections-people-members';
+import { database } from '@opencrane/projections-database/testing';
 
 type SubmittedRequest = ReturnType<typeof addonRequestedDataSchema.parse>;
 

@@ -116,7 +116,7 @@ See [the commands and results](../../../../docs/process/p3-5-pr12capture/receipt
 ## Test dependencies
 
 The conversation activity, direct-mode, participation and delegation replay tests live
-here because they use models. They use `@opencrane/projections/testing` for disposable
+here because they use models. They use `@opencrane/projections-database/testing` for disposable
 PostgreSQL databases. Set `PG_TEST_URL` before running them.
 
 ## Codex tool request fixtures

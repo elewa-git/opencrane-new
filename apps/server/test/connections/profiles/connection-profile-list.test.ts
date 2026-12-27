@@ -10,7 +10,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
-import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

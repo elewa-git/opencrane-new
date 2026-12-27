@@ -14,7 +14,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';
 
 import { buildServer } from '../../../src/server.ts';

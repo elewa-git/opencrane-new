@@ -17,7 +17,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createLogger } from '@opencrane/observability';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { conversations } from '@opencrane/projections/conversations';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import type { Db } from '@opencrane/projections/db';
 import {
   childRequestStatusSchema,

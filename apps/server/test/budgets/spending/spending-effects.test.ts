@@ -21,7 +21,7 @@ import { createLogger } from '@opencrane/observability';
 import {
   spendingCallsResponseSchema, spendingEffectsResponseSchema,
 } from '@opencrane/protocol-models-spending/responses';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../src/server.ts';

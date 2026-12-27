@@ -27,7 +27,7 @@ the notices that keep it open. Server decides who may use each route.
 The website checks each notice before updating the display, while the server decides who may
 use each route.
 
-[Projections](../../projections/main/src/computers.ts) supplies the public status fields.
+[Projections](../../projections/computers/src/computers.ts) supplies the public status fields.
 [Computers](../../computers/viewing/README.md) follows changes in access.
 [Web](../../../apps/web/state/computers/live-view/README.md) checks each
 notice before updating the display.

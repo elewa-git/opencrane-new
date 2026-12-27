@@ -26,7 +26,7 @@ order of simultaneous requests and refuse an incomplete tool choice.
 Maintainers run the cases against a temporary PostgreSQL database, while the route tests
 also verify membership, decisions and replay.
 
-The [database fixture](../../../main/test/database.ts) creates and removes a
+The [database fixture](../../../database/test/database.ts) creates and removes a
 PostgreSQL database. The [route tests](../../../../../apps/server/test/tools/access/addon-requests.test.ts)
 also verify membership, decisions and replay.
 

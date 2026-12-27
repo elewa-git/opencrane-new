@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, TimeoutError } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';
 
 const invite: StoredEvent = {

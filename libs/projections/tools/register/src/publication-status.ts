@@ -9,8 +9,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events-json';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
-import type { Query } from './db.ts';
-import { isToolPolicyAvailable, isToolReviewCurrent } from './tool-policy.ts';
+import type { Query } from '@opencrane/projections/db';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 
 const types = new Set(['gateway.configuration_requested', 'gateway.configuration_observed',
   ToolReviewEventType.Published, ToolReviewEventType.Unpublished,

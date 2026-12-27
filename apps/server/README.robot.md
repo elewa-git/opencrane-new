@@ -1310,7 +1310,7 @@ and `PG_TEST_URL` pointed to that container. No root suite or live journey ran.
 The group cleanup completion case at base `b95a15cce` returned 503 before its worker
 started.
 Temporary diagnostics recorded `Database lock acquisition cancelled or expired`
-from `acquireProjectionLock` in `libs/projections/main/src/pg.ts`. The 100 ms limit covers
+from `acquireProjectionLock` in `libs/projections/database/src/pg.ts`. The 100 ms limit covers
 pool connection setup and PostgreSQL replies, even for an uncontended lock. The
 fixture had already waited for service health and applied its access records.
 The correction-versus-Forget case passed in this diagnostic run; its older failure

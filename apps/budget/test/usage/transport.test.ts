@@ -18,7 +18,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { ingestUsage } from '@opencrane/models/gateway';
 import type { Db } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   ensureSettlementCredentials, ensureUsageCredentials,

@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { computers } from '../src/computers.ts';
+import { computers } from '@opencrane/projections-computers';
 import { conversations, listConversations } from '../src/conversations.ts';
-import { members } from '../src/members.ts';
+import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '../src/runner.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 it('rebuilds conversations and members past an old conversation.created without mode', async () => {
   const nats = await natsFixture(), storage = await database('pg');

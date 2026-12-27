@@ -5,10 +5,10 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import * as memoryAdmission from '@opencrane/memory-write-admission/admission';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { buildServer } from '../../../src/server.ts';
 import {

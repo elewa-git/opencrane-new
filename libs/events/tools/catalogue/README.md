@@ -90,5 +90,5 @@ const catalogue = mcpServerDiscoveredDataSchema.parse(record.data);
 ## Where to read more
 
 - [Accepted fields and limits](README.robot.md) explains compatibility with older records.
-- [Saved policy](../../../projections/main/src/tool-policy.ts) checks the evidence during replay.
+- [Saved policy](../../../projections/tools/policy/src/tool-policy.ts) checks the evidence during replay.
 - [Event catalogue](../../../../docs/architecture/events.md) describes the follow-up work.

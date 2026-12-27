@@ -5,9 +5,9 @@ import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
-import { projectionLockKey, QueryDeadlineExceeded, type Db } from "./db.ts";
-import { mapMcpCatalogueRows } from './mcp-catalogue.ts';
-import { mapComputerRows, type ComputerDbRow } from './computers.ts';
+import { projectionLockKey, QueryDeadlineExceeded, type Db } from "@opencrane/projections/db";
+import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register';
+import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 
 function clientDb(client: PoolClient): Db {
   return {

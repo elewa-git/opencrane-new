@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
-import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import type { Db } from '@opencrane/projections/db';
 import { myToolsSchema } from '@opencrane/protocol-tools-personal';

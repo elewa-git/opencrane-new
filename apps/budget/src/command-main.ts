@@ -8,7 +8,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 
 import { checkLease } from './command/lease.ts';
 import { commandCredentials, commandSettings } from './command/settings.ts';

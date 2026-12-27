@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Pool, type PoolClient } from 'pg';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { HandlerRuntime, handlerWorkerConcurrency } from '../src/queue.ts';
 import { registerHandler } from '../src/registration.ts';

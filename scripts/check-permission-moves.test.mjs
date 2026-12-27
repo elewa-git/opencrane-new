@@ -285,7 +285,7 @@ const toolEdits = [
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
   [toolReads, 'a retired member check', 'admin', 'people/member-authority', 'people'],
   [toolChanges, 'a retired group contract', 'catalogue', 'people/group-options', 'people'],
-  [toolReads, 'a retired inventory import', 'catalogue', 'projections/inventory-inputs', 'projections'],
+  [toolReads, 'a retired inventory import', 'catalogue', 'projections-people-members/inventory', 'projections'],
   [toolReads, 'a retired grant query', 'admin', 'projections-models-access', 'projections'],
   [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolChanges, 'a redirected role check', 'catalogue', 'events-people-membership/records', 'events'],

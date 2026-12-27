@@ -9,7 +9,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers } from '@opencrane/projections-models-providers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';

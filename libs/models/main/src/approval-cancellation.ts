@@ -20,7 +20,7 @@ import {
 } from '@opencrane/events-tools-catalogue';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable }
-  from '@opencrane/projections/tool-policy';
+  from '@opencrane/projections-tools-policy';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { history, wrongSilo } from '@opencrane/event-store/event-history';
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 async function createsBoundPermissions() {
   const fga = await openfga();

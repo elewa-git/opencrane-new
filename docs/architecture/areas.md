@@ -209,7 +209,7 @@ Append conditionally, preserve ordering and support replay. Keep identity stable
 | Request identity | Which bytes identify this command or file? | `libs/events/digest/src/` | [Computer file checks](../../apps/computer/src/files/files.ts) |
 | File records | Did the Computer receive an upload or keep its existing copy? | `libs/events/files/src/` | [File delivery](../../apps/server/src/files/delivery.ts) |
 | Tool arguments | Which JSON values did the member review? | `libs/events/json/src/` | [Remote replies](../../libs/tools/remote/src/reply.ts) |
-| Tool revisions | Does a saved list match the reviewed definitions? | `libs/events/tools/revisions/src/` | [Tool policy](../../libs/projections/main/src/tool-policy.ts) |
+| Tool revisions | Does a saved list match the reviewed definitions? | `libs/events/tools/revisions/src/` | [Tool policy](../../libs/projections/tools/policy/src/tool-policy.ts) |
 | Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/main/src/` and `libs/events/main/src/` | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
 | Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/main/src/`, `libs/projections/memory/installation/src/`, [pagination](../../libs/projections/pagination/README.md), [worker selection](../../libs/handlers/selection/README.md) and `libs/handlers/main/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
 

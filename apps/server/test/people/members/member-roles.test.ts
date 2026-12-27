@@ -8,10 +8,10 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { buildServer } from '../../../src/server.ts';
 import { ownershipCommand } from '@opencrane/people/ownership';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

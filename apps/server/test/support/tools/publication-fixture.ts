@@ -22,9 +22,9 @@ import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generatio
 import { fixture } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { groups } from '@opencrane/projections-people-groups';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { members } from '@opencrane/projections/members';
-import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { members } from '@opencrane/projections-people-members';
+import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';

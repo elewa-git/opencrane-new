@@ -13,7 +13,7 @@ import { totals } from '@opencrane/budgets-replay/totals';
 import { delegations } from '@opencrane/projections-delegations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 type SavedTask = {
   silo: string;

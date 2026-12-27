@@ -7,7 +7,7 @@ import { memoryProjection } from '../src/memory.ts';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { EventSource } from '@opencrane/projections/runner';
 import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 it.each(['store', 'tag'])(
   'logs %s failure inside the handler span without text or key bytes',

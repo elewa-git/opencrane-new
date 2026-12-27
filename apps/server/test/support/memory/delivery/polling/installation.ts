@@ -16,7 +16,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { createLogger } from '@opencrane/observability';

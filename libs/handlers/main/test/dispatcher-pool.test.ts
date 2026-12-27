@@ -7,7 +7,7 @@ import { Pool, type PoolClient } from 'pg';
 import { it } from 'vitest';
 
 import type { Query } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { dispatch } from '../src/dispatcher.ts';
 import { HandlerRuntime } from '../src/queue.ts';

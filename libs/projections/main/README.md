@@ -53,7 +53,7 @@ Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
 files, computers, tools, personal tool choices, spending, routines and memory.
-The [catalogue](src/mcp-catalogue.ts) converts
+The [catalogue](../tools/register/src/mcp-catalogue.ts) converts
 [saved rows](../tools/catalogue/README.md) to checked counts and status details for
 the [organisation register](../../protocol/tools/register/README.md).
 The [instance reader](../tools/instances/src/mcp-instances.ts) follows a personal tool server
@@ -80,7 +80,7 @@ and the [add-on request list](../tools/addons/README.md).
 The runner keeps a separate position for each.
 
 Import each reader from the module that maintains its table. For example, use
-[`@opencrane/projections/members`](src/members.ts) for membership and
+[`@opencrane/projections-people-members`](../people/members/src/members.ts) for membership and
 [`@opencrane/projections/runner`](src/runner.ts) to apply changes. A reader can load
 its own table without loading unrelated database adapters and rebuild commands.
 
@@ -145,7 +145,7 @@ nice -n 10 npx vitest run libs/projections/main/test --maxWorkers=2
 With an initialised `ProjectionRunner` named `runner`, fill the member tables:
 
 ```ts
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 
 await runner.initialise(members);
 await runner.run(members);

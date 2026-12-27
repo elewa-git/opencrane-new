@@ -10,8 +10,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 
 import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';
 

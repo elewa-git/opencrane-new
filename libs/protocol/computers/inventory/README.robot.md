@@ -10,7 +10,7 @@ and an active member with owner or admin access. Access refusals use HTTP
 401 or 403. An unavailable read uses HTTP 503. Only the successful reply
 uses `computersResponseSchema`.
 
-[Projections](../../../projections/main/src/computers.ts) maps one row per
+[Projections](../../../projections/computers/src/computers.ts) maps one row per
 assistant. Private runtime identifiers, recovery fields and token references
 stay in the read model. No inventory field grants access to a live view.
 

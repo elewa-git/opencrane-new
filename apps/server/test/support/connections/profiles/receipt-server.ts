@@ -12,7 +12,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 

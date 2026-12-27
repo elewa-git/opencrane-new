@@ -28,7 +28,7 @@ prepare the list that Agent Gateway may install.
 Membership and permission checks confirm that the administrator can still make the change.
 Once saved, the choice is applied to the tables that other parts of OpenCrane read.
 
-[Projections](../../../projections/main/src/tool-policy.ts) applies the saved choices.
+[Projections](../../../projections/tools/policy/src/tool-policy.ts) applies the saved choices.
 [Membership](../../../people/main/src/membership/ownership/ownership.ts) and [Authz](../../../authz/main/src/checks/authority.ts)
 confirm that the administrator can still make a change.
 

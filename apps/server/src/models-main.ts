@@ -24,7 +24,7 @@ import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { RunningGateway } from '@opencrane/models/gateway-types';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';

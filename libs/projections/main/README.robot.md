@@ -17,7 +17,7 @@ grants when replacing their contents.
 
 ## Memory installation reviews
 
-[Tool policy](src/tool-policy.ts) calls the
+[Tool policy](../tools/policy/src/tool-policy.ts) calls the
 [installation review](../memory/installation/README.robot.md) for the bundled
 Memory catalogue. Keep the earlier Recall-only catalogue readable during replay.
 
@@ -127,8 +127,8 @@ Import the runner, database adapter and the projection you want to run from thei
 ```ts
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { pgliteDb } from '@opencrane/projections/pglite';
-import { members } from '@opencrane/projections/members';
+import { pgliteDb } from '@opencrane/projections-database/pglite';
+import { members } from '@opencrane/projections-people-members';
 import { PGlite } from '@electric-sql/pglite';
 
 const engine = new PGlite();
@@ -373,9 +373,9 @@ event log once with `npm run provision`.
 ```ts
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 
 const logger = createLogger('members');
 function logDatabaseError(error: Error): void {
@@ -422,7 +422,7 @@ and completeness checks stay in place. Defaults include routines, so
 
 ## Test dependencies
 
-`@opencrane/projections/testing` exports the existing `database` test helper. It creates
+`@opencrane/projections-database/testing` exports the existing `database` test helper. It creates
 and drops a private database per test, or a local PGlite directory. The four replay
 tests that import models live under `libs/models/main/test` to avoid a test dependency cycle.
 

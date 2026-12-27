@@ -15,7 +15,7 @@ import { commandReference } from '@opencrane/memory-command-recovery/command-his
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { buildServer } from '../../../src/server.ts';
 import {

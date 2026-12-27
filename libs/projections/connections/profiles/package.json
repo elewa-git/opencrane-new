@@ -18,6 +18,7 @@
     "@opencrane/projections": "0.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.8"
+    "@electric-sql/pglite": "0.5.8",
+    "@opencrane/projections-database": "0.1.0"
   }
 }

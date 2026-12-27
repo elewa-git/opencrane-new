@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { files } from '@opencrane/projections-files';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { logger } from '@opencrane/handlers/testing';
 import { restoreStorage } from '../../apps/server/test/support/recovery/restore-storage.ts';
 import { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';

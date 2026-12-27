@@ -15,7 +15,7 @@ import { auditTrail, readAudit, readAuditDetail } from '../src/audit.ts';
 import { rebuildAuditProjection } from '../src/audit-rebuild.ts';
 import { ProjectionRunner } from '../src/runner.ts';
 import { isAuditEventType } from '../src/audit-filters.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const streamId = z.string();
 const canary = 'private-approval-bearer-arguments-canary';

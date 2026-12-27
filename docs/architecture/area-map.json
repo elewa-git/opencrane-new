@@ -573,10 +573,12 @@
           "name": "Projection and replay",
           "paths": [
             "libs/projections/budgets/src/",
+            "libs/projections/computers/src/",
             "libs/projections/connections/profiles/src/",
             "libs/projections/conversations/children/src/",
             "libs/projections/conversations/key-custody/src/",
             "libs/projections/conversations/list/src/",
+            "libs/projections/database/src/",
             "libs/projections/delegations/src/",
             "libs/projections/egress/src/",
             "libs/projections/files/src/",
@@ -589,11 +591,15 @@
             "libs/projections/models/providers/src/",
             "libs/projections/pagination/src/",
             "libs/projections/people/groups/src/",
+            "libs/projections/people/members/src/",
             "libs/projections/people/settings/src/",
+            "libs/projections/rebuild/src/",
             "libs/projections/tools/addons/src/",
             "libs/projections/tools/catalogue/src/",
             "libs/projections/tools/instances/src/",
             "libs/projections/tools/permissions/src/",
+            "libs/projections/tools/policy/src/",
+            "libs/projections/tools/register/src/",
             "libs/handlers/main/src/",
             "libs/handlers/selection/src/"
           ]

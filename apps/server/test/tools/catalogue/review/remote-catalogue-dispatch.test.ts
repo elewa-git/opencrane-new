@@ -18,7 +18,7 @@ import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/pol
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { gatewayServices } from '../../../../../../infra/dev-stack/private-gateway.ts';

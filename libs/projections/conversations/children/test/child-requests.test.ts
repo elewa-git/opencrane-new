@@ -6,7 +6,7 @@ import { afterAll, beforeAll, it } from 'vitest';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import type { childRetryRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { childRequests } from '../src/child-requests.ts';
 

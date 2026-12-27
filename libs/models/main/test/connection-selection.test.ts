@@ -20,7 +20,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';

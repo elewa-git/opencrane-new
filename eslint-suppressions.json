@@ -406,7 +406,7 @@
       "count": 2
     }
   },
-  "libs/projections/main/src/inventory-inputs.ts": {
+  "libs/projections/people/members/src/inventory-inputs.ts": {
     "max-params": {
       "count": 1
     }

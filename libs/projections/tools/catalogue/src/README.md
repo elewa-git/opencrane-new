@@ -27,8 +27,8 @@ saved change or a refusal to list tools.
 The database reader and the register use the same description of a saved row, so they agree
 on which details it can hold.
 
-The [database reader](../../../main/src/pg.ts) and
-[register](../../../main/src/mcp-catalogue.ts) use the same row type.
+The [database reader](../../../database/src/pg.ts) and
+[register](../../register/src/mcp-catalogue.ts) use the same row type.
 
 ### Business logic
 

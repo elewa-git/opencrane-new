@@ -15,7 +15,7 @@ import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';

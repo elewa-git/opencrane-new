@@ -21,7 +21,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';

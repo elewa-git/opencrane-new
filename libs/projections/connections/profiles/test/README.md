@@ -26,7 +26,7 @@ installations and invalid records that must leave the table empty. No real accou
 network connection is opened.
 
 The [projection](../src/connection-profiles.ts) runs against the
-[PGlite adapter](../../../main/src/pglite.ts) with a fresh in-memory database.
+[PGlite adapter](../../../database/src/pglite.ts) with a fresh in-memory database.
 The test opens no account or network connection.
 
 ## How to run or test it

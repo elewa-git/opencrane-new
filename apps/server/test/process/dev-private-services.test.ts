@@ -12,7 +12,7 @@ import { conversationKeys } from '@opencrane/projections-conversations-key-custo
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { buildServer } from '../../src/server.ts';

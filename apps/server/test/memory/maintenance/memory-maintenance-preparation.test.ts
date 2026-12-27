@@ -27,7 +27,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import { prepareNightlyMaintenance } from '@opencrane/memory-maintenance/maintenance-preparation';

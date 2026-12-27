@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { ProfileControl } from '@opencrane/events-connections/profiles';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import {
   changePersonalConnection, saveBearerConnection,

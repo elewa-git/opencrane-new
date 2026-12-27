@@ -2,7 +2,7 @@
 import { expect, vi } from 'vitest';
 import { history } from '@opencrane/event-store/event-history';
 import type { Db } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   ProviderMode,

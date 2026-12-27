@@ -1,7 +1,7 @@
 import { budgets } from '@opencrane/budgets-accounting';
-import { members } from '@opencrane/projections/members';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { computers } from '@opencrane/projections/computers';
+import { members } from '@opencrane/projections-people-members';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { files } from '@opencrane/projections-files';
 import { auditTrail } from '@opencrane/projections/audit';

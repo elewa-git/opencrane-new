@@ -19,8 +19,8 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { createLogger } from '@opencrane/observability';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import type {

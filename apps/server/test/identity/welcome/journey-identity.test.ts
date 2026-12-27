@@ -9,10 +9,10 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
-import { members } from '@opencrane/projections/members';
-import { computers } from '@opencrane/projections/computers';
+import { members } from '@opencrane/projections-people-members';
+import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 

@@ -10,7 +10,7 @@ import {
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { database } from '../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { until } from '@opencrane/handlers/testing';
 import {
   recoverWelcomeCompletion,

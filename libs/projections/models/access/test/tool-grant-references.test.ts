@@ -3,10 +3,10 @@ import { grantStream } from '@opencrane/authz/members';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections-people-groups';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { modelAccess, readToolGrantReferences } from '../src/model-access.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 const subject = grantStream('mcp_server', 'reference-test');
 const logger = createLogger('tool-grant-references-test', { level: 'silent' });

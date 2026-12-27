@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { expect } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers } from '@opencrane/projections-models-providers';
 import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { messageObjectSchema } from '@opencrane/protocol-json';

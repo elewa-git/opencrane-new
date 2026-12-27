@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
-import { applyToolPolicy, emptyToolPolicy, reviewedToolChoices } from '@opencrane/projections/tool-policy';
+import { applyToolPolicy, emptyToolPolicy, reviewedToolChoices } from '@opencrane/projections-tools-policy';
 import { journeyTool } from './journey-tool-policy.ts';
 
 function nightlyReview() {

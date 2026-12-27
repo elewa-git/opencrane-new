@@ -26,7 +26,7 @@ Maintainers run these examples directly against the label code, while separate r
 check how current policy affects the displayed result.
 
 These tests call the [source](../src/source.ts) and [status](../src/status.ts)
-helpers directly. [Replay tests](../../../main/test/mcp-evidence.test.ts)
+helpers directly. [Replay tests](../../register/test/mcp-evidence.test.ts)
 also check how current policy affects the displayed result.
 
 ## How to run or test it

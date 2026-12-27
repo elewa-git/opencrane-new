@@ -1,5 +1,5 @@
 import { onTestFinished, vi } from 'vitest';
-import * as projections from '@opencrane/projections/postgres';
+import * as projections from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 
 export function captureSession() {

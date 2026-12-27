@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { addonRequests } from '@opencrane/projections-tools-addons';
-import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import { decideAddon, requestAddon } from '@opencrane/tools-addons';
 import type { LightMyRequestResponse } from 'fastify';

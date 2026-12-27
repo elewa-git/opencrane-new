@@ -9,7 +9,7 @@ import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';
 import { fga, fixture } from '@opencrane/models/testing';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

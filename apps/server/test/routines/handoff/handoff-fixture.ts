@@ -18,7 +18,7 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { routines } from '@opencrane/projections/routines';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { memorySink } from '@opencrane/logging-fixture';

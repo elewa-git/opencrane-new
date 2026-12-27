@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 import { captureMemoryHistory } from './pilot-memory-history.ts';

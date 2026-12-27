@@ -20,12 +20,12 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail } from '@opencrane/projections/audit';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, pgDb,
-} from '@opencrane/projections/postgres';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { members } from '@opencrane/projections/members';
+} from '@opencrane/projections-database/postgres';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import type { EventPayload } from '@opencrane/events-definitions/types';

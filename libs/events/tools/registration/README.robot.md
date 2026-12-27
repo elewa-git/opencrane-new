@@ -45,6 +45,6 @@ when adding the refusal to the event registry or recording a startup refusal.
 
 ## Replay
 
-The [projection](../../../projections/main/src/mcp-catalogue.ts) uses the same
+The [projection](../../../projections/tools/register/src/mcp-catalogue.ts) uses the same
 kind in `source_kind` and leaves the saved locator intact. Keep both wire values
 stable and run the [package checks](README.md#how-to-run-or-test-it).

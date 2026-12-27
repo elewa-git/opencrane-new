@@ -87,7 +87,7 @@ it('creates and posts with event-id retries, rejects changed retries, and stores
 async function rebuildChatFromEvents()
 {
   const { databases } = await import('@opencrane/authz/testing');
-  const { pgDb } = await import('@opencrane/projections/postgres');
+  const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
   const { conversations, readConversation } = await import('@opencrane/projections/conversations');
   const { createLogger } = await import('@opencrane/observability');
@@ -288,7 +288,7 @@ async function bindPayingGroup()
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { openfga, databases } = await import('@opencrane/authz/testing');
-  const { pgDb } = await import('@opencrane/projections/postgres');
+  const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { readEvents } = await import('@opencrane/projections/runner');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-budget-`);
   const fga = await openfga();

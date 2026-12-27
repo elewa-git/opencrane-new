@@ -10,7 +10,7 @@ import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { DispatchOptions } from '@opencrane/models/decision-types';
 import { fixture } from '@opencrane/models/testing';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';

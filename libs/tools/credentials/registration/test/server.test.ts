@@ -4,7 +4,7 @@ import { afterEach, it, vi } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
-import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
+import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import * as review from '@opencrane/tools-review/choices';
 

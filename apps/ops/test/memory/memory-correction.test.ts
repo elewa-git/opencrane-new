@@ -23,7 +23,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-cus
 import { memoryProjection, readMemoryFactIds } from '@opencrane/projections-memory-facts';
 import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 import { MemoryActor, MemoryRecord } from './records.ts';

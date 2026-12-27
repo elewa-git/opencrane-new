@@ -8,7 +8,7 @@ import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { stateSchema } from '@opencrane/budgets-replay/snapshot';
 import { budgetResponseSchema, budgetSummarySchema } from '@opencrane/protocol-models-budgets';

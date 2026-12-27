@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { readPublication } from '@opencrane/projections/publication-status';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { readPublication } from '@opencrane/projections-tools-register/publication';
 import { publicationFixture } from '../../support/tools/publication-fixture.ts';
 
 async function freshPublication() {

@@ -17,7 +17,7 @@ redundant request ID. Rebuilding the list never runs either command.
 
 Pass a member ID to read only that member's requests. Omitting it reads
 the organisation's queue. Both queries limit results to the selected silo.
-The display name comes from [members](../../main/src/members.ts) in the same
+The display name comes from [members](../../people/members/src/members.ts) in the same
 silo. A missing name appears as `Former member`. The newest request comes first.
 Equal times sort by request ID in ascending order.
 

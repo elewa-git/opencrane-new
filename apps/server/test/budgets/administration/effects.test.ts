@@ -9,7 +9,7 @@ import { EffectEvidenceKind, EffectResolution } from '@opencrane/events-effects/
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import {
   effectDetailResponseSchema, effectListResponseSchema,
 } from '@opencrane/protocol-models-effects';

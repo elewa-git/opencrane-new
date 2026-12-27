@@ -5,7 +5,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { files, listFiles } from '../src/files.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 const uploadedPdf = {
   conversationId: 'chat',

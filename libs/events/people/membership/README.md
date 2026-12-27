@@ -52,7 +52,7 @@ to the reserved member ID. The [acceptance code](../../../people/main/src/member
 checks whether the person who responds may use it.
 
 **Rebuild a member list.** A worker reads saved role changes in order.
-The [member projection](../../../projections/main/src/members.ts) checks the
+The [member projection](../../../projections/people/members/src/members.ts) checks the
 record before updating the list. [Role history](src/records.ts) also tells
 access checks which changes grant a role and when a member lost it.
 An invitation alone changes no permissions.

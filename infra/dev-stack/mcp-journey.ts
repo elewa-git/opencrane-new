@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
-import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections/postgres';
+import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { startDiscovery } from './private-gateway.ts';
 import { buildServer } from '../../apps/server/src/server.ts';
 import { attachWebSocketServer } from '../../apps/server/src/realtime/websocket.ts';

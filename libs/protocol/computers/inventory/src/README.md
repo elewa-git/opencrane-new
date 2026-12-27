@@ -28,7 +28,7 @@ Projections share. [`status.ts`](status.ts) names the states used by the picker.
 Projections supplies the rows and Server adds the load time, so the picker can show each
 computer's status.
 
-[Projections](../../../../projections/main/src/computers.ts) supplies each row.
+[Projections](../../../../projections/computers/src/computers.ts) supplies each row.
 [Server](../../../../../apps/server/src/computers/routes.ts) supplies the load time.
 The checks use Zod and do not read the database.
 

@@ -15,8 +15,8 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
 import type { joinInputSchema } from '@opencrane/people/join';
 import type { Query } from '@opencrane/projections/db';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../../src/server.ts';

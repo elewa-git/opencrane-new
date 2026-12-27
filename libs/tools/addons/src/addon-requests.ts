@@ -12,7 +12,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { AddonRequestStatus } from '@opencrane/protocol-tools-addons';
-import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import { activeMember } from '@opencrane/people/member-authority';
 import type {
   AddonDecisionInput,

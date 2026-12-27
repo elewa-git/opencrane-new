@@ -10,10 +10,10 @@ import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confir
 import { currentMembership, seedOwnership } from '@opencrane/people/ownership/state';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail } from '@opencrane/projections/audit';
-import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
-import { members } from '@opencrane/projections/members';
+import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
+import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { refusalDigest } from '@opencrane/people/refusals';

@@ -5,7 +5,7 @@ import { createLogger } from '@opencrane/observability';
 import { conversations, rebuildConversationsProjection } from '../src/conversations.ts';
 import { decisionConversationPositions } from '../src/decision-conversation-index.ts';
 import { ProjectionRunner } from '../src/runner.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 async function setupIndex() {
   const nats = await natsFixture();

@@ -10,7 +10,7 @@ import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
-import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import { readAddonRequests } from '@opencrane/projections-tools-addons';
 import {
   AddonRefusal,

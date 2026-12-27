@@ -20,10 +20,10 @@ import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
-import type { Query } from './db.ts';
+import type { Query } from '@opencrane/projections/db';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
-import type { Projection } from './runner.ts';
-import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
+import type { Projection } from '@opencrane/projections/runner';
+import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 
 const invalidEvent = 'Invalid MCP event data';
 const eventTypes = new Set<string>([

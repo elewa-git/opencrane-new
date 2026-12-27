@@ -11,7 +11,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { event } from '@opencrane/event-store/testing';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers } from '@opencrane/projections-models-providers';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

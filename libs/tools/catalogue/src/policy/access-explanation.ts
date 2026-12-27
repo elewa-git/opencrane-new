@@ -9,7 +9,7 @@ import type { GroupOptions } from '@opencrane/people/group-options';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import {
   applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
-} from '@opencrane/projections/tool-policy';
+} from '@opencrane/projections-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import {
   CheckedGrant, ProfileStatus, ReviewStatus, ToolAccessReason,

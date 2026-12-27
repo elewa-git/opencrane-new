@@ -30,8 +30,8 @@ import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-fa
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
-import { readPublication } from '@opencrane/projections/publication-status';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections-tools-policy';
+import { readPublication } from '@opencrane/projections-tools-register/publication';
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people/group-options';
@@ -123,7 +123,7 @@ const catalogueChanges = [
     readerImports: factsExample.readerImports.replace('protocol-tools-policy/types', 'protocol'),
   }],
   ['retired publication reader', factsExample, {
-    readerImports: factsExample.readerImports.replace('projections/publication-status', 'projections'),
+    readerImports: factsExample.readerImports.replace('projections-tools-register/publication', 'projections'),
   }],
   ['retired access query', accessExample, {
     routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),

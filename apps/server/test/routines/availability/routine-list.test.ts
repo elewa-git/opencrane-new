@@ -18,7 +18,7 @@ import type { Db, Query } from '@opencrane/projections/db';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { routineMetadataSchema } from '../../../src/routines/reads/routine-read.ts';

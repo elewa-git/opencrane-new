@@ -7,7 +7,7 @@ import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import type { ArtifactPublication } from '@opencrane/files-submission/options';
 import type { OAuthConfigurationLoader, PreparePersonalOAuth }
   from '@opencrane/tools-credentials-selection/types';
-import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import type { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 
 import type { memoryBridge } from '../../memory/turns/bridge.ts';
 import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';

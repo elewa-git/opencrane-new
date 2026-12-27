@@ -14,10 +14,10 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
-import { rebuildComputersProjection } from '@opencrane/projections/rebuild';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { rebuildComputersProjection } from '@opencrane/projections-rebuild';
+import { database } from '@opencrane/projections-database/testing';
 import { SandboxClient } from '../src/worker/sandbox.ts';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';

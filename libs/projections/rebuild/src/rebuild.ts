@@ -1,14 +1,14 @@
 import type { Logger } from "@opencrane/observability/service-logger.types";
 import { setTimeout as delay } from "node:timers/promises";
-import type { Db, Query } from "./db.ts";
+import type { Db, Query } from "@opencrane/projections/db";
 import {
   mcpCatalogue,
   replayMcpCatalogue,
   replayMcpCatalogueTables,
-} from "./mcp-catalogue.ts";
-import { members, replayMembers, replayMemberTables } from "./members.ts";
-import { computers, replayComputers, replayComputersTable } from './computers.ts';
-import { ProjectionRunner, type EventSource } from "./runner.ts";
+} from "@opencrane/projections-tools-register";
+import { members, replayMembers, replayMemberTables } from "@opencrane/projections-people-members";
+import { computers, replayComputers, replayComputersTable } from '@opencrane/projections-computers';
+import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 
 async function removeReplay(tx: Query): Promise<void> {
   await replayMembers.drop(tx);

@@ -12,8 +12,8 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { pgDb } from '@opencrane/projections/postgres';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogueReference } from '@opencrane/tools-catalogue-approval/reference.types';
 

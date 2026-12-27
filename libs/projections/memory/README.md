@@ -25,7 +25,7 @@ with the lists that OpenCrane has shipped.
 The tool policy calls this check while reading saved events and uses the answer when
 rebuilding the register.
 
-[Tool policy](../main/src/tool-policy.ts) calls the review check while reading
+[Tool policy](../tools/policy/src/tool-policy.ts) calls the review check while reading
 saved events. The check uses only the current policy and the saved review.
 
 ### Business logic

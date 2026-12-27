@@ -15,5 +15,8 @@
     "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/projections-database": "0.1.0"
   }
 }

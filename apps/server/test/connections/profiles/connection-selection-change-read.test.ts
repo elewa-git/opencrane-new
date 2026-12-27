@@ -9,7 +9,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import {
   changePersonalConnection, saveBearerConnection,
 } from '@opencrane/models/bearer-connections';

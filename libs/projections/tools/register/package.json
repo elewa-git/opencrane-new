@@ -1,0 +1,40 @@
+{
+  "name": "@opencrane/projections-tools-register",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild the tool register and match publication changes to Gateway receipts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-catalogue.ts",
+    "./publication": "./src/publication-status.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-tools-catalogue": "0.1.0",
+    "@opencrane/projections-tools-policy": "0.1.0",
+    "zod": "4.6.6",
+    "@opencrane/protocol-tools-register": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-rebuild": "0.1.0"
+  }
+}

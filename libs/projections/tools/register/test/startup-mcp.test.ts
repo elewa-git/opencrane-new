@@ -2,11 +2,11 @@ import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { applyToolPolicy, emptyToolPolicy } from '../src/tool-policy.ts';
+import { applyToolPolicy, emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { mcpCatalogue } from '../src/mcp-catalogue.ts';
-import { ProjectionRunner } from '../src/runner.ts';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { mapMcpCatalogueRows } from '../src/mcp-catalogue.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const registrations = [
   { name: 'startup', contract: { credentialMode: 'unknown' }, published: false },

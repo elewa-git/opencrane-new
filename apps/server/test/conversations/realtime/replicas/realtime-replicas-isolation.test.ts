@@ -7,9 +7,9 @@ import { WebSocket } from 'ws';
 
 import { event } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { members } from '@opencrane/projections/members';
-import { pgDb } from '@opencrane/projections/postgres';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb } from '@opencrane/projections-database/postgres';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
 import { AccessRole, ActorId, SessionFrame, SharedEvent, WorkStatus } from '../../examples.ts';

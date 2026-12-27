@@ -28,10 +28,10 @@ import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { createLogger } from '@opencrane/observability';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 const departingMember = 'alice';
 const removedMemberStream = 'member-alice';

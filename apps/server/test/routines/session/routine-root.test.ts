@@ -24,7 +24,7 @@ import {
   holdFixtureClock, withRoutineFixtureClock,
 } from '../../../../ops/test/support/routine-clock.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
 import { routineAsk, routineUsedAsk } from '../../support/routine-ask.ts';

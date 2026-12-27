@@ -14,12 +14,12 @@ import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections-people-groups';
-import { members } from '@opencrane/projections/members';
+import { members } from '@opencrane/projections-people-members';
 import { modelAccess } from '@opencrane/projections-models-access';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildModelAccessProjection } from '@opencrane/projections-models-access/rebuild';
-import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import type { GrantReadFixtureEvent } from './support/grants.types.ts';

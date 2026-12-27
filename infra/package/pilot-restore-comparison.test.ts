@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { replayPilotTables, replayPilotDatabase } from './pilot-restore-database.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }

@@ -13,9 +13,9 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import {
   mapMcpCatalogueRows, mcpCatalogue,
-} from '@opencrane/projections/mcp-catalogue';
+} from '@opencrane/projections-tools-register';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';
 
 import {

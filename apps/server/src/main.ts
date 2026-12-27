@@ -31,7 +31,7 @@ import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
-} from '@opencrane/projections/postgres';
+} from '@opencrane/projections-database/postgres';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections-memory-maintenance/database';
 import { accountRoutes } from './runtime/account-settings.ts';
 import { usesPackagedProvider } from './runtime/provider-mode.ts';

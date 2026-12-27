@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   AccessRole, ActorId, MessageField, HttpMethod,

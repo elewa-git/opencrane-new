@@ -13,7 +13,7 @@ import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { applyProvider, providers } from '@opencrane/projections-models-providers';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { routines } from '@opencrane/projections/routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';

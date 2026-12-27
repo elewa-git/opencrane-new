@@ -7,7 +7,7 @@ import { personalSettings, readSurvey } from '../src/personal-settings.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 async function restoresSurvey() {
   const nats = await natsFixture();

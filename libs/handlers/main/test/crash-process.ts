@@ -2,9 +2,9 @@
 import { Pool } from "pg";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { connectNats } from "@opencrane/event-store/nats-connection";
-import { members } from "@opencrane/projections/members";
+import { members } from "@opencrane/projections-people-members";
 import { ProjectionRunner } from "@opencrane/projections/runner";
-import { pgDb } from "@opencrane/projections/postgres";
+import { pgDb } from "@opencrane/projections-database/postgres";
 import type { Db, Query } from "@opencrane/projections/db";
 import { HandlerRuntime } from "../src/queue.ts";
 import { registerHandler } from "../src/registration.ts";

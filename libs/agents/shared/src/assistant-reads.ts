@@ -5,7 +5,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { GroupRefused } from '@opencrane/people/member-authority';
 import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';
-import { mapComputerRows } from '@opencrane/projections/computers';
+import { mapComputerRows } from '@opencrane/projections-computers';
 import { z } from 'zod';
 
 const turnDetails = z.object({ turnId: z.string() });

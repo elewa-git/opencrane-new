@@ -22,7 +22,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { mcpInstanceId, mcpInstances } from '@opencrane/projections-tools-instances';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { McpKubernetes } from '@opencrane/isolation-workloads-kubernetes/mcp';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { kubectl } from '../../../src/worker/mcp-kubectl.ts';

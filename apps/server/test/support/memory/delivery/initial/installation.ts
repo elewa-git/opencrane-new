@@ -7,7 +7,7 @@ import { parseMemoryRequest } from '@opencrane/models/mcp';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

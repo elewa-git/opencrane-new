@@ -18,7 +18,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   ensureBudgetCommandCredentials, ensureSettlementCredentials,

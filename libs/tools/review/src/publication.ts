@@ -6,7 +6,7 @@ import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/mod
 import { gatewayEntrySchema } from '@opencrane/events-tools-gateway';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
-import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 
 /** Match each published tool to the fields accepted by Agent Gateway. */

@@ -19,7 +19,7 @@ import { openfga } from '@opencrane/authz/testing';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, MessageField, SharedEvent,

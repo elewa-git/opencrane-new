@@ -7,7 +7,7 @@ import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
   from '@opencrane/tools-credentials-consent';
 import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import type { ReportedTool, ToolSubject, TurnToolReaderOptions, TurnToolServerState }
   from './turn-tools.types.ts';
 

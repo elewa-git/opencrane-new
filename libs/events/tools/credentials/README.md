@@ -15,7 +15,7 @@ The password or token itself never appears in them.
 ## Where it fits
 
 These [Events](../../README.md) checks run in memory. [Tools](../../../tools/catalogue/README.md)
-reads an installation request and [Projections](../../../projections/main/src/tool-policy.ts)
+reads an installation request and [Projections](../../../projections/tools/policy/src/tool-policy.ts)
 rebuilds the saved policy. [Models](../../../models/main/src/credential-release.ts)
 checks the account, permission and lease before a call. A lease limits how
 long the caller may use a credential. The [event registry](../../main/src/audit-events.ts)

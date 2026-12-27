@@ -10,7 +10,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalSettings, readSurvey } from '@opencrane/projections-people-settings';
 import { conversations } from '@opencrane/projections/conversations';
 import {

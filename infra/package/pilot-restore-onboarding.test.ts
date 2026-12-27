@@ -9,7 +9,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { sha256Hex } from '@opencrane/events-digest';
 import { conversationKeys, onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { readSurvey } from '@opencrane/projections-people-settings';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 import { openMemberKeyArchive, restoreMemberKeys }
   from './pilot-member-keys.ts';
 import { pilotBackupFixture } from './pilot-restore-fixture.ts';

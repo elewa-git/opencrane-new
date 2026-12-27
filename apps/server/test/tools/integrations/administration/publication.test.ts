@@ -17,8 +17,8 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 import {
   mcpPublicationIntentDataSchema,
 } from '@opencrane/events-tools-catalogue/publication';
-import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 

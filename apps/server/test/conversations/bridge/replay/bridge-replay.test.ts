@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections/conversations';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { databases, until } from '@opencrane/authz/testing';
 import { chatHistory } from '@opencrane/conversations/commands';

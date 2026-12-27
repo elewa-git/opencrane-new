@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { LightMyRequestResponse } from 'fastify';
 
 import { encodeSession } from '@opencrane/auth/session';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { AccessRole, HttpMethod } from '../../../conversations/examples.ts';

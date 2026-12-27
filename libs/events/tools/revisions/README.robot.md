@@ -27,5 +27,5 @@ or credentials are needed to inspect the declaration.
 ## Verification
 
 [Revision examples](test/mcp-revision.test.ts) cover missing declarations,
-large numbers and duplicate keys. [Projection checks](../../../projections/main/test/mcp-snapshot-security.test.ts)
+large numbers and duplicate keys. [Projection checks](../../../projections/tools/policy/test/mcp-snapshot-security.test.ts)
 exercise reviewed tool lists during replay.

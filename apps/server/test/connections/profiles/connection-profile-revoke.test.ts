@@ -11,7 +11,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import * as custody from '@opencrane/secrets/connection-custody';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

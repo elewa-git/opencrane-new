@@ -24,7 +24,7 @@ and insert failures out of order alongside a diagnostic copy and an active job.
 ## How it connects
 
 The [queue operations](../src/README.md) use a disposable database from
-[Projections](../../../projections/main/test/database.ts).
+[Projections](../../../projections/database/test/database.ts).
 The [upgrade tests](../../main/test/upgrade.test.ts) run the real Ops commands
 against a queue created by pg-boss.
 

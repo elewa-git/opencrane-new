@@ -9,8 +9,8 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 
 import { members } from '../src/members.ts';
-import { ProjectionRunner } from '../src/runner.ts';
-import { database } from './database.ts';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { database } from '@opencrane/projections-database/testing';
 
 type InventoryRow = {
   silo: string;

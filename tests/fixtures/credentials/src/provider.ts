@@ -4,7 +4,7 @@ import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
 import { expect } from 'vitest';
 import { sha256Hex } from '@opencrane/events-digest';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { callbackFixture } from './consent.ts';
 import { requestBody } from './request.ts';

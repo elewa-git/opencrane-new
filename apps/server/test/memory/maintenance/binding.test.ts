@@ -7,11 +7,11 @@ import { encodeSession } from '@opencrane/auth/session';
 import { grantStream } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   app, append, cleanup, config, get, memory, nats, path, projection, runner, setup, storage,

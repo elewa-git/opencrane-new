@@ -7,7 +7,7 @@ import { writeCompanyOptIn } from './company/company-opt-in-write.ts';
 import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
 import { budgetReply } from '@opencrane/budgets-commands';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
-import { readPublication, publicationChange } from '@opencrane/projections/publication-status';
+import { readPublication, publicationChange } from '@opencrane/projections-tools-register/publication';
 import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
@@ -44,7 +44,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections/postgres';
+import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import {
   integrationAdminRequired,
   IntegrationRefusal,

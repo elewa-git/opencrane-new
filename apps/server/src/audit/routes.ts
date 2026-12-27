@@ -9,7 +9,7 @@ import { auditFilterSchema, auditDetailFilterSchema } from '@opencrane/protocol-
 import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protocol-record-history/types';
 import { readAudit, readAuditDetail } from '@opencrane/projections/audit';
 import type { Query } from '@opencrane/projections/db';
-import type { connectMemberFeed } from '@opencrane/projections/postgres';
+import type { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { readAccountingProgress } from '@opencrane/budgets-accounting/progress';
 import { readMembershipProgress } from '@opencrane/people/membership-progress';

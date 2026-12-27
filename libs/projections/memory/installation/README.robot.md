@@ -5,7 +5,7 @@
 Import `isMemoryInstallationReview` from
 `@opencrane/projections-memory-installation/review`. Supply the current
 `ToolPolicy`, the saved `EventEnvelope` and the review parsed with
-`mcpServerReviewedDataSchema`. The caller is [Tool policy](../../main/src/tool-policy.ts).
+`mcpServerReviewedDataSchema`. The caller is [Tool policy](../../tools/policy/src/tool-policy.ts).
 
 ## Decision
 
@@ -20,4 +20,4 @@ server, grant access to memory or enable semantic search.
 ## Verification
 
 Run the [Memory policy tests](../../../models/main/test/memory-policy.test.ts)
-with a local NATS fixture and the [replay cases](../../main/test/startup-mcp.test.ts).
+with a local NATS fixture and the [replay cases](../../tools/register/test/startup-mcp.test.ts).

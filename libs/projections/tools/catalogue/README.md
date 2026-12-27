@@ -17,8 +17,8 @@ package picks out a smaller set of details that the register can show.
 Main checks the saved policy, counts the eligible tools and places the prepared source and
 status in the register entry.
 
-In [Tool projections](../README.md), [PostgreSQL](../../main/src/pg.ts)
-returns a row for each server. [Main](../../main/src/mcp-catalogue.ts)
+In [Tool projections](../README.md), [PostgreSQL](../../database/src/pg.ts)
+returns a row for each server. [Main](../register/src/mcp-catalogue.ts)
 checks the saved policy and counts eligible tools. The catalogue
 formats the source and status for the
 [register entry](../../../protocol/tools/register/README.md).
@@ -70,7 +70,7 @@ Run these checks from the repository root. The replay cases use the
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-tools-catalogue
 nice -n 10 npx vitest run --maxWorkers=1 libs/projections/tools/catalogue/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/projections/main/test/mcp-evidence.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/tools/register/test/mcp-evidence.test.ts
 ```
 
 Show a source label without including the private locator.
@@ -90,4 +90,4 @@ function sourceLabel(row: McpCatalogueRow)
 - [Source](src/README.md) describes each input.
 - [Examples](test/README.md) check label and refusal details without a database.
 - [Row contract](README.robot.md) lists the fields and how readers use them.
-- [Register checks](../../main/test/mcp-evidence.test.ts) exercise older records and replay.
+- [Register checks](../register/test/mcp-evidence.test.ts) exercise older records and replay.

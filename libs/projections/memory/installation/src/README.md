@@ -25,7 +25,7 @@ It then compares the policy, saved catalogue and individual tools.
 The tool policy supplies the saved event, and the shared event definitions supply the lists
 used for comparison.
 
-[Tool policy](../../../main/src/tool-policy.ts) supplies the event.
+[Tool policy](../../../tools/policy/src/tool-policy.ts) supplies the event.
 [Events](../../../../events/main/src/memory-recall.ts) supplies the definitions.
 
 ### Business logic

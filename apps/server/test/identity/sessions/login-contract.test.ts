@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import * as welcome from '@opencrane/agents-personal-onboarding-welcome/entry';
 import { decodeFlow } from '@opencrane/auth/flow';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import {
   DEFAULT_MOCK_USER, startMockOidcProvider,

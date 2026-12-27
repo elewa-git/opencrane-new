@@ -18,12 +18,12 @@ the keys needed to read a conversation.
 
 ## Main files
 
-- [Catalogue replay](mcp-evidence.test.ts) checks discovery details, saved tool counts,
+- [Catalogue replay](../../tools/register/test/mcp-evidence.test.ts) checks discovery details, saved tool counts,
   refusals before any database access and the fields kept in publication history.
   It compares each stored lifecycle with its event and checks the source and status
   shown in the register, including the fallback for an unfamiliar lifecycle.
 - [`memory.test.ts`](../../memory/facts/test/memory.test.ts) checks search and retained links after replay.
-- [`database.ts`](database.ts) sets up the test database.
+- [`database.ts`](../../database/test/database.ts) sets up the test database.
 - [`decision-index-lookup.test.ts`](decision-index-lookup.test.ts) checks which facts a call reads in a
   long chat and how much of the index PostgreSQL visits.
 - [`decision-index-replay.test.ts`](decision-index-replay.test.ts) checks the decision index after replay.

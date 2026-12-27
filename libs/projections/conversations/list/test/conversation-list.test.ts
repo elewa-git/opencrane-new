@@ -6,10 +6,10 @@ import { afterAll, beforeAll, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { conversationListCandidates, conversationListRevision } from '../src/conversation-list.ts';
 

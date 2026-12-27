@@ -3,7 +3,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import type { connectComputers, connectMemberFeed } from '@opencrane/projections/postgres';
+import type { connectComputers, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import type { ComputersResponse } from '@opencrane/protocol-computers-inventory/types';
 import { sessionFor } from '@opencrane/auth/request-session';
 

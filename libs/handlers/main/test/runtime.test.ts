@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { event } from "@opencrane/event-store/testing";
 import { createEventStore } from "@opencrane/event-store/jetstream";
-import { members } from "@opencrane/projections/members";
+import { members } from "@opencrane/projections-people-members";
 import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { createLogger } from "@opencrane/observability";
 import { HandlerRuntime } from "../src/queue.ts";

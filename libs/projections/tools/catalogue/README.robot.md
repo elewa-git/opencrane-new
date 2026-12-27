@@ -3,8 +3,8 @@
 ## Storage
 
 Import `McpCatalogueRow` from `@opencrane/projections-tools-catalogue/types`.
-[PostgreSQL](../../main/src/pg.ts) joins saved catalogue rows with the
-current tool modes. [Main](../../main/src/mcp-catalogue.ts) owns the
+[PostgreSQL](../../database/src/pg.ts) joins saved catalogue rows with the
+current tool modes. [Main](../register/src/mcp-catalogue.ts) owns the
 queries, replay, policy checks and tool counts.
 
 ## Optional fields

@@ -18,3 +18,4 @@ which answers a member has already given.
 
 - [People group projection](groups/README.md)
 - [Personal settings projection](settings/README.md)
+- [Member and inventory projections](members/README.md)

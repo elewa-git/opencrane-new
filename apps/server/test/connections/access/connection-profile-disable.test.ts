@@ -12,7 +12,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { buildServer } from '../../../src/server.ts';

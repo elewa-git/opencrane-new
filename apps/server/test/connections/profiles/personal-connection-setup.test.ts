@@ -10,7 +10,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { envelope } from '@opencrane/event-store/model-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
-import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
+import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import {
   myToolsSchema,
   personalConnectionNeedsSchema,

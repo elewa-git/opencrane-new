@@ -9,7 +9,7 @@ import {
 } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { readEvents } from '@opencrane/projections/runner';
 import { roleCommand } from '@opencrane/people/roles';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

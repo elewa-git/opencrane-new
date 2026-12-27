@@ -9,7 +9,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { type MemoryIdentity } from '@opencrane/events/memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { reviewToolPolicy } from '@opencrane/tools-review/policy';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 

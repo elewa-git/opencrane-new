@@ -2,7 +2,7 @@
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
-import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections-database/postgres';
 
 import { startAdminApi } from './permission-setter/listener.ts';
 import type { AdminListener } from './permission-setter/listener.types.ts';

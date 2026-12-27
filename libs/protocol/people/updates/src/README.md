@@ -26,7 +26,7 @@ allow member details only in a member update.
 
 Projections checks each member row with these rules before Server sends it to the reader.
 
-[Projections](../../../../projections/main/src/pg.ts) checks a member row before
+[Projections](../../../../projections/database/src/pg.ts) checks a member row before
 [Server](../../../../../apps/server/src/realtime/realtime.ts) sends it. These Zod checks
 use the [member role](../../../../events/people/membership/README.md) from the
 recorded membership. They run without a database connection or socket.

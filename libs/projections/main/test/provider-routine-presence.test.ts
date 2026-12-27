@@ -4,7 +4,7 @@ import { createLogger } from '@opencrane/observability';
 import { providerRoutinePresence } from '../src/provider-routine-presence.ts';
 import { ProjectionRunner } from '../src/runner.ts';
 import { routines } from '../src/routines.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const logger = createLogger('routine-presence', { level: 'silent' });
 let storage: Awaited<ReturnType<typeof database>>;

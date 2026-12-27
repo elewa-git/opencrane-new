@@ -1,7 +1,7 @@
 /** @file Describe the sources and permissions needed for a live browser subscription. */
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { connectMemberFeed } from '@opencrane/projections/postgres';
+import type { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import type { ChatOptions } from '../chat/options.ts';
 
 /** Supply the member projection, its access checks and optional conversation settings. */

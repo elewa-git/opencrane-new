@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import type { Db } from "./db.ts";
+import type { Db } from "@opencrane/projections/db";
 
 /** The caller owns the engine and closes it after the runner stops. */
 export function pgliteDb(engine: PGlite): Db {

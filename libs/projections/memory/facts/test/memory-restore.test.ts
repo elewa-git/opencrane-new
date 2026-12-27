@@ -10,7 +10,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-cus
 import { readMemoryFactIds } from '../src/memory.ts';
 import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../../../infra/package/event-restore.ts';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 const execute = promisify(execFile);
 const refused = 'Memory restore refused; keep target isolated\n';
@@ -110,7 +110,7 @@ import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import * as auth from '@opencrane/auth/tokens';
 import * as projections from '@opencrane/projections-memory-key-custody';
-import * as postgres from '@opencrane/projections/postgres';
+import * as postgres from '@opencrane/projections-database/postgres';
 let effects = 0;
 let injected = 0;
 function forbidden() { effects++; throw new Error('Forbidden recovery effect'); }
@@ -171,7 +171,7 @@ const namedExports = { ...projections, memoryKeys: guardedKeys };
 mock.module('@opencrane/projections-memory-key-custody', { namedExports });
 if (process.env.EXPECT_REFUSAL) {
   const postgresExports = { ...postgres, connectProjectionDb: forbidden };
-  mock.module('@opencrane/projections/postgres', { namedExports: postgresExports });
+  mock.module('@opencrane/projections-database/postgres', { namedExports: postgresExports });
 }
 process.on('exit', function report() {
   if ((process.env.CHANGE_HISTORY || process.env.CHANGE_INVENTORY || process.env.CHANGE_IDENTITY)

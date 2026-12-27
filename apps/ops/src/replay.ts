@@ -4,14 +4,14 @@ import { deleteStoreById, listRebuildStores, type Binding } from "@opencrane/aut
 import { rebuildMembers } from "@opencrane/authz/rebuild";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { createLogger } from "@opencrane/observability";
-import { connectProjectionDb } from "@opencrane/projections/postgres";
+import { connectProjectionDb } from "@opencrane/projections-database/postgres";
 import { readEvents, ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
 import { rebuildAuditProjection } from "@opencrane/projections/audit-rebuild";
 import { rebuildRoutineProjection } from "@opencrane/projections/routine-rebuild";
 import { rebuildConversationsProjection } from "@opencrane/projections/conversations";
 import {
   rebuildMemberProjection, rebuildMcpCatalogueProjection, rebuildComputersProjection,
-} from "@opencrane/projections/rebuild";
+} from "@opencrane/projections-rebuild";
 import { rebuildGroupProjection } from "@opencrane/projections-people-groups/rebuild";
 import { rebuildProviderProjection } from "@opencrane/projections-models-providers/rebuild";
 import { rebuildModelAccessProjection } from "@opencrane/projections-models-access/rebuild";

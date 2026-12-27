@@ -17,8 +17,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { createLogger } from '@opencrane/observability';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { pgDb } from '@opencrane/projections/postgres';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { replay } from '../../src/replay.ts';

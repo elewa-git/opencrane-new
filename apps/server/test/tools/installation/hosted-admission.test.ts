@@ -12,9 +12,9 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { readHostedAdmission, foldHostedAdmission }
   from '@opencrane/tools-hosted-admission/reader';
 import { envelope } from '@opencrane/event-store/model-event';
-import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { pgDb } from '@opencrane/projections/postgres';
+import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../../../src/integrations/routes.ts';

@@ -1,7 +1,7 @@
 /** @file Check both failure reports and cancellation against a disposable PostgreSQL queue. */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { cancelFailedJob, failedJobSummaries, listFailedJobs } from '../src/jobs.ts';
 

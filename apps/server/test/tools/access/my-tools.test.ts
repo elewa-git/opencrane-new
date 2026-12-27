@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { createLogger } from '@opencrane/observability';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
-import { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { personalToolPermissions } from '@opencrane/projections-tools-permissions';
 import {

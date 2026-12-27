@@ -13,7 +13,7 @@ import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-cata
 import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { toolReviewDigest, catalogueDigest } from '@opencrane/events-tools-revisions';
 import type { Db } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import {
   startPersonalOAuth,

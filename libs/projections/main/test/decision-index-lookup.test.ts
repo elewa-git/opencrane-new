@@ -6,7 +6,7 @@ import {
 } from '../src/decision-conversation-index.ts';
 import { ProjectionRunner, type EventSource } from '../src/runner.ts';
 import type { Db, Query } from '../src/db.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const emptySource: EventSource = {
   head() {

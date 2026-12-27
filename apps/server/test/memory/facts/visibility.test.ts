@@ -3,7 +3,7 @@ import { strictEqual } from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 

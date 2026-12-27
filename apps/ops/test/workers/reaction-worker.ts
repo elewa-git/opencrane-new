@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import * as projections from '@opencrane/projections/postgres';
+import * as projections from '@opencrane/projections-database/postgres';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as models from '@opencrane/secrets/connection-custody-file';
 
@@ -194,7 +194,7 @@ export async function reactionWorker(pauseHandlers = false)
     const original = await vi.importActual<typeof import('@opencrane/auth/tokens')>('@opencrane/auth/tokens');
     return { ...original, tokenIssuer: issuer };
   }
-  vi.doMock('@opencrane/projections/postgres', projectionModule);
+  vi.doMock('@opencrane/projections-database/postgres', projectionModule);
   vi.doMock('@opencrane/handlers/queue', handlerModule);
   vi.doMock('@opencrane/secrets/connection-custody-file', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
@@ -253,7 +253,7 @@ export async function reactionWorker(pauseHandlers = false)
   async function close()
   {
     await stop();
-    vi.doUnmock('@opencrane/projections/postgres');
+    vi.doUnmock('@opencrane/projections-database/postgres');
     vi.doUnmock('@opencrane/handlers/queue');
     vi.doUnmock('@opencrane/secrets/connection-custody-file');
     vi.doUnmock('../../src/nightly-memory.ts');

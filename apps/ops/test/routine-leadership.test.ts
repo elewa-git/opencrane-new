@@ -3,12 +3,12 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { createLogger } from '@opencrane/observability';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { memorySink } from '@opencrane/logging-fixture';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
 import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
-import * as projections from '@opencrane/projections/postgres';
+import * as projections from '@opencrane/projections-database/postgres';
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';

@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
-import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';

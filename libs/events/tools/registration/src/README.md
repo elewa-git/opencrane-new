@@ -27,7 +27,7 @@ later change to that server.
 ## How it connects
 
 The [registration checks](server.ts) and
-[catalogue projection](../../../../projections/main/src/mcp-catalogue.ts)
+[catalogue projection](../../../../projections/tools/register/src/mcp-catalogue.ts)
 import these values directly.
 
 ### Business logic

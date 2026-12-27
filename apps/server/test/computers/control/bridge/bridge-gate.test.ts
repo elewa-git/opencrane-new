@@ -17,7 +17,7 @@ import { readComputerControl, computerSummary } from '@opencrane/auth/computer-s
 import { databases, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections/conversations';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import type { StopExecution, StopInput } from '@opencrane/computers-control-pausing/options';

@@ -15,10 +15,10 @@ import {
   toolDispatchStartedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
 import { losslessJson } from '@opencrane/events-json';
-import { applyToolPolicy } from '@opencrane/projections/tool-policy';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { readPublication } from '@opencrane/projections/publication-status';
-import { rebuildMcpCatalogueProjection } from '@opencrane/projections/rebuild';
+import { applyToolPolicy } from '@opencrane/projections-tools-policy';
+import { mcpCatalogue } from '@opencrane/projections-tools-register';
+import { readPublication } from '@opencrane/projections-tools-register/publication';
+import { rebuildMcpCatalogueProjection } from '@opencrane/projections-rebuild';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';

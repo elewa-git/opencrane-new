@@ -13,7 +13,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { databases, until } from '@opencrane/authz/testing';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

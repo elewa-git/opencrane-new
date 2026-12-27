@@ -16,7 +16,7 @@ import { memoryProjection, readMemoryFactIds } from '../src/memory.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Db, Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 /** Only these columns determine whether a fact can still appear in search. */
 type SearchFields = {

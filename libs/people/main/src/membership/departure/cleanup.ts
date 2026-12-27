@@ -8,7 +8,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
-} from '@opencrane/projections/inventory-inputs';
+} from '@opencrane/projections-people-members/inventory';
 import type { Query } from '@opencrane/projections/db';
 
 const categories = ['team', 'assistant', 'grant'];

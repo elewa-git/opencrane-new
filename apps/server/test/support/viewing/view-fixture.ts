@@ -20,10 +20,10 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { createLogger } from '@opencrane/observability';
 import type { LogDestination } from '@opencrane/observability/service-logger.types';
-import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
-import { members } from '@opencrane/projections/members';
+import { pgDb, connectMemberFeed } from '@opencrane/projections-database/postgres';
+import { members } from '@opencrane/projections-people-members';
 import { conversations } from '@opencrane/projections/conversations';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 

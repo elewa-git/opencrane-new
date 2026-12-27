@@ -4,8 +4,8 @@ import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
 import { parseEventByType } from "@opencrane/events/parse";
 import { ProjectionRunner, type Projection, type EventSource } from "../src/runner.ts";
-import { members } from "../src/members.ts";
-import { database } from "./database.ts";
+import { members } from "@opencrane/projections-people-members";
+import { database } from "@opencrane/projections-database/testing";
 
 it.each(
   process.env["PG_TEST_URL"]

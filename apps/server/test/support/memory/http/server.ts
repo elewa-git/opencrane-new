@@ -13,12 +13,12 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { createLogger } from '@opencrane/observability';
-import { computers } from '@opencrane/projections/computers';
+import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../../src/server.ts';

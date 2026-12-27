@@ -14,7 +14,7 @@ import { ProjectionRunner } from '../src/runner.ts';
 import { rebuildRoutineProjection } from '../src/routine-rebuild.ts';
 import { routines } from '../src/routines.ts';
 import type { Query } from '../src/db.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const exec = promisify(execFile);
 const privateCanary = 'routine-private-canary';

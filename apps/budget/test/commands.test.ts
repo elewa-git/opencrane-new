@@ -18,7 +18,7 @@ import { natsFixture, tcpProxy } from '@opencrane/event-store/testing';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { budgetIdentities, commandGateway, installedGateway, processGateway } from '../../../infra/dev-stack/test/budget-command.ts';
 import { localService } from '../../../infra/dev-stack/test/service-name.ts';

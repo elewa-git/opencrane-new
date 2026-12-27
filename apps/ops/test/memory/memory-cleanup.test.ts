@@ -12,7 +12,7 @@ import {
   type MemoryIdentity,
 } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { database } from '../../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections-database/testing';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
 import { until } from '@opencrane/handlers/testing';

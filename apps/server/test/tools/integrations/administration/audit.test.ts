@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
 import { auditTrail } from '@opencrane/projections/audit';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 

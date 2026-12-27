@@ -9,7 +9,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets/connection-custody';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 
 import { AccessRole, ActorId, SharedEvent, MessageField } from '../../conversations/examples.ts';
 import {

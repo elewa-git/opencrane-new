@@ -24,7 +24,7 @@ import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/re
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
-import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
+import type { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { modelForTask } from '@opencrane/models/routing';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';

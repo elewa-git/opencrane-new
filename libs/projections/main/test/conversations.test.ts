@@ -4,7 +4,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { conversations, readConversation } from '../src/conversations.ts';
 import { ProjectionRunner } from '../src/runner.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 async function replaysToolFeed() {
   const nats = await natsFixture();

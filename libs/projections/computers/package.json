@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/projections-computers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track the current state of each Computer and its chat session.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/computers.ts",
+    "./chat-state": "./src/computer-chat-state.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-computers-inventory": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-rebuild": "0.1.0"
+  }
+}

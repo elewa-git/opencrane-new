@@ -11,9 +11,9 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture, type AppendEventOptions }
   from '@opencrane/event-store/testing';
-import { computers } from '@opencrane/projections/computers';
-import { members } from '@opencrane/projections/members';
-import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { computers } from '@opencrane/projections-computers';
+import { members } from '@opencrane/projections-people-members';
+import { pgDb, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import { budgets } from '@opencrane/budgets-accounting';

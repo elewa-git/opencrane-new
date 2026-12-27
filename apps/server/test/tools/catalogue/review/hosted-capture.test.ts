@@ -11,7 +11,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import {
   applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
-} from '@opencrane/projections/tool-policy';
+} from '@opencrane/projections-tools-policy';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
   captureHostedStart,

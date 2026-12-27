@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 import { databases } from '@opencrane/authz/testing';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';
 import { withinAttempt } from '../src/attempt.ts';

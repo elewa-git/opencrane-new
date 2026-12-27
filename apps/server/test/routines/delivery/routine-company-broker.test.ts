@@ -7,7 +7,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
-import { pgDb } from '@opencrane/projections/postgres';
+import { pgDb } from '@opencrane/projections-database/postgres';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

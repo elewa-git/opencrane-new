@@ -7,7 +7,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { auditTrail, readAudit } from '../src/audit.ts';
 import { ProjectionRunner } from '../src/runner.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections-database/testing';
 
 const silo = 'test';
 const time = '2026-10-11T07:00:00Z';

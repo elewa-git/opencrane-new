@@ -27,7 +27,7 @@ import { createLogger } from '@opencrane/observability';
 import { sameBudgetRows, sameRows } from '@opencrane/projections-budgets/compare';
 import type { Query } from '@opencrane/projections/db';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { database } from '@opencrane/projections/testing';
+import { database } from '@opencrane/projections-database/testing';
 
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { readEffect } from '../src/budgets/settlement/reconciliation.ts';

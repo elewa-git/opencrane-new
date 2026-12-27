@@ -12,7 +12,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 
-import type { Query } from './db.ts';
+import type { Query } from '@opencrane/projections/db';
 
 // Keep these stream prefixes in the order used for a departure review.
 const categoryNames = {
