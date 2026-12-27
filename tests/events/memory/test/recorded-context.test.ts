@@ -1,8 +1,10 @@
-import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
-import { expect, it } from 'vitest';
+/** @file Exercise the saved context reader with an example from the registry. */
+
+import { assert, it } from 'vitest';
 import { z } from 'zod';
-import { readRecordedContext } from '@opencrane/events-memory-context';
+
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { memoryContextRecordedDataSchema, readRecordedContext } from '@opencrane/events-memory-context';
 
 const eventName = 'agent.memory_context_recorded';
 const example = getEventDefinition(eventName);
@@ -21,8 +23,8 @@ const message = {
 function checksSavedContext()
 {
   const saved = readRecordedContext(JSON.stringify(message));
-  expect(saved.data).toEqual(data);
-  expect(saved.correlation).toEqual({});
+  assert.deepEqual(saved.data, data);
+  assert.deepEqual(saved.correlation, {});
 }
 
 /** Reject a forged writer or a different conversation even with valid event data. */
@@ -35,7 +37,7 @@ function refusesWrongEnvelope()
     {
       return readRecordedContext(JSON.stringify(candidate));
     }
-    expect(read).toThrow(z.ZodError);
+    assert.throws(read, z.ZodError);
   }
 }
 
@@ -51,8 +53,8 @@ function rejectsDamagedInput()
     const incomplete = { ...message, data: { ...data, threadId: null } };
     return readRecordedContext(JSON.stringify(incomplete));
   }
-  expect(truncated).toThrow(SyntaxError);
-  expect(missingIdentity).toThrow(z.ZodError);
+  assert.throws(truncated, SyntaxError);
+  assert.throws(missingIdentity, z.ZodError);
 }
 
 it('returns the checked event and its correlation fields', checksSavedContext);
