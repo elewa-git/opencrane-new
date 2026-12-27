@@ -27,9 +27,8 @@ export async function readDomains(options: EgressOptions, memberId: string) {
   return egressDomainsStateSchema.parse({ domains: policy.domains, sequence: policy.sequence });
 }
 
-/** Check the saved revision and current admin rights before changing web access. */
-export async function setDomains(options: EgressOptions, memberId: string,
-  value: EgressDomainsCommand)
+/** Resolve an exact replay or a conflict before starting the final write deadline. */
+async function prepareChange(options: EgressOptions, memberId: string, value: EgressDomainsCommand)
 {
   requireSilo(options);
   const input = egressDomainsCommandSchema.parse(value);
@@ -49,17 +48,34 @@ export async function setDomains(options: EgressOptions, memberId: string,
         throw new ProviderConflict('Conflict');
       }
     }
-    return egressDomainsStateSchema.parse({ domains: current.domains, sequence: current.sequence });
+    const savedList = { domains: current.domains, sequence: current.sequence };
+    const replay = egressDomainsStateSchema.parse(savedList);
+    return { input, deadline, replay };
   }
   if (current.sequence !== input.expectedSequence) {
     throw new ProviderConflict('Conflict');
   }
+  return { input, deadline, replay: undefined };
+}
+
+/** Preserve the exact member and ownership positions checked during the final write window. */
+async function writeAuthority(options: EgressOptions, memberId: string, deadline: number)
+{
   // Read saved settings first so slow history reads cannot use up the short final access check.
   const membership = await currentMembership(options.store, options.silo, memberId,
     undefined, deadline);
   const fresh = await ownershipWriteAccess(options.store, membership.positions);
   await activeMember(options.store, options.binding, memberId,
     { requiredRole: 'admin', fresh, membership });
+  return { fresh, positions: membership.positions };
+}
+
+/** Perform the single conditional append with the original access check and deadline. */
+async function appendDomains(
+  options: EgressOptions, memberId: string, input: EgressDomainsCommand,
+  fresh: Awaited<ReturnType<typeof ownershipWriteAccess>>,
+)
+{
   const data = { domains: input.domains, expectedSequence: input.expectedSequence,
     changedBy: memberId };
   const event = serverEvent({ subject: egressPolicySubject(options.silo), silo: options.silo,
@@ -73,4 +89,16 @@ export async function setDomains(options: EgressOptions, memberId: string,
     throw new ProviderConflict('Conflict');
   }
   return { domains: input.domains, sequence: result.sequence };
+}
+
+/** Check the saved revision and current admin rights before changing web access. */
+export async function setDomains(options: EgressOptions, memberId: string,
+  value: EgressDomainsCommand)
+{
+  const { input, deadline, replay } = await prepareChange(options, memberId, value);
+  if (replay)
+    return replay;
+
+  const { fresh } = await writeAuthority(options, memberId, deadline);
+  return appendDomains(options, memberId, input, fresh);
 }
