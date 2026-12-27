@@ -32,6 +32,7 @@ flowchart LR
 - Run [Admin API](../../apps/admin-api/README.md) privately. Pause every replica for backup.
 - Run [Approver](../../apps/approver/README.md) separately for personal key checks.
   Ordinary tool permits still share a process with Agent Gateway.
+  [Website role tests](key-check-secrets-websites.ts) prepare credentials offline only.
 - Check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
 - Check event delivery, backup, sign-in and the shared database connection limit.
@@ -42,9 +43,8 @@ flowchart LR
 - Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
-The local trial excludes customer installation, a live PostgreSQL standby,
-database backup and recovery, image approval for a three-peer event log and
-full recovery of computer homes onto mounted volumes.
+The trial excludes customer installs, a live PostgreSQL standby, database backup and recovery,
+image approval for a three-peer event log and full computer home recovery on mounted volumes.
 
 ## Processes it handles
 

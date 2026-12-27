@@ -6,6 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { mountedWebsiteIdentity } from '@opencrane/computers-website-permissions/settings';
+
+import { websiteRoleVolume } from '../dev-stack/test/website-role-volume.ts';
+import { websitePermissionSecrets } from './key-check-secrets-websites.ts';
 import {
   ensureKeyCheckSecrets, personalApprovalSecrets, upgradeKeyCheckSecrets,
 } from './key-check-secrets.ts';
@@ -295,3 +300,179 @@ async function packageReinstalled()
 }
 
 test('issue independent approval roles after a package slot is reused', packageReinstalled);
+
+const websiteAdmin = 'website-request-admin-api';
+const websiteGateway = 'website-request-agent-gateway';
+const websiteReviewer = 'website-approval-agent-gateway';
+const websiteApprover = 'website-approval-approver';
+const websiteNames = [websiteAdmin, websiteGateway, websiteReviewer, websiteApprover];
+const websiteRoles = [
+  [websiteAdmin, WebsiteRole.Admin, WebsiteService.Gateway],
+  [websiteGateway, WebsiteRole.Gateway, WebsiteService.Gateway],
+  [websiteReviewer, WebsiteRole.Reviewer, WebsiteService.Approver],
+  [websiteApprover, WebsiteRole.Approver, WebsiteService.Approver],
+] as const;
+const websitePrefix = 'package-website-';
+const subjectPublicKeyInfo = 'spki';
+const publicKeyEncoding = 'pem';
+const publicKeyFormat = { type: subjectPublicKeyInfo, format: publicKeyEncoding } as const;
+const publicReceipt = /^[a-f0-9]{64}$/u;
+const replacementUid = 'replacement-namespace-id';
+
+/** Feed all four immutable Secrets through the same file checks used on the receiving Pod. */
+async function checkWebsiteMounts(secrets: Map<string, Stored>)
+{
+  const publicKeys = new Set<string>();
+  const issuers = new Set<string>();
+  for (const [name, role, service] of websiteRoles)
+  {
+    const secret = secrets.get(name)!;
+    assert(secret.immutable);
+    assert.deepEqual(secret.metadata, { name, namespace });
+    const files = Object.keys(secret.data);
+    files.sort();
+    assert.deepEqual(files, ['ca.crt', 'peer.crt', 'tls.crt', 'tls.key']);
+    const ca = Buffer.from(secret.data['ca.crt']!, 'base64');
+    const cert = Buffer.from(secret.data['tls.crt']!, 'base64');
+    const key = Buffer.from(secret.data['tls.key']!, 'base64');
+    const peer = Buffer.from(secret.data['peer.crt']!, 'base64');
+    const authority = new X509Certificate(ca);
+    const own = new X509Certificate(cert);
+    assert(!authority.subject.includes('test-website'));
+    issuers.add(authority.subject);
+    for (const certificate of [authority, own])
+    {
+      const publicKey = certificate.publicKey.export(publicKeyFormat);
+      publicKeys.add(publicKey.toString());
+    }
+    const volume = await websiteRoleVolume({ local: { ca, cert, key }, peer });
+    try
+    {
+      const target = { service, namespace };
+      const checked = await mountedWebsiteIdentity(volume.root, target, role);
+      assert(checked.local.cert.equals(cert));
+      const wrong = { service, namespace: 'opencrane-package-3' };
+      await assert.rejects(mountedWebsiteIdentity(volume.root, wrong, role));
+    }
+    finally
+    {
+      await volume.close();
+    }
+  }
+  assert.equal(issuers.size, 2);
+  assert.equal(publicKeys.size, 6);
+}
+
+async function resumeWebsiteInstall()
+{
+  const root = await mkdtemp(join(tmpdir(), websitePrefix));
+  try
+  {
+    const fixture = cluster(root);
+    const website = websitePermissionSecrets(namespace, instance);
+    async function interrupt(secret: ImmutablePackageSecret)
+    {
+      if (secret.metadata.name === websiteApprover)
+        throw new Error(interrupted);
+      await fixture.create(secret);
+    }
+    await assert.rejects(website.install(root, fixture.read, interrupt), /Interrupted/u);
+    assert.deepEqual(fixture.created, websiteNames.slice(0, 3));
+    const changed = websitePermissionSecrets(namespace, replacementUid);
+    await assert.rejects(changed.install(root, fixture.read, fixture.create));
+    const pinned = await website.install(root, fixture.read, fixture.create);
+    assert.deepEqual(Object.keys(pinned), ['websitePermissionFingerprint']);
+    assert.match(pinned.websitePermissionFingerprint, publicReceipt);
+    const current = await website.install(root, fixture.read, fixture.create);
+    assert.deepEqual(current, pinned);
+    assert.deepEqual(fixture.created, websiteNames);
+    const expiresAt = await website.readPinned(fixture.read, pinned);
+    assert(expiresAt > Date.now());
+    await assert.rejects(changed.readPinned(fixture.read, pinned));
+    const files = await readdir(root);
+    assert.equal(files.length, 1);
+    assert(files[0]!.endsWith('.fingerprint'));
+    await checkWebsiteMounts(fixture.secrets);
+    await rm(join(root, files[0]!));
+    await assert.rejects(website.install(root, fixture.read, fixture.create));
+    assert.deepEqual(fixture.created, websiteNames);
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('resume website roles only for the same namespace UID and verify all mounts', resumeWebsiteInstall);
+
+async function refuseOtherWebsiteRoles()
+{
+  const root = await mkdtemp(join(tmpdir(), websitePrefix));
+  try
+  {
+    const fixture = cluster(root);
+    const website = websitePermissionSecrets(namespace, instance);
+    const pinned = await website.install(root, fixture.read, fixture.create);
+    const other = websitePermissionSecrets('opencrane-package-3', instance);
+    await assert.rejects(other.readPinned(fixture.read, pinned));
+    const wrongReceipt = { websitePermissionFingerprint: '0'.repeat(64) };
+    await assert.rejects(website.readPinned(fixture.read, wrongReceipt));
+    const admin = fixture.secrets.get(websiteAdmin)!;
+    const reviewer = fixture.secrets.get(websiteReviewer)!;
+    const swappedPeer = { ...admin.data, 'peer.crt': reviewer.data['peer.crt']! };
+    const swappedKey = { ...admin.data, 'tls.key': reviewer.data['tls.key']! };
+    const extra = { ...admin.data, 'ca.key': reviewer.data['tls.key']! };
+    const misnamed = { ...admin, metadata: reviewer.metadata };
+    const misplaced = { ...admin, metadata: { name: websiteAdmin, namespace: 'elsewhere' } };
+    const candidates = [
+      { ...admin, data: swappedPeer }, { ...admin, data: swappedKey },
+      { ...admin, data: extra }, { ...admin, immutable: false }, misnamed, misplaced,
+    ];
+    for (const candidate of candidates)
+    {
+      fixture.secrets.set(websiteAdmin, candidate);
+      await assert.rejects(website.readPinned(fixture.read, pinned));
+      await assert.rejects(website.install(root, fixture.read, fixture.create));
+    }
+    fixture.secrets.delete(websiteAdmin);
+    await assert.rejects(website.install(root, fixture.read, fixture.create));
+    assert.deepEqual(fixture.created, websiteNames);
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('reject missing or changed website inputs without creating a role', refuseOtherWebsiteRoles);
+
+/** Keep the staged copy if the reader cannot verify all four roles after creation. */
+async function verifyWebsiteReadback()
+{
+  const root = await mkdtemp(join(tmpdir(), websitePrefix));
+  try
+  {
+    const fixture = cluster(root);
+    const website = websitePermissionSecrets(namespace, instance);
+    async function incomplete(name: string)
+    {
+      if (name === websiteApprover)
+        return '';
+      return fixture.read(name);
+    }
+    await assert.rejects(website.install(root, incomplete, fixture.create));
+    assert.deepEqual(fixture.created, websiteNames);
+    const staged = await readdir(root);
+    assert.equal(staged.length, 2);
+    await website.install(root, fixture.read, fixture.create);
+    assert.deepEqual(fixture.created, websiteNames);
+    const saved = await readdir(root);
+    assert.equal(saved.length, 1);
+  }
+  finally
+  {
+    await rm(root, cleanup);
+  }
+}
+
+test('retain staged website credentials until every role reads back', verifyWebsiteReadback);

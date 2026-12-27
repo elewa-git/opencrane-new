@@ -346,6 +346,31 @@ the members worker so both stop when the members Deployment stops. Object
 storage and the scanner run inside this chart. The file worker still projects events; object
 storage is content, and the upload command remains the only business write.
 
+## Offline website permission credentials
+
+[websitePermissionSecrets](key-check-secrets-websites.ts) takes the verified
+namespace and UID after the installer checks ownership. Its tests supply
+the read and create operations. No installation command, chart, upgrade or
+rollback reads these roles or grants their holders new access.
+
+Each immutable Secret holds only `ca.crt`, `tls.crt`, `tls.key` and `peer.crt`.
+Only the named role receives its private key. The opposite role receives
+its public certificate. Each row requires its own issuer and private keys.
+
+| Sender Secret | Listener Secret | Listener DNS |
+| --- | --- | --- |
+| `website-request-admin-api` | `website-request-agent-gateway` | `agent-gateway.<namespace>.svc` |
+| `website-approval-agent-gateway` | `website-approval-approver` | `approver.<namespace>.svc` |
+
+One public `websitePermissionFingerprint` binds both pairs to this namespace
+and UID. Staging keeps a private directory until the installer reads back all
+four roles and verifies every file. Only the public receipt remains on the host.
+If a write stops, resume with the same receipt and the matching staged files.
+The installer never replaces an existing role. Refuse a missing role after
+cleanup, an unrecognised receipt, or certificates with less than an hour left.
+The [installer tests](key-check-secrets.test.ts) also check each role through
+the [app's file reader](../../libs/computers/website-permissions/src/settings.ts).
+
 ## Survey and Memory keys
 
 Normal installs publish the bundled Recall, Remember, Correct and Forget policy

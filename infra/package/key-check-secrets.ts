@@ -107,7 +107,7 @@ async function saveRole(
 }
 
 /** Keep the short-lived installation copy private, including when resuming a failed write. */
-async function pendingPair(path: string)
+export async function pendingPair(path: string)
 {
   try
   {
@@ -146,7 +146,7 @@ function suffixFor(revision?: string)
 }
 
 /** Match an interrupted renewal to this operator's previous write, never to names alone. */
-async function stagedFingerprint(file: string)
+export async function stagedFingerprint(file: string)
 {
   try
   {
