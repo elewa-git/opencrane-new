@@ -3,6 +3,7 @@
 import { onTestFinished, vi } from 'vitest';
 
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
+import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
@@ -80,7 +81,7 @@ function privateBinding()
 }
 
 /** Offer only the tool whose exact definition and review this test has saved. */
-export function privateTurn(name: PrivateToolName, definition: string, revision: string)
+function privateTurn(name: PrivateToolName, definition: string, revision: string)
 {
   const binding = privateBinding();
   const state: TurnToolServerState = {
@@ -119,4 +120,22 @@ export function privateTurn(name: PrivateToolName, definition: string, revision:
     callers: binding.callers,
   };
   return { state, input, binding };
+}
+
+/** Keep each suite's independent wire example and builder together across fresh private turns. */
+export function privateOffer(
+  name: PrivateToolName,
+  definition: string,
+  build: typeof buildPrivateTurnRecallTools,
+)
+{
+  const reviewed = losslessJson(definition);
+
+  /** Bind a new caller for each case so no earlier change survives. */
+  function fixture()
+  {
+    return privateTurn(name, definition, reviewed.digest);
+  }
+
+  return { name, definition, reviewed, build, fixture };
 }

@@ -13,13 +13,19 @@ not reach the reply, or that access continued after the grant was removed.
 
 ## What it is responsible for
 
-Use a scripted model so the test can inspect the requested tool and the answer returned
+Use a scripted model so the personal plan test can inspect the requested tool and the answer returned
 from a saved fact. Keep tool delivery and permission checks on the real services.
+
+Separate shared checks cover whether a private Memory tool may be offered, and stop at the
+offer. The [native offer tests](../../../memory/tools/native/README.md) call them and set
+their own expected messages.
 
 ## Main files
 
 - [private-plan-memory.ts](private-plan-memory.ts) prepares the fact, grants and signed private turn.
 - [private-recall-provider.ts](private-recall-provider.ts) requests one fact and answers with the returned text.
+- [offer-checks.ts](offer-checks.ts) changes the caller, access or reviewed details behind an offer.
+- [write-checks.ts](write-checks.ts) rechecks installation evidence around reads, confirms that an offer writes nothing and prepares requests for the parser only.
 
 ## How it connects
 

@@ -30,13 +30,12 @@ input against the parser without executing a tool.
 
 ## How it connects
 
-The tool offer builder checks the turn, permissions and recorded installation evidence.
-These tests examine its offers locally, while the wider private tool tests also cover
+Each suite owns its expected messages and calls the real
+[tool offer builder](../../../../../../libs/tools/offers/README.md), which checks the
+turn, permissions and recorded installation evidence. Common offer cases come from the
+[shared checks](../../../support/memory/private/README.md), keeping the catalogue local
+without running Memory operations. [Private Memory tools](../README.md) cover wider
 delivery through the Gateway.
-
-The [tool offer builder](../../../../../../libs/tools/offers/README.md) checks the
-turn, permissions and recorded installation evidence. These tests keep the catalogue
-local. [Private Memory tools](../README.md) also cover delivery through the Gateway.
 
 ## How to run or test it
 
