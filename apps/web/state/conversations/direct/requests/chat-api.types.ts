@@ -1,8 +1,9 @@
 /** @file Keep checked direct chat replies separate from requests and failed reads. */
 
 import type {
-  ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
+  ChatConversation, chatListSchema, chatParticipantCommandSchema,
 } from '@opencrane/protocol/chat';
+import type { DirectAction, chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import type { z } from 'zod';
 import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';
 import type { HistoryPage } from '../../requests/history-page.types';
@@ -117,14 +118,6 @@ export type DirectCommand =
   | ParticipantCommand
   | ReadCommand
   | ArchiveCommand;
-
-/** Tell Server which part of a member's conversation list to update. */
-export const DirectAction = {
-  /** Change visibility only for the member who issued this command. */
-  Archive: 'archive',
-  /** Advance the last read position for the selected membership. */
-  Read: 'read',
-} as const;
 
 /** Change only the saved archive choice for this join. */
 export type ArchiveCommand = Extract<z.output<typeof chatStateCommandSchema>, {

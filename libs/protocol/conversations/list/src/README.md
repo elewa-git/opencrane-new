@@ -12,6 +12,8 @@ Check the rest of the request before any conversations are read.
 [Section names](conversation-section.types.ts) define `ConversationSection` and its type.
 [Query checks](conversation-list-query.ts) accept the section, search text, page size
 and token. They also match the requested section to the member's archive choice.
+[Preference commands](preferences.ts) define the actions Web sends and check
+the shape of a read or archive command before Server accepts it.
 
 ## How it connects
 

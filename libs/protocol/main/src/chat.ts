@@ -281,13 +281,6 @@ export const chatParticipantsSchema = z.strictObject({
   canManage: z.boolean(), canLeave: z.boolean(),
 });
 
-export const chatStateCommandSchema = z.discriminatedUnion('action', [
-  z.strictObject({ id: chatIdSchema, action: z.literal('archive'),
-    joinEventId: chatIdSchema, archived: z.boolean(), expectedArchivePosition: z.int().nonnegative() }),
-  z.strictObject({ id: chatIdSchema, action: z.literal('read'), joinEventId: chatIdSchema,
-    throughPosition: z.int().positive(), throughEventId: chatIdSchema }),
-]);
-
 export const chatOriginSchema = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('linked'), parentConversationId: chatIdSchema,
     parentTitle: z.string(), sourceMessageId: chatIdSchema, sourcePosition: z.int().positive() }),

@@ -3,7 +3,8 @@
 ## What this is
 
 Identify a member’s recent or archived conversation list from a link or request.
-Both links and searches must open the list the member chose.
+Both links and searches must open the list the member chose. Each archive or
+read command names the membership it is meant to change.
 
 ## Where it fits
 
@@ -12,17 +13,17 @@ someone opens a saved chat link, selects a section or requests a page. They are 
 of the [conversation protocol](../README.md).
 [Server](../../../../apps/server/src/chat/README.md) checks the request before
 [Conversations](../../../conversations/main/src/turns/history/README.md)
-reads the list. A section name gives no access to a chat.
+reads the list. [Preferences](../../../conversations/preferences/README.md)
+checks the member's access before saving a choice.
 
 ```mermaid
 flowchart LR
-  links["Workspace links"] -.-> sections["List sections"]
-  page["Conversation page"] -.-> sections
-  store["List store"] -.-> sections
-  welcome["Welcome archive"] -.-> sections
-  server["Server chat routes"] -.-> query["List query validator"]
-  server -.-> cursor["Page token checks"]
-  query -.-> sections
+  web["Web"] -->|opens a saved link| sections["List sections"]
+  server["Server"] -->|checks a search| query["List query"]
+  query -->|matches a choice| sections
+  web -->|archive or read| commands["Preference commands"]
+  commands -->|check join and event IDs| ids["Conversation IDs"]
+  commands -->|checked request| choices["Conversation preferences"]
 ```
 
 ## What it is responsible for
@@ -30,6 +31,7 @@ flowchart LR
 - Name the sections used in saved links and conversation requests.
 - Apply the same section filter to a visible chat and the welcome conversation.
 - Check search text, page size and the length of the token for the next page.
+- Check the command ID, join ID and requested position for a change.
 
 ## Processes it handles
 

@@ -824,8 +824,9 @@ See the [computer contract](../computer/README.robot.md#bridge-credential-delive
 
 ## Conversation preferences (P4-6 PR 3; Part of #88)
 
-`POST /api/conversations/:conversationId/state` accepts `chatStateCommandSchema`:
-`{id, action: archive, archived, expectedArchivePosition, joinEventId}` or
+`POST /api/conversations/:conversationId/state` checks the request with
+[`chatStateCommandSchema`](../../libs/protocol/conversations/list/README.robot.md#archive-and-read-commands).
+It accepts `{id, action: archive, archived, expectedArchivePosition, joinEventId}` or
 `{id, action: read, throughPosition, throughEventId, joinEventId}`. Only the caller's
 currently readable conversations qualify, including closed chats. Writes require
 the member guard and configured Origin. They need no spending permission.

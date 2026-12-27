@@ -17,6 +17,18 @@ The optional `cursor` is at most 2,000 characters. The
 [page reader](../../../conversations/main/src/turns/history/list-cursor.ts)
 checks that the token belongs to the viewer and the current search.
 
+## Archive and read commands
+
+Use `DirectAction` and `chatStateCommandSchema` from
+`@opencrane/protocol-conversations-list/preferences`. Both actions require
+`id` and `joinEventId`. The [command checks](src/preferences.ts) reject
+extra fields and apply the [chat ID rules](../../../events/conversations/main/src/ids.ts).
+
+An `archive` command has a boolean `archived` and a non-negative integer
+`expectedArchivePosition`. A `read` command needs a positive integer
+`throughPosition` and a `throughEventId`. [Conversation preferences](../../../conversations/preferences/README.robot.md)
+checks the join and verifies which events the member can read.
+
 ## Selecting visible entries
 
 Import `matchesSection` from `@opencrane/protocol-conversations-list/query`.

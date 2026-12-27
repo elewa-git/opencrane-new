@@ -1,4 +1,6 @@
-import { chatChangeSchema, chatStateCommandSchema } from '@opencrane/protocol/chat';
+/** @file Check the Web command and saved reply against the same contracts Server uses. */
+import { chatChangeSchema } from '@opencrane/protocol/chat';
+import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import type { z } from 'zod';
 
 /** Check the submitted join and position before inspecting a read or archive request. */

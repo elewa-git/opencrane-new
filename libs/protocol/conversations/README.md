@@ -12,6 +12,7 @@ Identify saved changes in the transcript and command receipts.
 
 [Side conversations](children/README.md) checks the review, start and retry of a request.
 [List requests](list/README.md) name recent and archived conversations and check search filters.
+They also check the archive and read commands for a join.
 [Chat list checks](main/README.md) describe each kind of conversation row.
 [Transcript names](transcript/README.md) identify changes the browser can display or use as receipts.
 [Session defaults](main/src/session-defaults.ts) choose the initial mode for the composer.

@@ -27,7 +27,8 @@ The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts)
 `@opencrane/protocol-conversations/rows` for ordinary conversations.
 Use `@opencrane/events-conversations/names` for conversation creation and
 `@opencrane/events-decisions` for permission and dispatch records.
-`chatStateCommandSchema` strictly checks archive/read command ids and join ids.
+Use [list commands](../conversations/list/README.robot.md#archive-and-read-commands)
+to check an archive or read command for the member's current join.
 `chatListWithWelcomeSchema` accepts a strict welcome row beside ordinary
 conversation rows. The browser's Recent and Archived screen uses that full reply.
 The older `chatListSchema` accepts the reply but filters welcome rows for code

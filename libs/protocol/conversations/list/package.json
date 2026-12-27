@@ -7,12 +7,14 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./sections": "./src/conversation-section.types.ts",
+    "./preferences": "./src/preferences.ts",
     "./query": "./src/conversation-list-query.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
     "zod": "4.6.6"
   }
 }

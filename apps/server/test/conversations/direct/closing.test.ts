@@ -7,10 +7,11 @@ import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversations } from '@opencrane/projections/conversations';
 import { history } from '@opencrane/event-store/event-history';
+import type { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import {
   chatListSchema, chatFeedSchema, chatChangeSchema, chatParticipantsSchema,
-  type chatStateCommandSchema, type ChatRow, type ChatConversation,
+  type ChatRow, type ChatConversation,
 } from '@opencrane/protocol/chat';
 
 import { buildServer } from '../../../src/server.ts';
