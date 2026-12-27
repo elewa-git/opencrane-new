@@ -19,7 +19,7 @@ import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
-  currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
+  currentAuthority, AuthorityRefused, type InitialMemoryReadStart, MemoryAccessWindow,
   type RememberWriteStart } from '@opencrane/authz/checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from './mcp.ts';
@@ -149,12 +149,12 @@ function memoryAccessStart(parsed: MemoryPermission,
 {
   const started = performance.now();
   if (parsed.input?.operation === 'remember') {
-    return { kind: 'remember_write', started };
+    return { kind: MemoryAccessWindow.Remember, started };
   }
   if (!permissions || (parsed.input && parsed.input.operation !== 'recall')) {
     return started;
   }
-  return { kind: 'initial_memory_read', started };
+  return { kind: MemoryAccessWindow.InitialRead, started };
 }
 
 /** Keep a validated Remember policy until it expires or a permission changes. */

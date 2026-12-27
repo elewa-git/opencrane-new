@@ -1,5 +1,6 @@
 /** @file Sign a preparation for the agent's Memory request before starting its access check. */
 import type { Binding } from '@opencrane/authz/client';
+import { MemoryAccessWindow } from '@opencrane/authz/checks/authority';
 import type { Clock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
@@ -80,7 +81,7 @@ export function memoryAccessStarted(
 )
 {
   if (preparation?.operation === MemoryTool.Remember)
-    return { kind: 'remember_write' as const, started: clock.now() };
+    return { kind: MemoryAccessWindow.Remember, started: clock.now() } as const;
   if (historyPrepared || preparation !== undefined)
     return clock.now();
   return started;

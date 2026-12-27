@@ -17,7 +17,7 @@ import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { readActiveMember } from '@opencrane/people/member-authority';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
+import { isAuthorityChanged, authorityFence, MemoryAccessWindow } from '@opencrane/authz/checks/authority';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
@@ -179,7 +179,9 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   }
   // Finish permission history and OpenFGA checks before taking a database connection.
   const started = performance.now();
-  const accessStarted = agent ? { kind: 'remember_write' as const, started } : started;
+  const accessStarted = agent
+    ? { kind: MemoryAccessWindow.Remember, started } as const
+    : started;
   const fresh = await authorityFence(options.store, accessStarted, [`member-${requester}`],
     agent?.deadline);
   const checks = memoryAccessChecks(options, requester, fresh);

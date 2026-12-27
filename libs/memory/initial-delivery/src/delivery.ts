@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import {
-  type InitialMemoryReadStart, decisionAuthorityFence,
+  type InitialMemoryReadStart, decisionAuthorityFence, MemoryAccessWindow,
 } from '@opencrane/authz/checks/authority';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
@@ -58,7 +58,6 @@ import type {
 } from './initial.types.ts';
 import { turnMemoryPreview } from './preview.ts';
 
-const initialRead = 'initial_memory_read';
 const serverId = 'server';
 const context = z.string();
 const sessionSchema = z.object({ contextKind: context.optional() });
@@ -446,7 +445,10 @@ async function initialReleaseAccess(options: MemoryOptions, selection: InitialSe
 {
   const { binding, scope } = selection;
   const subjects = deliverySubjects(binding, scope);
-  const started: InitialMemoryReadStart = { kind: initialRead, started: performance.now() };
+  const started: InitialMemoryReadStart = {
+    kind: MemoryAccessWindow.InitialRead,
+    started: performance.now(),
+  };
   const authority = await decisionAuthorityFence(options.store, started, subjects,
     binding.requester, binding.assistant, undefined, deadline);
   include(...subjects);
