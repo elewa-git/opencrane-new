@@ -2,7 +2,7 @@
 
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
 import { chatContextSubscribeSchema } from '@opencrane/protocol-connection-socket/context';
-import type { ServerMessage } from '@opencrane/protocol-connection-socket';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { WebSocketStore } from '../connection/websocket.store';
 import { ConnectionState } from '../connection/websocket.types';

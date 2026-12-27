@@ -12,6 +12,7 @@ updates about the signed-in member’s assistant.
 
 - [Messages](messages.ts) lists requests and replies separately. A browser
   cannot send a server error as a request.
+- [Message types](messages.types.ts) let stores distinguish the two directions before sending.
 - [Chat context](chat-context.ts) checks the subscription and response,
   including whether the member asks for a budget.
 

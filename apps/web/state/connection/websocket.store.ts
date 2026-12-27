@@ -4,9 +4,8 @@ import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/c
 import { Subject } from 'rxjs';
 import {
   serverMessageSchema,
-  type ClientMessage,
-  type ServerMessage,
 } from '@opencrane/protocol-connection-socket';
+import type { ClientMessage, ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import { privateReplySchema } from '@opencrane/protocol/chat';
 import { BrowserSessionStore } from '../identity/browser-session.store';
 import { isPrivateFrame } from './private-frame';

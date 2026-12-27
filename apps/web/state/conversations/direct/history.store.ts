@@ -2,7 +2,7 @@
 
 import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol/chat';
-import type { ServerMessage } from '@opencrane/protocol-connection-socket';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 
 import { conversationSubscription, readDirectUpdate } from './updates/direct-update';
 import { fetchDirectHistory } from './requests/chat-api';

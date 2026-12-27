@@ -8,6 +8,8 @@ use Zod in both applications. Validation alone grants no access.
 - Import `clientMessageSchema` and `serverMessageSchema` from
   `@opencrane/protocol-connection-socket`. They check the two lists of
   messages in [messages.ts](src/messages.ts).
+- Import `ClientMessage` and `ServerMessage` from
+  `@opencrane/protocol-connection-socket/types` for static checks.
 - Clients send a greeting, an event to check, or a subscription.
   [Connection checks](../checks/README.robot.md) preserve the JSON for
   [Server](../../../../apps/server/README.robot.md#members-realtime-and-shutdown)

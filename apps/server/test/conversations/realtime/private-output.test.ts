@@ -22,7 +22,8 @@ import { conversations, readConversation } from '@opencrane/projections/conversa
 import { computers } from '@opencrane/projections/computers';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { privateReplySchema } from '@opencrane/protocol/chat';
-import { serverMessageSchema, type ServerMessage } from '@opencrane/protocol-connection-socket';
+import { serverMessageSchema } from '@opencrane/protocol-connection-socket';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 
 import { buildServer } from '../../../src/server.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';

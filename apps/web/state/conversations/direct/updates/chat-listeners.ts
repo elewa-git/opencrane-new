@@ -1,6 +1,6 @@
 /** @file Bind incoming messages and interruptions to one visit to direct chat. */
 
-import type { ServerMessage } from '@opencrane/protocol-connection-socket';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import type { WebSocketStore } from '../../../connection/websocket.store';
 
 /** Listen for messages, access loss and disconnects until the page releases this visit. */

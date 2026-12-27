@@ -18,14 +18,8 @@ export const serverMessageSchema = z.union([
   privateOutputClearedSchema, chatContextMessageSchema,
 ]);
 
-/** Let Web stores distinguish updates by the topic and type sent by Server. */
-export type ServerMessage = z.infer<typeof serverMessageSchema>;
-
 /** Allow browser requests for a connection check or subscription. */
 export const clientMessageSchema = z.union([
   helloMessageSchema, validateEventMessageSchema, subscribeSchema,
   chatSubscribeSchema, chatContextSubscribeSchema,
 ]);
-
-/** Describe the requests that a browser may send over its connection. */
-export type ClientMessage = z.infer<typeof clientMessageSchema>;
