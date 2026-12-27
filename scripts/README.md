@@ -196,7 +196,21 @@ if it finds any. The normal audit still lets you collect an inventory.
 
 TypeScript supplies its own type for an unannotated catch variable. Narrow the
 error before using it. The audit skips that declaration and checks subsequent
-bindings and assertions.
+bindings and assertions. It checks `{ cause }` and `{ cause: failure }` alike.
+
+Keep a rejection intact when reporting it at the point where it was caught.
+For example, `new Error(message, { cause })` can record a rejection even if a
+library threw a string. The compiler must identify the native `Error` or
+`AggregateError` constructor and its `ErrorOptions` argument. Only the caught
+value itself may be passed as the sole `cause` field there. An empty class
+that directly extends one of those errors inherits its constructor.
+
+An error class can also supply a fixed message to `super`. Its only
+constructor parameter must be the standard `ErrorOptions`. Its only
+statement must pass that parameter unchanged to the native constructor.
+An independent field may check `this.cause instanceof Error`. A field
+cannot replace the cause or pass out a reference to the error. Stored
+options, wrapper expressions and decorators still need a checked type.
 
 A `construction` means a constructor inferred `any` or `unknown` even though the receiving
 variable, function or field may already have a type. Give the constructor the

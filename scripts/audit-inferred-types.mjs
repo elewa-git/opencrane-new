@@ -80,7 +80,8 @@ function _evolves(node)
 function _bindingKey(node)
 {
   if (!ts.isVariableDeclaration(node) && !ts.isBindingElement(node) &&
-      !ts.isParameter(node) && !ts.isPropertyDeclaration(node) && !ts.isPropertyAssignment(node))
+      !ts.isParameter(node) && !ts.isPropertyDeclaration(node) &&
+      !ts.isPropertyAssignment(node) && !ts.isShorthandPropertyAssignment(node))
     return;
   if (ts.isIdentifier(node.name))
     return node.name;
@@ -105,6 +106,176 @@ function _uncheckedConstruction(node, checker)
   return unchecked;
 }
 
+/** Resolve both declarations in the active compiler, including projects with their own version. */
+const library = dirname(ts.getDefaultLibFilePath({}));
+
+/** A local constructor may have the same name and signature as one of these globals. */
+const nativeErrors = new Map([
+  ['Error', resolve(library, 'lib.es5.d.ts')],
+  ['AggregateError', resolve(library, 'lib.es2021.promise.d.ts')],
+]);
+
+/** The standard constructor overloads first accepted a cause in ES2022. */
+const errorOptions = resolve(library, 'lib.es2022.error.d.ts');
+
+/** Resolve the actual global declaration so a shadowing class cannot imitate a native error. */
+function _nativeError(expression, checker)
+{
+  if (!ts.isIdentifier(expression))
+    return false;
+  const declaration = checker.getSymbolAtLocation(expression)?.valueDeclaration;
+  if (!declaration)
+    return false;
+  const path = resolve(declaration.getSourceFile().fileName);
+  return nativeErrors.get(expression.text) === path;
+}
+
+/** Require an undecorated class that directly inherits the native error constructor. */
+function _errorSubclass(expression, checker)
+{
+  let symbol = checker.getSymbolAtLocation(expression);
+  if (!symbol)
+    return;
+  if (symbol.flags & ts.SymbolFlags.Alias)
+    symbol = checker.getAliasedSymbol(symbol);
+  const declaration = symbol.valueDeclaration;
+  if (!declaration || !ts.isClassDeclaration(declaration) || !declaration.name)
+    return;
+  if (declaration.getSourceFile().isDeclarationFile || ts.getDecorators(declaration)?.length)
+    return;
+  if (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)
+    return;
+  const clauses = declaration.heritageClauses;
+  if (clauses?.length !== 1 || clauses[0].token !== ts.SyntaxKind.ExtendsKeyword)
+    return;
+  if (_nativeError(clauses[0].types[0].expression, checker))
+    return declaration;
+}
+
+/** Resolve the exact argument position against TypeScript's own ErrorOptions overload. */
+function _nativeOverload(call, options, checker)
+{
+  const signature = checker.getResolvedSignature(call)?.declaration;
+  if (!signature || resolve(signature.getSourceFile().fileName) !== errorOptions)
+    return false;
+  const index = call.arguments.indexOf(options);
+  const type = signature.parameters[index]?.type;
+  return type && ts.isTypeReferenceNode(type) && type.typeName.text === 'ErrorOptions';
+}
+
+/** Only a plain parameter can carry the unchecked rejection straight to the base constructor. */
+function _optionsParameter(parameter, checker)
+{
+  if (!ts.isIdentifier(parameter.name) || parameter.modifiers?.length || parameter.initializer)
+    return false;
+  const type = parameter.type;
+  if (!type || !ts.isTypeReferenceNode(type) || type.typeName.text !== 'ErrorOptions')
+    return false;
+  const declarations = checker.getSymbolAtLocation(type.typeName)?.declarations;
+  if (declarations?.length !== 1)
+    return false;
+  return resolve(declarations[0].getSourceFile().fileName) === errorOptions;
+}
+
+/**
+ * Allow a field to check the type of this.cause. Reject writes, escaping references and calls
+ * that could replace the cause while initialising the class.
+ */
+function _exposesInstance(node)
+{
+  if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isTaggedTemplateExpression(node))
+    return true;
+  if (node.kind === ts.SyntaxKind.SuperKeyword)
+    return true;
+  if (node.kind !== ts.SyntaxKind.ThisKeyword)
+    return ts.forEachChild(node, _exposesInstance);
+  const access = node.parent;
+  if (!ts.isPropertyAccessExpression(access) || access.name.text !== 'cause')
+    return true;
+  const check = access.parent;
+  return !ts.isBinaryExpression(check) || check.left !== access ||
+    check.operatorToken.kind !== ts.SyntaxKind.InstanceOfKeyword;
+}
+
+/** A plain field cannot access a parameter scoped to the constructor body. */
+function _instanceField(member)
+{
+  if (!ts.isPropertyDeclaration(member) || !ts.isIdentifier(member.name))
+    return false;
+  if (member.name.text === 'cause' || ts.getDecorators(member)?.length)
+    return false;
+  if (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Static)
+    return false;
+  return !member.initializer || !_exposesInstance(member.initializer);
+}
+
+/** Prove that the only statement is super with a fixed message and the untouched parameter. */
+function _fixedMessage(constructor, checker)
+{
+  const statements = constructor.body?.statements;
+  if (statements?.length !== 1 || !ts.isExpressionStatement(statements[0]))
+    return false;
+  const parent = statements[0].expression;
+  if (!ts.isCallExpression(parent) || parent.expression.kind !== ts.SyntaxKind.SuperKeyword)
+    return false;
+  const [message, options] = parent.arguments;
+  if (parent.arguments.length !== 2 || !ts.isStringLiteral(message) || !ts.isIdentifier(options))
+    return false;
+  const supplied = checker.getSymbolAtLocation(options)?.valueDeclaration;
+  return supplied === constructor.parameters[0] && _nativeOverload(parent, options, checker);
+}
+
+/** Check for one unmodified parameter and no competing code in this class. */
+function _forwardedCause(call, owner, checker)
+{
+  const constructor = checker.getResolvedSignature(call)?.declaration;
+  if (!constructor || !ts.isConstructorDeclaration(constructor) || constructor.parent !== owner)
+    return false;
+  for (const member of owner.members)
+  {
+    if (member !== constructor && !_instanceField(member))
+      return false;
+  }
+  const parameters = constructor.parameters;
+  if (parameters.length !== 1 || !_optionsParameter(parameters[0], checker))
+    return false;
+  return _fixedMessage(constructor, checker);
+}
+
+/** Accept only direct native options or an exact forwarding constructor. */
+function _nativeErrorOptions(options, checker)
+{
+  const call = options.parent;
+  if (!ts.isNewExpression(call) || !ts.isIdentifier(call.expression))
+    return false;
+  if (_nativeError(call.expression, checker))
+    return _nativeOverload(call, options, checker);
+  const owner = _errorSubclass(call.expression, checker);
+  if (!owner)
+    return false;
+  if (owner.members.length === 0)
+    return _nativeOverload(call, options, checker);
+  return call.arguments.length === 1 && _forwardedCause(call, owner, checker);
+}
+
+/** Forward only the caught value itself. Inspect stored options and derived values as usual. */
+function _nativeCause(node, checker)
+{
+  if (!ts.isShorthandPropertyAssignment(node) && !ts.isPropertyAssignment(node))
+    return false;
+  if (!ts.isIdentifier(node.name) || node.name.text !== 'cause')
+    return false;
+  if (node.parent.properties.length !== 1 || !_nativeErrorOptions(node.parent, checker))
+    return false;
+  let symbol;
+  if (ts.isShorthandPropertyAssignment(node))
+    symbol = checker.getShorthandAssignmentValueSymbol(node);
+  else if (ts.isIdentifier(node.initializer))
+    symbol = checker.getSymbolAtLocation(node.initializer);
+  const caught = symbol?.valueDeclaration;
+  return caught && ts.isVariableDeclaration(caught) && !caught.type && ts.isCatchClause(caught.parent);
+}
+
 /** Check a typed target's initial value before its annotation can hide the source type. */
 function _inspectBinding(node, key, checker, report)
 {
@@ -115,6 +286,8 @@ function _inspectBinding(node, key, checker, report)
   const unchecked = _uncheckedType(binding, checker);
   if (unchecked)
   {
+    if (unchecked === 'unknown' && _nativeCause(node, checker))
+      return;
     const label = _evolves(node) ? 'evolving' : 'binding';
     report(node.name, label, key.text, unchecked);
     return;

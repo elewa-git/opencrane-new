@@ -410,3 +410,32 @@ function reviewTooling()
 
 test('inspect package and stack code, qualification scripts and syntax in separate spikes',
   reviewTooling);
+
+/** Passing a cause straight to Error must not allow an extra unchecked field. */
+function checkCauseAllowance()
+{
+  const original = [
+    'export function read() {',
+    '  try { throw null; } catch (cause) {',
+    '    const failure = new Error("failed", { cause: cause });',
+    '    const prior = { cause: cause };',
+    '    return prior;',
+    '  }',
+    '}',
+  ].join('\n');
+  write(handler, original);
+  const base = commitBase(repository);
+  const shortened = original.replaceAll('{ cause: cause }', '{ cause }');
+  write(handler, shortened);
+  const same = check(base);
+  expect(same.status, same.stderr).toBe(0);
+
+  const changed = shortened.replace('new Error("failed", { cause })', '{ cause }');
+  write(handler, changed);
+  const extra = check(base);
+  expect(extra.status).toBe(1);
+  expect(extra.stderr.match(/inferred unknown/gu)).toHaveLength(1);
+}
+
+test('compares shorthand and explicit cause fields without counting direct native options',
+  checkCauseAllowance);
