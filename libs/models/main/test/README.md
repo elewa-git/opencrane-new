@@ -92,7 +92,7 @@ leads to another package or test suite. Most checks that span packages are in th
 - [The Tools renderer](../../../tools/gateway/delivery/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](../../../../tests/integration/models/refusals/test/decision-error.test.ts) check private reasons against safe gateway replies.
-- [Tool permission routes](tool-permission-route.test.ts) check that the selected server
+- [Tool permission routes](../../decisions/turn-claims/test/tool-permission-route.test.ts) check that the selected server
   and connection match the unmodified request path, including for a personal account.
 - [Internal routes](../../../../tests/integration/models/decision-commands/test/decision-internal.test.ts) check saved event references and safe refusals.
   They also check rejected commands and draining pending replies before shutdown.

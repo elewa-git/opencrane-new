@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { readApproval, decideApproval } from '../src/approvals.ts';
+import { readApproval, decideApproval } from '@opencrane/tools-approval-decisions';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue-access/tool-permissions';

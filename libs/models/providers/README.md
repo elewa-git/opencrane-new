@@ -13,12 +13,14 @@ pays.
 ## Where it fits
 
 Administrators ask when they set up, review or pause a connection. Conversations and routines
-ask before a member's work starts. The answer shows what was saved, what would be affected or
-why work must wait.
+ask before a member's work starts. Models also checks that the provider and model are still
+available for each requested call. The answer shows what was saved, what would be affected or
+why work must wait. The [technical guide](README.robot.md) has complete examples.
 
 ## Packages
 
 - [Provider Lifecycle Changes](changes/README.md)
+- [Provider and Model Availability](policy/README.md)
 - [Provider Registry and Authorisation](registry/README.md)
 - [Provider Draining and Turn Admission](turns/README.md)
 - [Provider connection checks](verification/README.md)

@@ -27,7 +27,7 @@ The verification agent sends the request built here. Provider admission compares
 and its order before the call can go any further.
 
 The [agent](../../../../agents/verification/README.md) sends the body.
-[Provider admission](../../../../models/main/src/admission/providers/README.md)
+[Provider admission](../../../../models/providers/README.md)
 rejects a request with different fields or field order.
 
 ### Business logic

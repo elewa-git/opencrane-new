@@ -7,8 +7,8 @@
 Choose a model → **Check access and payer** → Account for the usage
 
 A reply can involve a paid model, a connected tool and a saved memory, each with its own
-permission. This folder holds the code that decides whether the assistant can make a call
-and who pays for it.
+permission. This folder handles requests for these calls, sends approved tool requests and
+releases credentials. Nearby packages check access and payment.
 
 ## What it is responsible for
 
@@ -18,6 +18,8 @@ Check access, approvals, tool permissions, routes and payer before sending, then
 
 ## Main files
 
+Links without a leading `../` stay in this folder. Other links lead to related packages and apps.
+
 - [Model routing](../../routing/README.md) is a peer package that selects the task's
   model and prepares its gateway request. Peer packages also cover
   [model requests](../../requests/README.md), [model access](../../access/README.md),
@@ -25,18 +27,27 @@ Check access, approvals, tool permissions, routes and payer before sending, then
   [provider registry](../../providers/registry/README.md) and
   [provider draining and turn admission](../../providers/turns/README.md).
   [Pricing](../../pricing/README.md) supplies model prices.
-- [Admission](admission/README.md) checks the actual request, provider route selection
-  and the current turn.
+- [Admission](admission/README.md) keeps the gateway settings, signed commands and usage report
+  reader in this folder. [Provider policy](../../providers/policy/README.md) checks whether the
+  provider and model are still available for a call.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
   to [decision.ts](decision.ts). It verifies the turn, prepares any private context
   and checks access before allowing a call. [Personal tool checks](personal-tool-context.ts)
   can ask Gateway to renew a sign-in and check the selected account without
   reading a delivery key. The [audit](../../decision-audit/README.md)
   keeps the saved outcome and request ID together, even if the reply fails.
-- [decision-context.ts](decision-context.ts) checks who pays for this turn using the
-  [verified credentials](decision-context.types.ts).
+- [Model admission](../../decisions/model-admission/README.md) uses
+  [decision-context.ts](../../decisions/model-admission/src/decision-context.ts) to match a model call to
+  its turn, payer and saved personal plan steps. It reads the
+  [verified credentials](../../decisions/turn-claims/src/decision-context.types.ts).
 - [Approval checks](../../../tools/approval-withdrawal/src/approval-invalidation.ts) in Tools use the [saved request and conversation](../../../tools/approval-withdrawal/src/approval-invalidation.types.ts)
   to decide whether consent still covers a tool call.
+  [Approval decisions](../../../tools/approval-decisions/README.md) shows approval cards, verifies the
+  deciding member and records the decision and permit use.
+- [Personal tool permissions](../../../tools/personal-permissions/README.md) applies the member's tool
+  choice within the administrator's limits. [Tool preparation](../../decisions/tool-preparation/README.md)
+  rechecks the member and assistant before permitting a personal tool call. Preparing access
+  alone cannot authorise dispatch.
 - [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.
 - [Tool dispatch](mcp-dispatch.ts) checks the route and selects the
@@ -47,12 +58,15 @@ Check access, approvals, tool permissions, routes and payer before sending, then
   to the [broker](credential-broker.ts), which can release a credential once.
   The [remote adapter](../../../tools/remote/src/exchange.ts) receives that credential
   only when the request has an outcome recorder and is ready to send.
-- [Native call checks](native-call-check.ts) match the authenticated Computer and
-  signed turn to the original delegation. The [turn and reservation inputs](native-call.types.ts)
+- [Native call checks](../../decisions/native-delegation/src/native-call-check.ts) match the authenticated Computer and
+  signed turn to the original delegation. The [turn and reservation inputs](../../decisions/native-delegation/src/native-call.types.ts)
   keep the original deadline separate from the request bytes and permit. Computer's own
   [Private turn callers](../../../computers/private-callers/README.md) package issues
   and matches short-lived credentials for each private turn.
-- [Spending limits](budgets/README.md) checks limit changes and handles budget stops.
+- In [Budgets](../../../budgets/README.md), [spending limits](../../../budgets/limits/README.md) checks
+  signed administrator requests and the writer lease before a limit changes.
+  [Stopped turns](../../../budgets/stopped-turns/README.md) finds turns funded by a stopped budget and
+  records their stop requests.
   The [budget actor](../../../budgets/actor/README.md) decides holds and charges, and
   [Reconciliation](../../../budgets/reconciliation/README.md) covers settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
@@ -74,9 +88,12 @@ Check access, approvals, tool permissions, routes and payer before sending, then
 - [Tool review](../../../tools/review/README.md) supplies the reviewed choices
   for [Gateway configuration](../../../tools/gateway/publication/src/gateway-generation.ts).
 - [Memory](../../../memory/recorded-facts/src/memory-lineage.ts) checks whether a saved fact
-  and its sources are still usable.
-- [Personal plan route and stand-in](chatgpt/README.md) covers personal plan route
-  selection and simulated personal replies in development. Peer packages cover
+  and its sources are still usable. [Memory access](../../decisions/memory/README.md) checks the member's
+  right to use loaded notes and saves the receipts for prepared reads.
+- [Personal ChatGPT plans](../../chatgpt/README.md) still use a simulated provider.
+  [Account routes](../../chatgpt/account-routes/README.md) handles signed requests to link or confirm a plan.
+  [Stand-in replies](../../chatgpt/stand-in-replies/README.md) streams a checked reply to the member's
+  Computer. Peer packages cover
   [ChatGPT sign-in and renewal](../../chatgpt/sign-in/README.md),
   [personal plan linking and replies](../../chatgpt/link/README.md),
   [plan offers and usage](../../chatgpt/plan/README.md) and

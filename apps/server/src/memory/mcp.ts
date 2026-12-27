@@ -25,7 +25,7 @@ import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { rememberToolResult } from '@opencrane/memory-tool-writes/remember';
 import type { ChangeReceipt } from '@opencrane/memory-tool-writes/tool-receipts.types';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import { memoryRights } from '@opencrane/models/memory-context';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
 import {
   CacheScope, completeReply, InventoryMethod,
 } from '@opencrane/protocol-tools-requests/inventory';

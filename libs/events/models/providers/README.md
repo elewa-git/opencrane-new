@@ -16,7 +16,7 @@ log, leaving call admission to Models.
 ## Where it fits
 
 These [Model events](../README.md) belong to the [Record domain](../../../../docs/architecture/areas.md#record).
-[Models](../../../models/main/src/admission/providers/README.md) decides whether
+[Models](../../../models/providers/README.md) decides whether
 a connection may handle a call. The [event registry](../../main/src/registry.ts)
 uses these definitions to check the corresponding records. They run in memory
 and make no connection to the provider, the secret store or the event log.

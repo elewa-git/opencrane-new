@@ -5,7 +5,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
   from '@opencrane/tools-credentials-consent';
-import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
+import { readPersonalToolChoice } from '@opencrane/tools-personal-permissions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import type { ReportedTool, ToolSubject, TurnToolReaderOptions, TurnToolServerState }

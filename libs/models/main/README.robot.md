@@ -30,7 +30,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Model admission](src/admission/README.robot.md) covers turn access, Memory and web connections.
 - [Provider selection](../providers/changes/README.robot.md) covers saved changes,
   the last key check and retirement previews.
-- [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
+- [Provider admission](../providers/README.robot.md) covers activation and draining.
 - [Accounting](../../budgets/accounting/README.md) describes the current charge shown in change history.
 - [Usage records](../../events/models/usage/README.robot.md) define the token counts on a receipt.
   `ingestUsage` sends [provider reports](../../events/effects/README.robot.md#gateway-reports)
@@ -40,7 +40,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   replay. The installed launcher uses the
   [local reporter](../../budgets/settlement/README.robot.md#local-usage-reports).
 - [Model pricing](../pricing/src/pricing.ts) supplies active models and the prices for saved receipts.
-- [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
+- [Spending](../../budgets/README.robot.md) covers limits, reservations and recovery.
   [Access checks](../../budgets/reconciliation/src/effect-access.ts) for a saved resolution
   run after the read settles. Only a write needs a final check before saving.
   Server calls [loadPage](../../budgets/choices/src/budget-choices.ts) before it checks
@@ -49,7 +49,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   [Budget state](../../budgets/replay/src/state.ts) applies saved events in order.
   [pendingBudgetStops](../../budgets/stops/src/pending-budget-stops.ts) selects stops from
   rows already loaded by Server. It neither opens a socket nor reads another stream.
-- [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.
+- [ChatGPT sign-in](../chatgpt/README.robot.md) covers linking, renewal and personal plans.
 - [Tool account management](src/README.robot.md) covers OAuth, personal and company credentials and cleanup.
 - [Test setup and results](test/README.robot.md) cover fixtures and recorded results.
 
@@ -138,9 +138,9 @@ the output limit or admit media, hosted tools or stored-history references.
 
 ## Native turn access
 
-Pass [NativeTurn](src/native-call.types.ts) to [checkNativeCall](src/native-call-check.ts)
+Pass [NativeTurn](../decisions/native-delegation/src/native-call.types.ts) to [checkNativeCall](../decisions/native-delegation/src/native-call-check.ts)
 with the authenticated Computer, verified sequence, signed turn and original access
-times. The [descendant check](src/admission/descendant-admission.ts) takes the
+times. The [descendant check](../decisions/native-delegation/src/descendant-admission.ts) takes the
 deadline and reuses the start time if present. A valid delegated turn still cannot
 use the public route. An internal reservation also needs the submitted bytes,
 call identifier and callback that records the permit.
@@ -1155,14 +1155,14 @@ has one final decision. Neither command changes grants or tool settings.
 
 ### ChatGPT account linking
 
-[Client registration and renewal](src/chatgpt/README.robot.md#chatgpt-account-linking).
+[Client registration and renewal](../chatgpt/README.robot.md#chatgpt-account-linking).
 The [plan client](../chatgpt/client/src/plan-client.ts) runs in Server.
 Use it for account commands, checking offers and confirming one private message.
-Only the private [models process](src/chatgpt/route.ts) handles stored grants.
+Only the private [models process](../chatgpt/account-routes/src/route.ts) handles stored grants.
 
 ### Offline personal plan admission
 
-[Personal plan offers and admission](src/chatgpt/README.robot.md#offline-personal-plan-admission).
+[Personal plan offers and admission](../chatgpt/README.robot.md#offline-personal-plan-admission).
 
 ### Grant memory budget and queue
 
@@ -1186,11 +1186,11 @@ Only the private [models process](src/chatgpt/route.ts) handles stored grants.
 
 ### Recorded draining before managed calls
 
-[Draining and managed calls](src/admission/providers/README.robot.md#recorded-draining-before-managed-calls).
+[Draining and managed calls](../providers/README.robot.md#recorded-draining-before-managed-calls).
 
 ### Monthly budgets (P3-13)
 
-[Monthly limits and reset dates](src/budgets/README.robot.md#monthly-budgets-p3-13).
+[Monthly limits and reset dates](../../budgets/README.robot.md#monthly-budgets-p3-13).
 
 ### Scheduled connection scans (P3-8 PR 3f; Part of #49)
 

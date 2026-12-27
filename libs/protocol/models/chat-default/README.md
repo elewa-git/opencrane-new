@@ -20,7 +20,7 @@ command before Models compares it with current records.
 
 These [model contracts](../README.md) run in [Web](../../../../apps/web/state/models/providers/README.md),
 [Server](../../../../apps/server/src/providers/README.md) and the development
-and package setup clients. [Models](../../../models/main/src/admission/providers/README.md)
+and package setup clients. [Models](../../../models/providers/README.md)
 decides if calls can begin. The checks here run in memory and cannot enable a call.
 
 ```mermaid

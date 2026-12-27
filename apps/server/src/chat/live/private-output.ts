@@ -15,8 +15,8 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
-import { approvalActivity, changesDecisionActivity } from '@opencrane/models/decision-activity';
-import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { approvalActivity, changesDecisionActivity } from '@opencrane/models-decisions-activity';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol-chat-feed';
 
 import type { ChatOptions } from '../options.ts';

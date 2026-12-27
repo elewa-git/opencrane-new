@@ -5,7 +5,7 @@ import { Server } from 'node:net';
 import { once } from 'node:events';
 import { chmod, copyFile, readFile, readdir, stat, writeFile, rename, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { requireEgressTurn } from '../src/admission/egress-admission.ts';
+import { requireEgressTurn } from '@opencrane/models-decisions-egress/admission';
 import { EgressRecheckFailure } from '@opencrane/isolation-network-relay';
 import { recoverEgressReceipt } from '@opencrane/isolation-network-relay/receipt';
 import { egressObservationId } from '@opencrane/events-egress/observations';

@@ -12,7 +12,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
-import { decisionActivity } from '@opencrane/models/decision-activity';
+import { decisionActivity } from '@opencrane/models-decisions-activity';
 import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { fixture } from '@opencrane/models-runtime-fixture';
 

@@ -10,13 +10,13 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { priceTableId } from '@opencrane/models-pricing';
 
-import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
-import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
+import { parseTurnToken } from '@opencrane/models-decisions-turn-claims/token';
+import { admitDescendant, descendantId } from '@opencrane/models-decisions-native-delegation/descendant';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { rootTotals } from '@opencrane/budgets-root';
-import { grantModelCall } from '../src/call-retry.ts';
-import { reserveNativeCall } from '../src/native-call-check.ts';
-import type { NativeReservation } from '../src/native-call.types.ts';
+import { grantModelCall } from '@opencrane/models-decisions-retries';
+import { reserveNativeCall } from '@opencrane/models-decisions-native-delegation';
+import type { NativeReservation } from '@opencrane/models-decisions-native-delegation/types';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 

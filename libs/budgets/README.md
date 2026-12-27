@@ -67,6 +67,8 @@ flowchart TD
 request and check the saved change against the signed request.
 [Spending limits](ceilings/README.md) checks retries, restores a missing
 default payer and verifies who can see a saved receipt.
+[Limit changes](limits/README.md) checks the administrator's signed request
+and the writer lease before a spending limit changes.
 The [choice reader](choices/README.md) checks which groups and shared
 assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
@@ -77,6 +79,9 @@ original reservation and the charges reported later.
 [Turn spending stops](stops/README.md) checks that delegated work can still
 use the original allowance. It explains which calls a stop affected and
 which unfinished turns still need the message.
+[Stopped turns](stopped-turns/README.md) finds the turns funded by a stopped
+budget and records their stop requests. This needs its own check because
+saving a budget stop does not end a running turn.
 [Write recovery](writer/README.md) checks whether a spending change was
 saved when the event log did not reply.
 [Reservations](reservations/README.md) matches a hold to the original payer and call.
@@ -112,3 +117,5 @@ root. The replay tests need no credentials or network access.
 
 See [the service guide](../../apps/budget/README.md) for startup and recovery
 and [the replay rules](replay/README.robot.md) for handling older receipts.
+The [technical guide](README.robot.md) has complete examples for spending limits
+and stopped turns.

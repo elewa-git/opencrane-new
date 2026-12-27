@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz/members';
-import { decideApproval, readApproval } from '@opencrane/models/approvals';
+import { decideApproval, readApproval } from '@opencrane/tools-approval-decisions';
 import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 

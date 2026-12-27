@@ -11,7 +11,7 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
-import { decideApproval, readApproval } from '@opencrane/models/approvals';
+import { decideApproval, readApproval } from '@opencrane/tools-approval-decisions';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';

@@ -195,7 +195,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/approvals.ts": {
+  "libs/tools/approval-decisions/src/approvals.ts": {
     "max-params": {
       "count": 5
     }
@@ -220,7 +220,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/call-retry.ts": {
+  "libs/models/decisions/retries/src/call-retry.ts": {
     "max-params": {
       "count": 1
     }
@@ -240,17 +240,17 @@
       "count": 1
     }
   },
-  "libs/models/main/src/decision-activity.ts": {
+  "libs/models/decisions/activity/src/decision-activity.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/models/main/src/admission/providers/decision-provider.ts": {
+  "libs/models/providers/policy/src/decision-provider.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/models/main/src/admission/egress-admission.ts": {
+  "libs/models/decisions/egress/src/egress-admission.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -273,7 +273,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/loaded-memory.ts": {
+  "libs/models/decisions/memory/src/loaded-memory.ts": {
     "max-params": {
       "count": 1
     }
@@ -293,12 +293,12 @@
       "count": 1
     }
   },
-  "libs/models/main/src/memory-context.ts": {
+  "libs/models/decisions/memory/src/memory-context.ts": {
     "max-params": {
       "count": 5
     }
   },
-  "libs/models/main/src/memory-preparation.ts": {
+  "libs/models/decisions/memory/src/memory-preparation.ts": {
     "max-params": {
       "count": 1
     }

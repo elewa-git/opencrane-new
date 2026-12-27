@@ -1,10 +1,10 @@
 import { vi } from 'vitest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import * as memoryOperations from '@opencrane/memory-operations/operations';
-import * as loadedMemory from '../../../../../../libs/models/main/src/loaded-memory.ts';
+import * as loadedMemory from '@opencrane/models-decisions-memory/loaded';
 import * as mcp from '@opencrane/tools-mcp-policy';
 import * as catalogue from '@opencrane/tools-catalogue-authority';
-import * as activity from '../../../../../../libs/models/main/src/decision-activity.ts';
+import * as activity from '@opencrane/models-decisions-activity';
 
 export type MemoryTimingStage = 'prepare' | 'load' | 'release' | 'signed';
 

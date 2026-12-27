@@ -7,7 +7,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { auditTrail } from '@opencrane/projections-audit-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readApproval } from '@opencrane/models/approvals';
+import { readApproval } from '@opencrane/tools-approval-decisions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
 

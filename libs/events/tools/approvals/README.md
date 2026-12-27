@@ -55,7 +55,7 @@ member chose. The caller must still check whether the tool can run.
 A turn stops. The [approval reader](../../../tools/approval-record/src/approval-record.ts)
 finds the saved cancellation and checks its fields. A card can then show the
 recorded reason. If the record has no reason the reader leaves it absent.
-The [approval rules](../../../models/main/src/approvals.ts) decide when
+The [approval rules](../../../tools/approval-decisions/src/approvals.ts) decide when
 to cancel an approval.
 
 ## How to run or test it

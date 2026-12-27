@@ -18,6 +18,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/models-requests-fixture": "0.1.0",

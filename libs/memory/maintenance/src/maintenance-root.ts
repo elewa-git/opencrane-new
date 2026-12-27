@@ -25,7 +25,7 @@ import { ProviderBindingState } from '@opencrane/events-models-providers/choices
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { readAssistant, MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { decisionProvider } from '@opencrane/models/decision-provider';
+import { decisionProvider } from '@opencrane/models-providers-policy';
 import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { RootBudgetRefused } from '@opencrane/budgets-root';
 import { modelForTask } from '@opencrane/models-routing';

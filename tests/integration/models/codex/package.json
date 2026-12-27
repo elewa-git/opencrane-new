@@ -14,7 +14,6 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-json": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-mcp-fixture": "0.1.0",
     "@opencrane/models-requests": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
@@ -22,6 +21,7 @@
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-conversations-feed": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/tools-approval-decisions": "0.1.0"
   }
 }

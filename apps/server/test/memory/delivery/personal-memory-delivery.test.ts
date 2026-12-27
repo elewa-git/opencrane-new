@@ -18,7 +18,7 @@ import type { Db } from '@opencrane/projections/db';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import * as refusalLog from '@opencrane/memory-operations/operations';
-import * as memoryContext from '@opencrane/models/memory-context';
+import * as memoryContext from '@opencrane/models-decisions-memory/context';
 
 import { seedMemoryHistory } from '../../support/memory/facts/memory-history-seed.ts';
 import { initialMemoryTiming } from '../../support/memory/timing/initial-memory-timing.ts';

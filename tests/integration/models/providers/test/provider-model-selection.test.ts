@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { decisionProvider } from '@opencrane/models/decision-provider';
+import { decisionProvider } from '@opencrane/models-providers-policy';
 import { managedFixture, provider } from '@opencrane/models-runtime-fixture/managed';
 
 /** Binding a call to a model requires continuous availability through dispatch. */

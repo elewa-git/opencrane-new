@@ -16,7 +16,7 @@ import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
-import { readApproval, decideApproval } from '@opencrane/models/approvals';
+import { readApproval, decideApproval } from '@opencrane/tools-approval-decisions';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models-runtime-fixture';
 import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';

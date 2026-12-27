@@ -2,7 +2,7 @@ import { damageEventData } from '@opencrane/events-envelope/testing';
 import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';
-import { changesDecisionActivity, queuedMessage, queuedPosition } from '@opencrane/models/decision-activity';
+import { changesDecisionActivity, queuedMessage, queuedPosition } from '@opencrane/models-decisions-activity';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 
 const message = event('7', 'conversation-chat', 'message.posted');

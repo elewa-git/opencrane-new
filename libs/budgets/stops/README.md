@@ -58,7 +58,7 @@ which calls may have gone out and which charges are final.
 ## Processes it handles
 
 [Conversations](../../conversations/admission/main/src/admission.ts) checks for
-spending stops when renewing access. [Models](../../models/main/src/admission/descendant-admission.ts)
+spending stops when renewing access. [Models](../../models/decisions/native-delegation/src/descendant-admission.ts)
 checks the caller, computer and payer before accepting delegated work.
 The [bridge](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 sends the stop before more work. The [status route](../../../apps/server/src/chat/budgets/budget-stops.ts)

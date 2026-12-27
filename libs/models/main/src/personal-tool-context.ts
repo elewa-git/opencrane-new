@@ -23,7 +23,7 @@ import type {
 } from '@opencrane/tools-credentials-selection/types';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
-import { type legacyTurnSchema, toolPermissionTarget } from './admission/decision-turn-token.ts';
+import { type legacyTurnSchema, toolPermissionTarget } from '@opencrane/models-decisions-turn-claims/token';
 import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
 

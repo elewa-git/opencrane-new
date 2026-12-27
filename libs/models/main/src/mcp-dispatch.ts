@@ -32,7 +32,7 @@ import { forwardRemote, remoteExchange } from '@opencrane/tools-remote/exchange'
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 
-import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
+import { decisionFailureSchema, privateDecisionReason } from '@opencrane/models-decisions-refusals';
 import {
   requireGatewayAcknowledgement, requireGatewayPosition,
 } from '@opencrane/tools-gateway-publication/admission';

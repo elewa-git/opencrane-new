@@ -709,7 +709,7 @@ still serves more than one purpose.
 - [Computer lifecycle](libs/computers/lifecycle/src/lifecycle.ts) still handles
   personal assistant creation and computer management. Its ten reads moved
   from `apps/ops/src/lifecycle.ts`.
-- [Delegated turns](libs/models/main/src/admission/descendant-admission.ts) still
+- [Delegated turns](libs/models/decisions/native-delegation/src/descendant-admission.ts) still
   record `delegation.started` for Conversations. The two reads moved from
   `libs/models/src/descendant-admission.ts`. Move the writer to Conversations
   when it can be separated from the checks in Models.

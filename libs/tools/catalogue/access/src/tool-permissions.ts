@@ -7,7 +7,7 @@ import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions'
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
 import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { choiceSubject } from '@opencrane/models/tool-permissions';
+import { choiceSubject } from '@opencrane/tools-personal-permissions';
 
 /** Save a member’s choice only while the server still permits it. */
 export async function setPersonalToolChoice(store: EventStore, binding: Binding,

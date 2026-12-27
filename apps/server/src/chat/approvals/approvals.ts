@@ -19,14 +19,14 @@ import { sharedChildContext } from '@opencrane/events-conversations-membership/c
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { approvalActivity } from '@opencrane/models/decision-activity';
+import { approvalActivity } from '@opencrane/models-decisions-activity';
 import {
   approvalCards,
   ApprovalNotFound,
   decideApproval,
   readApproval,
   readStoredApprovalReview,
-} from '@opencrane/models/approvals';
+} from '@opencrane/tools-approval-decisions';
 import { decisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { approvalDecisionSchema, approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';

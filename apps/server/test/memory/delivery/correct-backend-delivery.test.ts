@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { losslessJson } from '@opencrane/events-json';
 import { memoryCorrectedEventSchema } from '@opencrane/events-memory-records';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { envelope } from '@opencrane/event-store/model-event';

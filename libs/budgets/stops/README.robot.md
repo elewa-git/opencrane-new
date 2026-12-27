@@ -10,7 +10,7 @@ Renewal reads only later rows while the summary remains available.
 
 - `requireDescendantAllowance` rejects a missing or stopped run. Match the
   original turn and thread, requester, conversation, assistant, computer,
-  generation and paying group. [Models](../../models/main/src/admission/descendant-admission.ts)
+  generation and paying group. [Models](../../models/decisions/native-delegation/src/descendant-admission.ts)
   checks the other grants separately.
 - `turnBudgetStop` checks the work at the human message position using the
   current time. [Conversations](../../conversations/admission/main/src/admission.ts)

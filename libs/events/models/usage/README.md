@@ -17,7 +17,7 @@ checks those details so the cost can be worked out again from saved events.
 This [Events](../../README.md) package runs in memory wherever OpenCrane
 checks a saved call or rebuilds spending. It opens no network connection.
 [Effects](../../effects/README.md) checks the reported result.
-[Budgets](../../budgets/README.md) checks the final charge. [Models](../../../models/main/src/budgets/README.md)
+[Budgets](../../budgets/README.md) checks the final charge. [Pricing](../../../models/pricing/README.md)
 uses the saved price table to calculate the charge in euro cents.
 
 ```mermaid

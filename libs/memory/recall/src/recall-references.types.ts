@@ -7,7 +7,7 @@ import type { listFacts, memorySnapshot } from '@opencrane/memory-history';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import type { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import type { MemoryReferenceFact } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import type { memoryRights } from '@opencrane/models/memory-context';
+import type { memoryRights } from '@opencrane/models-decisions-memory/context';
 
 /** Limit metadata reads to the database, the silo, the event stream and its keys. */
 export type Options = {

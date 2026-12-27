@@ -11,7 +11,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import * as models from '@opencrane/models/approvals';
+import * as models from '@opencrane/tools-approval-decisions';
 import { createLogger } from '@opencrane/observability';
 import { listCursor } from '@opencrane/projections-pagination';
 import type { Db, Query } from '@opencrane/projections/db';

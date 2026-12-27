@@ -7,8 +7,8 @@ import { expect, it, vi } from 'vitest';
 
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz-checks/authority';
-import { memoryRights } from '@opencrane/models/memory-context';
-import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';

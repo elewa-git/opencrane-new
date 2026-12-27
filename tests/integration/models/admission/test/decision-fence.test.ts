@@ -5,7 +5,7 @@ import { grantStream } from '@opencrane/authz/members';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { setTimeout as delay } from 'node:timers/promises';
-import { decideApproval, readApproval } from '@opencrane/models/approvals';
+import { decideApproval, readApproval } from '@opencrane/tools-approval-decisions';
 import { reviewCatalogue, fixture } from '@opencrane/models-runtime-fixture';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 

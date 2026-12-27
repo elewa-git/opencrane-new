@@ -10,7 +10,7 @@ import { testAuthConfig } from '@opencrane/auth-fixture';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
-import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { budgetStopHandler } from '@opencrane/budgets-stopped-turns';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models-runtime-fixture';

@@ -35,7 +35,7 @@ Server supplies the running turn, and the checked text goes to the computer hand
 [People](../../../people/main/README.md) checks saved membership.
 [Permission](../../../authz/main/README.md) checks current rights.
 [Isolation](../../../isolation/README.md) checks the private keys.
-[Models](../../../models/main/src/memory-context.ts) checks the turn and
+[Models](../../../models/decisions/memory/src/memory-context.ts) checks the turn and
 the saved Recall policy for each scope. Preview and delivery make these checks
 locally. They do not start a computer or call a tool.
 

@@ -13,7 +13,7 @@ import {
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import { memoryRights } from '@opencrane/models/memory-context';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
 import { ActorId, Execution, SharedEvent } from '../../../../conversations/examples.ts';
 import { ContextExample } from '../../../../memory/context/examples.ts';
 import { DeliveryExample } from '../../../../memory/delivery/examples.ts';

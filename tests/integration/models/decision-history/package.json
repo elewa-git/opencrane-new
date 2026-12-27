@@ -23,7 +23,7 @@
     "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
     "@opencrane/models-decisions-conversation": "0.1.0",
     "@opencrane/models-providers-registry": "0.1.0",
     "@opencrane/models-requests-fixture": "0.1.0",

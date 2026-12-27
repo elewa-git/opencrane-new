@@ -5,7 +5,7 @@ import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { grantModelCall } from '../src/call-retry.ts';
+import { grantModelCall } from '@opencrane/models-decisions-retries';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

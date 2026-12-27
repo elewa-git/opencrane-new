@@ -33,7 +33,6 @@
     "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-routing": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections-memory-key-custody": "0.1.0",
@@ -44,6 +43,7 @@
     "@opencrane/tools-credentials-consent": "0.1.0",
     "@opencrane/tools-credentials-selection": "0.1.0",
     "zod": "4.6.6",
+    "@opencrane/tools-personal-permissions": "0.1.0",
     "@opencrane/tools-review": "0.1.0"
   }
 }

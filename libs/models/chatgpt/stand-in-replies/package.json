@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/models-chatgpt-stand-in-replies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stream a checked personal plan reply to the member’s Computer.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/stand-in.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-decisions-model-admission": "0.1.0",
+    "@opencrane/models-requests": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0"
+  }
+}

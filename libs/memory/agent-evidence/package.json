@@ -24,7 +24,7 @@
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-decisions-memory": "0.1.0",
     "@opencrane/tools-mcp-policy": "0.1.0",
     "zod": "4.6.6"
   }

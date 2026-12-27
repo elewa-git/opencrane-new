@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import * as activity from '@opencrane/models/decision-activity';
+import * as activity from '@opencrane/models-decisions-activity';
 import { fixture } from '@opencrane/models-runtime-fixture';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;

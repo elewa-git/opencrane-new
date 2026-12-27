@@ -37,8 +37,8 @@ and dispatch. Only an allowed MCP request can establish the outcome of a
 tool call. A missing or mismatched observation leaves the outcome unconfirmed.
 Use [the participant contract](../../protocol/tools/call-status/README.robot.md)
 for the fields in `OriginalCallStatus`.
-Models supplies [approval reads](../../models/main/src/approvals.ts),
-[activity reads and options](../../models/main/src/decision-activity.ts),
+Models supplies [approval reads](../approval-decisions/src/approvals.ts),
+[activity reads and options](../../models/decisions/activity/src/decision-activity.ts),
 [the invalidation rule](../approval-withdrawal/src/approval-invalidation.ts) and
 [timestamp conversion](../approval-record/src/approval-record.ts).
 

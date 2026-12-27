@@ -4,7 +4,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { applyProvider } from '@opencrane/projections-models-providers';
-import { decisionProvider } from '@opencrane/models/decision-provider';
+import { decisionProvider } from '@opencrane/models-providers-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { managedFixture, provider, credential } from '@opencrane/models-runtime-fixture/managed';
 import { data } from '@opencrane/events-envelope/fields';

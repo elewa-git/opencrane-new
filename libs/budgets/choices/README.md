@@ -20,7 +20,7 @@ asks for one page at a time. PostgreSQL supplies candidates. Saved events
 show which ones still qualify. The [budget page reader](../pages/README.md) supplies
 the spending limits. [Assistant records](../../events/agents/main/README.md) identify
 the owner and saved settings. [Computer records](../../events/computers/README.md)
-show when a Computer was retired. The [signed command handler](../../models/main/src/budgets/budget-config.ts)
+show when a Computer was retired. The [signed command handler](../limits/src/budget-config.ts)
 checks the choice again before asking the writer to save a change.
 
 ```mermaid

@@ -12,9 +12,9 @@
   "devDependencies": {
     "@opencrane/budgets-actor": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-stopped-turns": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-runtime-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",

@@ -42,7 +42,7 @@ checked by `memoryContextClaims`.
 The [Computer input](../../../apps/computer/src/turns/input/turn-input.ts)
 uses only the `ThreadIdentity` type. Keep this package in the Computer’s
 development dependencies. It needs no code from the verifier at runtime.
-The [Models checks](../../models/main/src/memory-context.ts) share this
+The [Models checks](../../models/decisions/memory/src/memory-context.ts) share this
 request type with [Recall](../recall/README.robot.md) and
 [Tool writes](../tool-writes/README.robot.md).
 

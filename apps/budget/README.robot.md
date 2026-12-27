@@ -82,7 +82,7 @@ transport is enabled in the installed launcher.
 
 The private listener checks the locked session before accepting a body.
 Both routes use [changeBudget](../../libs/models/main/src/admission/gateway-commands.ts)
-to check the signature. [Spending checks](../../libs/models/main/src/budgets/budget-config.ts)
+to check the signature. [Spending checks](../../libs/budgets/limits/src/budget-config.ts)
 verify the administrator and the selected scope. Probe the same session
 within the original access deadline, then check access again. Repeat this
 for a queued write or a saved receipt. Never take another pool connection.

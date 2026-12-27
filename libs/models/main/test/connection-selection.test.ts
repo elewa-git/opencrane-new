@@ -29,7 +29,7 @@ import { changeConnectionSelection, readConnectionSelection }
   from '@opencrane/tools-credentials-choice';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
-import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
+import { approvalActivity, requireActiveConversationTurn } from '@opencrane/models-decisions-activity';
 import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { data as eventData } from '@opencrane/events-envelope/fields';
 

@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { ActivityReadOptions } from '@opencrane/models/decision-activity';
+import type { ActivityReadOptions } from '@opencrane/models-decisions-activity';
 import type { Query } from '@opencrane/projections/db';
 import type { waitingSchema } from '@opencrane/protocol-tools-approvals/waiting';
 

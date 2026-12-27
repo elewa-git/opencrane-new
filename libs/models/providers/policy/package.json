@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/models-providers-policy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check whether the provider and model are still available for the requested call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-provider.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
+    "@opencrane/models-providers-verification": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/projections-models-providers": "0.1.0",
+    "@opencrane/secrets-files": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

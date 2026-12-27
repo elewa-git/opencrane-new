@@ -29,7 +29,7 @@
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-memory-context": "0.1.0",
     "@opencrane/isolation-workloads-readiness": "0.1.0",
-    "@opencrane/models": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/models-decisions-activity": "0.1.0"
   }
 }

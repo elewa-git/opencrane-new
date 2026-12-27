@@ -84,6 +84,7 @@
             "libs/conversations/children/publication/src/",
             "libs/conversations/children/recovery/src/",
             "libs/conversations/children/requests/src/",
+            "libs/models/decisions/native-delegation/src/descendant-admission.ts",
             "libs/conversations/closure/src/",
             "libs/conversations/history/public/src/",
             "libs/conversations/history/replies/src/",
@@ -283,6 +284,8 @@
         {
           "name": "Approval",
           "paths": [
+            "libs/tools/personal-permissions/src/",
+            "libs/tools/approval-decisions/src/",
             "libs/tools/approval-withdrawal/src/",
             "libs/tools/approval-record/src/",
             "libs/tools/main/src/approvals/",
@@ -351,6 +354,20 @@
         {
           "name": "Call admission",
           "paths": [
+            "libs/models/decisions/turn-claims/src/",
+            "libs/models/providers/policy/src/",
+            "libs/models/decisions/activity/src/",
+            "libs/models/decisions/model-admission/src/",
+            "libs/models/decisions/retries/src/",
+            "libs/models/decisions/native-delegation/src/",
+            "libs/models/decisions/refusals/src/",
+            "libs/models/decisions/egress/src/",
+            "libs/models/decisions/memory/src/",
+            "libs/models/decisions/tool-preparation/src/",
+            "libs/models/decisions/internal-routes/src/",
+            "libs/models/chatgpt/account-routes/src/",
+            "libs/models/chatgpt/stand-in-replies/src/",
+            "libs/models/gateway/routes/src/",
             "libs/models/providers/verification/src/",
             "libs/models/decisions/commands/src/",
             "libs/models/decisions/conversation/src/",
@@ -367,6 +384,8 @@
         {
           "name": "Budget and settlement",
           "paths": [
+            "libs/budgets/limits/src/",
+            "libs/budgets/stopped-turns/src/",
             "libs/budgets/root/src/",
             "libs/budgets/stop-evidence/src/",
             "libs/budgets/actor/src/",
@@ -374,8 +393,7 @@
             "libs/budgets/ceilings/src/",
             "libs/budgets/choices/src/",
             "libs/budgets/replay/src/",
-            "libs/budgets/reservations/src/",
-            "libs/models/main/src/budgets/"
+            "libs/budgets/reservations/src/"
           ]
         }
       ],

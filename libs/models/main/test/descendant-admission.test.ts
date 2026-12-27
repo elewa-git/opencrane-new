@@ -9,7 +9,7 @@ import { tokenVerifier } from '@opencrane/auth-tokens';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
-import { admitDescendant, descendantId, readDescendantAgreement } from '../src/admission/descendant-admission.ts';
+import { admitDescendant, descendantId, readDescendantAgreement } from '@opencrane/models-decisions-native-delegation/descendant';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';

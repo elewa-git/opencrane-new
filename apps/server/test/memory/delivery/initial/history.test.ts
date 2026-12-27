@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
-import { memoryRights } from '@opencrane/models/memory-context';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
 import * as memoryOperations from '@opencrane/memory-operations/operations';
 
 import type { TurnCredentials } from '../../../../src/chat/credentials/turn-credentials.types.ts';

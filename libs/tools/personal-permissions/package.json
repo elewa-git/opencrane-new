@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/tools-personal-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Apply the member’s tool choice within the administrator’s limits.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-permissions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

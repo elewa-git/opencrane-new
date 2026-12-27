@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/models-decisions-activity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the current turn, its requester and access against saved conversation activity.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-activity.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-providers-policy": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
+    "@opencrane/tools-approval-withdrawal": "0.1.0"
+  }
+}

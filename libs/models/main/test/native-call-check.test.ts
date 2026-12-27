@@ -8,9 +8,9 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 
-import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
-import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
-import { checkNativeCall } from '../src/native-call-check.ts';
+import { parseTurnToken } from '@opencrane/models-decisions-turn-claims/token';
+import { admitDescendant, descendantId } from '@opencrane/models-decisions-native-delegation/descendant';
+import { checkNativeCall } from '@opencrane/models-decisions-native-delegation';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';
 

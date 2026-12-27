@@ -78,7 +78,7 @@ published tool. For Allow, [Models](../mcp/policy/src/mcp.ts) must also
 allow this tool under the current admin rule. Refuse any change to that
 policy before appending Allow.
 
-Use [choiceSubject](../../models/main/src/tool-permissions.ts) for the silo,
+Use [choiceSubject](../personal-permissions/src/tool-permissions.ts) for the silo,
 member, server and tool. Recheck access at the one conditional append of
 `permission.tool_mode_set`. Use the member’s expected sequence and the
 deadline from the access check. A saved Allow cannot release a call that

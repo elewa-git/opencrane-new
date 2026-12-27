@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { readApproval } from '@opencrane/models/approvals';
+import { readApproval } from '@opencrane/tools-approval-decisions';
 
 import { expireRoutineApproval } from '../../../src/routines/restrictions/routine-approval-expiry.ts';
 import { expiryFixture } from '../../support/routine-expiry.ts';

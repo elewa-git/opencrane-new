@@ -26,7 +26,6 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/models-access": "0.1.0",
     "@opencrane/models-providers-registry": "0.1.0",
     "@opencrane/people-groups": "0.1.0",
@@ -41,6 +40,7 @@
     "@opencrane/protocol-tools-register": "0.1.0",
     "@opencrane/tools-credentials-choice": "0.1.0",
     "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-personal-permissions": "0.1.0",
     "@opencrane/tools-review": "0.1.0",
     "zod": "4.6.6"
   }

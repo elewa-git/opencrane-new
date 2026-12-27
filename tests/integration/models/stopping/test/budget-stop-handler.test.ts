@@ -3,7 +3,7 @@ import { conversations } from '@opencrane/projections-conversations-feed';
 import type { Query } from '@opencrane/projections/db';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { budgetStopHandler } from '@opencrane/budgets-stopped-turns';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models-runtime-fixture';

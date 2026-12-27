@@ -18,7 +18,7 @@ set.
 [Server](../../../apps/server/src/integrations/README.md) sends the command
 to Agent Gateway. This [Budgets](../README.md) package checks the response
 in memory. Gateway and the Budget listener can also use it to check each
-other’s identity before sending a command. Only the [writer](../../models/main/src/budgets/README.md) saves
+other’s identity before sending a command. Only the [writer](../README.md) saves
 a limit. The reader cannot spend, issue a stop or write an event.
 
 ```mermaid

@@ -3,9 +3,9 @@ import type { MemoryTool } from '@opencrane/events-memory-recall/server';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
-import type { memoryRights } from '@opencrane/models/memory-context';
+import type { memoryRights } from '@opencrane/models-decisions-memory/context';
 import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import type { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import type { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 
 /** Identify the turn and the Memory input it loaded before the tool call. */
 export type Evidence = Awaited<ReturnType<typeof readRecallContext>>;

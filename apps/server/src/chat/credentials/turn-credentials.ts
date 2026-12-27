@@ -19,9 +19,9 @@ import {
   approvalActivity,
   confirmDecisionAccess,
   requireActiveConversationTurn,
-} from '@opencrane/models/decision-activity';
+} from '@opencrane/models-decisions-activity';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
-import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import type { connectMcpCatalogue } from '@opencrane/projections-database/postgres';

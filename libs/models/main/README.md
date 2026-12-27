@@ -9,8 +9,9 @@ Prepare the chat turn → **Check access and hold money** → Let Gateway send t
 ## What this is
 
 When a person sends a message, their assistant needs a model it may use and a budget that
-can pay for the reply. This library checks both before the provider receives the request. It
-also checks which tools, saved memories and web destinations the assistant may use.
+can pay for the reply. This library handles the request and calls the checks for both before
+the provider receives it. Other libraries supply those checks and the rules for tools, saved
+memories and web destinations.
 
 ## Where it fits
 
@@ -20,7 +21,8 @@ permission before it forwards the assistant's request.
 ```mermaid
 flowchart LR
   gateway["Agent Gateway<br/>agent requests"] ---|permission checks| approver["apps/approver<br/>private listener"]
-  approver -.-> models["libs/models/main<br/>permissions and spending"]
+  approver -.-> models["libs/models/main<br/>request handling and dispatch"]
+  models -.-> checks["libs/models/decisions<br/>turn, payer and access checks"]
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["Authz, People and Tools<br/>membership, accounts and consent"]
@@ -52,15 +54,15 @@ flowchart TD
 <details>
 <summary>Technical details</summary>
 
-This package supplies the [Models domain](../README.md) with the checks that decide whether
-an assistant can spend money or use a tool. It contains the handlers for gateway and decision
-requests about models and tools. The [command contracts](../decisions/commands/README.md)
+This package handles gateway and decision requests about models and tools for the
+[Models domain](../README.md). It calls [Model decisions](../decisions/README.md) to check
+the turn, payer and access behind each request. The [command contracts](../decisions/commands/README.md)
 define the fields and caller identity those handlers accept.
 [Conversation evidence](../decisions/conversation/README.md) supplies checked events or
 summaries for decisions about the payer and past approvals. Live HTTP listeners are kept
 outside this package. [Conversations](../../conversations/admission/main/src/admission.ts)
 uses it to prepare chat turns. Use the [package exports](package.json) to load only the module
-you need, such as provider route selection, decision checks, budget settings or gateway
+you need, such as decision handling, credential release, tool dispatch or gateway
 request handling. The welcome flow in `libs/agents` uses the same identity for the member's
 personal assistant.
 
@@ -76,7 +78,8 @@ requests before admission, and [Model access](../access/README.md) keeps access 
 date. [Providers](../providers/README.md) covers provider changes and draining, while
 [Provider verification](../providers/verification/README.md) owns the connection check routes
 and their permission handling. [ChatGPT](../chatgpt/README.md) covers personal plan sign-in,
-linking, offers and signed commands.
+linking, offers, signed commands and simulated replies. [Gateway routes](../gateway/routes/README.md)
+builds the provider and web relay routes for Agent Gateway.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
@@ -92,7 +95,13 @@ when access ends and recovers receipts after an interrupted save.
 the writer to settle, meaning it replaces the amount held with the final charge.
 [Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Limit changes](../../budgets/limits/README.md) checks signed administrator requests and the
+writer lease. [Budget choices](../../budgets/choices/README.md) checks whether a chosen group
+or assistant can still receive a limit.
 [Spending limits](../../budgets/ceilings/README.md) checks each retry against the saved change.
+[Stopped turns](../../budgets/stopped-turns/README.md) finds turns funded by a stopped budget
+and records their stop requests. [Budget stops](../../budgets/stops/README.md) checks whether
+delegated work still belongs to the run that pays for it.
 [Spending pages](../spending/pages/README.md) read the tables from
 [Budget accounting](../../budgets/accounting/README.md).
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
@@ -121,9 +130,15 @@ It waits for HTTPS to verify the site while the permission is still valid.
 
 ## What it is responsible for
 
-- Select the provider or personal plan route for an admitted call and check that its
-  provider can receive the request.
-- Check current membership, model grants, permissions and the payer for the turn.
+- Handle permission requests from Agent Gateway and return the result.
+- Use [turn claims](../decisions/turn-claims/README.md) to match a signed turn token to its
+  spending allocation.
+- Use [turn activity](../decisions/activity/README.md) to check the current turn, its requester
+  and their access.
+- Use [model admission](../decisions/model-admission/README.md) to match a model call to its
+  turn, payer and saved personal plan steps.
+- Ask [provider policy](../providers/policy/README.md) whether the provider and model are still
+  available for the call.
 - Use [account choice](../../tools/credentials/choice/README.md) to check whether a member's
   selected tool account is ready for the turn.
 - Use [company account checks](../../tools/credentials/company/README.md) before deciding
@@ -131,17 +146,18 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
 - Ask [Authz](../../authz/tools/src/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.
-- Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
+- Use earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
 - Check the [run's allowance](../../budgets/root/README.md) and ask the
   [budget actor](../../budgets/actor/README.md) to hold money before paid work.
-- Handle budget settings and requests to stop spending.
-- Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
-  can still receive a limit before allowing the change.
-- Ask [Budget stops](../../budgets/stops/README.md) whether delegated work
-  still belongs to the run that pays for it.
-- Apply [tool policy](../../tools/mcp/policy/README.md) to the member’s
-  [saved choice](src/tool-permissions.ts), and check the reviewed tool, one-use approvals and
-  personal account before a call.
+- Use [tool preparation](../decisions/tool-preparation/README.md) to recheck the member and
+  assistant before a personal tool call. Preparing access alone cannot authorise dispatch.
+- Use [tool policy](../../tools/mcp/policy/README.md) and
+  [personal permissions](../../tools/personal-permissions/README.md) to apply the member's
+  choice within the administrator's limits.
+- Use [approval decisions](../../tools/approval-decisions/README.md) to show approval cards,
+  verify the deciding member and record the decision and permit use.
+- Dispatch a permitted call after the reviewed tool, any one-use approval and the personal
+  account have been checked.
 - Use the [approval record](../../tools/approval-record/README.md) and
   [withdrawal checks](../../tools/approval-withdrawal/README.md) to keep or close a pending
   tool request.
@@ -149,11 +165,12 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Use the same [endpoint](../../tools/credentials/registration/src/server.ts), [scope](../../tools/credentials/oauth/src/oauth-configuration.ts)
   and [renewal checks](../../tools/credentials/oauth/src/oauth-refresh-fold.ts) with
   [Tools](../../tools/accounts/README.md).
-- Refuse a call that relies on a memory the assistant can no longer use.
-- Check permitted web destinations before the
-  [network relay](../../isolation/network/relay/README.md) carries a connection.
-- Check personal plan admission steps, select personal plan routes and supply the
-  simulated provider used in development.
+- Use [memory checks](../decisions/memory/README.md) to refuse a call that relies on a memory
+  the assistant can no longer use.
+- Use [web access checks](../decisions/egress/README.md) to check the destination and active turn
+  before the [network relay](../../isolation/network/relay/README.md) carries a connection.
+- Use [ChatGPT](../chatgpt/README.md) for personal plan requests and the simulated provider
+  used in development.
 - Use [gateway publication](../../tools/gateway/publication/README.md) to confirm that a call
   matches a published route. That library also prepares settings before
   [Tools](../../tools/gateway/README.md) delivers them.
@@ -161,7 +178,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
 ## Processes it handles
 
 1. **A member asks the assistant a question.** The server finds the model and payer.
-   The [decision handler](src/decision.ts) checks the turn and asks the
+   The [decision handler](src/decision.ts) calls the turn checks and asks the
    [budget writer](../../budgets/actor/src/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
@@ -172,9 +189,9 @@ It waits for HTTPS to verify the site while the permission is still valid.
    An uncertain charge stays available in
    [Charge review](../../budgets/reconciliation/README.md), which checks
    [who may review or resolve it](../../budgets/reconciliation/src/effect-access.ts).
-3. **An assistant needs a tool.** Models checks the reviewed definition, the
-   organisation's rules and the member's choice. If approval is needed, only
-   that call can use the answer, and only once.
+3. **An assistant needs a tool.** The assistant asks through Agent Gateway. This library calls
+   the checks for the reviewed definition, the organisation's rules and the member's choice.
+   If approval is needed, only that call can use the answer, and only once.
 4. **A member tests a personal plan.** A simulated provider can test the linked
    account in development. Live chat still uses the organisation's provider.
 
@@ -210,5 +227,6 @@ const model = modelForTask('chat_turn');
 - [Application responsibilities](../../../ARCHITECTURE.md#application-responsibilities) describes what each application does.
 - [Why requests pass through AgentGateway](../../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
 - [Why JetStream keeps the event log](../../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.
-- [Source guide](src/README.md) traces decision checks, route and connection selection, tool permissions and charges.
+- [Source guide](src/README.md) traces request handling, credential release and tool dispatch.
 - [Contracts and settings](README.robot.md) cover prices, checks and tests.
+- The technical guides for [providers](../providers/README.robot.md), [ChatGPT](../chatgpt/README.robot.md) and [budgets](../../budgets/README.robot.md) include complete examples.

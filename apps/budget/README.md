@@ -45,11 +45,10 @@ flowchart TD
 The [private launcher](../../infra/dev-stack/private-services.ts) supplies
 this application to the [models process](../server/src/models-main.ts).
 Budget uses the process's PostgreSQL connection pool to hold a lease, an
-exclusive right to run this silo's writer. [Models](../../libs/models/main/src/budgets/README.md)
-rebuilds spending from events in NATS JetStream. The current installation
+exclusive right to run this silo's writer. Budget uses
+[Budget replay](../../libs/budgets/replay/README.md) to rebuild
+spending from events in NATS JetStream. The current installation
 runs these apps together while they share the same writer.
-
-
 
 The [private listener](src/settlement.ts) accepts references to saved events.
 Only the writer can determine a charge. A caller cannot supply an amount.

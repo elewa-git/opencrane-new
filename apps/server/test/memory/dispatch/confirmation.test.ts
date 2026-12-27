@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
 import { history } from '@opencrane/event-store/event-history';
-import * as decisionAccess from '@opencrane/models/decision-activity';
+import * as decisionAccess from '@opencrane/models-decisions-activity';
 
 import { LoadedChange } from '../../support/memory/dispatch/memory-dispatch-changes.types.ts';
 import { MemoryStream, MemoryExample, MemoryEvent } from '../mcp/examples.ts';

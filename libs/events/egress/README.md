@@ -18,7 +18,7 @@ one secure host and port for a person, an assistant or the whole organisation.
 This [Events](../README.md) package checks data in memory.
 [Computers](../../computers/destinations/README.md) saves an administrator's
 website choices through Event Store. [Isolation](../../isolation/README.md)
-reads the list and uses these refusal codes when an HTTPS call fails. [Models](../../models/main/src/admission/egress-admission.ts)
+reads the list and uses these refusal codes when an HTTPS call fails. [Models](../../models/decisions/egress/src/egress-admission.ts)
 checks a proposed connection before the relay opens it. The
 [audit filters](../../projections/audit/history/src/audit-filters.ts) distinguish an
 administrator’s changes from an observed connection. Parsing a saved record

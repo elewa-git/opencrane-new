@@ -72,8 +72,10 @@ list and the tariff used for an earlier reservation or a new call.
 The [spending report](spending/README.md) [page readers](spending/pages/README.md)
 use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
 [Conversations](../conversations/admission/main/src/admission.ts) checks whether a turn can
-start using [Model decisions](main/README.md), which covers request handling, provider route
-selection, budget settings and requests to stop spending. Those decisions use
+start using [Model decisions](decisions/README.md). [Models](main/README.md) handles gateway
+requests and calls the checks they need. [Gateway](gateway/README.md) builds the provider and
+web relay routes. [Budgets](../budgets/README.md) covers spending limits and requests to stop
+spending. Model decisions use
 [saved conversation evidence](decisions/conversation/README.md) to check the payer and past
 approvals. [Private commands](decisions/commands/README.md) defines the accepted fields and
 caller identity for spending and child conversation requests.
@@ -90,7 +92,7 @@ in [Provider lifecycle changes](providers/changes/README.md),
 [Provider draining and turn admission](providers/turns/README.md).
 [Provider verification](providers/verification/README.md) handles connection check requests
 and their permissions.
-Personal ChatGPT plan flows sit in [ChatGPT sign-in and renewal](chatgpt/sign-in/README.md),
+[ChatGPT](chatgpt/README.md) covers personal plans, including [sign-in and renewal](chatgpt/sign-in/README.md),
 [Personal plan linking and replies](chatgpt/link/README.md),
 [Plan offers and usage](chatgpt/plan/README.md) and
 [Personal plan client](chatgpt/client/README.md).
@@ -147,5 +149,6 @@ const summaryModel = modelForTask('summary');
 ## Where to read more
 
 - [Why requests pass through AgentGateway](../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
-- [Budget and provider contracts](main/README.robot.md) cover prices and recovery.
+- [Model request contracts](main/README.robot.md) cover prices and recovery.
+- The technical guides for [providers](providers/README.robot.md), [ChatGPT](chatgpt/README.robot.md) and [budgets](../budgets/README.robot.md) include complete examples.
 - [Conversations](../conversations/README.md) explains how a chat records a refused turn.

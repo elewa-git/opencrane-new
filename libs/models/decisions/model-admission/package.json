@@ -1,0 +1,44 @@
+{
+  "name": "@opencrane/models-decisions-model-admission",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Match a model call to the turn, payer and saved personal plan steps.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/authz-turns": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-reservations": "0.1.0",
+    "@opencrane/budgets-root": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-session": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-requests": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

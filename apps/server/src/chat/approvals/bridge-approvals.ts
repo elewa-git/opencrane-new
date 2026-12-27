@@ -5,7 +5,7 @@ import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { history } from '@opencrane/event-store/event-history';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { pendingBudgetStops } from '@opencrane/budgets-stops/pending';
-import { readApproval } from '@opencrane/models/approvals';
+import { readApproval } from '@opencrane/tools-approval-decisions';
 import {
   approvalCardsSchema, approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';

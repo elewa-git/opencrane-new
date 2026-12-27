@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { tokenVerifier } from '@opencrane/auth-tokens';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { admitDescendant, descendantId, readDescendantAgreement } from '../src/admission/descendant-admission.ts';
+import { admitDescendant, descendantId, readDescendantAgreement } from '@opencrane/models-decisions-native-delegation/descendant';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';

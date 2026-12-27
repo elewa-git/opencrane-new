@@ -83,5 +83,5 @@ nice -n 10 npx vitest run --maxWorkers=1 tests/events/budgets/test/budget-receip
 - [Stop examples](test/README.md) show how replay checks a refusal.
 - [Source guide](src/README.md) lists the direct imports and their responsibilities.
 - [Record formats](README.robot.md) explains which older records remain valid.
-- [Budget writer](../../../models/main/src/budgets/README.md) describes the spending rules.
+- [Budget writer](../../../budgets/README.md) describes the spending rules.
 - [Event catalogue](../../../../docs/architecture/events.md) lists the effects of each event.

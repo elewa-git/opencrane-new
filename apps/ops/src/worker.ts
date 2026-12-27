@@ -6,7 +6,7 @@ import { budgets } from '@opencrane/budgets-accounting';
 import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { providerDefaultHandler } from '@opencrane/models-providers-changes/bindings';
 import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
-import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { budgetStopHandler } from '@opencrane/budgets-stopped-turns';
 import { ownershipSeedHandler } from '@opencrane/people-ownership/state';
 import { ownershipConfirmationHandler } from '@opencrane/people-ownership/confirmation';
 import {

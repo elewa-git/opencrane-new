@@ -8,7 +8,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { decisionActivity } from '@opencrane/models/decision-activity';
+import { decisionActivity } from '@opencrane/models-decisions-activity';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { BudgetActor } from '@opencrane/budgets-actor';

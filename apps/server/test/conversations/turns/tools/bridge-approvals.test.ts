@@ -11,7 +11,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { readApproval, decideApproval } from '@opencrane/models/approvals';
+import { readApproval, decideApproval } from '@opencrane/tools-approval-decisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';

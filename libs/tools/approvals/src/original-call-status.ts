@@ -13,9 +13,9 @@ import {
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
-import { activityReadOptions, approvalActivity } from '@opencrane/models/decision-activity';
+import { activityReadOptions, approvalActivity } from '@opencrane/models-decisions-activity';
 import { invalidatesApproval } from '@opencrane/tools-approval-withdrawal/invalidation';
-import { readApproval } from '@opencrane/models/approvals';
+import { readApproval } from '@opencrane/tools-approval-decisions';
 import { utcInstant } from '@opencrane/tools-approval-record';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';

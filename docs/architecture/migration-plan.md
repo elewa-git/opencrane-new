@@ -286,8 +286,8 @@ calls [Conversations](../../libs/conversations/admission/main/src/admission.ts)
 for eligibility. The private listener supplies the operation to Models.
 
 The inventory also puts delegated work in Conversations.
-[Native call checks](../../libs/models/main/src/native-call-check.ts) in Models
-import [the checks for the root and parent turns](../../libs/models/main/src/admission/descendant-admission.ts).
+[Native call checks](../../libs/models/decisions/native-delegation/src/native-call-check.ts) in Models
+import [the checks for the root and parent turns](../../libs/models/decisions/native-delegation/src/descendant-admission.ts).
 Keep these checks in Models because Conversations already depends on it.
 [Conversations](backend-moves.csv) still owns the `delegation.started` record.
 Move its writer there when Models can verify the saved start without importing
@@ -304,7 +304,7 @@ Authz checks the supplied facts without reading the conversation again.
 [Isolation](../../libs/isolation/network/egress/src/egress-domains.ts) reads the
 saved destination list from the event store. This keeps the network rules together
 and avoids a dependency from Models back to Computers. The
-[admission check](../../libs/models/main/src/admission/egress-admission.ts)
+[admission check](../../libs/models/decisions/egress/src/egress-admission.ts)
 still decides whether this turn may use that destination.
 
 ## 6. Five service deployments
@@ -407,14 +407,14 @@ this path as qualified.
    sends saved references to [Budget](../../apps/budget/src/settlement.ts)
    at `/settle` and `/computer-lost`. Approver returns 404 on both paths.
    Keep the dispatcher's private route to Budget when separating the Pods.
-   The [writer](../../libs/models/main/src/budgets/README.md) checks the original
+   The [writer](../../libs/budgets/README.md) checks the original
    evidence and applies a charge only once. Replay restores its holds, limits and
    charges. [Projections](../../libs/projections/budgets/README.md)
    rebuilds the spending views. Neither replay nor settlement can enable a send.
 
 The [private request reader](../../libs/models/decision-request/README.md)
 applies the same size limit to the Approver, the gateway tool listener and
-personal provider requests. The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
+personal provider requests. The [private reason codes](../../libs/models/decisions/refusals/src/decision-refusal.ts)
 also serve the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts).
 Only the checks for a public reply decide which reasons a caller may see.
 

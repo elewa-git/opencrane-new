@@ -13,7 +13,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { queuedPayer } from '@opencrane/models/budget-stop-handler';
+import { queuedPayer } from '@opencrane/budgets-stopped-turns';
 import { turnBudgetStopDetails } from '@opencrane/budgets-stops/turn';
 import { history } from '@opencrane/event-store/event-history';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';

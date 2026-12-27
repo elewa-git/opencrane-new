@@ -65,7 +65,9 @@ access before showing an account notice or offering a tool.
 | [Account turn preparation](accounts/main/README.md) | Supply options and prepare tool servers that use personal sign-in for a chat turn. |
 | [Company accounts](accounts/company/README.md) | Check an administrator, record the company opt-in choice and check shared company profiles. |
 | [Tool policy](mcp/policy/README.md) | Check a signed tool request against saved administrator policy and personal choice. |
+| [Personal permissions](personal-permissions/README.md) | Prepare the member’s tool settings within the administrator’s limits. This step does not approve a request. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
+| [Approval decisions](approval-decisions/README.md) | Show approval cards, verify the member deciding a request, and record the decision and use of its permit. |
 | [Approval record](approval-record/README.md) | Rebuild the visible approval record in order from saved events. |
 | [Approval withdrawal](approval-withdrawal/README.md) | Check later changes against a pending approval so the caller can close stale consent. |
 

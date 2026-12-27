@@ -26,7 +26,7 @@ Model selection reads the active list, while the spending code uses earlier list
 older receipts.
 
 [Model selection](../../routing/README.md) uses the active list.
-[Spending](../../main/src/budgets/README.md) checks earlier receipts.
+[Spending](../../../budgets/README.md) checks earlier receipts.
 Both import [model pricing](../README.md) directly.
 
 ### Business logic

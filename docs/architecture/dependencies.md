@@ -169,12 +169,20 @@ The app then supplies an answer or operation.
    [tool review](../../libs/tools/review/README.md),
    [connection registration](../../libs/tools/credentials/registration/README.md),
    [credential release checks](../../libs/tools/credentials/release/README.md),
-   [personal account selection](../../libs/tools/credentials/selection/README.md), then tool checks
+   [personal account selection](../../libs/tools/credentials/selection/README.md),
+   bearer and company credentials, account choice, catalogue authority, gateway publication,
+   MCP policy, approval records and withdrawals, then tool checks
    (`libs/tools/dispatch`, `libs/tools/local` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
    [refusal audits](../../libs/models/decision-audit/README.md),
-   [Budgets](../../libs/budgets/README.md), then the other Models packages
+   [decision commands](../../libs/models/decisions/commands/README.md),
+   [conversation checks](../../libs/models/decisions/conversation/README.md),
+   [provider registration](../../libs/models/providers/registry/README.md),
+   budget reservations and replay, [active provider turns](../../libs/models/providers/turns/README.md),
+   the remaining [Budgets](../../libs/budgets/README.md) packages,
+   [personal tool permissions](../../libs/tools/personal-permissions/README.md),
+   [tool approvals](../../libs/tools/approval-decisions/README.md), then the other Models packages
 5. Remaining Conversations packages, [tool discovery](../../libs/tools/discovery/README.md),
    Agents, Computers, Files, remaining Tools packages, Admin
 6. Memory History, [change access](../../libs/memory/change-access/README.md)

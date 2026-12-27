@@ -6,7 +6,7 @@ import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import type { ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { readApproval, decideApproval } from '@opencrane/models/approvals';
+import { readApproval, decideApproval } from '@opencrane/tools-approval-decisions';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';

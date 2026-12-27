@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { tokenVerifier } from '@opencrane/auth-tokens';
 import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
-import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
-import { checkNativeCall } from '../src/native-call-check.ts';
-import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
+import { admitDescendant, descendantId } from '@opencrane/models-decisions-native-delegation/descendant';
+import { checkNativeCall } from '@opencrane/models-decisions-native-delegation';
+import { parseTurnToken } from '@opencrane/models-decisions-turn-claims/token';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';
 

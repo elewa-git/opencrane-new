@@ -14,7 +14,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { priceTableId } from '@opencrane/models-pricing';
-import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { budgetStopHandler } from '@opencrane/budgets-stopped-turns';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';

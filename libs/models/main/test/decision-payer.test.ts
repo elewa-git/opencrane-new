@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { event } from '@opencrane/nats-broker-fixture';
-import { modelAdmission } from '../src/decision-context.ts';
+import { modelAdmission } from '@opencrane/models-decisions-model-admission';
 import { modelAdmissionFixture } from './support/model-admission.ts';
 
 const body = { model: 'gpt-6.1-sol', input: 'Say hello.', stream: true, max_output_tokens: 2000 };

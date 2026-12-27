@@ -28,7 +28,7 @@ accepts only the same silo and subject, advances by the last applied position
 and refuses a gap at the captured end. It folds repeated older completions
 without replacing the current run. A saved Stop, Pause or Retire takes effect
 before cleanup. The reader can inspect events but cannot start or stop work.
-[Models](../../models/main/src/admission/turn-allocation.ts) checks the allowance
+[Models](../../models/decisions/turn-claims/src/turn-allocation.ts) checks the allowance
 against this admission and calls the reader again under the original deadline.
 Exercise both the model and free-tool cases with
 `nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/session/routine-root.test.ts -t 'routine dispatch'`.

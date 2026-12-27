@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { readRecordedContext } from '@opencrane/events-memory-context';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
-import { approvalActivity } from '@opencrane/models/decision-activity';
+import { approvalActivity } from '@opencrane/models-decisions-activity';
 
 import type { TurnHistoryOptions } from '@opencrane/conversations-admission/types';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

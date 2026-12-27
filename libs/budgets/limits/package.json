@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/budgets-limits",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check signed administrator requests and the writer lease before changing a spending limit.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/budget-config.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-choices": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0"
+  }
+}

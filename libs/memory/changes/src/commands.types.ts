@@ -10,7 +10,7 @@ import type {
 import type { commandHistory } from '@opencrane/memory-command-recovery/command-history';
 import type { PrincipalKind } from '@opencrane/memory-command-recovery/command-history.types';
 import type { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import type { memoryRights } from '@opencrane/models/memory-context';
+import type { memoryRights } from '@opencrane/models-decisions-memory/context';
 import type {
   MemoryAgentCorrectionCommand, MemoryCorrectionCommand,
 } from '@opencrane/protocol-memory-changes/types';

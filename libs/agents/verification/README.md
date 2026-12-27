@@ -18,7 +18,7 @@ Agent Gateway checks the permission and reserved budget for the attempt before i
 the question to the provider.
 
 The [private launcher](../../../apps/server/src/models-main.ts) supplies this
-agent to the [provider checks](../../models/main/src/admission/providers/README.md).
+agent to the [provider checks](../../models/providers/README.md).
 The checks require a signed command, admin access and a budget reservation.
 The agent receives the permit for that attempt. It has no provider key.
 

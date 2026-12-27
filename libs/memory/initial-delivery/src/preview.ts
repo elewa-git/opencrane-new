@@ -24,7 +24,7 @@ import { memorySnapshot } from '@opencrane/memory-history';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 import { memoryReadPermission } from '@opencrane/tools-mcp-policy';
-import { memoryRights } from '@opencrane/models/memory-context';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { MemoryFactKind, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 

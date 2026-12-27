@@ -16,7 +16,10 @@ const libraries = [
   'tools/catalogue-authority', 'tools/gateway/publication', 'tools/mcp/policy',
   'tools/approval-record', 'tools/approval-withdrawal',
   'tools/dispatch', 'tools/local', 'tools/remote',
-  'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
+  'models/pricing', 'models/decision-request', 'models/decision-audit',
+  'models/decisions/commands', 'models/decisions/conversation', 'models/providers/registry',
+  'budgets/reservations', 'budgets/replay', 'models/providers/turns', 'budgets',
+  'tools/personal-permissions', 'tools/approval-decisions', 'models',
   'conversations', 'tools/discovery', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];

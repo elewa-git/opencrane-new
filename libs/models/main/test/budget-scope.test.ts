@@ -17,7 +17,7 @@ import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
 import { BudgetChoiceRefused } from '@opencrane/budgets-choices/refusal';
-import { configureBudget } from '../src/budgets/budget-config.ts';
+import { configureBudget } from '@opencrane/budgets-limits';
 import { testAuthority } from '@opencrane/models-requests-fixture/spending';
 import { loadPage } from '@opencrane/budgets-choices';
 

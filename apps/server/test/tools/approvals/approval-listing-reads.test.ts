@@ -4,7 +4,7 @@ import { encodeSession } from '@opencrane/auth-sessions';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { approvalCards } from '@opencrane/models/approvals';
+import { approvalCards } from '@opencrane/tools-approval-decisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';

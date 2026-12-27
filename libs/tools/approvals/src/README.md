@@ -32,7 +32,7 @@ Server checks access before showing the result, and Models reads the approval an
 any request to try again.
 
 [Server](../../../../apps/server/src/chat/approvals/approvals.ts) checks access before
-showing a saved result. [Models](../../../models/main/src/approvals.ts)
+showing a saved result. [Models](../../approval-decisions/src/approvals.ts)
 reads the approval and decides any request to try again.
 
 ### Business logic

@@ -18,7 +18,7 @@ The verification agent builds its request from this definition, and provider adm
 the same definition to check that request before releasing credentials.
 
 The [verification agent](../../../agents/verification/README.md) builds the request.
-[Provider admission](../../../models/main/src/admission/providers/README.md)
+[Provider admission](../../../models/providers/README.md)
 uses the same definition to reject an altered prompt or token limit.
 This [Protocol](../../README.md) package runs in memory and holds no credentials.
 

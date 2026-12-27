@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { history } from '@opencrane/event-store/event-history';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import * as decisionAccess from '@opencrane/models/decision-activity';
+import * as decisionAccess from '@opencrane/models-decisions-activity';
 
 import { LoadedChange } from '../../../support/memory/dispatch/memory-dispatch-changes.types.ts';
 import { ActorId } from '../../../conversations/examples.ts';

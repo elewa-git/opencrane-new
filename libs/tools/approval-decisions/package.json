@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/tools-approval-decisions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Show approval cards, verify the deciding member and record the decision and permit use.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/approvals.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/protocol-tools-approvals": "0.1.0",
+    "@opencrane/tools-approval-record": "0.1.0",
+    "@opencrane/tools-approval-withdrawal": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-personal-permissions": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

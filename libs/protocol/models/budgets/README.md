@@ -15,12 +15,12 @@ the details each request and reply should contain.
 ## Where it fits
 
 The Web stores check replies with them, while Server decides who may read or change a limit
-and Models reads the saved amounts.
+and Budgets reads the saved amounts.
 
 These [model contracts](../README.md) run in memory. The
 [Web stores](../../../../apps/web/state/models/spending/README.md) check replies.
 [Server](../../../../apps/server/src/models/README.md) checks who may read or change
-a limit. [Models](../../../models/main/src/budgets/README.md) reads saved amounts.
+a limit. [Budget limits](../../../budgets/limits/README.md) verifies signed requests.
 Only the budget writer can record a change.
 
 ```mermaid

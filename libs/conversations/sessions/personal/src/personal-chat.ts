@@ -1,4 +1,4 @@
-import { chatModelPolicy } from '@opencrane/models/decision-provider';
+import { chatModelPolicy } from '@opencrane/models-providers-policy';
 import { modelForTask } from '@opencrane/models-routing';
 import { personalBudgetStatus } from '@opencrane/models-providers-turns';
 import { availableChatGptPlan } from '@opencrane/models-chatgpt-client';

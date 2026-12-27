@@ -35,7 +35,7 @@ reports separately for each store and conversation.
 [Server reports](../../../../apps/server/src/chat/reports/reports.ts) supply the
 operation to run once earlier writes have finished.
 
-[Models](../../../models/main/src/decision-activity.ts) supplies saved events
+[Models](../../../models/decisions/activity/src/decision-activity.ts) supplies saved events
 from a conversation. The check uses the [event envelope](../../../events/envelope/src/envelope.ts)
 and Zod to read a turn identifier. [Computer reports](../../../events/conversations/reports/README.md)
 names the events that confirm a reply ended.

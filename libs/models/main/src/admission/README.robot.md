@@ -39,7 +39,7 @@ requests and wait for the server to stop.
 
 [Gateway commands](gateway-commands.ts) handle the four signed operations on a
 [separate listener](../../../../../apps/agent-gateway/README.robot.md#signed-service-commands).
-[Approver](decision-internal.ts) serves public keys and final provider permissions.
+[Approver](../../../decisions/internal-routes/src/decision-internal.ts) serves public keys and final provider permissions.
 It returns `404` for the signed command paths.
 
 The [handler](../decision.ts) can ask the local gateway to issue permits.
@@ -49,7 +49,7 @@ It does not schedule work. `prepareCall` reads the body and any private context
 before starting the final access check. A failed reply uses the same
 [decision audit](../../../decision-audit/README.md) as the original request.
 
-[The tool path check](decision-turn-token.ts) reads the two names in
+[The tool path check](../../../decisions/turn-claims/src/decision-turn-token.ts) reads the two names in
 `/authorize/mcp/{serverId}/{connectionId}` without decoding either one.
 Run it before checking a personal account and again before issuing the permit.
 The prefix still routes a malformed tool request through the refusal handler.
@@ -220,11 +220,11 @@ so approval confirmation cannot replay those reports inside the short write chec
 The [decision summary](../../../decisions/conversation/src/decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
-[The payer check](../decision-context.ts) compares the message and turn
+[The payer check](../../../decisions/model-admission/src/decision-context.ts) compares the message and turn
 references before checking the requester and validating the reference. An
 [admission test](../../test/decision-payer.test.ts) covers mismatched references,
 a changed requester and a missing paying group.
-[Activity checks](../decision-activity.ts) compare turn ids without converting
+[Activity checks](../../../decisions/activity/src/decision-activity.ts) compare turn ids without converting
 them. Ending or invalidating Memory stops the current turn's decision. A pass
 that excludes new loads also stops on other Memory changes for that turn.
 
@@ -289,7 +289,7 @@ existing provider JWT refusal test.
 ## Private gateway refusal diagnostics
 
 The [request handler](../decision.ts) and [tool dispatcher](../mcp-dispatch.ts)
-use the same [private reason codes](decision-refusal.ts).
+use the same [private reason codes](../../../decisions/refusals/src/decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,
 elapsed milliseconds and a fixed reason label. The request id joins the private log
@@ -390,8 +390,8 @@ Only the `computer-egress` JWT audience can reach this route. Model, MCP and pro
 routes retain their separate audiences. Personal Memory-on turns use the same domain
 list, current-access checks and saved egress Activity as ordinary personal turns.
 The saved assistant kind must be personal. Shared, team Memory and routine turns
-keep their existing refusals. Both [issuing the pass](egress-capability.ts)
-and [opening a connection](egress-admission.ts) check the saved turn. Even
+keep their existing refusals. Both [issuing the pass](../../../decisions/egress/src/egress-capability.ts)
+and [opening a connection](../../../decisions/egress/src/egress-admission.ts) check the saved turn. Even
 a malformed root reference excludes a turn from the personal Memory exception.
 An unsuccessful admission can close only the saved dispatch with the same
 silo, call and decision ids.
@@ -979,7 +979,7 @@ references and command checks are described in `apps/server/README.robot.md`.
 
 ## Shared child records
 
-[`admitDescendant`](descendant-admission.ts) starts its ten-second deadline
+[`admitDescendant`](../../../decisions/native-delegation/src/descendant-admission.ts) starts its ten-second deadline
 before verifying the signature. `descendantAccess` checks the original
 [budget allowance](../../../../budgets/stops/src/budget-turn.ts), asks
 [People](../../../../people/main/README.robot.md#shared-chat-access-for-delegated-work)
@@ -988,7 +988,7 @@ Private work skips the shared check.
 
 [Authz](../../../../authz/checks/src/authority.ts) uses the earlier of the
 caller's deadline and two seconds after the start of the authority check.
-[`checkNativeCall`](../native-call-check.ts) already has the original start
+[`checkNativeCall`](../../../decisions/native-delegation/src/native-call-check.ts) already has the original start
 and [two-second deadline](../decision.ts) for preparation. The native call
 stays disabled after checking access.
 
@@ -1318,7 +1318,7 @@ one invalidation per context. Other terminal transitions retain their existing r
 
 [Authz](../../../../authz/turns/src/turn-origin.ts) verifies the trusted
 conversation creation marker and the exact claim and frozen run.
-[Turn allocation](turn-allocation.ts) matches that admission to the allocated
+[Turn allocation](../../../decisions/turn-claims/src/turn-allocation.ts) matches that admission to the allocated
 budget root and recorded computer turn. Approver has no scheduler or delivery
 operation. Both checks read existing records. Routine history has a separate ten-second
 limit before access starts. `authorityFence` watches no routine or conversation

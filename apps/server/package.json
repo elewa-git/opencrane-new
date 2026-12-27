@@ -23,6 +23,7 @@
     "@opencrane/budgets-root": "0.1.0",
     "@opencrane/budgets-settlement": "0.1.0",
     "@opencrane/budgets-stop-evidence": "0.1.0",
+    "@opencrane/budgets-stopped-turns": "0.1.0",
     "@opencrane/budgets-stops": "0.1.0",
     "@opencrane/admin-overview": "0.1.0",
     "@opencrane/admin-permissions": "0.1.0",
@@ -145,10 +146,13 @@
     "@opencrane/memory-turn-privacy": "0.1.0",
     "@opencrane/memory-write-admission": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-chatgpt-account-routes": "0.1.0",
     "@opencrane/models-chatgpt-client": "0.1.0",
     "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
     "@opencrane/models-decisions-commands": "0.1.0",
     "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-decisions-memory": "0.1.0",
     "@opencrane/models-lifecycle": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-changes": "0.1.0",
@@ -238,6 +242,7 @@
     "@opencrane/tools-accounts-personal": "0.1.0",
     "@opencrane/tools-accounts-profiles-admin": "0.1.0",
     "@opencrane/tools-accounts-profiles-personal": "0.1.0",
+    "@opencrane/tools-approval-decisions": "0.1.0",
     "@opencrane/tools-approvals": "0.1.0",
     "@opencrane/tools-addons": "0.1.0",
     "@opencrane/tools-catalogue-access": "0.1.0",
@@ -331,6 +336,7 @@
     "@types/pg": "8.15.5",
     "@types/ws": "8.18.2",
     "cfb": "1.2.2",
-    "pg": "8.16.3"
+    "pg": "8.16.3",
+    "@opencrane/tools-personal-permissions": "0.1.0"
   }
 }

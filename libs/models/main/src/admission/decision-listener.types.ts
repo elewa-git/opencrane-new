@@ -4,14 +4,14 @@ import type { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { tokenIssuer } from '@opencrane/auth-tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
-import type { PersonalPlanOptions } from '../chatgpt/route.types.ts';
+import type { PersonalPlanOptions } from '@opencrane/models-chatgpt-account-routes/types';
 import type { ReadPersonalPreparation } from '../credential-release.types.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';
 import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
-import type { EgressServiceIdentity } from './egress-capability.ts';
+import type { EgressServiceIdentity } from '@opencrane/models-decisions-egress/capability';
 import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import type { ProviderVerificationOptions } from '@opencrane/models-providers-verification/routes.types';
 

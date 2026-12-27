@@ -19,7 +19,7 @@ storage keeps encrypted grants and recovery records in separate directories.
 
 The [Secrets domain](../README.md) keeps private data out of the event log.
 [Server](../../../apps/server/src/providers/routes.ts) saves provider keys and
-[Models](../../models/main/src/admission/providers/decision-provider.ts)
+[Models](../../models/providers/policy/src/decision-provider.ts)
 reads them for approved calls. [Connection storage](../main/README.md) uses
 separate directories for encrypted grants and recovery records.
 The caller checks access and decides which reference is active.

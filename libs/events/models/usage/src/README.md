@@ -20,8 +20,9 @@ Check the usage fields in memory. Leave pricing to Models.
 
 ## How it connects
 
-[Events](../../../main/README.md) and
-[Models](../../../../models/main/src/budgets/README.md) import the schema directly.
+[Budget events](../../../budgets/main/README.md),
+[Effects](../../../effects/README.md) and
+[Budget reservations](../../../../budgets/reservations/README.md) import the schema directly.
 It uses Zod to reject unexpected fields and invalid counts.
 
 ### Business logic

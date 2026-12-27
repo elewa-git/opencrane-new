@@ -11,11 +11,11 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
-import { grantModelCall } from '../../src/call-retry.ts';
+import { grantModelCall } from '@opencrane/models-decisions-retries';
 import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
-  from '../../src/decision-activity.ts';
-import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
-import { modelPermission } from '../../src/admission/providers/decision-provider.ts';
+  from '@opencrane/models-decisions-activity';
+import { decisionIdentity, modelAdmission, type DecisionIdentity } from '@opencrane/models-decisions-model-admission';
+import { modelPermission } from '@opencrane/models-providers-policy';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz-turns/binding';
 

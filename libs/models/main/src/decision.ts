@@ -25,43 +25,43 @@ import { DecisionAudit } from '@opencrane/models-decision-audit';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
-import { internalRoutes } from './admission/decision-internal.ts';
+import { internalRoutes } from '@opencrane/models-decisions-internal-routes';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, ToolPermitIssuer,
 } from './admission/decision-listener.types.ts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
-  from './admission/decision-refusal.ts';
+  from '@opencrane/models-decisions-refusals';
 import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
 import {
   legacyTurnSchema, requireManagedTurnClaims, decisionRoute, DecisionPath, DecisionDestination,
   toolPermissionTarget,
-} from './admission/decision-turn-token.ts';
-import { egressRequests } from './admission/egress-capability.ts';
-import { modelPermission } from './admission/providers/decision-provider.ts';
-import { approvalDecision } from './approvals.ts';
+} from '@opencrane/models-decisions-turn-claims/token';
+import { egressRequests } from '@opencrane/models-decisions-egress/capability';
+import { modelPermission } from '@opencrane/models-providers-policy';
+import { approvalDecision } from '@opencrane/tools-approval-decisions';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import { turnRootBinding } from '@opencrane/budgets-root';
-import { refuseCallRetry, grantModelCall } from './call-retry.ts';
-import { sendStandInReply } from './chatgpt/stand-in.ts';
+import { refuseCallRetry, grantModelCall } from '@opencrane/models-decisions-retries';
+import { sendStandInReply } from '@opencrane/models-chatgpt-stand-in-replies';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   queuedPosition, requireActiveConversationTurn }
-  from './decision-activity.ts';
+  from '@opencrane/models-decisions-activity';
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
-  from './decision-context.ts';
+  from '@opencrane/models-decisions-model-admission';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
-import { prepareLoadedMemory } from './loaded-memory.ts';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import { parseMcpCall, requireMcpThread } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '@opencrane/tools-mcp-policy';
-import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
+import { prepareMemoryContext, prepareMemorySend } from '@opencrane/models-decisions-memory/context';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import { checkNativeCall } from './native-call-check.ts';
+import { checkNativeCall } from '@opencrane/models-decisions-native-delegation';
 import { preparePersonalCall } from './personal-tool-context.ts';
 import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';
-import { prepareTurnAllocation } from './admission/turn-allocation.ts';
+import { prepareTurnAllocation } from '@opencrane/models-decisions-turn-claims/allocation';
 import { priceTableId } from '@opencrane/models-pricing';
-import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
-import { personalToolPolicy } from './tool-permissions.ts';
+import { personalToolAccess, toolAccessWithinDeadline } from '@opencrane/models-decisions-tool-preparation';
+import { personalToolPolicy } from '@opencrane/tools-personal-permissions';
 
 const decisionWindowMs = 2000;
 const loadedMemoryWindowMs = 10_000;

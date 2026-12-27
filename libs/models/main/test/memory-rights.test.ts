@@ -3,7 +3,7 @@ import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { Binding } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
-import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
+import { prepareMemoryReceipts } from '@opencrane/models-decisions-memory/preparation';
 import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
@@ -11,9 +11,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { memoryRights } from '../src/memory-context.ts';
+import { memoryRights } from '@opencrane/models-decisions-memory/context';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
-import { prepareLoadedMemory } from '../src/loaded-memory.ts';
+import { prepareLoadedMemory } from '@opencrane/models-decisions-memory/loaded';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
@@ -21,7 +21,7 @@ import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '@op
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
-import { decisionActivity } from '../src/decision-activity.ts';
+import { decisionActivity } from '@opencrane/models-decisions-activity';
 import { personalMemoryCatalogue } from '@opencrane/events-memory-catalogue';
 
 async function authorityModule() {
@@ -29,8 +29,8 @@ async function authorityModule() {
   return { ...actual, decisionAuthorityFence: vi.fn(), currentAuthority: vi.fn() };
 }
 async function activityModule() {
-  const actual = await vi.importActual<typeof import('../src/decision-activity.ts')>(
-    '../src/decision-activity.ts');
+  const actual = await vi.importActual<typeof import('@opencrane/models-decisions-activity')>(
+    '@opencrane/models-decisions-activity');
   return { ...actual, decisionActivity: vi.fn() };
 }
 async function mcpModule() {
@@ -38,7 +38,7 @@ async function mcpModule() {
   return { ...actual, savedMemoryPolicy: vi.fn() };
 }
 vi.mock('@opencrane/authz-checks/authority', authorityModule);
-vi.mock('../src/decision-activity.ts', activityModule);
+vi.mock('@opencrane/models-decisions-activity', activityModule);
 vi.mock('@opencrane/tools-mcp-policy', mcpModule);
 
 // These fixtures start with text fields. Each case then alters only the field under test.
