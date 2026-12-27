@@ -37,12 +37,13 @@ business libraries and the libraries supporting them fit together.
 
 ## How to run or test it
 
-Run the [answer tests](onboarding/test/survey.test.ts) and
+Run the [answer tests](survey/test/survey.test.ts) and
 [assistant list tests](shared/test/README.md) from the repository root.
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/persona/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/welcome/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/survey/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/shared/test
 ```

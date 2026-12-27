@@ -48,6 +48,7 @@ and receipts for a revision, approval or restart.
 
 ## Verification
 
-[Contract tests](test/survey.test.ts) cover the four step numbers,
+[Progress tests](test/survey.test.ts) check the saved state and damaged answers.
+[Survey tests](../survey/test/survey.test.ts) cover the four step numbers,
 unrecognised choices, missing fields and extra fields. [Screen tests](../../../../apps/web/src/app/features/agents/welcome/survey/test/survey.component.spec.ts)
 exercise restoring answers and recovering an uncertain save.

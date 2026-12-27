@@ -64,8 +64,9 @@ tasks, menu permissions and source times.
 `onboardingEntrySchema` for checking the next page after sign-in.
 
 [Onboarding](../agents/onboarding/README.robot.md) checks progress using
-[Survey](../agents/survey/README.robot.md). The [survey tests](../agents/onboarding/test/survey.test.ts)
-exercise those direct imports alongside the name suggestion from Identity.
+[Survey](../agents/survey/README.robot.md). The [survey tests](../agents/survey/test/survey.test.ts)
+check saved answers and commands. [Identity tests](../identity/sessions/test/name-suggestion.test.ts)
+check when a session can suggest a name.
 
 ## Persona review
 

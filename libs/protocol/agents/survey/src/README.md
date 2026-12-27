@@ -25,6 +25,6 @@ so the handler and the reader agree about valid text and group IDs.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test/survey.test.ts`
-from the repository root. The [examples](../../onboarding/test/README.md)
-also exercise progress after a save.
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/survey/test`
+from the repository root. The [test guide](../test/README.md) describes
+which answers, commands and receipts the examples cover.

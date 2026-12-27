@@ -11,6 +11,8 @@ claim results and how a new refusal reason reaches the browser.
 
 [Identity examples](identity.test.ts) use missing and malformed names,
 signed-out sessions and accepted or refused claims.
+[Name examples](name-suggestion.test.ts) distinguish a signed-out member
+from a member whose account has no name to suggest on the survey.
 
 ## How it connects
 

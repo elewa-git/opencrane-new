@@ -58,3 +58,6 @@ Every listed key is required. Parsing strips additional keys. The
 owns draft limits and messages. [Personal onboarding](../../../agents/personal/onboarding/main/src/history.ts)
 uses `surveyAnswersSchema` from Events when reading the saved answer.
 These checks never authorise a write or confirm a save.
+
+[Wire examples](test/survey.test.ts) cover each answer, all five operations,
+invalid choices, missing fields and the two save results.

@@ -18,4 +18,5 @@ Both drop unknown fields. A missing sign-in flag differs from a valid
 reasons still parse so a newer server can refuse a claim safely. Omit the
 reason when none is available. Only HTTP 201 with `claimed` confirms first
 ownership. The [identity tests](test/identity.test.ts) cover missing fields,
-malformed sessions and unknown results.
+malformed sessions and unknown results. [Survey name examples](test/name-suggestion.test.ts)
+check that a signed-in account with no name still provides a readable session.
