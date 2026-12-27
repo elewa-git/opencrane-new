@@ -9,6 +9,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections/postgres';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -62,7 +63,7 @@ beforeEach(initialiseDefault);
 afterEach(close);
 
 /** Sign the same value that the listener forwards for verification. */
-async function save(raw: Parameters<typeof configureBudget>[3])
+async function save(raw: UnverifiedCommand)
 {
   const hash = createHash('sha256');
   hash.update(JSON.stringify(raw));
