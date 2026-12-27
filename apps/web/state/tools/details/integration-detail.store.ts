@@ -6,7 +6,7 @@ import {
   toolPublicationStatusSchema,
   type toolPublicationCommandSchema,
   isReadyPublication,
-} from '@opencrane/protocol/tool-publication';
+} from '@opencrane/protocol-tools-publication';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

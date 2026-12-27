@@ -71,6 +71,7 @@ account, group and tool screens.
 their sources, tool counts and the reason for any refusal.
 [Tool access](tools/access/README.md) checks who may use a server before
 publication and when an admin edits permissions later.
+[Publication](tools/publication/README.md) checks that the gateway applied the review.
 [Tool approvals](tools/approvals/README.md) describe the review a member sees
 and the decision that returns to Server.
 [Tool permissions](tools/permissions/README.md) check the personal choice and saved settings.

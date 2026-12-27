@@ -33,7 +33,7 @@ reader may do now.
 - [Status](../../status/src/README.md) checks the status shown with each integration.
 - [Register](../../tools/register/src/README.md) checks the organisation list and each tool server name.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
-- [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
+- [Tool publication](../../tools/publication/src/README.md) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
 - [Add-on requests](../../tools/addons/README.md) share [checked types](../../tools/addons/src/addon-requests.types.ts)

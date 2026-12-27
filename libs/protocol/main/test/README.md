@@ -22,7 +22,7 @@ optional fields appear.
   approved amount and distinguishes changed access from another conflict.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
   and the recipient choices shared with the model editor.
-- [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
+- [Tool publication](../../tools/publication/test/README.md) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
 - [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.

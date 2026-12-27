@@ -1,6 +1,6 @@
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { ToolPolicy } from './integrations.ts';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);

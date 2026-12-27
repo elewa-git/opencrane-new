@@ -171,7 +171,7 @@ Choose a path under `@opencrane/protocol` from the message being checked.
 - [`/chat`](src/chat.ts) covers chat history and live changes.
   [Socket messages](../connection/socket/README.robot.md) check frames and subscriptions.
 - [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
-  [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
+  [Tool publication](../tools/publication/README.md) checks which review the gateway has applied.
 - [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
   [`/personal-connections/types`](src/personal-connections.types.ts).
@@ -339,22 +339,9 @@ and the same recipient choices as
 
 ## Tool publication
 
-A publication command names the command ID, expected sequence and review
-revision. `toolPublicationStatusSchema` requires a valid change reference
-for an `applying` or `unknown` reply. A `disabled` reply needs no reference.
-
-[Publication checks](src/tool-publication.ts) require a ready result with
-the generation, change reference, three digests and the times of the
-request and observation. Reject expired policies, future observations
-and observations that predate the request. Check the saved command,
-review revision and fragment digest whenever the policy names a publication.
-
-First publication also requires the matching gateway observation for that
-server, generation and configuration. Its source position must follow the
-expected sequence and cannot exceed the policy sequence.
-[Contract tests](test/tool-publication.test.ts) check malformed replies.
-[Web tests](../../../apps/web/src/app/features/tools/integrations/review/checks/publication-ready.spec.ts)
-check command and revision matching and late replies.
+[Publication checks](../tools/publication/README.robot.md) use `ToolPolicy`
+to confirm the current review and the gateway’s receipt. Import the checks
+directly from `@opencrane/protocol-tools-publication`.
 
 ## Hosted tool policy
 

@@ -7,7 +7,6 @@
   "exports": {
     "./chat": "./src/chat.ts",
     "./integrations": "./src/integrations.ts",
-    "./tool-publication": "./src/tool-publication.ts",
     "./personal-connections": "./src/personal-connections.ts",
     "./personal-connections/types": "./src/personal-connections.types.ts",
     "./chatgpt": "./src/chatgpt.ts"

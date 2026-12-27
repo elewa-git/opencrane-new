@@ -26,7 +26,7 @@ import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { members } from '@opencrane/projections/members';
 import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import { toolPublicationStatusSchema } from '@opencrane/protocol/tool-publication';
+import { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';

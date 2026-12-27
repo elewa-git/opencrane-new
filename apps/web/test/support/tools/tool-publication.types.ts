@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { toolPublicationStatusSchema } from '@opencrane/protocol/tool-publication';
+import type { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

@@ -61,7 +61,7 @@ flowchart LR
 - Check policy replies once [Tools](../tools/installation/README.md)
   has checked the registration and the first tool list.
 - Distinguish [saved grants](../../events/grants/README.md) from pending access changes.
-- Check that the gateway has acknowledged the exact published settings.
+- Supply the saved policy for [publication checks](../tools/publication/README.md).
 - Check values and keep only the fields each message permits.
 - Keep saved results separate from current state and access decisions.
 

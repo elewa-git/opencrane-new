@@ -50,7 +50,7 @@ The [review command](publication/review-command.ts) records the exact definition
 A saved review does not by itself publish the tools. The page checks the
 [original reference](publication/publication-reference.ts),
 [its identifier check](../../../../libs/protocol/record/ids/README.md) and the
-[gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
+[gateway reply](../../../../libs/protocol/tools/publication/src/tool-publication.ts).
 It lets a person review a newer policy when the
 [previous publication](publication/publication-ready.ts) belongs to an older revision.
 

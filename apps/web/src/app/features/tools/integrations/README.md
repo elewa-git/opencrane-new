@@ -43,7 +43,7 @@ when the result is uncertain.
 [Organisation](../../organisation/README.md) supplies navigation.
 The [detail store](../../../../../state/tools/details/integration-detail.store.ts)
 loads a server's rules and checks the saved review before publication.
-[Protocol](../../../../../../../libs/protocol/main/src/tool-publication.ts)
+[Protocol](../../../../../../../libs/protocol/tools/publication/src/tool-publication.ts)
 checks the evidence that those exact rules have taken effect.
 The [register store](../../../../../state/tools/register/integration-register.store.ts)
 keeps search text and filters with the current list. The

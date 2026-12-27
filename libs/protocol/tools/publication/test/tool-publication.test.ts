@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { isReadyPublication, toolPublicationStatusSchema } from '../src/tool-publication.ts';
-import { toolPolicySchema } from '../src/integrations.ts';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
 
 function publicationReceipt() {
   const status = {
