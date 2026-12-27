@@ -1,4 +1,6 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { isMemoryInstallationReview } from '@opencrane/projections-memory-installation/review';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events-tools-revisions';
@@ -22,12 +24,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   ToolDiscoveryEventType,
   ToolInspectionOutcome,
+  mcpCatalogueCheckedDataSchema,
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
   sameHostedRun,
 } from '@opencrane/events-tools-catalogue';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
-import { z } from 'zod';
 
 const sequenceOnlyEvents = new Set([
   ToolAdmissionEventType.DispatchAdmitted,
@@ -43,6 +45,7 @@ const withdrawalEvents = new Set<string>([
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 
+/** Start an unregistered policy with no available tools or current review. */
 export function emptyToolPolicy(): ToolPolicy {
   return { silo: null, serverId: null, connectionId: null, accountMode: null,
     published: false, sequence: 0,
@@ -51,12 +54,19 @@ export function emptyToolPolicy(): ToolPolicy {
 }
 
 /** Apply one recorded change to the tool policy at the supplied stream position. */
-export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy {
+export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy
+{
+  if (event.type === ToolDiscoveryEventType.Checked)
+  {
+    const inspection = mcpCatalogueCheckedDataSchema.parse(event.data);
+    checkPolicyIdentity(state, event, inspection);
+    return applyCheck(state, inspection, sequence);
+  }
   const definition = getEventDefinition(event.type);
   const parsed = definition?.dataSchema.parse(event.data);
-  const data = z.record(z.string(), z.unknown()).parse(parsed);
-  checkPolicyIdentity(state, event, data);
-  const identity = { silo: event.silo, serverId: String(data['serverId']) };
+  const data = eventFields({ data: parsed });
+  const serverId = checkPolicyIdentity(state, event, data);
+  const identity = { silo: event.silo, serverId };
   const sequenceChange = applySequenceOnlyEvent(state, event, sequence);
   if (sequenceChange) {
     return sequenceChange;
@@ -66,9 +76,6 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   }
   if (event.type === 'mcp.configuration_observed') {
     return applyConfigurationObservation(state, event, sequence);
-  }
-  if (event.type === ToolDiscoveryEventType.Checked) {
-    return applyCheck(state, data, sequence);
   }
   requireHostedCaptureSource(event, data);
   // Keep approval bindings stable when only the check date changes.
@@ -109,6 +116,7 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   return toolPolicySchema.parse(next);
 }
 
+/** Advance the stream position and invalidate admission if a hosted image needs checking. */
 function applySequenceOnlyEvent(state: ToolPolicy, event: EventEnvelope, sequence: number) {
   if (invalidatesHostedAdmission(state, event)) {
     // A new image check cannot renew the review of a process that already started.
@@ -130,7 +138,7 @@ function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
 }
 
 /** Reject hosted tool definitions unless the Models worker recorded them. */
-function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, unknown>) {
+function requireHostedCaptureSource(event: EventEnvelope, data: EventPayload) {
   if (event.type !== ToolDiscoveryEventType.Discovered &&
       event.type !== ToolDiscoveryEventType.ToolsChanged) {
     return;
@@ -146,6 +154,7 @@ function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, u
   }
 }
 
+/** Bind a fresh workload to the policy and close publication until a new review. */
 function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy {
   if (event.source !== 'models' || event.principal?.kind !== 'system' ||
       event.principal.id !== 'models') {
@@ -163,7 +172,8 @@ function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequence: num
     tools: state.tools.map(blockTool) };
 }
 
-function applyPublication(state: ToolPolicy, next: ToolPolicy, data: Record<string, unknown>) {
+/** Record a publication request and wait for its receipt before enabling the tools. */
+function applyPublication(state: ToolPolicy, next: ToolPolicy, data: EventPayload) {
   const intent = mcpPublicationIntentDataSchema.safeParse(data);
   if (intent.success) {
     const matchesReview = intent.data.expectedSequence === state.sequence &&
@@ -181,6 +191,7 @@ function applyPublication(state: ToolPolicy, next: ToolPolicy, data: Record<stri
   return toolPolicySchema.parse(next);
 }
 
+/** Enable a matching publication only while its review is current at both timestamps. */
 function applyConfigurationObservation(state: ToolPolicy, event: EventEnvelope,
   sequence: number): ToolPolicy {
   const receipt = mcpConfigurationObservationSchema.parse(event.data);
@@ -207,7 +218,7 @@ function applyConfigurationObservation(state: ToolPolicy, event: EventEnvelope,
 }
 
 /** Keep a failed start blocked until a new discovery confirms the server is safe to use. */
-function applyRejection(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy {
+function applyRejection(state: ToolPolicy, data: EventPayload): ToolPolicy {
   const refusal = startupRefusalSchema.safeParse(data['reason']);
   if (refusal.success) {
     return { ...state, rejected: true, startupReviewRequired: true };
@@ -215,6 +226,7 @@ function applyRejection(state: ToolPolicy, data: Record<string, unknown>): ToolP
   return { ...state, rejected: true };
 }
 
+/** Apply only the choices supported by this review and the saved tool definitions. */
 function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope): ToolPolicy {
   const review = mcpServerReviewedDataSchema.parse(event.data);
   const tools = reviewedToolChoices(state, review, Date.parse(event.time));
@@ -242,6 +254,7 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
   /** Treat earlier automatic choices without review evidence as blocked. */
   function blockIncompleteChoice(choice: Review['tools'][number]): Review['tools'][number]
   {
+    /** Find the earlier tool before replaying an incomplete review. */
     function matchesName(tool: { name: string }) {
       return tool.name === choice.name;
     }
@@ -259,7 +272,7 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
 }
 
 /** Ask for review when a hosted server has installation settings or uses credentials at startup. */
-function requiresStartupReview(data: Record<string, unknown>) {
+function requiresStartupReview(data: EventPayload) {
   const contract = hostedCredentialContractSchema.safeParse(data['credentialContract']);
   return data['kind'] === 'hosted' && (data['installation'] !== undefined ||
     (contract.success && contract.data.credentialMode !== CredentialMode.PerCall));
@@ -309,10 +322,11 @@ function discoveredTool(tool: NonNullable<Catalogue['tools']>[number]): ToolPoli
 }
 
 /** Apply a saved mode only to the matching reviewed tool revision. */
-function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy['tools'] {
+function applyMode(state: ToolPolicy, data: EventPayload): ToolPolicy['tools'] {
   if (data['connectionId'] !== state.connectionId) {
     return state.tools;
   }
+  /** Select the named tool and its declaration before considering a mode change. */
   function matchesName(tool: { name: string }) {
     return tool.name === data['toolName'];
   }
@@ -326,6 +340,7 @@ function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy
       !declaration?.review)) {
     return state.tools;
   }
+  /** Change only the reviewed tool selected by this event. */
   function setMode(tool: ToolPolicy['tools'][number]) {
     if (tool === selected) {
       return { ...tool, mode };
@@ -336,21 +351,25 @@ function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy
 }
 
 /** Renew only the matching catalogue and end prior approvals when inspection fails. */
-function applyCheck(state: ToolPolicy, data: Record<string, unknown>, sequence: number) {
-  if (data['outcome'] === ToolInspectionOutcome.Failed) {
+function applyCheck(
+  state: ToolPolicy,
+  data: ReturnType<typeof mcpCatalogueCheckedDataSchema.parse>,
+  sequence: number,
+): ToolPolicy
+{
+  if (data.outcome === ToolInspectionOutcome.Failed) {
     // End old approvals even if a successful check arrives before anyone reads them.
     // Keep the reviewed publication: missing freshness pauses calls without changing tools.
     return { ...state, sequence, policyRevision: sequence, expiresAt: null };
   }
-  if (!state.catalogue || data['schemaDigest'] !== state.catalogue.schemaDigest) {
+  if (!state.catalogue || data.schemaDigest !== state.catalogue.schemaDigest) {
     throw new Error('Catalogue check does not match the saved snapshot');
   }
   if (state.hostedRun && !sameHostedRun(state.catalogue.hostedRun, state.hostedRun)) {
     throw new Error('Catalogue check belongs to an earlier hosted run');
   }
   validateMcpCatalogue(state.catalogue);
-  return { ...state, sequence, checkedAt: String(data['checkedAt']),
-    expiresAt: String(data['expiresAt']) };
+  return { ...state, sequence, checkedAt: data.checkedAt, expiresAt: data.expiresAt };
 }
 
 /** Clear a tool’s reviewed status when the review no longer applies. */
@@ -358,7 +377,8 @@ function blockTool(tool: ToolPolicy['tools'][number]): ToolPolicy['tools'][numbe
   return { ...tool, reviewed: false, mode: ToolMode.Block };
 }
 
-function applyChange(next: ToolPolicy, state: ToolPolicy, data: Record<string, unknown>) {
+/** Suspend the changed catalogue and keep only choices that still match. */
+function applyChange(next: ToolPolicy, state: ToolPolicy, data: EventPayload) {
   if (data['catalogue'] === undefined) {
     const tools = state.tools.map(blockTool);
     return { ...next, previousCatalogue: state.catalogue, catalogue: null,
@@ -374,7 +394,9 @@ function applyChange(next: ToolPolicy, state: ToolPolicy, data: Record<string, u
   if (catalogue.checkedAt === undefined) {
     return changed;
   }
+  /** Block the tool if the account, declaration or review digest changed. */
   function retainUnchangedChoice(tool: ToolPolicy['tools'][number]) {
+    /** Find the same named revision in the previous and current declarations. */
     function matchesRevision(previous: { name: string; revision: string }) {
       return previous.name === tool.name && previous.revision === tool.revision;
     }
@@ -393,6 +415,7 @@ function applyChange(next: ToolPolicy, state: ToolPolicy, data: Record<string, u
   return { ...changed, tools };
 }
 
+/** Check publication, admission and discovery expiry before offering the server. */
 export function isToolPolicyAvailable(policy: ToolPolicy, now = Date.now()) {
   if (policy.rejected === true || policy.startupReviewRequired === true ||
       policy.driftHeld === true) {
@@ -407,17 +430,20 @@ export function isToolPolicyAvailable(policy: ToolPolicy, now = Date.now()) {
     Date.parse(policy.expiresAt) > now;
 }
 
-function checkPolicyIdentity(state: ToolPolicy, event: EventEnvelope,
-  data: Record<string, unknown>): void {
+/** Refuse an event belonging to a different stream, server or silo. */
+function checkPolicyIdentity(state: ToolPolicy, event: EventEnvelope, data: EventPayload): string
+{
   const serverId = data['serverId'];
-  if (event.subject !== `mcp-${String(serverId)}` ||
+  if (typeof serverId !== 'string' || event.subject !== `mcp-${serverId}` ||
       (state.serverId !== null && serverId !== state.serverId) ||
       (state.silo !== null && event.silo !== state.silo) ||
       (state.catalogue !== null && serverId !== state.catalogue.serverId)) {
     throw new Error('MCP policy identity mismatch');
   }
+  return serverId;
 }
 
+/** Return all reviewed modes together or refuse a partial or outdated selection. */
 export function reviewedToolChoices(state: ToolPolicy,
   review: ReturnType<typeof mcpServerReviewedDataSchema.parse>, now: number) {
   const catalogue = state.catalogue;
@@ -435,6 +461,7 @@ export function reviewedToolChoices(state: ToolPolicy,
   const tools: ToolPolicy['tools'] = [];
   for (const tool of state.tools) {
     const choice = choices.get(tool.name);
+    /** Match each choice to the declaration that was available for review. */
     function matchesName(declaration: NonNullable<Catalogue['tools']>[number]) {
       return declaration.name === tool.name;
     }
@@ -456,6 +483,7 @@ function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']): boolea
     [ToolMode.Block]: 2,
   };
   for (const tool of tools) {
+    /** Find the earlier mode for the same tool before keeping publication active. */
     function matchesName(previous: ToolPolicy['tools'][number]) {
       return previous.name === tool.name;
     }
@@ -469,6 +497,7 @@ function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']): boolea
 
 type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 
+/** Match a review to its account, revision and complete unexpired catalogue. */
 function matchesReview(state: ToolPolicy, review: Review, now: number): boolean {
   return state.checkedAt !== null && state.expiresAt !== null &&
     Date.parse(state.checkedAt) <= now && Date.parse(state.expiresAt) > now &&
@@ -492,6 +521,7 @@ function matchesAccountReview(state: ToolPolicy, review: Review): boolean {
     // Keep existing installations readable; only newly marked servers require an identity tool.
     return state.accountMode === ToolAccountMode.Personal && state.identityTool === undefined;
   }
+  /** Require a free, read-only tool to verify a personal account. */
   function isIdentityTool(tool: ToolPolicy['tools'][number]) {
     return tool.name === review.identityTool && tool.readOnly && tool.costCents === 0;
   }
@@ -513,6 +543,7 @@ function matchesChoice(tool: ToolPolicy['tools'][number],
   return true;
 }
 
+/** Recognise the current review through publication and its matching receipt. */
 export function isToolReviewCurrent(state: ToolPolicy): boolean {
   if (state.reviewRevision === undefined) {
     return false;
