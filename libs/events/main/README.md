@@ -141,12 +141,13 @@ uses the same records to build tables for readers.
 
 ## How to run or test it
 
-Run these commands from the repository root. The [registry tests](test/registry.test.ts)
+Run these commands from the repository root. The [registry tests](../../../tests/events/contracts/test/registry.test.ts)
 check that event names are unique and each definition describes its data.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/events/main
 nice -n 10 npx vitest run libs/events/main/test --maxWorkers=2
+nice -n 10 npx vitest run tests/events/contracts/test --maxWorkers=2
 nice -n 10 npm run check:events
 ```
 

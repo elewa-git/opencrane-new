@@ -61,7 +61,7 @@ Run the checks from the repository root without a running installation.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-permissions
-nice -n 10 npx vitest run libs/events/tools/permissions/test libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run libs/events/tools/permissions/test tests/events/contracts/test/registry.test.ts
 ```
 
 For example, keep the member's stricter choice when the administrator allows a tool.

@@ -18,5 +18,5 @@ It cannot include session details.
 
 Import the types `ViewStopReason` and `ViewRefusalReason` from
 `@opencrane/events-computers-viewing/views.types`. Both sets of reasons
-include `unavailable`. The [registry checks](../../main/test/registry.test.ts)
+include `unavailable`. The [registry checks](../../../../tests/events/contracts/test/registry.test.ts)
 pin their independent wire values and the schemas used for replay.

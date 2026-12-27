@@ -139,12 +139,12 @@ run after a change. Both run inside [Ops](../../apps/ops/src/worker.ts).
 
 ## How to run or test it
 
-Run from the repository root. The [parser tests](main/test/parse.test.ts)
+Run from the repository root. The [parser tests](../../tests/events/contracts/test/parse.test.ts)
 check both a valid message and the unexpected extra field.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events
-nice -n 10 npx vitest run libs/events/main/test/parse.test.ts
+nice -n 10 npx vitest run tests/events/contracts/test/parse.test.ts
 ```
 
 Look up the kind of history that holds a posted message. The result is `conversation`.

@@ -16,9 +16,9 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
-import { parseEventByType } from '../src/parse.ts';
-import { eventRegistry } from '../src/registry.ts';
-import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
+import { parseEventByType } from '@opencrane/events/parse';
+import { eventRegistry } from '@opencrane/events/registry';
+import { getEventDefinition, listEventTypes } from '@opencrane/events/event-lookup';
 
 const member = 'human';
 const service = 'system';

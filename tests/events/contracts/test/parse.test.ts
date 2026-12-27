@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 // A base envelope with every required field except `type` and `data`,
 // which each test fills in. Kept separate from envelope.test.ts's fixture

@@ -27,7 +27,7 @@ Import `grantGivenDataSchema` and `grantRevokedDataSchema` from
 Import `GranteeKind` and `granteeKindSchema` from
 `@opencrane/events-grants/recipients` when checking only the [recipient](src/recipients.ts).
 Both records accept `member`, `team` or `assistant` when the kind is supplied.
-The [registry tests](../main/test/registry.test.ts) exercise each kind,
+The [registry tests](../../../tests/events/contracts/test/registry.test.ts) exercise each kind,
 a missing kind and an invalid one.
 
 Use `GrantSource` and `grantSourceSchema` from the same module for a

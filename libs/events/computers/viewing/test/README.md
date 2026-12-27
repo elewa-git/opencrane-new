@@ -24,7 +24,7 @@ a stop after access changes and a failure before a conversation is known.
 ## How it connects
 
 The [view validators](../src/views.ts) run in memory.
-[Registry tests](../../../main/test/registry.test.ts) check the complete list of reasons.
+[Registry tests](../../../../../tests/events/contracts/test/registry.test.ts) check the complete list of reasons.
 
 ## How to run or test it
 

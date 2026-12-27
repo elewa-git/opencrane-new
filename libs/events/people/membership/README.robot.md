@@ -61,4 +61,4 @@ A removal requires the member who removed the person. All records reject extra f
 Run `nice -n 10 npm run typecheck -w @opencrane/events-people-membership`.
 The [examples](test/membership.test.ts) pin old invitations, role and reason
 checks, team names and changes to the team roster. The
-[registry tests](../../main/test/registry.test.ts) check the complete event.
+[registry tests](../../../../tests/events/contracts/test/registry.test.ts) check the complete event.

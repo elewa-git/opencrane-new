@@ -424,6 +424,7 @@
                 "@opencrane/test-events-budgets",
                 "@opencrane/test-events-children",
                 "@opencrane/test-events-computers",
+                "@opencrane/test-events-contracts",
                 "@opencrane/test-events-memory",
                 "@opencrane/test-events-people",
                 "@opencrane/test-events-registry",

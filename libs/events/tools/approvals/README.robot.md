@@ -44,4 +44,4 @@ applies the same optional reason to the approval card.
 The [decision examples](test/approval-decision.test.ts) check both choices,
 an empty explanation and extra fields. The [wire examples](test/approval-cancellation.test.ts) list the twelve saved
 reasons independently. Run the [package checks](README.md#how-to-run-or-test-it)
-and the [registry tests](../../main/test/registry.test.ts) when changing a field.
+and the [registry tests](../../../../tests/events/contracts/test/registry.test.ts) when changing a field.

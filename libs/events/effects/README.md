@@ -82,7 +82,7 @@ Run these checks at the repository root.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-effects
 nice -n 10 npx vitest run libs/events/effects/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/contracts/test/registry.test.ts
 ```
 
 For example, a missing usage report leaves the price undecided.

@@ -25,7 +25,7 @@ fields and the limit on completion records for a departing member.
 ## How it connects
 
 The examples exercise the [validators](../src/membership.ts) directly in memory.
-[Registry tests](../../../main/test/registry.test.ts) cover complete events.
+[Registry tests](../../../../../tests/events/contracts/test/registry.test.ts) cover complete events.
 
 ## How to run or test it
 

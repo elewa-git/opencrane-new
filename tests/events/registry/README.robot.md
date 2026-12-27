@@ -6,7 +6,7 @@ Use `eventRegistry` from `@opencrane/events/registry` to check every definition
 and `getEventDefinition` from `@opencrane/events/event-lookup` for named examples.
 Call `dataSchema.safeParse` on the example first. Extra fields must fail. For a
 malformed amount or private field, check which field the validator rejected.
-The [parser tests](../../../libs/events/main/test/parse.test.ts) cover complete
+The [parser tests](../contracts/test/parse.test.ts) cover complete
 event envelopes, subjects and writers separately.
 
 ## Named and nested fields

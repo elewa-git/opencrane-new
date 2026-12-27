@@ -408,6 +408,7 @@ for the rules that apply when adding a dependency.
 | [`tests/events/budgets`](../../tests/events/budgets/README.md) | `test-events-budgets` | `events`, `events-budgets`, `events-budgets-records`, `events-computers-turns` |
 | [`tests/events/children`](../../tests/events/children/README.md) | `test-events-children` | `events`, `events-conversations-children`, `events-conversations-membership` |
 | [`tests/events/computers`](../../tests/events/computers/README.md) | `test-events-computers` | `events`, `events-computers-control`, `events-definitions` |
+| [`tests/events/contracts`](../../tests/events/contracts/README.md) | `test-events-contracts` | `events`, `events-computers-viewing`, `events-conversations-turns`, `events-effects`, `events-fields`, `events-files`, `events-grants`, `events-people-membership`, `events-tools-approvals`, `events-tools-registration` |
 | [`tests/events/memory`](../../tests/events/memory/README.md) | `test-events-memory` | `events`, `events-memory-context`, `events-memory-records` |
 | [`tests/events/people`](../../tests/events/people/README.md) | `test-events-people` | `events`, `events-agents`, `events-agents-onboarding`, `events-conversations-membership`, `events-fields`, `events-grants`, `events-models-providers` |
 | [`tests/events/registry`](../../tests/events/registry/README.md) | `test-events-registry` | `events`, `events-fields` |

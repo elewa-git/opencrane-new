@@ -77,7 +77,7 @@ Run these checks from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-computers-control
-nice -n 10 npx vitest run libs/events/computers/control/test libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run libs/events/computers/control/test tests/events/contracts/test/registry.test.ts
 ```
 
 ## Where to read more
