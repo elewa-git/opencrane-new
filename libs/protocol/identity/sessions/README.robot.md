@@ -10,8 +10,8 @@ Import `SignInPath` and `SignInRejection` from
 `@opencrane/protocol-identity-sessions/sign-in`. The
 [sign-in card](../../../../apps/web/src/app/features/identity/sign-in/README.md)
 recognises `/signin/handoff` and `/signin/rejected`. Only `organisation` and
-`unavailable` select a specific explanation. A missing or unrecognised
-reason gets the same general message. Never display the query text.
+`unavailable` select a specific explanation. Use `rejected` for all other refusals.
+Web gives a missing or unrecognised reason the same general message. Never display the query text.
 
 ## Sessions and first ownership
 

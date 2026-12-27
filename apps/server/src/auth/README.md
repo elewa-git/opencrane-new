@@ -30,6 +30,8 @@ The [server](../../README.md) registers these requests for the
 checks sign-in. [Auth](../../../../libs/auth/main/README.md) protects the contents
 of each cookie. [Cookie helpers](../../../../libs/auth/cookies/README.md) prepare
 the browser headers. [Members](../members/README.md) maps a valid session to a member.
+The [shared sign-in contract](../../../../libs/protocol/identity/sessions/src/sign-in.ts)
+names the reasons Server can send to the browser. Web chooses the wording.
 The route still checks access to chats or organisation settings.
 
 Browse [all server entry points and request handlers](../README.md).

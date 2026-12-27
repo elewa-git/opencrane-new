@@ -7,29 +7,32 @@
  * state from callback URLs and omits headers and cookies. A provider error
  * can contain credentials, so never include it in a response or log message.
  */
-import { sha256Hex } from '@opencrane/events-digest';
-import { closeSessionSockets } from './session-sockets.ts';
-import { requireMemberSession } from '@opencrane/conversations/member-session';
-import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
-import type { OnboardingOptions } from '../onboarding/options.types.ts';
 import { URL } from 'node:url';
+
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import {
-  buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
-} from '@opencrane/auth-oidc';
-import type { LoginRedirect } from '@opencrane/auth-oidc/types';
-import {
-  clearCookie, cookieValues, serializeCookie,
-} from '@opencrane/auth-cookies';
-import type { CookieAttributes } from '@opencrane/auth-cookies/types';
+import { z } from 'zod';
+
+import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import {
   decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData, flowSchema,
 } from '@opencrane/auth/flow';
 import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { clearCookie, cookieValues, serializeCookie } from '@opencrane/auth-cookies';
+import type { CookieAttributes } from '@opencrane/auth-cookies/types';
+import {
+  buildLoginRedirect, buildLogoutUrl, completeLogin, differentOrganisation, OidcLoginError,
+} from '@opencrane/auth-oidc';
 import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
+import type { LoginRedirect } from '@opencrane/auth-oidc/types';
+import { requireMemberSession } from '@opencrane/conversations/member-session';
+import { sha256Hex } from '@opencrane/events-digest';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
-import { z } from 'zod';
+import { SetupPage } from '@opencrane/protocol-agents-onboarding/entry';
+import { SignInPath, SignInRejection } from '@opencrane/protocol-identity-sessions/sign-in';
+
+import type { OnboardingOptions } from '../onboarding/options.types.ts';
+import { closeSessionSockets } from './session-sockets.ts';
 
 /** Keep sign-out available when a restored installation refuses other changes. */
 export const signOutPath = '/auth/logout';
@@ -47,21 +50,71 @@ function signedInCookies(config: AuthConfig, sessionCookie: string): string[] {
   return cookies;
 }
 
-function rejectLogin(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, reason: string) {
-  reply.header('set-cookie', [clearCookie(config.flowCookieName, cookieAttrs(config)), clearCookie(config.cookieName, cookieAttrs(config))]);
-  if (reason === 'Sign-in details are too large for a session cookie' &&
-      request.headers.accept?.includes('text/html')) {
-    return reply.code(400).type('text/plain').send(reason);
-  }
-  if (request.headers.accept?.includes('text/html')) {
-    const code = reason === 'this account belongs to a different organisation' ? 'organisation'
-      : reason === 'identity provider unavailable' ? 'unavailable' : 'rejected';
-    return reply.redirect(`/signin/rejected?reason=${code}`, 302);
-  }
-  return reply.code(400).send({ error: reason });
+/** Explain refused sign-ins without including provider responses or session values. */
+const LoginMessage = {
+  /** Refuse a callback without an active sign-in. */
+  MissingFlow: 'no login is in progress',
+  /** Hide unexpected failures while checking the flow cookie. */
+  InvalidFlow: 'invalid login state',
+  /** Hide unexpected details of a failed provider exchange. */
+  Failed: 'login failed',
+  /** Offer a retry when the browser cannot start company sign-in. */
+  ProviderUnavailable: 'identity provider unavailable',
+  /** Refuse a second sign-in unless it confirms the requester’s identity. */
+  RequesterMismatch: 'Recent sign-in for the same requester is required',
+  /** Refuse a session whose details cannot be saved. */
+  InvalidSession: 'Invalid sign-in session details',
+  /** Give a direct explanation when the session would exceed the cookie limit. */
+  CookieTooLarge: 'Sign-in details are too large for a session cookie',
+} as const;
+
+/** Let the browser choose fixed wording without exposing the underlying failure. */
+function rejectionCode(reason: string)
+{
+  if (reason === differentOrganisation)
+    return SignInRejection.Organisation;
+  if (reason === LoginMessage.ProviderUnavailable)
+    return SignInRejection.Unavailable;
+  return SignInRejection.Rejected;
 }
 
+/** Clear both cookies and return a public page for a browser or an error for an API client. */
+function rejectLogin(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  config: AuthConfig,
+  reason: string,
+)
+{
+  const attributes = cookieAttrs(config);
+  const flow = clearCookie(config.flowCookieName, attributes);
+  const session = clearCookie(config.cookieName, attributes);
+  reply.header('set-cookie', [flow, session]);
+  if (request.headers.accept?.includes('text/html'))
+  {
+    if (reason === LoginMessage.CookieTooLarge)
+    {
+      reply.code(400);
+      reply.type('text/plain');
+      return reply.send(reason);
+    }
+    const code = rejectionCode(reason);
+    return reply.redirect(`${SignInPath.Rejected}?reason=${code}`, 302);
+  }
+  reply.code(400);
+  const failure = { error: reason };
+  return reply.send(failure);
+}
+
+/** Ask the identity provider to authenticate again when the browser sends this flag. */
 const freshSignIn = '1';
+
+/** Apply the onboarding choice only to the workspace and its child routes. */
+const workspacePath = '/workspace';
+
+/** Require a slash so a similarly named page keeps its original destination. */
+const workspaceChildPrefix = workspacePath + '/';
+
 const stepUpDetails = flowSchema.shape.stepUp.unwrap();
 const returnPath = z.optional(z.string());
 const loginQuery = z.object({
@@ -78,10 +131,10 @@ async function workspaceEntry(options: OnboardingOptions, config: AuthConfig,
   try {
     const member = await requireMemberSession(session, config, options, { write: false });
     const next = await onboardingDestination(member.options, member.memberId);
-    if (next === 'workspace') {
+    if (next === SetupPage.Workspace) {
       return returnTo;
     }
-    if (next === 'welcome') {
+    if (next === SetupPage.Welcome) {
       return '/welcome';
     }
     return `/welcome/${next}`;
@@ -128,7 +181,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     try {
       redirect = await buildLoginRedirect(config, requireFreshAuthentication);
     } catch {
-      return rejectLogin(request, reply, config, 'identity provider unavailable');
+      return rejectLogin(request, reply, config, LoginMessage.ProviderUnavailable);
     }
     const flowCookie = encodeFlow(config, {
       ...(stepUp ? { stepUp } : {}),
@@ -151,15 +204,15 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     const flowCookies = cookieValues(request.headers.cookie, config.flowCookieName);
     const flowCookie = flowCookies.at(-1);
     if (!flowCookie) {
-      request.log.warn('sign-in callback refused: no login is in progress');
-      return rejectLogin(request, reply, config, 'no login is in progress');
+      request.log.warn(`sign-in callback refused: ${LoginMessage.MissingFlow}`);
+      return rejectLogin(request, reply, config, LoginMessage.MissingFlow);
     }
 
     let flow: FlowData;
     try {
       flow = decodeFlow(config, flowCookie);
     } catch (err) {
-      const reason = err instanceof FlowInvalidError ? err.message : 'invalid login state';
+      const reason = err instanceof FlowInvalidError ? err.message : LoginMessage.InvalidFlow;
       request.log.warn(`sign-in callback refused: ${reason}`);
       return rejectLogin(request, reply, config, reason);
     }
@@ -172,7 +225,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     try {
       result = await completeLogin(config, currentUrl, flow);
     } catch (err) {
-      const reason = err instanceof OidcLoginError ? err.message : 'login failed';
+      const reason = err instanceof OidcLoginError ? err.message : LoginMessage.Failed;
       request.log.warn(`sign-in failed: ${reason}`);
       return rejectLogin(request, reply, config, reason);
     }
@@ -181,7 +234,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       const previous = readSessionCookie(config, request.headers.cookie);
       if (!previous || !validStepUp(previous.session, result.session, flow.stepUp,
         sha256Hex(previous.cookie))) {
-        return rejectLogin(request, reply, config, 'Recent sign-in for the same requester is required');
+        return rejectLogin(request, reply, config, LoginMessage.RequesterMismatch);
       }
       result.session.stepUpApproval = flow.stepUp.approvalId;
     }
@@ -191,19 +244,18 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       const attributes = { ...cookieAttrs(config), maxAgeSeconds: config.sessionMaxAgeSeconds };
       sessionCookieHeader = serializeCookie(config.cookieName, sessionCookie, attributes);
     } catch {
-      return rejectLogin(request, reply, config, 'Invalid sign-in session details');
+      return rejectLogin(request, reply, config, LoginMessage.InvalidSession);
     }
     // Stay below browser cookie limits, including the name and attributes.
     if (Buffer.byteLength(sessionCookieHeader, 'utf8') > 3800) {
-      return rejectLogin(request, reply, config,
-        'Sign-in details are too large for a session cookie');
+      return rejectLogin(request, reply, config, LoginMessage.CookieTooLarge);
     }
     reply.header('set-cookie', signedInCookies(config, sessionCookieHeader));
     request.log.info('sign-in completed');
     let destination = flow.returnTo;
     // Keep invitation acceptance and approval step-up on their own return paths.
     const path = new URL(flow.returnTo, config.redirectUri).pathname;
-    const workspace = path === '/workspace' || path.startsWith('/workspace/');
+    const workspace = path === workspacePath || path.startsWith(workspaceChildPrefix);
     if (onboarding && !flow.stepUp && workspace) {
       destination = await workspaceEntry(onboarding, config, result.session, flow.returnTo,
         request.log);

@@ -14,6 +14,9 @@ const millisecondsPerSecond = 1_000;
 /** Require the provider to ask the person to sign in again for a sensitive action. */
 const freshAuthentication = { max_age: '0', prompt: 'login' } as const;
 
+/** Tell Server when to show the organisation refusal without disclosing either account. */
+export const differentOrganisation = 'this account belongs to a different organisation';
+
 /** Thrown when the identity provider rejects or cannot complete a login. */
 export class OidcLoginError extends Error
 {
@@ -137,7 +140,7 @@ export async function completeLogin(
   {
     // The reason is fixed text. It never says which organisation the person
     // belongs to, so the callback can show or log it without leaking that.
-    throw new OidcLoginError('this account belongs to a different organisation');
+    throw new OidcLoginError(differentOrganisation);
   }
 
   // `auth_time` records when the person last signed in, not when this flow

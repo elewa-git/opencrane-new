@@ -30,6 +30,7 @@ flowchart LR
 - Build a sign-in link and record the values Server needs to check the reply.
 - Match the response to that sign-in and verify who signed in and when.
 - Keep the browser on this website after sign-in.
+- Tell Server when the account belongs to another organisation without naming it.
 - Find the provider’s sign-out page when the current session supports it.
 
 ## Processes it handles

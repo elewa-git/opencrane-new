@@ -14,4 +14,6 @@ export const SignInRejection = {
   Organisation: 'organisation',
   /** The company identity provider could not confirm sign-in. */
   Unavailable: 'unavailable',
+  /** Use the same general explanation for every other refused sign-in. */
+  Rejected: 'rejected',
 } as const;

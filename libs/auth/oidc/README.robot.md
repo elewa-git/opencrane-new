@@ -20,7 +20,9 @@ in the [flow cookie](../main/src/flow.ts). These fields make up
 `LoginVerification`. Import both types from `@opencrane/auth-oidc/types`.
 Return only the redirect URL to the browser. `completeLogin` checks the
 callback against the original values, validates the provider response and
-requires a subject and an allowed organisation.
+requires a subject and an allowed organisation. It uses the fixed
+`differentOrganisation` message when the identity does not belong here.
+Server can translate it into a public reason without copying provider details.
 
 ## Session
 

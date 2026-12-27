@@ -7,8 +7,8 @@ A missing reply and a signed-out reply call for different messages.
 
 ## Where it fits
 
-This [Identity](../README.md) package runs in the browser. The
-[session and claim stores](../../../../apps/web/state/identity/README.md)
+Web and Server use the same [Identity](../README.md) paths and rejection codes.
+The [session and claim stores](../../../../apps/web/state/identity/README.md)
 make HTTP requests and choose what to display. [Server](../../../../apps/server/README.md)
 checks the session and decides whether to accept the installation code.
 These checks read the reply in memory without contacting the identity provider.
@@ -17,12 +17,13 @@ These checks read the reply in memory without contacting the identity provider.
 flowchart LR
   browser["Web<br/>session and claim stores"] -->|checks sign-in or claims ownership| server["Server<br/>access checks"]
   browser -.-> sessions["Protocol<br/>sign-in paths and identity replies"]
+  server -.->|refusal redirect| sessions
   sessions -.-> zod["Zod<br/>field checks"]
 ```
 
 ## What it is responsible for
 
-- Name the [sign-in pages and rejection codes](src/sign-in.ts) that Web recognises.
+- Name the [sign-in pages and rejection codes](src/sign-in.ts) that Server and Web share.
 - Check the sign-in flag without retaining unrelated personal details.
 - Require the user field when a form can suggest a display name.
 - Recognise the possible outcomes of a claim and the reasons Web can explain.
