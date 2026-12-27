@@ -397,11 +397,6 @@
       "count": 3
     }
   },
-  "libs/authz/tools/src/mcp-position.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/models/main/src/mcp.ts": {
     "max-params": {
       "count": 1

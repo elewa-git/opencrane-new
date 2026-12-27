@@ -265,8 +265,8 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
       refuse();
     }
     for (const [subject, position] of evidence.positions) {
-      await requireTrackedPosition(store, silo, subject, position, release.serverId,
-        access.deadline);
+      const saved = { silo, subject, position };
+      await requireTrackedPosition(store, saved, release.serverId, access.deadline);
     }
     // Check the session that owns the lock, not a different pooled connection.
     const queryOptions = { deadline: access.deadline };

@@ -264,7 +264,8 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
       refuse();
     }
     for (const [subject, position] of evidence.positions) {
-      await requireTrackedPosition(store, silo, subject, position, release.serverId, deadline);
+      const saved = { silo, subject, position };
+      await requireTrackedPosition(store, saved, release.serverId, deadline);
     }
     requireLifetime(release);
     if (!Number.isFinite(evidence.expiresAt) || Date.now() >= evidence.expiresAt ||

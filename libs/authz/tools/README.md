@@ -53,7 +53,8 @@ Use the position saved during approval and the deadline from the access check.
 ```ts
 import { requireTrackedPosition } from '@opencrane/authz-tools';
 
-await requireTrackedPosition(store, silo, subject, savedPosition, serverId, deadline);
+const saved = { silo, subject, position: savedPosition };
+await requireTrackedPosition(store, saved, serverId, deadline);
 ```
 
 ## Where to read more

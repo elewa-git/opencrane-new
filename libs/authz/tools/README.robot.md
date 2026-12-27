@@ -3,7 +3,8 @@
 ## Inputs
 
 Use the `@opencrane/authz-tools` package from Gateway. The caller supplies the
-silo and the deadline of the current access check. Pass the saved position
+silo, subject and position as one `ApprovedPosition`. Pass the original
+deadline separately. Pass the saved position
 of the stream that granted access, even if a newer value is already visible.
 
 ## Rules

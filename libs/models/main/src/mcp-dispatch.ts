@@ -229,9 +229,10 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const target = await dispatchRemoteTarget(route, deadline, options?.remoteNetwork ?? {});
     await requireGatewayPosition(store, silo, permit.gatewayBinding,
       acknowledged, deadline);
-    const position = await store.head(`mcp-${route.serverId}`, deadline);
-    await requireOnlyAdmissions(store, silo, `mcp-${route.serverId}`,
-      permit.catalogueSequence, position, deadline);
+    const subject = `mcp-${route.serverId}`;
+    const position = await store.head(subject, deadline);
+    const approval = { silo, subject, position: permit.catalogueSequence };
+    await requireOnlyAdmissions(store, approval, position, deadline);
     let memoryContext: string | undefined;
     if (permit.memory) {
       memoryContext = await permit.memory.sign(permit.memoryBinding, permit.expiresAt);
@@ -465,8 +466,8 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
         throw new Error('MCP admission refused');
       }
       const currentPosition = await store.head(subject, deadline);
-      await requireOnlyAdmissions(store, silo, subject, expectedSequence,
-        currentPosition, deadline);
+      const saved = { silo, subject, position: expectedSequence };
+      await requireOnlyAdmissions(store, saved, currentPosition, deadline);
       expectedSequence = currentPosition;
     }
     throw new Error('MCP admission refused');
