@@ -219,10 +219,12 @@ The dispatcher checkpoint stays unchanged. Workers remain stopped throughout.
 
 The command inserts one job batch per matching handler, then updates retention
 and order in one statement. It logs events scanned and jobs queued after each
-chunk. History timeouts retry the chunk up to five times, with delays of 250 ms,
-500 ms, 1 s, 2 s and 4 s. Other failures stop immediately. Committed chunks remain
-available for the next attempt. Removed handlers/types and order-only changes
-skip the history scan. New queues may remain after failure; no reaction runs here.
+chunk. A timeout or a missing position in the event log restarts the same
+[batch](src/upgrade-scan.ts) up to five times, with delays of 250 ms, 500 ms,
+1 s, 2 s and 4 s. A foreign event or another failure stops the scan at once.
+The next attempt reuses committed batches. Removing a handler or an event type,
+or changing their order alone, needs no history scan when applying the upgrade.
+New queues may remain after failure. No reaction runs here.
 Events beyond the checkpoint stay with the durable consumer after restart.
 
 Dry-run takes no advisory lock, creates no tables or queues, and writes nothing.

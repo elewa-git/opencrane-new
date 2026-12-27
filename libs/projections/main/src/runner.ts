@@ -1,3 +1,5 @@
+/** @file Replay consecutive events and commit each projection's work with its checkpoint. */
+
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { EventStore } from "@opencrane/event-store/jetstream";
 import type { StoredEvent } from "@opencrane/event-store/contract";
@@ -34,6 +36,9 @@ interface EventSubscription {
   stop: AbortController;
   iterator: AsyncIterator<StoredEvent, unknown>;
 }
+
+/** Report a missing event consistently to replay and handler subscription upgrades. */
+export const incompleteHistoryMessage = 'EVENTS stream is incomplete';
 
 const replayIdleMs = 1_000;
 
@@ -150,7 +155,7 @@ export async function* readEvents(
     while (sequence < toSequence) {
       const next = await acquireRead('event', nextEvent, recover);
       if (next.done || next.value.sequence !== sequence + 1) {
-        throw new Error("EVENTS stream is incomplete");
+        throw new Error(incompleteHistoryMessage);
       }
       sequence = next.value.sequence;
       yield next.value;

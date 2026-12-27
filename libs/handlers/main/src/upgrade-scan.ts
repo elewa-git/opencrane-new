@@ -1,10 +1,17 @@
+/** @file Count subscription changes and queue historical jobs in restartable batches. */
+
 import { setTimeout as delay } from 'node:timers/promises';
-import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/projections/runner';
+
+import {
+  EventReadTimeoutError, incompleteHistoryMessage, readEvents, type EventSource,
+} from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
 import type { UpgradeScan, UpgradeSession } from './dispatcher.types.ts';
 import type { HandlerRuntime } from './queue.ts';
+
+/** Ignore only PostgreSQL workers that cannot write new application data during an upgrade. */
 const safeMaintenanceBackends = new Set([
   // Start vacuum workers without applying application changes.
   'autovacuum launcher',
@@ -22,45 +29,75 @@ const safeMaintenanceBackends = new Set([
   'logical replication launcher',
 ]);
 
-export async function requireOnlySession(db: Query): Promise<void> {
+/** Refuse a competing database session before changing the saved subscriptions or job queue. */
+export async function requireOnlySession(db: Query): Promise<void>
+{
   const sessions = await db.query<UpgradeSession>(
     'SELECT backend_type FROM pg_stat_activity WHERE datname = current_database() ' +
     'AND pid <> pg_backend_pid()',
   );
-  function isBlockingSession(session: UpgradeSession) {
+  /** Treat a session we cannot identify as a possible writer. */
+  function isBlockingSession(session: UpgradeSession)
+  {
     return session.backend_type === null || !safeMaintenanceBackends.has(session.backend_type);
   }
-  if (sessions.rows.some(isBlockingSession)) {
+  if (sessions.rows.some(isBlockingSession))
+  {
     throw new Error('There are other database sessions connected to the handlers database; ' +
       'stop every worker, dispatcher and database client before upgrading');
   }
 }
 
+/** Bound the number of events held in memory before the next transaction. */
 const chunkSize = 256;
+/** Allow five retries after the first failed batch read. */
+const historyRetryLimit = 5;
+/** Start with a short pause and double it after each interruption. */
+const initialRetryMs = 250;
+/** Keep the last delay within the operator's four-second limit. */
+const maximumRetryMs = 4_000;
+/** Recognise timeout errors from the underlying event subscription. */
+const timeoutName = 'TimeoutError';
+/** Older readers report a timeout or a gap by message alone. */
+const transientReadMessages = new Set([incompleteHistoryMessage, 'timeout', 'TIMEOUT']);
 
-function canRetryHistoryRead(error: unknown) {
-  return error instanceof Error && (error instanceof EventReadTimeoutError ||
-    error.name === 'TimeoutError' ||
-    ['EVENTS stream is incomplete', 'timeout', 'TIMEOUT'].includes(error.message));
+/** Only retry temporary event log interruptions within the current batch. */
+function canRetryHistoryRead(error: Error): boolean
+{
+  return error instanceof EventReadTimeoutError ||
+    error.name === timeoutName || transientReadMessages.has(error.message);
 }
 
-async function readChunk(source: EventSource, from: number, to: number,
-  runtime: HandlerRuntime) {
-  for (let attempt = 0; ; attempt++) {
+/** Re-read the whole batch on a timeout or gap. Reject a foreign event immediately. */
+async function readChunk(
+  source: EventSource,
+  from: number,
+  to: number,
+  runtime: HandlerRuntime,
+): Promise<EventEnvelope[]>
+{
+  for (let attempt = 0; ; attempt++)
+  {
     const rows: EventEnvelope[] = [];
-    try {
-      for await (const row of readEvents(source, from, to)) {
-        if (row.event.silo !== runtime.options.silo) {
+    try
+    {
+      for await (const row of readEvents(source, from, to))
+      {
+        if (row.event.silo !== runtime.options.silo)
+        {
           throw new Error('Dispatcher silo mismatch in EVENTS history');
         }
         rows.push(row.event);
       }
       return rows;
-    } catch (error) {
-      if (!canRetryHistoryRead(error) || attempt >= 5) {
+    }
+    catch (error)
+    {
+      if (!(error instanceof Error) || !canRetryHistoryRead(error) || attempt >= historyRetryLimit)
+      {
         throw error;
       }
-      const retryInMs = Math.min(250 * 2 ** attempt, 4000);
+      const retryInMs = Math.min(initialRetryMs * 2 ** attempt, maximumRetryMs);
       const fields = { err: error, fromSequence: from, retryInMs };
       runtime.options.logger.warn(fields, 'History read timed out; retrying the same chunk');
       await delay(retryInMs);
@@ -68,27 +105,43 @@ async function readChunk(source: EventSource, from: number, to: number,
   }
 }
 
-async function queueChunk(runtime: HandlerRuntime, events: EventEnvelope[],
-  changes: SubscriptionChange[], tx?: Query, queuedBefore = 0): Promise<number> {
+/** Count both additions and removals. Only enqueue added events in a real upgrade. */
+async function queueChunk(
+  runtime: HandlerRuntime,
+  events: EventEnvelope[],
+  changes: SubscriptionChange[],
+  tx?: Query,
+  queuedBefore = 0,
+): Promise<number>
+{
   let queued = 0;
-  for (const change of changes) {
-    function matchesAdded(event: EventEnvelope) {
+  for (const change of changes)
+  {
+    /** Pick work the old handler could not have received. */
+    function matchesAdded(event: EventEnvelope)
+    {
       return change.addedTypes.includes(event.type);
     }
-    function matchesChanged(event: EventEnvelope) {
-      return change.addedTypes.includes(event.type) || change.removedTypes.includes(event.type);
+    /** Include events whose handler is being removed in the operator's count. */
+    function matchesChanged(event: EventEnvelope)
+    {
+      return matchesAdded(event) || change.removedTypes.includes(event.type);
     }
     const matching = events.filter(matchesAdded);
     const changedEvents = events.filter(matchesChanged);
     change.eventCount += changedEvents.length;
-    if (!tx || !matching.length) {
+    if (!tx || !matching.length)
+    {
       continue;
     }
-    function named(handler: typeof runtime.options.handlers[number]) {
+    /** Resolve the handler in the current worker before queuing its first historical job. */
+    function named(handler: typeof runtime.options.handlers[number])
+    {
       return handler.name === change.handler;
     }
     const handler = runtime.options.handlers.find(named);
-    if (!handler) {
+    if (!handler)
+    {
       throw new Error('Backfill handler missing');
     }
     queued += await runtime.enqueueBatch(handler, matching, tx, queuedBefore + queued);
@@ -115,7 +168,8 @@ export async function scanUpgrade(
     return change.addedTypes.length > 0 || (dryRun && change.removedTypes.length > 0);
   }
   const needsHistory = counts.some(needsScan);
-  if (!dryRun) {
+  if (!dryRun)
+  {
     await runtime.options.db.query(`CREATE TABLE IF NOT EXISTS handler_upgrade (
       id INTEGER PRIMARY KEY CHECK (id = 1), manifest TEXT NOT NULL, previous TEXT NOT NULL,
       target BIGINT NOT NULL, sequence BIGINT NOT NULL, counts JSONB NOT NULL, jobs BIGINT NOT NULL,
@@ -126,24 +180,31 @@ export async function scanUpgrade(
       [manifest, previous, target, JSON.stringify(counts)],
     );
   }
-  if (!needsHistory) {
+  if (!needsHistory)
+  {
     const fields = { changes };
     let message = 'Only subscription order changed; no history scan is needed';
-    if (changes.length) {
+    if (changes.length)
+    {
       message = 'Only subscriptions were removed; no history scan is needed';
     }
     runtime.options.logger.info(fields, message);
     return counts;
   }
-  while (sequence < target) {
-    if (!dryRun) {
+  while (sequence < target)
+  {
+    if (!dryRun)
+    {
       await requireOnlySession(runtime.options.db);
     }
     const end = Math.min(sequence + chunkSize, target);
     const events = await readChunk(source, sequence + 1, end, runtime);
-    if (dryRun) {
+    if (dryRun)
+    {
       await queueChunk(runtime, events, counts);
-    } else {
+    }
+    else
+    {
       /** Commit each batch and its cumulative counts together so a restart can resume it. */
       async function saveChunk(tx: Query)
       {
