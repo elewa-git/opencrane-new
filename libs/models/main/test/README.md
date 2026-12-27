@@ -7,15 +7,16 @@
 Choose an account and check access → **Test whether the call can proceed** → Send the call or refuse it
 
 An assistant needs the right account, connection and permission before it uses a model or tool.
-The tests in this folder check account selection, credential access and Memory rights.
+The tests in this folder check account selection and credential access.
 Related integration suites check the start of a call, payment choices, spending limits and the final
 usage report. A failure in these checks could mean that someone is charged twice, a removed
 member can still spend, or a private error reaches a reply.
 
 ## What it is responsible for
 
-Three local checks cover [account selection](connection-selection.test.ts),
-[credential access](credential-broker.test.ts) and [Memory rights](memory-rights.test.ts).
+Two local checks cover [account selection](connection-selection.test.ts) and
+[credential access](credential-broker.test.ts). The [Memory rights test](../../../../tests/integration/models/memory/test/memory-rights.test.ts)
+belongs to the [Memory integration suite](../../../../tests/integration/models/memory/README.md).
 The [account selection suite](../../../../tests/integration/models/account-selection/README.md) checks
 [sign-in selection](../../../../tests/integration/models/account-selection/test/oauth-selection.test.ts) and
 [catalogue renewal history](../../../../tests/integration/models/account-selection/test/catalogue-renewal-history.test.ts) across components.
@@ -125,10 +126,10 @@ leads to another package or test suite. Most checks that span packages are in th
 ## How it connects
 
 Developers run these tests against the models code to find out whether a change has weakened
-account selection, credential access or Memory rights.
+account selection or credential access.
 
 The tests in this folder exercise the [main implementation](../src/README.md),
-including account selection, credential access and Memory rights. They share
+including account selection and credential access. They share
 scenarios with other suites through the [test fixtures](../../../../tests/fixtures/README.md).
 Peer package suites live beside their own libraries in
 [Model routing](../../routing/README.md), [Model requests](../../requests/README.md),

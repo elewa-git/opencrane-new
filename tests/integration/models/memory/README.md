@@ -4,7 +4,7 @@
 
 **Deciding whether an assistant may use personal Memory tools**
 
-A Memory request arrives with signed context and a time limit → **These tests vary its claims, timing and installed policy** → A developer reviews which requests and policy changes were accepted or refused
+A Memory request arrives with signed context and a time limit → **These tests vary its claims, timing, saved access and installed policy** → A developer reviews which requests and policy changes were accepted or refused
 
 Personal memory needs a reliable match between the request and its signed context. Accepting
 altered claims could expose or change the wrong person's memories.
@@ -12,7 +12,7 @@ altered claims could expose or change the wrong person's memories.
 ## Where it fits
 
 Changes to Memory checks or tool installation give a developer reason to run this suite. The
-assertions identify a broken deadline, claim check or policy upgrade.
+assertions identify a broken deadline, claim check, saved access check or policy upgrade.
 
 ### Business logic
 

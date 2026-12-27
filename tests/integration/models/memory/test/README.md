@@ -13,5 +13,7 @@ administrator's decision.
   examine signed context validation
 - [memory-policy.test.ts](memory-policy.test.ts) — Exercise catalogue expiry, resumed
   installation, lookalike refusal and policy upgrades
+- [memory-rights.test.ts](memory-rights.test.ts) — Check saved grants and revocations, including
+  the risk that a cached Remember policy outlives its original catalogue expiry
 
 [Verification](../README.robot.md#verification)
