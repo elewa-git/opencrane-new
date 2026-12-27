@@ -2,6 +2,9 @@
 
 import type { z } from 'zod';
 
+import type { chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
+
+import type { AnswerField } from '../response-values.ts';
 import type { LocalCall, ModelRequest } from '../model-request.types.ts';
 import type { manageUsageUrl } from './provider.ts';
 import type { ChatGptRenewal } from './renewal.ts';
@@ -31,23 +34,29 @@ export type AdmitReply = {
 /** Compare only the kind and name when matching an offered tool within its namespace. */
 export type OfferedTool = Pick<NonNullable<ModelRequest['tools']>[number], 'type' | 'name'>;
 
+type LimitReached = typeof chatGptPlanRefusalSchema.shape.reason.enum.usage_limit;
+type OtherRefusal =
+  | typeof chatGptPlanRefusalSchema.shape.reason.enum.rate_limited
+  | typeof chatGptPlanRefusalSchema.shape.reason.enum.usage_unavailable
+  | typeof chatGptPlanRefusalSchema.shape.reason.enum.uncertain;
+
 /** Offer the provider's usage page only for a confirmed personal plan limit. */
 export type UsageRefusal =
   | {
     /** The provider confirmed that the plan reached its usage limit. */
-    status: 'usage_limit';
+    status: LimitReached;
     /** Use only the fixed address owned by the provider integration. */
     manageUsageUrl: typeof manageUsageUrl;
   }
   | {
     /** Distinguish a busy service, unreadable usage and an uncertain dispatch. */
-    status: 'rate_limited' | 'usage_unavailable' | 'uncertain';
+    status: OtherRefusal;
   };
 
 /** Release the completed answer after checking the model and all returned tool requests. */
 export type CompletedReply = {
   /** The stream ended with confirmation from the requested model. */
-  status: 'completed';
+  status: typeof AnswerField.Completed;
   /** Use the collected text, which may be empty when the model requested tools. */
   text: string;
   /** Keep checked local calls until the approved model step records them. */
