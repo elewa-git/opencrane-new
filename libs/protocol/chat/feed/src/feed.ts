@@ -7,20 +7,47 @@ import {
 } from '@opencrane/events-conversations-activity/tool-activity';
 import { commandActivityLabelSchema }
   from '@opencrane/events-conversations-activity/command-activity';
+import { ChildPublicationKind } from '@opencrane/events-conversations-children/publication';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
-import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { DecisionEventType } from '@opencrane/events-decisions';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
+const text = z.string();
+const optionalText = text.optional();
+const integer = z.int();
+const nonnegative = integer.nonnegative();
+const positive = integer.positive();
+const flag = z.boolean();
+const timestamp = text.datetime();
+const conversationTopic = z.literal('conversation');
+const subscription = 'subscribe';
+const protocolVersion = z.literal(1);
+
 /** Check whether the assistant’s computer is ready, starting, recovering or unnecessary. */
-export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
+export const computerStateSchema = z.enum({
+  /** The computer can take work. */
+  ready: 'ready',
+  /** The computer is preparing to run the assistant. */
+  starting: 'starting',
+  /** The dispatcher is restoring the computer after an interruption. */
+  recovering: 'recovering',
+  /** The conversation does not use an assistant computer. */
+  not_applicable: 'not_applicable',
+} as const);
+
 /** Ask for live updates after the last conversation position the browser has seen. */
-export const chatSubscribeSchema = z.object({ type: z.literal('subscribe'), topic: z.literal('conversation'),
-  conversationId: chatIdSchema, since: z.int().nonnegative(), generation: z.int().nonnegative().optional() }).strict();
+export const chatSubscribeSchema = z.strictObject({
+  type: z.literal(subscription),
+  topic: conversationTopic,
+  conversationId: chatIdSchema,
+  since: nonnegative,
+  generation: nonnegative.optional(),
+});
 
 // Only the display fields are optional. A saved decision still needs an outcome.
 const toolRowDataSchema = z.object({
@@ -29,10 +56,14 @@ const toolRowDataSchema = z.object({
 const decisionRowDataSchema = z.object({
   outcome: decisionRecordedDataSchema.shape.outcome.optional(),
 });
+
+const maximumPreviewLength = 16_384;
+const preview = text.max(maximumPreviewLength);
 const commandRowDataSchema = z.object({
   activityLabel: commandActivityLabelSchema.optional(),
-  preview: z.string().max(16_384).optional(),
+  preview: preview.optional(),
 });
+
 const dispatchFields = toolDispatchRecordedDataSchema.shape;
 // Check only display fields here. Keep adapter evidence checks on the full stored event.
 const toolDispatchDisplayDataSchema = z.strictObject({
@@ -50,44 +81,51 @@ const toolDispatchDisplayDataSchema = z.strictObject({
   evidence: dispatchFields.evidence,
 });
 
-// The index signature must allow the pending browser row to omit its attachment list.
+const attachmentIds = z.array(chatIdSchema);
+const publicationKind = z.enum([ChildPublicationKind.Final, ChildPublicationKind.Interim]);
+const startTime = z.iso.datetime();
+const exitCode = z.number();
+const displayData = z.object({
+  text: optionalText,
+  turnId: optionalText,
+  callId: optionalText,
+  nativeRequestId: optionalText,
+  serverName: optionalText,
+  serverId: optionalText,
+  toolName: optionalText,
+  status: optionalText,
+  durationMs: nonnegative.optional(),
+  logicalRequestId: optionalText,
+  startedAt: startTime.optional(),
+  evidence: toolDispatchRecordedDataSchema.shape.evidence.optional(),
+  outcome: optionalText,
+  requestId: optionalText,
+  approvalId: optionalText,
+  messageId: optionalText,
+  authorId: optionalText,
+  attachmentIds: attachmentIds.optional(),
+  closedBy: optionalText,
+  conversationId: optionalText,
+  publicationKind: publicationKind.optional(),
+  path: optionalText,
+  exitCode: exitCode.optional(),
+  activityLabel: commandRowDataSchema.shape.activityLabel,
+  preview: commandRowDataSchema.shape.preview,
+  commandDigest: optionalText,
+  reason: optionalText,
+  contentType: optionalText,
+});
+
+// A pending message can omit attachments. Future fields must still be JSON when present.
 const extraChatField = messageJsonSchema.optional();
 const chatDisplayRow = z.object({
-  id: z.string(),
-  position: z.int().nonnegative(),
-  type: z.string(),
-  time: z.string(),
-  data: z.object({
-    text: z.string().optional(),
-    turnId: z.string().optional(),
-    callId: z.string().optional(),
-    nativeRequestId: z.string().optional(),
-    serverName: z.string().optional(),
-    serverId: z.string().optional(),
-    toolName: z.string().optional(),
-    status: z.string().optional(),
-    durationMs: z.int().nonnegative().optional(),
-    logicalRequestId: z.string().optional(),
-    startedAt: z.iso.datetime().optional(),
-    evidence: toolDispatchRecordedDataSchema.shape.evidence.optional(),
-    outcome: z.string().optional(),
-    requestId: z.string().optional(),
-    approvalId: z.string().optional(),
-    messageId: z.string().optional(),
-    authorId: z.string().optional(),
-    attachmentIds: z.array(chatIdSchema).optional(),
-    closedBy: z.string().optional(),
-    conversationId: z.string().optional(),
-    publicationKind: z.enum(['final', 'interim']).optional(),
-    path: z.string().optional(),
-    exitCode: z.number().optional(),
-    activityLabel: commandRowDataSchema.shape.activityLabel,
-    preview: commandRowDataSchema.shape.preview,
-    commandDigest: z.string().optional(),
-    reason: z.string().optional(),
-    contentType: z.string().optional(),
-  }).catchall(extraChatField),
+  id: text,
+  position: nonnegative,
+  type: text,
+  time: text,
+  data: displayData.catchall(extraChatField),
 });
+
 type DisplayRow = z.output<typeof chatDisplayRow>;
 
 /** Keep the original error for a chat whose membership does not match its mode. */
@@ -142,49 +180,86 @@ function validateRowFields(row: DisplayRow, context: z.RefinementCtx): void
 /** Check the fields a client can display for each kind of saved conversation event. */
 export const chatRowSchema = chatDisplayRow.superRefine(validateRowFields);
 
-const chatUpdateSchema = z.object({ version: z.literal(1), topic: z.literal('conversation'), conversationId: z.string(),
-  type: z.enum(['event', 'ready', 'resync', 'refused']), position: z.int().nonnegative(), generation: z.int().nonnegative(),
+/** Name the ways Server can respond to a subscription. */
+const update = z.enum({
+  /** Add the saved event to the browser’s history. */
+  event: 'event',
+  /** The client has caught up with saved history. */
+  ready: 'ready',
+  /** The browser needs a fresh page before it can resume updates. */
+  resync: 'resync',
+  /** The subscription cannot continue. */
+  refused: 'refused',
+} as const);
+
+const chatUpdateSchema = z.strictObject({
+  version: protocolVersion,
+  topic: conversationTopic,
+  conversationId: text,
+  type: update,
+  position: nonnegative,
+  generation: nonnegative,
   row: chatRowSchema.optional(),
   computerState: computerStateSchema.optional(),
-  computerRecovered: z.boolean().optional(),
-  computerLostAt: z.string().datetime().optional(),
-  dispatcherReady: z.boolean().optional(),
-}).strict();
+  computerRecovered: flag.optional(),
+  computerLostAt: timestamp.optional(),
+  dispatcherReady: flag.optional(),
+});
 
 /** Use the checked conversation frame names when deciding whether to reload or clear a chat. */
-export const chatUpdateKind = chatUpdateSchema.shape.type.enum;
+export const chatUpdateKind = update.enum;
 
+const budgetStop = 'budget_stop';
+const excluded = z.never();
+const absent = excluded.optional();
 const budgetStopNotificationSchema = chatUpdateSchema.extend({
-  type: z.literal('budget_stop'),
+  type: z.literal(budgetStop),
   turnId: chatIdSchema,
-  row: z.never().optional(),
-  computerState: z.never().optional(),
-  computerRecovered: z.never().optional(),
-  computerLostAt: z.never().optional(),
-  dispatcherReady: z.never().optional(),
+  row: absent,
+  computerState: absent,
+  computerRecovered: absent,
+  computerLostAt: absent,
+  dispatcherReady: absent,
 });
+
+const reply = 'private_reply';
+const privateFields = chatRowSchema.shape.data.pick({ text: true, turnId: true });
+const privatePayload = privateFields.required();
+
 /** Check private output against the conversation, turn and input that requested it. */
 export const privateReplySchema = z.strictObject({
-  version: z.literal(1), topic: z.literal('conversation'), type: z.literal('private_reply'),
-  conversationId: chatIdSchema, turnId: chatIdSchema, threadId: chatIdSchema,
-  generation: z.int().positive(), inputGeneration: chatIdSchema,
-  data: chatRowSchema.shape.data.pick({ text: true, turnId: true }).required().strict(),
+  version: protocolVersion,
+  topic: conversationTopic,
+  type: z.literal(reply),
+  conversationId: chatIdSchema,
+  turnId: chatIdSchema,
+  threadId: chatIdSchema,
+  generation: positive,
+  inputGeneration: chatIdSchema,
+  data: privatePayload.strict(),
 });
+
+const outputCleared = 'private_output_cleared';
 const privateReplyPayloadFields = { data: true } as const;
 const privateReplyIdentitySchema = privateReplySchema.omit(privateReplyPayloadFields);
-const privateOutputClearedShape = {
-  type: z.literal('private_output_cleared'),
-};
+const privateOutputClearedShape = { type: z.literal(outputCleared) };
+
 /** Identify the private reply the browser must remove when its output is cleared. */
 export const privateOutputClearedSchema = privateReplyIdentitySchema.extend(privateOutputClearedShape);
+
 /** Accept an ordinary chat update or a budget stop tied to a specific turn. */
 export const chatMessageSchema = z.union([chatUpdateSchema, budgetStopNotificationSchema]);
 
+const earlierPosition = positive.nullable();
+
 /** Check a page of chat rows and the position from which live updates can continue. */
 export const chatFeedSchema = z.object({
-  rows: z.array(chatRowSchema), position: z.int().nonnegative(), generation: z.int().nonnegative(),
-  before: z.int().positive().nullable().optional(),
-  computerState: computerStateSchema, computerRecovered: z.boolean().optional(),
-  computerLostAt: z.string().datetime().optional(),
-  dispatcherReady: z.boolean().optional(),
+  rows: z.array(chatRowSchema),
+  position: nonnegative,
+  generation: nonnegative,
+  before: earlierPosition.optional(),
+  computerState: computerStateSchema,
+  computerRecovered: flag.optional(),
+  computerLostAt: timestamp.optional(),
+  dispatcherReady: flag.optional(),
 });
