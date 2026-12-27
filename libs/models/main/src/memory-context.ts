@@ -227,6 +227,10 @@ async function confirmReadOnlyMemoryAccess(
   await confirmDecisionAccess(activity, fresh, false);
 }
 
+/**
+ * Default to the requester's personal Memory. Allow assistant notes or the assistant's
+ * group only after checking ownership and any required membership before the deadline.
+ */
 async function selectedMemoryScope(store: EventStore, binding: Binding, claims: ThreadIdentity,
   selectedScopeId: string | undefined,
   fresh: Awaited<ReturnType<typeof authorityFence>>,
