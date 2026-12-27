@@ -10,7 +10,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 
 type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 

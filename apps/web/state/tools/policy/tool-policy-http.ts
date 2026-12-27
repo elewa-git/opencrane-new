@@ -1,8 +1,10 @@
 /** @file Send the reviewed tool modes and check the policy confirmed by Server. */
 
 import {
-  readSavedToolPolicy, toolPolicyReplySchema, type ToolModeCommand, type ToolPolicy,
+  readSavedToolPolicy,
+  toolPolicyReplySchema,
 } from '@opencrane/protocol-tools-policy';
+import type { ToolModeCommand, ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import { integrationServerUrl } from '../register-address';
 import type { PolicyTool, ToolPolicyMode } from './tool-policy.types';
 

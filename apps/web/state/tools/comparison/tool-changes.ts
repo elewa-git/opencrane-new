@@ -4,7 +4,7 @@
  * lacks a complete definition for a tool it lists.
  */
 
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import { toolReviewDefinitionSchema } from '@opencrane/protocol-tools-definitions';
 import type {
   ToolReviewDefinition as Definition, ToolReviewField, ToolReviewInput,

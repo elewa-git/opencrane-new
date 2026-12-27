@@ -4,7 +4,7 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { grantStream } from '@opencrane/authz/members';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
-import type { ToolModeCommand } from '@opencrane/protocol-tools-policy';
+import type { ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readApproval, decideApproval } from '../../src/approvals.ts';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';

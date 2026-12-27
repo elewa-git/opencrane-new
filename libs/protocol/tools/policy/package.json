@@ -6,7 +6,8 @@
   "description": "Check the tool modes offered for review and the policy Server confirms after a save.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/integrations.ts"
+    ".": "./src/integrations.ts",
+    "./types": "./src/integrations.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

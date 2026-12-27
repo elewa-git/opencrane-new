@@ -7,7 +7,7 @@ import { afterEach, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 
 import { identityEvidence, reviewedIdentity } from '../src/identity.ts';
 import * as policyReader from '@opencrane/tools-review/choices';

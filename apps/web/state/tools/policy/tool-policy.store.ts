@@ -2,8 +2,9 @@
 
 import { computed, signal, type Signal } from '@angular/core';
 import {
-  toolPolicySchema, type ToolPolicy, type ToolModeCommand,
+  toolPolicySchema,
 } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy, ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 import { readStoredPublication } from '../publication/publication-reference';
 import {

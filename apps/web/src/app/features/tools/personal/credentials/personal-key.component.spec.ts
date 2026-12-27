@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import type { z } from 'zod';
 import {
-  connectionSelectionBodySchema, pendingPersonalKeySchema, personalKeyCommandSchema,
-  type personalKeySelectionSchema, type PersonalConnectionSettings,
+  connectionSelectionBodySchema,
+  pendingPersonalKeySchema,
+  personalKeyCommandSchema,
+  type personalKeySelectionSchema,
 } from '@opencrane/protocol-tools-personal';
+import type { PersonalConnectionSettings } from '@opencrane/protocol-tools-personal/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonalKeyComponent } from './personal-key.component';
 

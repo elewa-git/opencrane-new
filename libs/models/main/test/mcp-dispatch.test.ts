@@ -41,7 +41,7 @@ import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';
 import { grantStream } from '@opencrane/authz/members';
 import { decideApproval, readApproval } from '../src/approvals.ts';
 import { ingestUsage } from '../src/admission/gateway.ts';
-import type { ToolModeCommand } from '@opencrane/protocol-tools-policy';
+import type { ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { priceTableId } from '@opencrane/models-pricing';

@@ -1,4 +1,4 @@
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { describe, expect, it } from 'vitest';
 import {

@@ -7,11 +7,11 @@ import {
   personalProfileListSchema,
   personalRevokeChangeSchema,
   personalRevokeReceiptSchema,
-  type PersonalProfileMetadata,
 } from '@opencrane/protocol-tools-personal';
 import type {
   PersonalProfileDetail,
-  PersonalProfileRow,
+  PersonalProfileMetadata,
+  PersonalProfileRow
 } from '@opencrane/protocol-tools-personal/types';
 import { ToolListState } from '../my-tools.types';
 

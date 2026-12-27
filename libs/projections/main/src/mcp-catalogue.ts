@@ -16,7 +16,8 @@ import {
   CatalogueStage, catalogueRowStatus, catalogueStageStatus, unavailableCatalogueStatus,
 } from '@opencrane/projections-tools-catalogue/status';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol-tools-policy';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
 import type { Query } from './db.ts';

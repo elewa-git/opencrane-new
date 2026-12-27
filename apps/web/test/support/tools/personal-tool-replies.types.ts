@@ -8,12 +8,12 @@ import type {
   personalProfileListSchema,
   personalRevokeReceiptSchema,
   savedPersonalKeySchema,
-  PersonalConnectionSettings,
 } from '@opencrane/protocol-tools-personal';
 import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import type {
+  PersonalConnectionSettings,
   PersonalProfileDetail,
-  PersonalProfileRow,
+  PersonalProfileRow
 } from '@opencrane/protocol-tools-personal/types';
 
 /** Reply to one of the three reads that determine which assistants can use a personal key. */

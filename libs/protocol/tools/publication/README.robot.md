@@ -18,7 +18,7 @@ and configuration digests, and the request and observation times.
 
 ## Checking the saved policy
 
-`isReadyPublication` reads the [ToolPolicy](../policy/src/integrations.ts) type.
+`isReadyPublication` reads the [ToolPolicy](../policy/src/integrations.types.ts) type.
 It rejects expired policies, future observations and observations that predate
 the request. If a policy names a publication, the command, review revision and
 fragment digest must match.

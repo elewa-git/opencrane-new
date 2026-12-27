@@ -5,7 +5,7 @@ import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projectio
 import { readPublication } from '@opencrane/projections/publication-status';
 import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { loadToolAccess } from './policy/access-reads.ts';
 

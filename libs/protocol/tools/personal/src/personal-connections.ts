@@ -47,9 +47,6 @@ const myToolSchema = personalTool.refine(validSetup);
 /** Check the tools a member can manage or use. */
 export const myToolsSchema = z.strictObject({ rows: z.array(myToolSchema) });
 
-/** Describe one visible tool and its connection state. */
-export type MyTool = z.infer<typeof myToolSchema>;
-
 /** Validate the saved revision and public details of an account. */
 export const personalProfileMetadataSchema = z.object({
   serverId: identifier, profileId: identifier, profileRevision: z.int().positive(),
@@ -58,9 +55,6 @@ export const personalProfileMetadataSchema = z.object({
   serverAvailable: z.boolean(), callsAvailable: z.literal(false),
   accountLabel: z.string().max(255).optional(), controlRevision: z.int().nonnegative().optional(),
 }).strict();
-
-/** Expose the saved account fields a member can see. */
-export type PersonalProfileMetadata = z.infer<typeof personalProfileMetadataSchema>;
 
 const authentication = z.enum(PersonalAuthentication);
 const maximumAssistantCount = 100;
@@ -77,9 +71,6 @@ export const personalConnectionSettingsSchema = z.strictObject({
   authentication: authentication.optional(),
   allowedAssistantIds: allowedAssistants.optional(),
 });
-
-/** Describe the settings a member can inspect before changing a connection. */
-export type PersonalConnectionSettings = z.infer<typeof personalConnectionSettingsSchema>;
 
 /** Check a key and its expected revision before asking the verification agent to use it. */
 export const personalKeyCommandSchema = z.object({
@@ -187,9 +178,6 @@ export const personalKeySelectionSchema = z.object({
   status: z.literal('selected'), changeRef: z.string(),
 });
 
-/** Identify a pending save or selection without retaining the key. */
-export type PendingPersonalKey = z.infer<typeof pendingPersonalKeySchema>;
-
 const personalOAuthChatSchema = z.strictObject({
   conversation: recordIdSchema, profileId: z.uuid(), expiresAt: z.int().positive(),
 });
@@ -202,9 +190,6 @@ const pendingPersonalOAuthSchema = z.strictObject({ profileId: z.uuid() });
 export const savedPersonalOAuthAttemptSchema = z.union([
   pendingPersonalOAuthSchema, savedPersonalOAuthConsentSchema,
 ]);
-
-/** Remember which chat to reopen after consent for the intended profile. */
-export type PersonalOAuthChat = z.infer<typeof personalOAuthChatSchema>;
 
 const assistantNameSchema = z.string();
 const nullableAssistantNameSchema = assistantNameSchema.nullable();

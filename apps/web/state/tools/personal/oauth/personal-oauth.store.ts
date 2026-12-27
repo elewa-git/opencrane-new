@@ -4,10 +4,14 @@ import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
 
 import {
-  personalOAuthHandoffMs, PersonalOAuthOutcome,
-  personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
-  type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
+  personalOAuthHandoffMs,
+  PersonalOAuthOutcome,
+  personalOAuthConsentSchema,
+  personalOAuthCompletionSchema,
+  savedPersonalOAuthAttemptSchema,
+  type personalOAuthConsentCommandSchema,
 } from '@opencrane/protocol-tools-personal';
+import type { PersonalOAuthChat } from '@opencrane/protocol-tools-personal/types';
 
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 import { consentReview } from './oauth-scopes';

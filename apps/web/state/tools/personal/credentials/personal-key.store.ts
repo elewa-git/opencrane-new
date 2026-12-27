@@ -3,11 +3,20 @@
 import { signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  personalConnectionSettingsSchema, personalProfileMetadataSchema, personalKeyCommandSchema,
-  pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
-  personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings,
-  type PersonalProfileMetadata, type connectionSelectionBodySchema,
+  personalConnectionSettingsSchema,
+  personalProfileMetadataSchema,
+  personalKeyCommandSchema,
+  pendingPersonalKeySchema,
+  savedPersonalKeySchema,
+  personalKeyChangeSchema,
+  personalKeySelectionSchema,
+  type connectionSelectionBodySchema,
 } from '@opencrane/protocol-tools-personal';
+import type {
+  PendingPersonalKey,
+  PersonalConnectionSettings,
+  PersonalProfileMetadata
+} from '@opencrane/protocol-tools-personal/types';
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 
 /** Give the store access to the form only when submitting a key or reporting a result. */

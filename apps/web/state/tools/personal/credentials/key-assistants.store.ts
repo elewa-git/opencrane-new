@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { chatContextSchema } from '@opencrane/protocol-chat-context';
 import {
   personalConnectionSettingsSchema,
-  type PersonalConnectionSettings,
   keyAssistantListSchema,
   keyAssistantReceiptSchema,
   pendingKeyAssistantSchema,
   connectionSelectionBodySchema,
 } from '@opencrane/protocol-tools-personal';
+import type { PersonalConnectionSettings } from '@opencrane/protocol-tools-personal/types';
 
 import { RequestProblem } from '../../../connection/reads/request-problem.types';
 import { ToolRequest } from '../../tool-request.types';

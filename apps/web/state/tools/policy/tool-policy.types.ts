@@ -1,6 +1,7 @@
 /** @file Describe the edits and save progress Web keeps while a member reviews tool access. */
 
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol-tools-policy';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 
 import { PresentationState } from '../../../src/app/core/presentation.types';
 

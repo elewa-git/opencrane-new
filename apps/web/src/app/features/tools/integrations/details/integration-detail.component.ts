@@ -3,7 +3,7 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import {
   hasRecordedToolChanges, initialToolMode, toolChangeSummary,
 } from '../../../../../../state/tools/comparison/tool-changes';

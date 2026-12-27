@@ -14,7 +14,12 @@ import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
-import { MyToolStatus, PersonalAuthentication, myToolsSchema, type MyTool } from '@opencrane/protocol-tools-personal';
+import {
+  MyToolStatus,
+  PersonalAuthentication,
+  myToolsSchema
+} from '@opencrane/protocol-tools-personal';
+import type { MyTool } from '@opencrane/protocol-tools-personal/types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
   from '@opencrane/tools-accounts/personal/setup';

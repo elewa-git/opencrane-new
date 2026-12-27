@@ -13,8 +13,11 @@ import { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import {
-  type MyTool, myToolsSchema, personalConnectionNeedsSchema, personalConnectionSettingsSchema,
+  myToolsSchema,
+  personalConnectionNeedsSchema,
+  personalConnectionSettingsSchema,
 } from '@opencrane/protocol-tools-personal';
+import type { MyTool } from '@opencrane/protocol-tools-personal/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import {
   personalToolChoiceSchema, personalToolPermissionsSchema,
