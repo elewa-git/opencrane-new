@@ -2,7 +2,7 @@
 
 import { computed, type WritableSignal } from '@angular/core';
 import { computerStateSchema, type ComputerState } from '@opencrane/protocol/chat';
-import type { ServerMessage } from '@opencrane/protocol/messages';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket';
 import {
   SessionWaitReason, type ComputerMessageState, type SessionWaitSignals, type SessionWaitState,
 } from './chat-session-status.types';

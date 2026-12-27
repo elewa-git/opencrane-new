@@ -33,10 +33,10 @@ An owner or admin can see the menu. Each link still needs separate permission.
 
 [Server](../../../../apps/server/README.robot.md#members-realtime-and-shutdown)
 owns `/ws` and checks active membership and admin access. The
-[shared socket checks](../../main/src/messages.ts) recognise these messages
+[shared socket checks](../../connection/socket/src/messages.ts) recognise these messages
 alongside other requests and replies. A valid request alone grants no access.
 
 [Directory tests](test/member-updates.test.ts) check the cursor and member fields.
-[Combined socket tests](../../main/test/messages.test.ts) check both directions.
+[Combined socket tests](../../connection/socket/test/messages.test.ts) check both directions.
 [Server tests](../../../../apps/server/test/conversations/realtime/realtime-guards.test.ts) cover access
 during delivery.

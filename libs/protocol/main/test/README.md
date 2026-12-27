@@ -9,7 +9,7 @@ optional fields appear.
 
 ## Main files
 
-- [Socket messages](messages.test.ts) check the request and reply lists,
+- [Socket messages](../../connection/socket/test/messages.test.ts) check the request and reply lists,
   including [member updates](../../people/updates/README.md) in both directions.
   [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
 - [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
@@ -33,7 +33,7 @@ optional fields appear.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
   how the reply labels a stop and which call amounts may appear.
-- [Conversation frames](conversation-frames.test.ts) check private budgets,
+- [Conversation frames](../../connection/socket/test/conversation-frames.test.ts) check private budgets,
   spending stops, private replies and the notice to clear a reply.
 - [`approvals.test.ts`](../../tools/approvals/test/approvals.test.ts) covers approval messages.
 - [Call review examples](../../models/effects/test/README.md) check receipts and evidence.
@@ -53,5 +53,5 @@ See the [protocol guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/protocol/main/test/conversation-frames.test.ts
+nice -n 10 npm test -- libs/protocol/connection/socket/test/conversation-frames.test.ts
 ```

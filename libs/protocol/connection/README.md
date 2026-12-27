@@ -1,18 +1,19 @@
 # Connection messages
 
 Use a greeting to check that a WebSocket carries a message in both directions.
-The same socket can also report whether a proposed event fits the catalogue.
+That socket can also carry event checks, member updates, messages from
+conversations and a member’s own assistant and budget details.
 
 ## What it is responsible for
 
-Check messages about the connection itself. Conversations and membership
-updates each have separate checks for the data a person may receive.
+Keep client requests separate from server replies. Each domain checks
+the fields it provides. Server checks whether a member may receive them.
 
 ## Main files
 
-[Socket checks](checks/README.md) describes greetings, errors and event checks.
-The [message list](../main/src/messages.ts) combines these with subscriptions
-and live replies.
+- [Connection checks](checks/README.md) cover greetings, errors and event checks.
+- [Socket messages](socket/README.md) bring these checks together with
+  subscriptions and live replies and define the member’s context messages.
 
 ## How it connects
 
@@ -22,4 +23,5 @@ the caller and do not open connections or write events.
 
 ## How to run or test it
 
-Run the [socket checks](checks/README.md#how-to-run-or-test-it) at the root.
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/connection`
+from the repository root.

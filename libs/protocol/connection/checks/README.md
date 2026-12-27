@@ -9,7 +9,7 @@ same text and a timestamp through a development proxy.
 ## Where it fits
 
 [Server](../../../../apps/server/src/realtime/websocket.ts) checks the session and
-handles the connection. The [message list](../../main/src/messages.ts)
+handles the connection. The [message list](../../connection/socket/src/messages.ts)
 uses these checks alongside [member updates](../../people/updates/README.md)
 and chat messages. This [connection](../README.md) package can check a
 message without opening a socket, reading a session or saving an event.

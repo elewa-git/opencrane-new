@@ -1,7 +1,7 @@
 /** @file Check live updates about the signed-in member’s assistant and optional budget. */
 import { z } from 'zod';
 import { memberBudgetSchema } from '@opencrane/protocol-models-budgets/member';
-import { chatContextSchema } from './chat.ts';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 
 /** Request personal updates without naming another member or assistant. */
 export const chatContextSubscribeSchema = z.object({

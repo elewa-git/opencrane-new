@@ -235,6 +235,7 @@
                 "@opencrane/protocol-computers-inventory",
                 "@opencrane/protocol-computers-viewing",
                 "@opencrane/protocol-connection-checks",
+                "@opencrane/protocol-connection-socket",
                 "@opencrane/protocol-conversations",
                 "@opencrane/protocol-conversations-children",
                 "@opencrane/protocol-conversations-list",

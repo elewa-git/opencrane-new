@@ -10,7 +10,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readSessionCookie, type SessionCookie } from '@opencrane/auth/session';
 import { chatSubscribeSchema } from '@opencrane/protocol/chat';
-import { chatContextSubscribeSchema } from '@opencrane/protocol/chat-context';
+import { chatContextSubscribeSchema } from '@opencrane/protocol-connection-socket/context';
 import {
   SocketCheckType,
   errorMessageSchema,

@@ -1,5 +1,5 @@
 /** @file Check messages in both directions on the shared browser WebSocket. */
-import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from './chat.ts';
+import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { z } from 'zod';
 import {
   helloMessageSchema,

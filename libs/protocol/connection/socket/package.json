@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-connection-socket",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check WebSocket messages between the browser and Server.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/messages.ts",
+    "./context": "./src/chat-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-connection-checks": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
+    "@opencrane/protocol-people-updates": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

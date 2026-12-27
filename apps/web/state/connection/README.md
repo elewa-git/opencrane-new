@@ -9,7 +9,7 @@ without interrupting another page.
 
 Read text frames from the current socket. Ignore binary data, invalid JSON
 and replies from a replaced socket. Check every message, including its chat row,
-against the [shared contract](../../../../libs/protocol/main/src/messages.ts)
+against the [shared contract](../../../../libs/protocol/connection/socket/src/messages.ts)
 before notifying the page. A malformed row is discarded without closing the
 socket or clearing the last good message.
 

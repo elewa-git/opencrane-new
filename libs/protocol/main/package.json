@@ -6,12 +6,10 @@
   "description": "Shared message shapes for the OpenCrane browser app and back end.",
   "exports": {
     "./chat": "./src/chat.ts",
-    "./messages": "./src/messages.ts",
     "./integrations": "./src/integrations.ts",
     "./tool-publication": "./src/tool-publication.ts",
     "./personal-connections": "./src/personal-connections.ts",
     "./personal-connections/types": "./src/personal-connections.types.ts",
-    "./chat-context": "./src/chat-context.ts",
     "./chatgpt": "./src/chatgpt.ts"
   },
   "scripts": {
@@ -33,11 +31,8 @@
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/protocol-agents-welcome": "0.1.0",
-    "@opencrane/protocol-connection-checks": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
-    "@opencrane/protocol-models-budgets": "0.1.0",
-    "@opencrane/protocol-people-updates": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
     "@opencrane/protocol-tools-access": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",
@@ -45,6 +40,7 @@
   },
   "devDependencies": {
     "@opencrane/protocol-agents-shared": "0.1.0",
+    "@opencrane/protocol-connection-checks": "0.1.0",
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-models-providers": "0.1.0"
   }

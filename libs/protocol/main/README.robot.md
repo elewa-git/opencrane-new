@@ -168,8 +168,8 @@ is described in the [approval API](../../../docs/api/approvals.md).
 
 Choose a path under `@opencrane/protocol` from the message being checked.
 
-- [`/messages`](src/messages.ts) checks WebSocket frames. [`/chat`](src/chat.ts) covers
-  chat history and live changes. [`/chat-context`](src/chat-context.ts) checks subscriptions.
+- [`/chat`](src/chat.ts) covers chat history and live changes.
+  [Socket messages](../connection/socket/README.robot.md) check frames and subscriptions.
 - [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
   [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
 - [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
@@ -180,20 +180,6 @@ Choose a path under `@opencrane/protocol` from the message being checked.
 Browser callers import `isRecordId` from
 [the identifier package](../record/ids/README.robot.md). Backend validators import
 `recordIdSchema` from `@opencrane/events-fields/ids`. Other ID formats keep their own schemas.
-From the repository root:
-
-```sh
-node --experimental-strip-types --input-type=module -e "import { clientMessageSchema } from '@opencrane/protocol/messages'; console.log(clientMessageSchema.parse({type: 'hello', text: 'Hello'}))"
-```
-
-Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptions
-carry a projection generation, and every members reply carries that generation.
-Server messages include hello echoes, errors, validation results and versioned members updates. See
-[messages.ts](src/messages.ts), [member updates](../people/updates/README.robot.md) and the
-[subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
-The [event request](../connection/checks/README.robot.md) carries JSON.
-Server validates it
-against the [event catalogue package](../../events/README.md) before accepting it.
 The [register contract](../tools/register/README.robot.md) checks admin replies and
 refusals. Personal tool replies use its name check. Each row uses the
 [shared status contract](../status/README.robot.md) on the admin list.
@@ -217,9 +203,8 @@ Optional `personalChatIssue` names a current obstacle. Values are `welcome`, `pr
 `model_access`, `spending`, `unassigned`, `read_only` and `unavailable`. A missing id
 without an issue may still mean that assignment is pending. A restore marked
 `read_only` also prevents sends to shared assistants.
-`chat-context.ts` defines the strict `subscribe` request for `chat-context` and the
-`context` reply containing this same `chatContextSchema`. The server binds the
-member to the authenticated session; the request accepts no member or assistant id. The role reuses
+[Context messages](../connection/socket/README.robot.md#personal-context)
+carry this same `chatContextSchema` in replies about the signed-in member. The role reuses
 `memberHeaderSchema`; older replies may omit it. `ChatContext` is the shared reply type. Chat feed and live reply schemas type the computer state
 as ready, starting, recovering or not applicable. They may include the time of
 the latest computer loss. `sessionSlug` formats the first message consistently for

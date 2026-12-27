@@ -45,7 +45,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-people-updates
-nice -n 10 npx vitest run libs/protocol/people/updates/test libs/protocol/main/test/messages.test.ts
+nice -n 10 npx vitest run libs/protocol/people/updates/test libs/protocol/connection/socket/test/messages.test.ts
 ```
 
 Start with the first available change.

@@ -4,7 +4,7 @@
 
 Shared message shapes for the OpenCrane browser app and back end.
 Import the check for the message you receive. For example, use
-`@opencrane/protocol/messages` to check a WebSocket frame and
+`@opencrane/protocol-connection-socket` to check a WebSocket frame and
 `@opencrane/protocol/chat` to check chat history. The
 [public paths](README.robot.md#public-contract-and-usage) lead directly to each definition.
 
@@ -123,13 +123,14 @@ pending while a hold remains, and a root allowance by itself records no charge.
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol/main` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts` for the
-[socket tests](test/messages.test.ts). The first greeting needs some text.
+Run `nice -n 10 npx vitest run libs/protocol/main/test/chat-mode.test.ts` for the
+[chat tests](test/chat-mode.test.ts). A chat context can represent a member
+who has no assigned assistant.
 
 ```ts
-import { clientMessageSchema } from '@opencrane/protocol/messages';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 
-const message = clientMessageSchema.parse({ type: 'hello', text: 'Hello' });
+const context = chatContextSchema.parse({ memberId: 'alice', assistantId: null });
 ```
 
 ## Where to read more

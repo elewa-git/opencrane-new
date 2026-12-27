@@ -12,7 +12,7 @@ Walk values iteratively, track the containers currently being visited and reject
 
 ## How it connects
 
-[Socket messages](../../main/src/messages.ts) use this in-memory check before the
+[Socket messages](../../connection/socket/src/messages.ts) use this in-memory check before the
 registry selects the validator for a particular event.
 
 ## How to run or test it

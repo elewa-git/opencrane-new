@@ -7,7 +7,7 @@ import {
   chatUpdateKind,
   type ChatRow,
 } from '@opencrane/protocol/chat';
-import type { ServerMessage } from '@opencrane/protocol/messages';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket';
 
 import { isPrivateFrame } from '../../connection/private-frame';
 import { type WebSocketStore } from '../../connection/websocket.store';

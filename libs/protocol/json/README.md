@@ -9,7 +9,7 @@ every detail means. It can still keep those details in their original form.
 ## Where it fits
 
 [Protocol](../README.md) uses this check for
-[socket messages](../main/src/messages.ts) and [chat rows](../main/src/chat.ts).
+[socket messages](../connection/socket/src/messages.ts) and [chat rows](../main/src/chat.ts).
 The event registry needs every key when it checks a message. The validator
 runs in Web, Server and Computer without a connection to a database.
 Use `messageObjectSchema` when reading named fields from a message.

@@ -16,11 +16,11 @@ The same rules on both sides give each reply a clear meaning.
 [composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
 [List sections](conversations/list/README.md) distinguish archived and recent conversations.
 [Transcript names](conversations/transcript/README.md) identify saved changes.
-[Side conversations](conversations/children/README.md) checks requests and reviewed choices.
+[Side conversations](conversations/children/README.md) cover requests and reviewed choices.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
-[Connection checks](connection/checks/README.md) cover socket greetings,
-error replies and requests to validate an event. The
-[JSON validator](json/README.md) keeps extra details intact for the receiving message check.
+[Connection checks](connection/checks/README.md) cover greetings, errors and event checks.
+[Socket messages](connection/socket/README.md) distinguish browser requests from server replies.
+[JSON validation](json/README.md) preserves extra fields for the receiving message check.
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four
 answers people can reopen during setup. [Shared assistants](agents/shared/README.md)

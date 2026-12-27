@@ -10,7 +10,7 @@ reader may do now.
 
 ## Main files
 
-- [Socket messages](messages.ts) include [greetings and event checks](../../connection/checks/README.md)
+- [Socket messages](../../connection/socket/src/messages.ts) include [greetings and event checks](../../connection/checks/README.md)
   as well as subscriptions and live updates.
 - [Conversation checks](../../conversations/main/README.md) check the participants and
   mode in each conversation returned by [chat](chat.ts).
@@ -20,13 +20,14 @@ reader may do now.
   changing the extra details sent by newer servers.
 - [Provider replies](../../models/providers/README.md) cover usage and refused choices.
 - [Chat defaults](../../models/chat-default/README.md) cover setup and the switch to managed calls.
-- [Chat subscriptions](chat-context.ts) check which conversation the browser wants to follow.
+- [Chat subscriptions](chat.ts) check which conversation the browser wants to follow.
   Import [assistant messages](../../agents/README.md) directly from their own packages.
 - [Saved receipts](../../record/receipts/src/append-receipt.ts) check chat and tool changes. Import
   `@opencrane/protocol-record-receipts` directly for the position and file checks.
   It also checks the file id and optional scan warning for uploads and screenshots.
 - [Session defaults](../../conversations/main/src/session-defaults.ts) give the browser the initial Memory choice for an assistant.
-- [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
+- [Personal context](../../connection/socket/src/chat-context.ts) checks updates about the
+  member’s own assistant and budget.
 - [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
   model choices and changes. A member's view leaves out administrative grants.
 - [Status](../../status/src/README.md) checks the status shown with each integration.

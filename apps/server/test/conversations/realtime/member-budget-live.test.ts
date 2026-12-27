@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { serverMessageSchema } from '@opencrane/protocol/messages';
+import { serverMessageSchema } from '@opencrane/protocol-connection-socket';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import type { messageJsonSchema } from '@opencrane/protocol-json';
 import { socketClose } from '../../support/sockets/socket-close.ts';
