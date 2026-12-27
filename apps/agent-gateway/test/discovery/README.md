@@ -14,6 +14,8 @@ supplies a private DNS answer and stops the listener during discovery.
 
 [Catalogue monitoring](remote-catalogue-watch.test.ts) covers stale reviews, lease loss,
 a delayed database read and local renewal of the built-in Memory policy.
+The tests check every page sent to the saved host, cancel a listing and
+refuse a remote service that borrows the Memory name.
 
 ## How it connects
 

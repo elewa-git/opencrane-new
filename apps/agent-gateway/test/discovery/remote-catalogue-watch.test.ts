@@ -25,6 +25,7 @@ const wire = {
   Complete: 'complete',
   Public: 'public',
   Discover: 'server/discover',
+  List: 'tools/list',
   Schema: 'object',
   Appended: 'appended',
   NoAccount: 'none',
@@ -129,7 +130,7 @@ async function fixture(ttlMs = 600_000)
       description = 'Changed';
     }
   }
-  return { nats, db, remote, watch, register, requireLeader, change };
+  return { nats, db, remote, watch, register, requireLeader, change, reply };
 }
 
 function expectHeld(watch: ReturnType<typeof remoteCatalogueWatch>, serverId: string)
@@ -167,7 +168,7 @@ async function lateRegistration()
   for (const call of setup.remote.calls) {
     assert.isUndefined(call.headers.authorization);
     assert.strictEqual(call.hostname, 'mcp.example.test');
-    assert.include([wire.Discover, 'tools/list'], call.method);
+    assert.include([wire.Discover, wire.List], call.method);
   }
   await setup.db.query('DELETE FROM mcp_catalogue WHERE server_id = $1', ['late']);
   await watch.check();
@@ -409,6 +410,86 @@ async function renewsBuiltInMemory()
 }
 it('renews the bundled Memory policy beyond five minutes without a remote request',
   renewsBuiltInMemory);
+
+async function refusesBorrowedMemoryIdentity()
+{
+  const setup = await fixture();
+  await setup.register('memory');
+  await rejects(setup.watch.check(), /Memory policy registration unavailable/u);
+  expectHeld(setup.watch, 'memory');
+  assert.deepEqual(setup.remote.calls, []);
+}
+it('refuses a remote registration using the bundled Memory name', refusesBorrowedMemoryIdentity);
+
+const nextCursor = 'second-page';
+const requestId = z.uuid();
+
+async function keepsRegisteredTarget()
+{
+  const setup = await fixture();
+  await setup.register('paged');
+
+  function page(method: string, cursor?: string)
+  {
+    const result = setup.reply(method);
+    if (method === wire.Discover)
+      return result;
+    if (cursor === undefined)
+      return { ...result, nextCursor };
+    return { ...result, tools: [] };
+  }
+
+  setup.remote.respond(page);
+  await setup.watch.check();
+  setup.watch.requireCurrent('paged');
+
+  const metadata = {
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {},
+  };
+  const requests = [
+    { method: wire.Discover, params: { _meta: metadata } },
+    { method: wire.List, params: { _meta: metadata } },
+    { method: wire.List, params: { cursor: nextCursor, _meta: metadata } },
+  ];
+  assert.lengthOf(setup.remote.calls, requests.length);
+  for (const [index, request] of requests.entries())
+  {
+    const call = setup.remote.calls[index]!;
+    const id = requestId.parse(call.body['id']);
+    assert.strictEqual(call.hostname, 'mcp.example.test');
+    assert.isUndefined(call.headers.authorization);
+    assert.isUndefined(call.headers.cookie);
+    assert.deepEqual(call.body, { jsonrpc: '2.0', id, ...request });
+  }
+}
+it('uses the registered host and sends only discovery and list requests', keepsRegisteredTarget);
+
+async function stopsBeforeNextPage()
+{
+  const setup = await fixture();
+  await setup.register('cancelled');
+  const before = await setup.nats.store.head('mcp-cancelled');
+
+  function page(method: string)
+  {
+    const result = setup.reply(method);
+    if (method === wire.Discover)
+      return result;
+    setup.watch.close();
+    return { ...result, nextCursor };
+  }
+
+  setup.remote.respond(page);
+  await rejects(setup.watch.check(), /Catalogue watch stopped/u);
+  expectHeld(setup.watch, 'cancelled');
+  const after = await setup.nats.store.head('mcp-cancelled');
+  assert.strictEqual(after, before);
+  assert.lengthOf(setup.remote.calls, 2);
+  assert.strictEqual(setup.remote.calls[0]?.method, wire.Discover);
+  assert.strictEqual(setup.remote.calls[1]?.method, wire.List);
+}
+it('stops before the next list page and saves no partial result on close', stopsBeforeNextPage);
 
 async function capturesWithoutReplayingOldChecks()
 {
