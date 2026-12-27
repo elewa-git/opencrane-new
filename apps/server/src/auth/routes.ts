@@ -83,9 +83,16 @@ async function workspaceEntry(options: OnboardingOptions, config: AuthConfig,
   }
 }
 
+/** Use the installation's provider and session settings for this Server. */
 export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
-  onboarding?: OnboardingOptions): void {
-  app.get('/auth/login', async (request, reply) => {
+  onboarding?: OnboardingOptions): void
+{
+  app.get('/auth/login', beginSignIn);
+  app.get('/auth/callback', finishSignIn);
+
+  /** Bind the browser's destination and any request for recent sign-in to the flow cookie. */
+  async function beginSignIn(request: FastifyRequest, reply: FastifyReply)
+  {
     const query = request.query;
     const returnTo = sanitizeReturnTo(
       query !== null && typeof query === 'object' && 'returnTo' in query && typeof query.returnTo === 'string'
@@ -94,14 +101,18 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
 
     const login = loginQuery.safeParse(query);
     if (!login.success) {
-      return reply.code(400).send({ error: 'Invalid sign-in request' });
+      const refusal = { error: 'Invalid sign-in request' };
+      reply.code(400);
+      return reply.send(refusal);
     }
     const { approval, fresh } = login.data;
     let stepUp;
     if (approval) {
       const selected = readSessionCookie(config, request.headers.cookie);
       if (!selected) {
-        return reply.code(401).send({ error: 'No session' });
+        const refusal = { error: 'No session' };
+        reply.code(401);
+        return reply.send(refusal);
       }
       const { session, cookie } = selected;
       stepUp = { approvalId: approval, sub: session.sub, sessionDigest: sha256Hex(cookie) };
@@ -122,11 +133,15 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       createdAt: Math.floor(Date.now() / 1000),
     });
 
-    reply.header('set-cookie', serializeCookie(config.flowCookieName, flowCookie, { ...cookieAttrs(config), maxAgeSeconds: FLOW_MAX_AGE_SECONDS }));
+    const attributes = { ...cookieAttrs(config), maxAgeSeconds: FLOW_MAX_AGE_SECONDS };
+    const header = serializeCookie(config.flowCookieName, flowCookie, attributes);
+    reply.header('set-cookie', header);
     reply.redirect(redirect.url, 302);
-  });
+  }
 
-  app.get('/auth/callback', async (request, reply) => {
+  /** Confirm the returning browser and issue its session before choosing a destination. */
+  async function finishSignIn(request: FastifyRequest, reply: FastifyReply)
+  {
     const flowCookies = cookieValues(request.headers.cookie, config.flowCookieName);
     const flowCookie = flowCookies.at(-1);
     if (!flowCookie) {
@@ -188,7 +203,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
         request.log);
     }
     reply.redirect(destination, 302);
-  });
+  }
 
   app.post(signOutPath, async (request, reply) => {
     if (request.headers.origin !== new URL(config.redirectUri).origin) {
