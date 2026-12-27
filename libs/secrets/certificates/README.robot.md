@@ -37,9 +37,10 @@ match its private key and verify the listener's address.
 
 ## Installer files
 
-[privateFile](src/peers.ts) opens a role file without following a symlink.
+[readStagedPem](src/peers.ts) opens a role file without following a symlink.
 The file must be regular, owned by the current user, have one link, mode
 `0600` and size at most 16 KiB. Close the descriptor on success and refusal.
+Use `singlePrivateKey` to reject an appended key or trailing bytes.
 
 ## Files and failures
 

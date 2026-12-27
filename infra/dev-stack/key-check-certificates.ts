@@ -1,6 +1,6 @@
 /** @file Issue separate TLS identities for personal keys, spending changes, usage and settlement. */
 import assert from 'node:assert/strict';
-import { createPrivateKey, X509Certificate } from 'node:crypto';
+import { X509Certificate } from 'node:crypto';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permis
 import { websiteAddress } from '@opencrane/computers-website-permissions/settings';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import {
-  permissions, privateFile, privateMode, refused,
+  permissionMask, readStagedPem, singlePrivateKey, stagedPemMode,
 } from '@opencrane/secrets-certificates/peers';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -95,14 +95,13 @@ type Roles = typeof submission | typeof approval | BudgetRoles | ReturnType<type
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
-const keyEncoding = 'pkcs8';
-const privateKeyFormat = { format: 'pem', type: keyEncoding } as const;
 const issuerDays = 3650;
 const leafDays = 365;
 const directoryMode = 0o700;
 const missing = 'ENOENT';
 const localNames = 'IP:127.0.0.1,DNS:';
 const serviceName = 'DNS:';
+const refused = 'Invalid private key check credentials';
 
 type Material = { ca: Buffer; cert: Buffer; key: Buffer };
 
@@ -134,8 +133,7 @@ function checkLeaf(
   checkIdentity(leaf, subject);
   assert(!leaf.ca && leaf.checkIssued(authority) && leaf.verify(authority.publicKey), refused);
   assert(leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === purpose, refused);
-  const key = createPrivateKey(role.key);
-  assert(key.export(privateKeyFormat) === role.key.toString(), refused);
+  const key = singlePrivateKey(role.key, refused);
   assert(leaf.checkPrivateKey(key), refused);
   return leaf;
 }
@@ -203,7 +201,7 @@ async function createPair(destination: string, roles: Roles)
     {
       const target = join(prepared, file);
       await copyFile(join(scratch, file), target);
-      await chmod(target, privateMode);
+      await chmod(target, stagedPemMode);
     }
     await rename(prepared, destination);
   }
@@ -245,9 +243,9 @@ export function keyCheckFiles(directory: string)
 /** Read one identity through the same paths that the development service receives. */
 async function material(paths: ReturnType<typeof files>): Promise<Material>
 {
-  const ca = await privateFile(paths.ca);
-  const cert = await privateFile(paths.cert);
-  const key = await privateFile(paths.key);
+  const ca = await readStagedPem(paths.ca, refused);
+  const cert = await readStagedPem(paths.cert, refused);
+  const key = await readStagedPem(paths.key, refused);
   return { ca, cert, key };
 }
 
@@ -259,7 +257,7 @@ async function provision(directory: string, roles: Roles)
   {
     const details = await lstat(root);
     assert(details.isDirectory() && details.uid === process.getuid!(), refused);
-    assert((details.mode & permissions) === directoryMode, refused);
+    assert((details.mode & permissionMask) === directoryMode, refused);
   }
   catch (error)
   {
@@ -378,9 +376,9 @@ export async function alternativeWebsiteLeaves(namespace: string)
     async function readRole(name: string)
     {
       const paths = files(directory, name);
-      await chmod(paths.ca, privateMode);
-      await chmod(paths.cert, privateMode);
-      await chmod(paths.key, privateMode);
+      await chmod(paths.ca, stagedPemMode);
+      await chmod(paths.cert, stagedPemMode);
+      await chmod(paths.key, stagedPemMode);
       return material(paths);
     }
 
