@@ -16,8 +16,9 @@ import {
   buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
 } from '@opencrane/auth-oidc';
 import {
-  clearCookie, cookieValues, serializeCookie, type CookieAttributes,
+  clearCookie, cookieValues, serializeCookie,
 } from '@opencrane/auth-cookies';
+import type { CookieAttributes } from '@opencrane/auth-cookies/types';
 import {
   decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS,
 } from '@opencrane/auth/flow';

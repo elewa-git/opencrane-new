@@ -15,6 +15,7 @@ validates session contents and expiry.
 ## Writing a response
 
 `serializeCookie` and `clearCookie` each return one `Set-Cookie` value.
+Import `CookieAttributes` from `@opencrane/auth-cookies/types` to pass options.
 The caller supplies a name and a value suitable for a header. The code
 does no escaping. The default path is `/`. `HttpOnly` and `Secure` apply
 unless the corresponding option is explicitly `false`. `SameSite=Lax`

@@ -10,6 +10,7 @@ when setting or clearing a cookie.
 ## Main files
 
 [Header helpers](cookies.ts) read `Cookie` and prepare `Set-Cookie` values.
+[Cookie attributes](cookies.types.ts) describe the options callers can set.
 
 ## How it connects
 

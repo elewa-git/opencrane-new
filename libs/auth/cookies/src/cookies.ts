@@ -2,15 +2,7 @@
 // cookie library, since Fastify has no built-in cookie support and this is
 // only a few lines either way.
 
-export interface CookieAttributes {
-  /** Defaults to true. Set false only for a cookie JavaScript must read. */
-  httpOnly?: boolean;
-  /** Defaults to true. Set false only for local http:// development. */
-  secure?: boolean;
-  path?: string;
-  /** Omit for a session-only cookie; 0 clears it. */
-  maxAgeSeconds?: number;
-}
+import type { CookieAttributes } from './cookies.types.ts';
 
 /** Builds one Set-Cookie header value. Always SameSite=Lax. */
 export function serializeCookie(name: string, value: string, attrs: CookieAttributes = {}): string {

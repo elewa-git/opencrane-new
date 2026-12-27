@@ -6,7 +6,8 @@
   "description": "Read browser cookies and set or clear them for sign-in and personal connections.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/cookies.ts"
+    ".": "./src/cookies.ts",
+    "./types": "./src/cookies.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
