@@ -29,6 +29,7 @@ import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import {
   conversationListCandidates,
   conversationListRevision,
+  conversationListScanLimit,
 } from '@opencrane/projections-conversations-list';
 import { conversationStatusSchema } from '@opencrane/protocol-conversations/modes';
 import { conversationRow } from '@opencrane/protocol-conversations/rows';
@@ -51,7 +52,6 @@ type ListCandidate = Awaited<ReturnType<typeof conversationListCandidates>>[numb
 type ListAccess = Awaited<ReturnType<ReturnType<typeof conversationParticipationReader>>>;
 
 const manageParticipants = 'manage_participants';
-const listScanLimit = 100;
 const summaryBatchSize = 8;
 const missingPage = 'Conversation page unavailable';
 
@@ -182,7 +182,7 @@ export async function conversationList(
   const welcome = await welcomeListChoice(options, memberId);
   const candidates = await conversationListCandidates(options.db, options.silo, memberId);
   // Refuse a partial scan without returning rows or positions from denied chats.
-  if (candidates.length === listScanLimit)
+  if (candidates.length === conversationListScanLimit)
     throw new ConversationListIncomplete();
   const visible = await visibleListMatches(options, memberId, query, candidates);
   const { matches, authorised, isVisible } = visible;
@@ -192,7 +192,7 @@ export async function conversationList(
     revision, welcomeRevision];
   const cursor = conversationListCursor(secret, identity, query.cursor);
   const currentCandidates = await conversationListCandidates(options.db, options.silo, memberId);
-  if (currentCandidates.length === listScanLimit)
+  if (currentCandidates.length === conversationListScanLimit)
     throw new ConversationListIncomplete();
   const currentVisible = currentCandidates.filter(isVisible);
   const currentRevision = await conversationListRevision(options.db, currentVisible);

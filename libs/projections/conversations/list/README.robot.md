@@ -2,7 +2,9 @@
 
 ## Candidates
 
-Import both functions from `@opencrane/projections-conversations-list`.
+Import both functions and `conversationListScanLimit` from
+`@opencrane/projections-conversations-list`. Use the same limit when
+deciding whether the page may omit matches.
 `conversationListCandidates` reads up to 100 current participation rows, ordered by
 latest activity descending, then join position descending. Ordinary late joins
 start at zero. A shared child retains the history released to that member.

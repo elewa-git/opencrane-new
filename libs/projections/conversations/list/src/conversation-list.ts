@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import type { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { ListState } from '@opencrane/projections/conversation-list-state.types';
 import type { Query } from '@opencrane/projections/db';
@@ -49,28 +50,33 @@ const archivePosition = position.nonnegative();
 const archiveChoice = z.object({ archived: z.boolean(), archivePosition });
 const listStateSchema = archiveChoice.nullable();
 
-/** Read at most 100 current joins for Server to authorise before using their details. */
-export async function conversationListCandidates(db: Query, silo: string, memberId: string)
-{
-  const result = await db.query<ParticipationRow>(
-    `SELECT p.conversation_id, f.data, f.time, c.kind, p.join_event_id, s.state,
+/** A full scan may omit older chats. Server must refuse an incomplete page at this limit. */
+export const conversationListScanLimit = 100;
+
+// Only these fixed event names and the scan limit belong in the statement.
+// The caller's installation and member ID stay in the parameter list.
+const candidateQuery = `SELECT p.conversation_id, f.data, f.time, c.kind, p.join_event_id, s.state,
         p.latest_activity, p.join_position, joined.time AS joined_at,
         COALESCE(changed.position, f.position) AS participation_position
       FROM conversation_participants p
       JOIN conversation_feed f ON f.silo=p.silo AND f.conversation_id=p.conversation_id
-        AND f.type='conversation.created'
+        AND f.type='${ConversationEventType.Created}'
       JOIN conversation_feed joined ON joined.silo=p.silo
         AND joined.conversation_id=p.conversation_id AND joined.position=p.join_position
       LEFT JOIN LATERAL (SELECT position FROM conversation_feed
         WHERE silo=p.silo AND conversation_id=p.conversation_id
-          AND type IN ('participant.added', 'participant.removed')
+          AND type IN ('${ConversationEventType.ParticipantAdded}', '${ConversationEventType.ParticipantRemoved}')
         ORDER BY position DESC LIMIT 1) changed ON true
       LEFT JOIN computers c ON c.silo=f.silo AND c.assistant_id=f.data->>'assistantId'
       LEFT JOIN conversation_list_state s ON s.silo=p.silo AND s.member_id=p.participant_id
         AND s.conversation_id=p.conversation_id AND s.join_event_id=p.join_event_id
       WHERE p.silo=$1 AND p.participant_id=$2 AND p.end_position IS NULL
-      ORDER BY p.latest_activity DESC, p.join_position DESC LIMIT 100`,
-    [silo, memberId]);
+      ORDER BY p.latest_activity DESC, p.join_position DESC LIMIT ${conversationListScanLimit}`;
+
+/** Read current joins for Server to authorise before using their details. */
+export async function conversationListCandidates(db: Query, silo: string, memberId: string)
+{
+  const result = await db.query<ParticipationRow>(candidateQuery, [silo, memberId]);
 
   /** Check creation details and preserve both ordering positions supplied by PostgreSQL. */
   function candidate(row: ParticipationRow)
