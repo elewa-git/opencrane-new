@@ -217,3 +217,52 @@ async function refuseUnavailablePort()
   saved.toMatchObject({ relay });
 }
 it('records failure to open one port before cancellation', refuseUnavailablePort, fixtureTimeoutMs);
+
+/** Reject new permits even if recovery finished after the process was asked to stop. */
+async function assertStoppedAtStartup(test: Awaited<ReturnType<typeof relayFixture>>)
+{
+  const relays = await test.start();
+  try
+  {
+    assert.equal(test.controller.signal.aborted, true);
+    const request = test.request();
+    await assert.rejects(relays.registry.register(request), /egress_registration_refused/u);
+    assert.equal(test.listenerCount(), 0);
+  }
+  finally
+  {
+    relays.stopWatching();
+    await relays.close();
+  }
+}
+
+/** A stop requested by the lease owner before recovery must already apply to the registry. */
+async function cancelledBeforeRecovery()
+{
+  const test = await relayFixture();
+  test.controller.abort();
+  await assertStoppedAtStartup(test);
+  assert.equal(test.refused.mock.calls.length, 0);
+}
+it('refuses permits when cancelled before receipt recovery', cancelledBeforeRecovery,
+  fixtureTimeoutMs);
+
+/** Cancel during the actual receipt scan to catch an abort lost between startup and listening. */
+async function cancelledDuringRecovery()
+{
+  const test = await relayFixture();
+  await mkdir(test.path, { mode: 0o700 });
+  await writeFile(join(test.path, 'invalid'), 'unreadable');
+
+  /** Deliver the stop while the retained receipt is being checked. */
+  function cancelOnRefusal()
+  {
+    test.controller.abort();
+  }
+
+  test.refused.mockImplementationOnce(cancelOnRefusal);
+  await assertStoppedAtStartup(test);
+  assert.equal(test.refused.mock.calls.length, 1);
+}
+it('refuses permits when cancelled during receipt recovery', cancelledDuringRecovery,
+  fixtureTimeoutMs);

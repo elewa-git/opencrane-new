@@ -33,8 +33,10 @@ The [launcher](../../infra/dev-stack/private-gateway.ts) supplies
 Call it once while [Budget](../budget/src/main.ts) holds the silo lease.
 Gateway pairs `createRelayListener` with [receipt recovery](../../libs/models/main/src/admission/egress-startup.ts)
 and gives the private listeners the same registry for the life of that lease.
-Cancellation closes the ports immediately. At shutdown detach the cancellation
-listener, then wait for the final receipts and access checks before releasing the lease.
+Cancellation closes the ports immediately. If the process stops before or
+during recovery, finish checking the saved receipts and return a registry
+that refuses every new permit. At shutdown detach the cancellation listener,
+then wait for the final receipts and access checks before releasing the lease.
 There is no public route or separate Kubernetes Service for these sockets.
 
 ## Personal key verification

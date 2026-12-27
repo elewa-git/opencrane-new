@@ -44,7 +44,10 @@ export async function startRelays(store: EventStore, silo: string, directory: st
 {
   const host = { createListener: createRelayListener };
   const runtime = await startEgress(store, silo, directory, refused, host);
-  signal.addEventListener(cancellation, runtime.interrupt, { once: true });
+  if (signal.aborted)
+    runtime.interrupt();
+  else
+    signal.addEventListener(cancellation, runtime.interrupt, { once: true });
 
   /** Detach from cancellation before the lease owner waits for the final receipts. */
   function stopWatching()
