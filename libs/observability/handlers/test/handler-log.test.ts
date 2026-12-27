@@ -8,7 +8,7 @@ import {
 import { afterAll, assert, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { runWithContext } from '@opencrane/observability/context';
+import { getContext, runWithContext } from '@opencrane/observability/context';
 import { recordingLogger } from '@opencrane/observability/testing/recording-logger';
 
 import { runHandler } from '../src/handler-log.ts';
@@ -281,3 +281,76 @@ it('keeps the outer request id and extra fields on logs inside the handler', inh
 it('removes credentials attached to a thrown error', protectCredentials);
 it('redacts unsupported causes in logs and traces and rethrows the cause', hideUnsupportedCause);
 it('keeps ordinary fields and avoids arbitrary conversion in a trace', preserveObjectFailure);
+
+/** Keep the first operation open while the second one finishes through the same logger. */
+async function isolateConcurrentAttempts()
+{
+  const { logger, lines } = recordingLogger();
+  const release = Promise.withResolvers<void>();
+  const secondRun = { ...run, eventId: 'evt_2', stream: 'budget-bravo' };
+  const firstRequest = { requestId: 'request-a', extra: { silo: 'acme' } };
+  const secondRequest = { requestId: 'request-b', extra: { silo: 'bravo' } };
+
+  /** Log only after the other request has restored its parent context. */
+  async function resumeFirst()
+  {
+    await release.promise;
+    logger.info('resumed first request');
+  }
+
+  /** Write from the second request while the first is still waiting. */
+  function finishSecond(): Promise<void>
+  {
+    logger.info('inside second request');
+    return Promise.resolve();
+  }
+
+  /** Start one handler inside the first request. */
+  function startFirst(): Promise<void>
+  {
+    return runHandler(logger, run, resumeFirst);
+  }
+
+  /** Use the same handler name and logger for the second request. */
+  function startSecond(): Promise<void>
+  {
+    return runHandler(logger, secondRun, finishSecond);
+  }
+
+  const first = runWithContext(firstRequest, startFirst);
+  try
+  {
+    await runWithContext(secondRequest, startSecond);
+  }
+  finally
+  {
+    release.resolve();
+    await first;
+  }
+  assert.isUndefined(getContext());
+
+  const records = lines();
+  assert.lengthOf(records, 6);
+  const firstTrace = traceId.parse(records[0]?.['trace_id']);
+  const secondTrace = traceId.parse(records[1]?.['trace_id']);
+  assert.notStrictEqual(firstTrace, secondTrace);
+  const firstFields = {
+    request_id: 'request-a', event_id: 'evt_1', stream: 'budget-acme',
+    silo: 'acme', trace_id: firstTrace,
+  };
+  const secondFields = {
+    request_id: 'request-b', event_id: 'evt_2', stream: 'budget-bravo',
+    silo: 'bravo', trace_id: secondTrace,
+  };
+  const expected = [firstFields, secondFields, secondFields, secondFields, firstFields, firstFields];
+  for (const [index, fields] of expected.entries())
+  {
+    const record = records[index];
+    assert.isDefined(record);
+    assert.include(record, fields);
+  }
+  assert.strictEqual(records[2]?.['msg'], 'inside second request');
+  assert.strictEqual(records[4]?.['msg'], 'resumed first request');
+}
+
+it('keeps two concurrent requests separate across the handler and logger', isolateConcurrentAttempts);

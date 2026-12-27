@@ -5,7 +5,8 @@ Check what appears in the service log and the trace for the same work.
 ## What it is responsible for
 
 Cover successful attempts, retries, failure details, nested context
-and the outcome when tracing is off.
+and the outcome when tracing is off. Run two overlapping requests through
+one logger. Each line must keep the correct request, event and trace ids.
 
 ## Main files
 
