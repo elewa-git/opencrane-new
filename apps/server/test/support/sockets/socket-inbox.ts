@@ -1,6 +1,9 @@
 /** @file Check incoming WebSocket messages with the validator supplied by each Server test. */
 
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
+
+/** Check the message bytes and binary flag supplied by the WebSocket listener. */
+export const socketMessage = z.tuple([z.instanceof(Buffer), z.boolean()]);
 
 /** Validate the payload before the listener records or acknowledges a message. */
 export function readSocketMessage<Output, Input>(

@@ -28,7 +28,7 @@ import { buildServer } from '../../../src/server.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { socketClose } from '../../support/sockets/socket-close.ts';
-import { socketInbox, readSocketMessage } from '../../support/sockets/socket-inbox.ts';
+import { socketInbox, readSocketMessage, socketMessage } from '../../support/sockets/socket-inbox.ts';
 import { firstConnection } from '../../support/sockets/first-connection.ts';
 import { scopeId } from '../../support/memory/delivery/initial-delivery-example.ts';
 import {
@@ -242,7 +242,6 @@ function report()
   return { type: privateReply, conversationId: firstChat, turnId: firstChat, threadId: firstChat,
     generation: 1, inputGeneration: 'input', sequence: 1, previousSequence: 0, text: canary };
 }
-const socketMessage = z.tuple([z.instanceof(Buffer), z.boolean()]);
 const acknowledgement = z.strictObject({ type: z.literal(SessionFrame.Ack), sequence: z.number() });
 
 /** Read one checked reply or reject a close before the Computer has an acknowledgement. */

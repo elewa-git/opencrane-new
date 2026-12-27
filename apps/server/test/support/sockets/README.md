@@ -11,7 +11,8 @@ triggering a refusal or a shutdown so the test cannot miss an immediate reply.
 
 The [connection listener](first-connection.ts) resolves with the first socket accepted
 by a local test server. The [inbox](socket-inbox.ts) checks a single JSON message or records a sequence
-in arrival order. The [close listener](socket-close.ts) checks the code and
+in arrival order. Use `socketMessage` to check the raw bytes and the
+binary flag supplied by the socket. The [close listener](socket-close.ts) checks the code and
 the reason supplied by the WebSocket.
 
 ## How it connects
