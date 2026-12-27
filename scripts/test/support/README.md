@@ -20,7 +20,9 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 - [`gateway-acknowledgement.mjs`](gateway-acknowledgement.mjs) identifies the original
   gateway delivery declarations and the checked import used by the reader.
 - [`assistant-readers.mjs`](assistant-readers.mjs) keeps both assistant reads and the
-  HTTP handler in their original order and supplies examples of invalid moves.
+  HTTP handler in their original order. It checks that the grouped permission
+  settings contain exactly the original binding and rejects a changed check,
+  a second call, a shadowed name or a different import.
 - [`permission-handlers.mjs`](permission-handlers.mjs) supplies sample tool handlers and
   the operations that moved to Catalogue.
 

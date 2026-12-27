@@ -37,8 +37,10 @@ checks when moving a responsibility between packages.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
   For [shared assistant reads](whole-stream-contracts.mjs), check that the reader
-  imports the People participation settings as the same local type. Both reads
-  must leave the route together with their original permission checks.
+  imports the People participation settings as the same local type. Check the
+  exact People import and the single awaited group check in `visibleAssistant`.
+  Its options must contain only the original silo binding. Compare every other
+  argument and both reads with the original Server route.
   If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
   verifies the first committed copy against the original file. Import paths can change,
   bindings can split across imports and new JSDoc can explain the code. The same commit

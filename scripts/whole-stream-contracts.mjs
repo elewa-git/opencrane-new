@@ -159,6 +159,42 @@ const readerSettings =
   "import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';";
 const originalSettings = "import type { ChatOptions } from '@opencrane/conversations';";
 
+const groupImport =
+  "import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';";
+const originalGroupCall =
+  'groupMembership(options.store, options.silo, memberId, groupId, options.binding)';
+const currentGroupCall = `groupMembership(options.store, options.silo, memberId, groupId,
+          { binding: options.binding })`;
+
+/** Compare the original permission check after People grouped the binding with optional settings. */
+function originalAssistantCheck(source)
+{
+  if (!statementWithText(source, groupImport))
+    return;
+
+  const checks = [];
+  /** Count only calls within the declaration that decides whether this assistant is visible. */
+  function visit(node)
+  {
+    if (ts.isCallExpression(node) && node.expression.getText(source) === 'groupMembership')
+      checks.push(node);
+    ts.forEachChild(node, visit);
+  }
+  for (const statement of source.statements) {
+    if (ts.isFunctionDeclaration(statement) && statement.name?.text === 'visibleAssistant')
+      visit(statement);
+  }
+  if (checks.length !== 1)
+    return;
+  const check = checks[0];
+  if (!ts.isAwaitExpression(check.parent) || check.getText(source) !== currentGroupCall)
+    return;
+
+  const before = source.text.slice(0, check.getStart(source));
+  const after = source.text.slice(check.end);
+  return before + originalGroupCall + after;
+}
+
 /** Restore the original binding for comparison only after verifying its exact type and owner. */
 function assistantReaderSource(operations)
 {
@@ -177,7 +213,13 @@ function assistantReaderSource(operations)
 /** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
 export function sameAssistantReads(before, handler, operations)
 {
-  const content = assistantReaderSource(operations);
+  const settings = assistantReaderSource(operations);
+  if (!settings)
+    return false;
+  const source = ts.createSourceFile('assistant-reads.ts', settings, ts.ScriptTarget.Latest, true);
+  if (source.parseDiagnostics.length)
+    return false;
+  const content = originalAssistantCheck(source);
   if (!content)
     return false;
 

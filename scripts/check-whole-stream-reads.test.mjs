@@ -823,7 +823,8 @@ test.each([[8, movedActor], [9, 'libs/models/main/src/other.ts']])(
 /** Compare a route with the same two reads moved to a single library. */
 function checkAssistantSplit(next, handler = movedHandler, destination = assistantReads,
   retained = false) {
-  const originalImports = "import { history } from '@opencrane/models';";
+  const originalImports =
+    "import { history, PayingGroupRefused, groupMembership } from '@opencrane/models';";
   const body = [originalImports, formerOptions, turnDetails, assistantHandler, ...operations].join('\n');
   writeFile(assistantRoute, body);
   writeBaseline({ [assistantRoute]: 2 });
