@@ -20,7 +20,9 @@ const storeTimeoutMs = 10_000;
 const server = 'opencrane-server';
 /** Do not disclose the supervisor reply when a check fails. */
 const unavailable = 'Stop unavailable';
+/** Accept only a list that reports no remaining work. */
 const emptyInventory = z.array(z.never()).max(0);
+/** Refuse partial reports and unexpected supervisor fields. */
 const stopReceipt = z.strictObject({
   kind: z.literal(executorStop),
   generation: z.int().positive(),
@@ -68,7 +70,7 @@ export async function savePausing(store: EventStore, silo: string, control: Cont
   if (control.phase !== PausePhase.Requested)
     return;
   const receipt = checkedReceipt(control, evidence.report);
-  const data: PauseData['pausing'] = {
+  const data: PauseData[typeof PausePhase.Pausing] = {
     ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch, supervisorEpoch: receipt.epoch,
     executionProof: executorExited, quietProof: QuietProof.Unavailable,
   };
@@ -84,7 +86,7 @@ export async function savePaused(store: EventStore, silo: string, control: Contr
   if (control.phase !== PausePhase.Pausing || receipt.epoch !== control.supervisorEpoch
     || receipt.quietProof !== QuietProof.Complete || !Array.isArray(receipt.desktopInventory))
     throw new Error(unavailable);
-  const data: PauseData['paused'] = {
+  const data: PauseData[typeof PausePhase.Paused] = {
     ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch,
     supervisorEpoch: receipt.epoch, quietProof: QuietProof.Complete,
   };
@@ -97,7 +99,7 @@ export async function saveFailed(store: EventStore, silo: string, control: Contr
 {
   if (control.phase !== PausePhase.Requested && control.phase !== PausePhase.Pausing)
     throw new Error(unavailable);
-  const data: PauseData['failed'] = { ...controlBinding(control), reason: 'pause_timeout' };
+  const data: PauseData[typeof PausePhase.Failed] = { ...controlBinding(control), reason: 'pause_timeout' };
   const observed = { control, position };
   await appendControl(store, silo, observed, PausePhase.Failed, data);
 }
