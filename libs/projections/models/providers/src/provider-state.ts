@@ -1,3 +1,9 @@
+/**
+ * @file Work out what one provider event changes.
+ *
+ * The saved provider list and the Models commands both use these rules. They need no database, so
+ * a command can replay the events itself and reach the same answer as the list.
+ */
 import { z } from 'zod';
 
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -6,6 +12,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 
 import type { ProviderFact, ProviderState } from './provider-state.types.ts';
 
+/** Apply the next event. Throw when it cannot follow the facts already recorded. */
 export function applyProvider(state: ProviderState | undefined,
   event: EventEnvelope, position: number): ProviderState {
   if (!parseEventByType(event).success) {
@@ -57,11 +64,13 @@ export function applyProvider(state: ProviderState | undefined,
   state.position = position;
   return state;
 }
+/** Refuse changes after retirement, but still accept the result of a check already running. */
 function requireOpenForChange(state: ProviderState, event: EventEnvelope) {
   if (state.retired && event.type !== 'provider.verification_recorded') {
     throw new Error('Retired provider cannot change');
   }
 }
+/** Keep the replacement choices with the retirement so they can be shown together. */
 function retireProvider(state: ProviderState, event: EventEnvelope,
   revision: number, position: number) {
   const retirement = providerRetiredSchema.parse(event.data);
@@ -73,6 +82,7 @@ function retireProvider(state: ProviderState, event: EventEnvelope,
   state.position = position;
   return state;
 }
+/** Require each event on its own provider stream. Turning calls on belongs to the budget stream. */
 function requireProviderSubject(event: EventEnvelope, providerId: string) {
   let expectedSubject = `provider-${providerId}`;
   if (event.type === 'provider.managed_calls_enabled') {
@@ -82,6 +92,7 @@ function requireProviderSubject(event: EventEnvelope, providerId: string) {
     throw new Error('Provider subject mismatch');
   }
 }
+/** Record a connection or model check without letting an old key look healthy. */
 function applyVerification(state: ProviderState, data: Record<string, unknown>,
   fact: ProviderFact) {
   fact.attemptId = z.string().optional().parse(data['attemptId']);
@@ -112,6 +123,7 @@ function applyVerification(state: ProviderState, data: Record<string, unknown>,
     }
   }
 }
+/** Apply changes to where calls go. Return false when the event is about something else. */
 function applyRoutingChange(state: ProviderState, event: EventEnvelope, revision: number,
   position: number) {
   const type = event.type;
@@ -136,6 +148,7 @@ function applyRoutingChange(state: ProviderState, event: EventEnvelope, revision
   state.position = position;
   return true;
 }
+/** Build the model choice that replaces one from a retired provider. */
 export function retirementBinding(retirement: z.infer<typeof providerRetiredSchema>,
   choice: z.infer<typeof providerRetiredSchema>['choices'][number], position: number) {
   const next = choice.next;

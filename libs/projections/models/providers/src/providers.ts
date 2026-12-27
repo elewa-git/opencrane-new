@@ -1,3 +1,8 @@
+/**
+ * @file Save each provider's current facts and model choices in tables that can be read quickly.
+ *
+ * The event log remains the record. These tables can be dropped and rebuilt from it.
+ */
 import { z } from 'zod';
 
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -8,9 +13,11 @@ import type { Projection } from '@opencrane/projections/runner';
 import { applyProvider, retirementBinding } from './provider-state.ts';
 import type { ProviderState } from './provider-state.types.ts';
 
+/** Use the same rules for the live tables and the temporary ones filled during a rebuild. */
 function providerProjection(name: string): Projection {
   const bindings = name === 'providers' ? 'model_bindings' : 'model_bindings_replay';
   return { name, create, drop, apply };
+  /** Create the provider and model choice tables when they are missing. */
   async function create(db: Query) {
     await db.query(`CREATE TABLE IF NOT EXISTS ${bindings}
       (silo TEXT NOT NULL, kind TEXT NOT NULL, dependant_id TEXT NOT NULL,
@@ -19,10 +26,12 @@ function providerProjection(name: string): Projection {
       (silo TEXT NOT NULL, provider_id TEXT NOT NULL, state JSONB NOT NULL,
       PRIMARY KEY (silo, provider_id))`);
   }
+  /** Remove both tables together. */
   async function drop(db: Query) {
     await db.query(`DROP TABLE IF EXISTS ${bindings}`);
     await db.query(`DROP TABLE IF EXISTS ${name}`);
   }
+  /** Save one provider event and any model choice it changes. */
   async function apply(db: Query, event: EventEnvelope, position: number) {
     if (!event.type.startsWith('provider.')) {
       return;
@@ -62,8 +71,11 @@ function providerProjection(name: string): Projection {
     [...values, JSON.stringify(state)]);
   }
 }
+/** Keep the tables that administrators and Models read. */
 export const providers = providerProjection('providers');
+/** Fill temporary tables during a rebuild, leaving the live ones in use. */
 export const replayProviders = providerProjection('providers_replay');
+/** List the providers of one installation without their secret references. */
 export async function readProviders(db: Query, silo: string, providerId?: string) {
   let sql = 'SELECT state FROM providers WHERE silo = $1';
   const parameters = [silo];
@@ -73,6 +85,7 @@ export async function readProviders(db: Query, silo: string, providerId?: string
   }
   sql += ' ORDER BY provider_id';
   const result = await db.query<{ state: ProviderState }>(sql, parameters);
+  /** Leave out the location of the saved key. */
   function publicState(row: { state: ProviderState }) {
     const { secretRef: _secretRef, ...state } = row.state;
     return state;
