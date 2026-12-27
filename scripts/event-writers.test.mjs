@@ -818,3 +818,48 @@ function uncheckedPauseEvents()
 
 test('counts every pause outcome from the named control contract', pauseEvents);
 test('leaves shadowed, type-only, namespace and unrelated imports unresolved', uncheckedPauseEvents);
+
+const delegationContract = '@opencrane/events-computers/delegation';
+const turnImport = "import { ComputerTurnEventType } from '" + delegationContract + "';";
+const delegationImport = "import { DelegationEventType as Task } from '" + delegationContract + "';";
+const beginTurn = 'serverEvent({ type: ComputerTurnEventType.Started, data });';
+const beginDelegation = 'serverEvent({ type: Task.Started, data });';
+
+/** Resolve two different starts from the same module, including the local alias. */
+function delegationWriters()
+{
+  const imports = turnImport + delegationImport;
+  const turn = expect(recordedType(imports + beginTurn));
+  turn.toBe('computer.turn_started');
+  const delegation = expect(recordedType(imports + beginDelegation));
+  delegation.toBe('delegation.started');
+  const closed = expect(recordedType(imports + beginTurn.replace('Started', 'Closed')));
+  closed.toBe('computer.turn_closed');
+  const completed = expect(recordedType(imports + beginDelegation.replace('Started', 'Completed')));
+  completed.toBe('delegation.completed');
+}
+
+/** Never recognise a field from the neighbouring export or a name without its runtime import. */
+function uncheckedDelegationWriters()
+{
+  const wrongTurn = expect(recordedType(turnImport + beginTurn.replace('Started', 'Completed')));
+  wrongTurn.toBe('unresolved ComputerTurnEventType.Completed');
+  const wrongTask = expect(recordedType(delegationImport + beginDelegation.replace('Started', 'Closed')));
+  wrongTask.toBe('unresolved Task.Closed');
+
+  const foreign = delegationImport.replace(delegationContract, controlContract);
+  const wrongName = delegationImport.replace('DelegationEventType', 'DelegationOutcome');
+  const namespace = "import * as Task from '" + delegationContract + "';";
+  const typeClause = delegationImport.replace('import {', 'import type {');
+  const namedType = delegationImport.replace('{ Delegation', '{ type Delegation');
+  const shadow = delegationImport + 'function save(Task) { ' + beginDelegation + ' }';
+  const shadowed = expect(recordedType(shadow));
+  shadowed.toBe('unresolved Task.Started');
+  for (const source of [foreign, wrongName, namespace, typeClause, namedType]) {
+    const unverified = expect(recordedType(source + beginDelegation));
+    unverified.toBe('unresolved Task.Started');
+  }
+}
+
+test('distinguishes Computer turn and delegation records from one owner', delegationWriters);
+test('rejects mixed fields and unverified delegation imports', uncheckedDelegationWriters);

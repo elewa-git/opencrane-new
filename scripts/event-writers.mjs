@@ -12,6 +12,10 @@ import { MemoryChangeEventType } from '../libs/events/memory/changes/src/memory-
 import { MemoryContextEventType } from '../libs/events/memory/context/src/values.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
+import {
+  ComputerTurnEventType,
+  DelegationEventType,
+} from '../libs/events/computers/main/src/delegation.ts';
 import { TakeoverEvent } from '../libs/events/computers/control/src/control.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
@@ -48,6 +52,12 @@ const eventOwners = new Map([
   ['@opencrane/events-tools-catalogue/review', {
     symbol: 'ToolReviewEventType',
     names: ToolReviewEventType,
+  }],
+  ['@opencrane/events-computers/delegation', {
+    groups: new Map([
+      ['ComputerTurnEventType', ComputerTurnEventType],
+      ['DelegationEventType', DelegationEventType],
+    ]),
   }],
   ['@opencrane/events-computers-control/control', {
     symbol: 'TakeoverEvent',
@@ -335,11 +345,11 @@ function importedEventName(node, checker)
       return owner.constants[symbol.text];
     return;
   }
-  if (symbol.text !== owner.symbol)
-    return;
+  // A turn and its delegation each have a Started field with a different event name.
+  const names = symbol.text === owner.symbol ? owner.names : owner.groups?.get(symbol.text);
   const field = node.name.text;
-  if (Object.hasOwn(owner.names, field))
-    return owner.names[field];
+  if (names && Object.hasOwn(names, field))
+    return names[field];
 }
 
 /** Handle takeover and approval names built from a finite set of phases. */
