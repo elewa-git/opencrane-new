@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared logs and optional traces for OpenCrane services and background work.",
+  "description": "Write service logs with request details and check each complete line before output.",
   "main": "./src/logger.ts",
   "types": "./src/logger.ts",
   "exports": {

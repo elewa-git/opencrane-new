@@ -1,15 +1,16 @@
-# Logging and tracing tests
+# Checking the service logger
 
 These checks catch accidental disclosure in log output and missing context when work crosses an
 asynchronous boundary.
 
 ## What it is responsible for
 
-Verify nested fields, URLs and complete output lines. Check logging with and without an active
-trace.
+Check the messages written at each level, the active request details
+and which fields survive serialisation and redaction.
 
 ## Main files
 
+- [`logger.test.ts`](logger.test.ts) checks log levels, request details and the final output.
 - [The log fixture](../../../../tests/fixtures/logging/README.md) keeps the exact output
   and checks that each non-empty line contains a JSON object.
 - [`recording-logger.ts`](recording-logger.ts) sends the shared logger's output to memory.

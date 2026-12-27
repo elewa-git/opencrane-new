@@ -31,7 +31,7 @@ flowchart LR
   ops["apps/ops<br/>background workers"] -.-> obs
   attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
   obs -.-> context
-  attempts -.-> obs
+  attempts -->|report outcome| obs
   attempts -.-> rules["Log sanitisation<br/>and redaction rules"]
   server -.-> rules
   obs -.-> rules

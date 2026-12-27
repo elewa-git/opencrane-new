@@ -1,12 +1,12 @@
-# Logging and tracing implementation
+# Writing a service log line
 
 A request can cross several services. These modules help operators trace its progress while keeping
 credentials and private fields out of logs.
 
 ## What it is responsible for
 
-Carry request context across asynchronous work, clean log fields before output and attach
-trace details when the host enables tracing.
+Configure Pino to add the active request details and apply the final line
+check before writing to the chosen destination.
 
 ## Main files
 
