@@ -52,7 +52,7 @@ for the rules that apply when adding a dependency.
 | [`libs/authz/settings`](../../libs/authz/settings/README.md) | `authz-settings` | `authz`, `events-fields` |
 | [`libs/authz/tools`](../../libs/authz/tools/README.md) | `authz-tools` | `event-store`, `events-tools-calls` |
 | [`libs/budgets/accounting`](../../libs/budgets/accounting/README.md) | `budgets-accounting` | `budgets-replay`, `events`, `events-budgets-records`, `events-effects`, `events-envelope`, `events-fields`, `observability`, `projections`, `protocol-models-spending`, `protocol-record-history` |
-| [`libs/budgets/ceilings`](../../libs/budgets/ceilings/README.md) | `budgets-ceilings` | `authz`, `budgets-replay`, `event-store`, `events-budgets`, `events-envelope`, `people` |
+| [`libs/budgets/ceilings`](../../libs/budgets/ceilings/README.md) | `budgets-ceilings` | `authz`, `budgets-replay`, `event-store`, `event-store-receipts`, `events-budgets`, `events-envelope`, `events-fields`, `events-people-membership`, `people`, `protocol-models-budgets` |
 | [`libs/budgets/choices`](../../libs/budgets/choices/README.md) | `budgets-choices` | `auth`, `budgets-pages`, `event-store`, `events-agents`, `events-budgets`, `events-computers`, `events-fields`, `events-people-membership`, `models-decision-request`, `people`, `projections`, `protocol-models-budgets` |
 | [`libs/budgets/commands`](../../libs/budgets/commands/README.md) | `budgets-commands` | `budgets-replay`, `event-store-receipts`, `events-budgets`, `protocol-models-budgets`, `secrets-certificates` |
 | [`libs/budgets/pages`](../../libs/budgets/pages/README.md) | `budgets-pages` | `budgets-replay`, `event-store`, `events-fields`, `projections`, `protocol-models-budgets` |
