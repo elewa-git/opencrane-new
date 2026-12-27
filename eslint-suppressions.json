@@ -77,11 +77,6 @@
       "count": 2
     }
   },
-  "libs/computers/control/main/src/takeover.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
   "apps/server/src/computers/view.ts": {
     "max-lines-per-function": {
       "count": 1

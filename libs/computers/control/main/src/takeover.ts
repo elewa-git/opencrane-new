@@ -21,7 +21,7 @@ import { viewAccess } from '@opencrane/computers-viewing/access';
 import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
 import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal } from './takeover-refusals.ts';
-import type { ControlWriteCheck } from './control.types.ts';
+import type { ControlWriteCheck, IntentReview, RequestValidation } from './control.types.ts';
 import type { Grant, Renew, Return } from '@opencrane/computers-control-leases/types';
 import { grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
 import { readyIdentity } from '@opencrane/computers-control-leases/commands';
@@ -56,8 +56,8 @@ function takeComputer(summary: ComputerSummary, sequence: number) {
 /** Check the requester and the selected computer before saving a control request. */
 export async function requestControl(options: ChatOptions, memberId: string, raw: ControlRequest) {
   const input = requestSchema.parse(raw);
-  const { chat, computer: facts, accessOptions } = await loadControl(
-    options, input.conversationId, input.requesterEventId);
+  const loaded = await loadControl(options, input.conversationId, input.requesterEventId);
+  const { chat, computer: facts, accessOptions } = loaded;
   const accessRequest = { memberId, conversationId: input.conversationId };
   await chatAccess(accessOptions, accessRequest);
   const saved = await savedControlRefusal(options, memberId, input);
@@ -65,7 +65,7 @@ export async function requestControl(options: ChatOptions, memberId: string, raw
   const authority = await refusalAccess(accessOptions, memberId, input, chat, facts);
   const fresh = commandCheck(options, memberId, input, chat, authority);
   try {
-    return await checkedControl(options, memberId, input, chat, facts, accessOptions, fresh);
+    return await checkedControl(options, memberId, input, loaded, fresh);
   } catch (error) {
     if (error instanceof ControlBindingConflict) throw error;
     const previous = facts?.control;
@@ -128,8 +128,9 @@ function commandCheck(options: ChatOptions, memberId: string, input: ControlRequ
 
 /** Refuse a changed message, requester or computer generation. */
 async function checkedControl(options: ChatOptions, memberId: string, input: ControlRequest,
-  chat: ChatFacts, facts: ReturnType<typeof takeComputer> | undefined, accessOptions: ChatOptions,
-  authority: ControlWriteCheck) {
+  loaded: Awaited<ReturnType<typeof loadControl>>, authority: ControlWriteCheck)
+{
+  const { chat, computer: facts, accessOptions } = loaded;
   if (chat.latestHuman && chat.latestHuman.id !== input.requesterEventId) {
     throw new ControlConflict('Control conflict');
   }
@@ -146,12 +147,14 @@ async function checkedControl(options: ChatOptions, memberId: string, input: Con
   const ready = parsedReady.data;
   if (ready.generation !== input.generation) throw new ControlConflict('Control conflict');
   const affectedTurnIds = affectedTurns(facts, memberId, input.conversationId);
-  await controlAccess(accessOptions, memberId, input, ready, chat, options.store, authority);
+  const validation = { chat, store: options.store, authority };
+  await controlAccess(accessOptions, memberId, input, ready, validation);
   const previous = facts.control;
   if (previous) {
     return repeatedRequest(previous, memberId, input);
   }
-  return saveIntent(options, memberId, input, ready, affectedTurnIds, facts.sequence, authority);
+  const review = { affectedTurnIds, sequence: facts.sequence, fresh: authority };
+  return saveIntent(options, memberId, input, ready, review);
 }
 
 /** Identify the open turns to pause without taking over another member’s work. */
@@ -170,7 +173,9 @@ function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
 
 /** Check the session, desktop permission and requester together. */
 async function controlAccess(options: ChatOptions, memberId: string, input: ControlRequest,
-  ready: z.infer<typeof readyIdentity>, chat: ChatFacts, store: EventStore, authority: ControlWriteCheck) {
+  ready: z.infer<typeof readyIdentity>, validation: RequestValidation)
+{
+  const { chat, store, authority } = validation;
   const assistantId = ready.assistantId;
   // Load access history before opening the short write check.
   const accessRequest = { memberId, conversationId: input.conversationId,
@@ -230,8 +235,9 @@ function repeatedRequest(previous: NonNullable<ComputerSummary['control']>,
 
 /** Save one request against the reviewed computer position. */
 async function saveIntent(options: ChatOptions, memberId: string, input: ControlRequest,
-  ready: z.infer<typeof readyIdentity>, affectedTurnIds: string[], sequence: number,
-  fresh: ControlWriteCheck) {
+  ready: z.infer<typeof readyIdentity>, review: IntentReview)
+{
+  const { affectedTurnIds, sequence, fresh } = review;
   const assistantId = ready.assistantId;
   const subject = `computer-${assistantId}`;
   const requested = { ...ready, conversationId: input.conversationId,
@@ -293,8 +299,8 @@ async function writerAccess(options: ChatOptions, memberId: string, raw: z.input
   const request = { commandId: 'writer-access', conversationId: input.conversationId,
     requesterEventId: input.requesterEventId, generation: input.generation };
   const authority = await refusalAccess(accessOptions, memberId, request, chat, computer);
-  await controlAccess(accessOptions, memberId, request, ready, chat,
-    options.store, authority);
+  const validation = { chat, store: options.store, authority };
+  await controlAccess(accessOptions, memberId, request, ready, validation);
   /** Recheck access before recording the writer change. */
   async function checkBeforeAppend() {
     await authority();
