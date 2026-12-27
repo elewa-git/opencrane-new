@@ -21,6 +21,7 @@ export const CatalogueStage = {
   /** A different tool list needs a new review. */
   ToolsChanged: 'tools_changed',
 } as const;
+
 const states = sharedStateKindSchema.enum;
 const needsInput = 'Needs input';
 
@@ -34,8 +35,10 @@ function publicationTime(changedAt: string)
   return date.toLocaleString('en-GB', options);
 }
 
-/** Describe the last recorded change when no more specific refusal is available. */
-export function status(lifecycle: string, changedAt: string): IntegrationRow['status']
+/** Describe the stage the caller selected after checking current policy and discovery results. */
+export function catalogueStageStatus(
+  lifecycle: string, changedAt: string,
+): IntegrationRow['status']
 {
   switch (lifecycle)
   {
@@ -93,7 +96,7 @@ function remoteRefusal(reason: McpCatalogueRow['rejection_reason']): Integration
   }
 }
 
-/** Distinguish a saved remote discovery refusal from a general validation failure. */
+/** Use the saved stage and any remote refusal when current policy leaves that stage in place. */
 export function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status']
 {
   if (row.source_kind === ToolServerSource.Remote && row.lifecycle === CatalogueStage.Rejected)
@@ -102,5 +105,5 @@ export function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status
     if (refusal)
       return refusal;
   }
-  return status(row.lifecycle, row.changed_at);
+  return catalogueStageStatus(row.lifecycle, row.changed_at);
 }

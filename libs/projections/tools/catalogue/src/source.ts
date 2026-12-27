@@ -18,7 +18,7 @@ function initialCapital(letter: string)
 }
 
 /** Build a readable label from the registration ID until discovery supplies a name. */
-export function words(serverId: string): string
+export function fallbackServerName(serverId: string): string
 {
   const identifier = serverId.replace(/^mcp[-_]/u, '');
   const value = identifier.replaceAll(/[-_]+/gu, ' ');
@@ -26,7 +26,7 @@ export function words(serverId: string): string
 }
 
 /** Identify a catalogue entry, remote host or pinned image without exposing a private URL. */
-export function source(row: McpCatalogueRow): IntegrationRow['source']
+export function catalogueSource(row: McpCatalogueRow): IntegrationRow['source']
 {
   if (row.catalogue_ref !== null)
     return { kind: sourceKinds.catalogue, label: 'Catalogue', detail: row.catalogue_ref };

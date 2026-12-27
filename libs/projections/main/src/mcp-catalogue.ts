@@ -9,16 +9,18 @@ import { GatewayEventType } from '@opencrane/events-tools-gateway';
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { serverVersion, source, words } from '@opencrane/projections-tools-catalogue/source';
 import {
-  CatalogueStage, catalogueRowStatus, status,
+  catalogueSource, fallbackServerName, serverVersion,
+} from '@opencrane/projections-tools-catalogue/source';
+import {
+  CatalogueStage, catalogueRowStatus, catalogueStageStatus,
 } from '@opencrane/projections-tools-catalogue/status';
+import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
 import type { Query } from './db.ts';
-import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import type { Projection } from './runner.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
@@ -252,8 +254,8 @@ function registerEntry(row: McpCatalogueRow): IntegrationRow
   const allowed = available.length;
   return {
     serverId: row.server_id,
-    name: row.server_name ?? words(row.server_id),
-    source: source(row),
+    name: row.server_name ?? fallbackServerName(row.server_id),
+    source: catalogueSource(row),
     version: serverVersion(row),
     accountModel: 'Not provided',
     toolsAllowed: total === null ? allowed : Math.min(allowed, total),
@@ -275,7 +277,7 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
   if (policy?.startupReviewRequired === true)
   {
     if (row.lifecycle === CatalogueStage.Published)
-      return status(CatalogueStage.Discovered, row.changed_at);
+      return catalogueStageStatus(CatalogueStage.Discovered, row.changed_at);
     return catalogueRowStatus(row);
   }
   // Derive readiness from the same saved policy the bridge reads.
@@ -283,7 +285,7 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
   const available = policy !== null && isToolPolicyAvailable(policy);
   if (available)
   {
-    return status(CatalogueStage.Published, row.changed_at);
+    return catalogueStageStatus(CatalogueStage.Published, row.changed_at);
   }
   const missingDates = row.tool_count !== null && !policy?.checkedAt;
   const wasPublished = row.lifecycle === CatalogueStage.Published || policy?.published === true;

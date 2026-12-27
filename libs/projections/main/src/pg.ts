@@ -1,10 +1,10 @@
 import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
+import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import { QueryDeadlineExceeded, type Db } from "./db.ts";
 import { mapMcpCatalogueRows } from './mcp-catalogue.ts';
-import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { mapComputerRows, type ComputerDbRow } from './computers.ts';
 
 function clientDb(client: PoolClient): Db {

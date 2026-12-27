@@ -48,14 +48,15 @@ nice -n 10 npm run typecheck -w @opencrane/projections-tools-catalogue
 nice -n 10 npx vitest run --maxWorkers=1 libs/projections/main/test/mcp-evidence.test.ts
 ```
 
-Read a saved identifier without exposing the full row.
+Show a source label without including the private locator.
 
 ```ts
+import { catalogueSource } from '@opencrane/projections-tools-catalogue/source';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 
-function savedServerId(row: McpCatalogueRow)
+function sourceLabel(row: McpCatalogueRow)
 {
-  return row.server_id;
+  return catalogueSource(row).detail;
 }
 ```
 
