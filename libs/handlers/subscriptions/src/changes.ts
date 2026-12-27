@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import type { Subscription, SubscriptionChange } from './subscriptions.types.ts';
+import type { SubscriptionChange } from './subscriptions.types.ts';
 
 /** Accept retired job and event names so an upgrade can remove their subscriptions. */
 export const subscriptionSchema = z.object({
@@ -13,7 +13,7 @@ export const subscriptionSchema = z.object({
 const manifestSchema = z.array(subscriptionSchema);
 
 /** Stop the upgrade before scanning history if either saved list has the wrong shape. */
-function subscriptions(manifest: string): Subscription[]
+function subscriptions(manifest: string): z.output<typeof manifestSchema>
 {
   const parsed = manifestSchema.safeParse(JSON.parse(manifest));
   if (!parsed.success)
