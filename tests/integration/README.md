@@ -19,3 +19,4 @@ shows which behaviour to investigate.
 - [Authz](authz/README.md) — Permission changes, replay order and routine behaviour while routine scheduling is parked
 - [Handlers](handlers/README.md) — Queuing work, retrying failed dispatch, readiness and polling
 - [Models](models/README.md) — Account access, provider and tool calls, permissions, budgets, delivery, recovery, usage and refusals
+- [Memory](memory/README.md) — Recovery of older memory events, deletion markers, repeated replay and restore refusals

@@ -26,3 +26,5 @@
 nice -n 10 npm run typecheck -w libs/projections/memory/facts
 nice -n 10 npx vitest run libs/projections/memory/facts/test
 ```
+
+Recovery and refusal checks for older Memory events are covered in [Memory restore suite](../../../../tests/integration/memory/restore/README.robot.md).

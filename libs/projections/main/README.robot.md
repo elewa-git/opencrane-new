@@ -1327,7 +1327,7 @@ invalid records, zero, paging, replay and access loss.
 
 ## Older memory snapshot recovery test
 
-`test/memory-restore.test.ts` exercises the package preflight and existing replay
+`tests/integration/memory/restore/test/memory-restore.test.ts` exercises the package preflight and existing replay
 entrypoint with real NATS and PostgreSQL. It exports encrypted synthetic facts,
 forgets a root and its historical dependant, then restores older events separately.
 Current permanent markers keep those facts unsearchable while another scope remains

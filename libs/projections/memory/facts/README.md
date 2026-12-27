@@ -25,4 +25,4 @@ flowchart TD
 - Each fact has one current version, while links from every revision are kept.
 - Forgetting a fact hides every affected copy and records the request in the same step.
 
-[Fact projection source](src/README.md) · [Search, erasure and restore tests](test/README.md) · [Technical guide](README.robot.md)
+[Fact projection source](src/README.md) · [Search, erasure and replay tests](test/README.md) · [Memory restore suite](../../../../tests/integration/memory/restore/README.md) · [Technical guide](README.robot.md)

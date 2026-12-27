@@ -136,6 +136,10 @@
       "entry": ["test/**/*.test.ts"],
       "project": ["test/**/*.ts"]
     },
+    "tests/fixtures/handlers": {
+      "entry": ["test/crash-process.ts"],
+      "project": ["test/**/*.ts"]
+    },
     "libs/auth/main": {
       "entry": [
         "test/**/*.test.ts"
@@ -198,16 +202,6 @@
     "libs/projections/main": {
       "entry": [
         "test/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts",
-        "test/**/*.ts"
-      ]
-    },
-    "libs/handlers/main": {
-      "entry": [
-        "test/**/*.test.ts",
-        "test/crash-process.ts"
       ],
       "project": [
         "src/**/*.ts",

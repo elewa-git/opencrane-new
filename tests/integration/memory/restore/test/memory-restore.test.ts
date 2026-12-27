@@ -7,7 +7,7 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { readMemoryFactIds } from '../src/memory.ts';
+import { readMemoryFactIds } from '@opencrane/projections-memory-facts';
 import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../../../infra/package/event-restore.ts';
 import { database } from '@opencrane/projections-database/testing';
