@@ -47,6 +47,10 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  For Memory, verify the extracted access types in the commit that moved the
+  reader. That commit must move the reviewed contract once and delete its
+  old path. A later type change cannot repair an incomplete move or hide
+  an earlier change to a read.
   Two [Routines readers](whole-stream-routines.test.mjs) had separate edits
   before moving. The company check used bracket notation for the same two
   fields and the result check imported the existing credential release type.

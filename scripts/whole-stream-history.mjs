@@ -451,7 +451,7 @@ export function consumesCommittedMove(request)
   if (old?.count !== request.count)
     return false;
   // A reviewed type extraction can precede the move. originalPath checks the move itself.
-  if (!sameMovedModule(first.previous, old.content, first.file, first.content) &&
+  if (!sameMovedModule(first.previous, old.content, first.file, first.content, first.move) &&
       !preparedImageInputs(first, old) && !preparedRoutine(request, base, first, old) &&
       !request.matchesPreparedReader(request, first, old))
     return false;

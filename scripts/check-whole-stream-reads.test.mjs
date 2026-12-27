@@ -1370,20 +1370,34 @@ function memoryReadHistory(change = {})
   writeBaseline({ [formerMemory]: 2 });
   const base = commitBase(repository);
   writeFile(formerMemory, newScopeTypes + originalChecks);
-  writeFile('apps/server/src/memory/access.types.ts', memoryOptions);
+  const originalTypes = 'apps/server/src/memory/access.types.ts';
+  const extracted = change.extracted ?? memoryOptions;
+  writeFile(originalTypes, extracted);
+  if (change.existingTypes)
+    writeFile(memoryTypes, extracted);
   commitBase(repository);
 
   rmSync(join(repository, formerMemory));
-  rmSync(join(repository, 'apps/server/src/memory/access.types.ts'));
+  if (!change.keepTypes)
+    rmSync(join(repository, originalTypes));
   const moved = newScopeTypes + originalChecks;
   writeFile(memoryLibrary, moved + (change.duringMove ?? ''));
-  writeFile(memoryTypes, memoryOptions);
+  if (!change.missingTypes)
+    writeFile(memoryTypes, change.movedTypes ?? extracted);
   writeBaseline({ [memoryLibrary]: 2 });
   commitBase(repository);
 
-  const later = change.later ?? originalChecks;
-  writeFile(memoryLibrary, newScopeTypes + later + '\nconst recipient = true;');
+  if (change.revisedTypes)
+    writeFile(memoryTypes, change.revisedTypes);
+  if (!change.typesOnly) {
+    const later = change.later ?? originalChecks;
+    writeFile(memoryLibrary, newScopeTypes + later + '\nconst recipient = true;');
+  }
   commitBase(repository);
+  if (change.restoreReader) {
+    writeFile(memoryLibrary, moved);
+    commitBase(repository);
+  }
   return runCheck(base);
 }
 
@@ -1420,7 +1434,57 @@ const priorParticipationImport =
 const priorMemoryOptions = priorParticipationImport +
   memoryOptions.replace('GroupOptions, ParticipationOptions', 'GroupOptions');
 
+// These five original imports were still public when Memory left Server.
+const originalEvents = priorMemoryOptions.replace('@opencrane/events/memory', '@opencrane/events');
+const originalPeople = originalEvents.replace('@opencrane/people/group-options', '@opencrane/people');
+const historicalOptions = originalPeople.replace('@opencrane/projections/db', '@opencrane/projections');
+const revisedTypes = memoryOptions + '\nexport type MemberScope = Scope;';
+const missingField = memoryOptions.replace('  keyDirectory?: string;\n', '');
+
+/** Allow a later type-only commit without depending on its new declarations. */
+function acceptsRevisedTypes(extracted)
+{
+  const change = { extracted, revisedTypes, typesOnly: true };
+  const result = memoryReadHistory(change);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+const reviewedContracts = [memoryOptions, historicalOptions];
+test.each(reviewedContracts)('checks Memory types at transfer before a later type edit %#',
+  acceptsRevisedTypes);
+
+const invalidExtractions = [
+  ['a missing type file', { missingTypes: true }],
+  ['a copied type file', { keepTypes: true }],
+  ['a pre-existing destination', { existingTypes: true }],
+  ['an altered field', { movedTypes: missingField }],
+  ['an incomplete original contract', { extracted: missingField }],
+  ['the wrong owner', { extracted: priorMemoryOptions }],
+  ['an executable statement', { extracted: memoryOptions + '\nstart();' }],
+];
+
+/** A later repair cannot make an incorrect transfer eligible for the original allowance. */
+function refusesRepairedExtraction(_reason, change)
+{
+  const history = { ...change, revisedTypes: memoryOptions, restoreReader: true };
+  const result = memoryReadHistory(history);
+  expect(result.status).toBe(1);
+}
+
+test.each(invalidExtractions)('rejects a repaired Memory move with %s', refusesRepairedExtraction);
+
+/** A temporary extra read still matters when the final reader matches its initial version. */
+function refusesRestoredMemoryReader()
+{
+  const later = originalChecks.replace('store, grants', 'store, assistant');
+  const result = memoryReadHistory({ later, restoreReader: true });
+  expect(result.status).toBe(1);
+}
+
+test('rejects a changed Memory stream even after a later repair', refusesRestoredMemoryReader);
+
 const rejectedMemoryMoves = [
+  ['the old package imports on a new move', { options: historicalOptions }],
   ['the former split between Conversations and People', { options: priorMemoryOptions }],
   ['participation from another package', {
     options: memoryOptions.replace('@opencrane/people/group-options', '@opencrane/conversations'),
