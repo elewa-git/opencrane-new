@@ -5,9 +5,7 @@ import { MemoryRefused } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { PayingGroupRefused } from '@opencrane/people/paying-group';
-import { MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
-
-const unavailableReason = 'memory_unavailable';
+import { MemoryReadReason, MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
 
 // A constructed ZodError does not inherit from Error. Both forms identify invalid input.
 const failure = z.union([z.instanceof(Error), z.instanceof(z.ZodError), z.undefined()]);
@@ -32,7 +30,9 @@ export function refusedMemory()
 /** Report missing infrastructure without revealing which private store is unavailable. */
 export function unavailableMemory()
 {
-  return { status: MemoryReadStatus.Unavailable, reason: unavailableReason } as const;
+  return {
+    status: MemoryReadStatus.Unavailable, reason: MemoryReadReason.MemoryUnavailable,
+  } as const;
 }
 
 /** Keep a service outage distinct from missing access, a stale revision and invalid input. */

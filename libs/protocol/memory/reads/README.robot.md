@@ -17,7 +17,9 @@ of a `quarantined` or `destroyed` revision. Other reasons can describe
 a temporary failure and must not remove the last readable row. Keep a source reference only for `available`. Refused
 and unavailable sources retain their status alone. Only an HTTP 503 with
 `status: unavailable` and `reason: permissions_applying` tells Web to wait
-for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed
+for access to take effect. Server sends `MemoryReadReason.MemoryUnavailable`
+(`memory_unavailable`) for an outage. Never retry it as a permission delay.
+[Tests](test/memory-reads.test.ts) cover malformed
 scopes, pages, missing references, removal notices and the retry condition.
 
 ## Request identity

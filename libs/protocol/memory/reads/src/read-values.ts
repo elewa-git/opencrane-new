@@ -34,6 +34,8 @@ export const MemoryReadReason = {
   PageLimit: 'page_limit',
   /** Allow a bounded retry while newly granted access takes effect. */
   PermissionsApplying: 'permissions_applying',
+  /** Report a service outage without asking Web to wait for a permission change. */
+  MemoryUnavailable: 'memory_unavailable',
   /** Remove the fact from the current page and close any editor for its old text. */
   Forgotten: 'forgotten',
   /** Keep the row but clear its text while access to that version is suspended. */
