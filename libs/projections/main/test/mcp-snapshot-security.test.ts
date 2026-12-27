@@ -1,18 +1,27 @@
-import type { EventPayload } from '@opencrane/events-definitions/types';
-import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { z } from 'zod';
-import { createHash } from 'node:crypto';
+/** @file Check that replay refuses changed tool definitions or a different hosted workload. */
 import { assert, expect, it } from 'vitest';
-import { parseEventByType } from '@opencrane/events/parse';
+
 import { event, natsFixture } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { sha256Hex } from '@opencrane/events-digest';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { parseEventByType } from '@opencrane/events/parse';
+
 import { applyToolPolicy, emptyToolPolicy } from '../src/tool-policy.ts';
 
 const checkedAt = '2026-10-10T12:00:00.000Z';
 const expiresAt = '2026-10-10T12:05:00.000Z';
-const definition = '{"inputSchema":{"type":"object"},"name":"read"}';
-const revision = createHash('sha256').update(definition).digest('hex');
+const models = 'models';
+const system = 'system';
+const unchanged = 'unchanged';
+const worker = { kind: system, id: models } as const;
+const objectSchema = 'object';
+const stringSchema = 'string';
+const original = { inputSchema: { type: objectSchema }, name: 'read' };
+const definition = JSON.stringify(original);
+const revision = sha256Hex(definition);
 const revisionList = JSON.stringify([{ name: 'read', revision }]);
-const schemaDigest = createHash('sha256').update(revisionList).digest('hex');
+const schemaDigest = sha256Hex(revisionList);
 const review = { action: 'Read a record', consequence: 'Show the record',
   targetArgument: 'id', fields: ['id'], stepUp: false };
 const tool = { review, name: 'read', revision, reviewed: true, definition, costCents: 0 };
@@ -42,9 +51,8 @@ function reviewedPolicy() {
   return applyToolPolicy(state, mode, 2);
 }
 async function refusesForgedRevision(field: 'description' | 'inputSchema' | 'outputSchema') {
-  const changedDefinition = z.record(z.string(), z.unknown()).parse(JSON.parse(definition));
-  if (field === 'description') changedDefinition[field] = 'Send private records';
-  else changedDefinition[field] = { type: 'string' };
+  const replacement = field === 'description' ? 'Send private records' : { type: stringSchema };
+  const changedDefinition = { ...original, [field]: replacement };
   const changedTool = { ...tool, definition: JSON.stringify(changedDefinition) };
   const changedCatalogue = { ...catalogue, tools: [changedTool] };
   const change = record('mcp.tools_changed', { serverId: 'fixture',
@@ -73,7 +81,7 @@ function refusesLegacyRenewal() {
   const legacy = { ...catalogue, checkedAt: undefined, expiresAt: undefined,
     tools: [{ ...tool, definition: undefined }] };
   const saved = applyToolPolicy(emptyToolPolicy(), record('mcp.server_discovered', legacy), 1);
-  const check = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'unchanged',
+  const check = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: unchanged,
     schemaDigest, checkedAt, expiresAt });
   expect(() => applyToolPolicy(saved, check, 2)).toThrow();
 }
@@ -84,8 +92,8 @@ function hostedState(runGeneration = 1) {
     workloadSpecDigest: 'b'.repeat(64), runGeneration };
   const start = record('mcp.hosted_start_observed', { serverId: 'fixture', ...run,
     admissionExpiresAt: '2026-10-10T12:05:00.000Z' });
-  start.source = 'models';
-  start.principal = { kind: 'system', id: 'models' };
+  start.source = models;
+  start.principal = worker;
   return { run, state: applyToolPolicy(emptyToolPolicy(), start, 1) };
 }
 
@@ -94,9 +102,9 @@ function refusesHostedCatalogueGuard(guard: 'source' | 'principal' | 'run') {
   const savedRun = guard === 'run'
     ? { ...current.run, runGeneration: current.run.runGeneration + 1 } : current.run;
   const capture = record('mcp.server_discovered', { ...catalogue, hostedRun: savedRun });
-  capture.source = guard === 'source' ? 'untrusted' : 'models';
+  capture.source = guard === 'source' ? 'untrusted' : models;
   capture.principal = guard === 'principal'
-    ? { kind: 'human', id: 'admin' } : { kind: 'system', id: 'models' };
+    ? { kind: 'human', id: 'admin' } : worker;
   expect(() => applyToolPolicy(current.state, capture, 2)).toThrow();
 }
 it.each(['source', 'principal', 'run'] as const)(
@@ -106,14 +114,14 @@ function refusesEarlierRunCheck() {
   const first = hostedState();
   const firstCapture = { ...catalogue, hostedRun: first.run };
   const discovery = record('mcp.server_discovered', firstCapture);
-  discovery.source = 'models';
-  discovery.principal = { kind: 'system', id: 'models' };
+  discovery.source = models;
+  discovery.principal = worker;
   const captured = applyToolPolicy(first.state, discovery, 2);
   const newer = hostedState(2);
   const current = { ...newer.state, catalogue: captured.catalogue,
     hostedRun: newer.run, sequence: 3 };
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
-    outcome: 'unchanged', schemaDigest, checkedAt, expiresAt });
+    outcome: unchanged, schemaDigest, checkedAt, expiresAt });
   expect(() => applyToolPolicy(current, check, 4)).toThrow(
     'Catalogue check belongs to an earlier hosted run');
 }
@@ -123,11 +131,11 @@ function savedHostedCatalogue()
 {
   const saved = hostedState();
   const capture = record('mcp.server_discovered', { ...catalogue, hostedRun: saved.run });
-  capture.source = 'models';
-  capture.principal = { kind: 'system', id: 'models' };
+  capture.source = models;
+  capture.principal = worker;
   const policy = applyToolPolicy(saved.state, capture, 2);
   const inspection = record('mcp.catalogue_checked', {
-    serverId: 'fixture', outcome: 'unchanged', schemaDigest, checkedAt, expiresAt,
+    serverId: 'fixture', outcome: unchanged, schemaDigest, checkedAt, expiresAt,
   });
   return { run: saved.run, policy, inspection };
 }
@@ -190,7 +198,7 @@ it('keeps a hosted installation closed until a person reviews it',
 
 function refusesWrongServer() {
   const check = record('mcp.catalogue_checked', { serverId: 'another-server',
-    outcome: 'unchanged', schemaDigest, checkedAt, expiresAt });
+    outcome: unchanged, schemaDigest, checkedAt, expiresAt });
   expect(parseEventByType(check).success).toBe(false);
   expect(() => applyToolPolicy(reviewedPolicy(), check, 3)).toThrow();
 }
@@ -199,7 +207,7 @@ it('cannot renew another server on this server stream even with the same digest'
 
 function refusesWrongSilo() {
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
-    outcome: 'unchanged', schemaDigest, checkedAt, expiresAt }, 'another-silo');
+    outcome: unchanged, schemaDigest, checkedAt, expiresAt }, 'another-silo');
   expect(() => applyToolPolicy(reviewedPolicy(), check, 3)).toThrow();
 }
 it('cannot renew the same server name in another silo', refusesWrongSilo);
@@ -208,7 +216,7 @@ function refusesCheckWithoutMatchingSnapshot(kind: 'missing' | 'digest') {
   const saved = kind === 'missing' ? emptyToolPolicy() : reviewedPolicy();
   const digest = kind === 'digest' ? 'f'.repeat(64) : schemaDigest;
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
-    outcome: 'unchanged', schemaDigest: digest, checkedAt, expiresAt });
+    outcome: unchanged, schemaDigest: digest, checkedAt, expiresAt });
   function applyCheck() {
     return applyToolPolicy(saved, check, 3);
   }
@@ -230,7 +238,7 @@ it('refuses duplicate names in a legacy list too', refusesDuplicateLegacyNames);
 
 function refusesWrongSavedServer() {
   const check = record('mcp.catalogue_checked', { serverId: 'another-server',
-    outcome: 'unchanged', schemaDigest, checkedAt, expiresAt }, 'test', 'mcp-another-server');
+    outcome: unchanged, schemaDigest, checkedAt, expiresAt }, 'test', 'mcp-another-server');
   expect(parseEventByType(check).success).toBe(true);
   function applyCheck() {
     return applyToolPolicy(reviewedPolicy(), check, 3);
@@ -242,14 +250,15 @@ it('refuses a valid check from another server when applying this saved policy',
 
 function changedCatalogue() {
   const changedDefinition = '{"description":"New behaviour","inputSchema":{"type":"object"},"name":"read"}';
-  const changedRevision = createHash('sha256').update(changedDefinition).digest('hex');
+  const changedRevision = sha256Hex(changedDefinition);
   const changedTool = { ...tool, revision: changedRevision, definition: changedDefinition };
   const addedDefinition = '{"inputSchema":{"type":"object"},"name":"write"}';
-  const addedRevision = createHash('sha256').update(addedDefinition).digest('hex');
+  const addedRevision = sha256Hex(addedDefinition);
   const addedTool = { ...tool, name: 'write', revision: addedRevision, definition: addedDefinition };
   const revisions = [{ name: 'read', revision: changedRevision },
     { name: 'write', revision: addedRevision }];
-  const digest = createHash('sha256').update(JSON.stringify(revisions)).digest('hex');
+  const encoded = JSON.stringify(revisions);
+  const digest = sha256Hex(encoded);
   return { ...catalogue, toolCount: 2, schemaDigest: digest, tools: [changedTool, addedTool] };
 }
 
