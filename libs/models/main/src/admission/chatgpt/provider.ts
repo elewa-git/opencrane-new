@@ -9,6 +9,7 @@ import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 import { client } from './registration.ts';
+import type { Client, IdentityAttempt, Renewal } from './provider.types.ts';
 
 /** Limit discovery documents, identity keys and OAuth token replies before validation. */
 const maximumProviderReplyBytes = 65_536;
@@ -25,7 +26,6 @@ const manageUsageUrl = 'https://chatgpt.com/settings/usage';
 export { manageUsageUrl };
 const metadata = z.object({ issuer: z.literal(issuer), authorization_endpoint: z.literal(authorization),
   token_endpoint: z.literal(tokenEndpoint), jwks_uri: z.literal(jwksUri) });
-export type Client = z.infer<typeof client>;
 
 /** Require a hosted registration, the exact callback and a 256-bit key before sign-in. */
 export async function loadClient(filename: string)
@@ -153,7 +153,7 @@ function consentedGrant(document: z.core.util.JSONType)
  * Return undefined for missing consent. Give each verified consent a private id even
  * when the issuer reuses both tokens.
  */
-export async function exchange(config: Client, code: string, attempt: { nonce: string; verifier: string })
+export async function exchange(config: Client, code: string, attempt: IdentityAttempt)
 {
   const headers = tokenHeaders(config);
   const body = new URLSearchParams({
@@ -179,11 +179,6 @@ const renewalReply = z.object({
 });
 const revokedReply = z.object({ error: z.literal('invalid_grant') });
 const revocationStatuses = new Set([400, 401]);
-
-export type Renewal =
-  | { outcome: 'renewed'; credential: Credential }
-  | { outcome: 'revoked' }
-  | { outcome: 'unavailable' };
 
 /** Read a refused token reply. Only `invalid_grant` means the member must sign in again. */
 async function refusedOutcome(response: Response): Promise<Renewal>
