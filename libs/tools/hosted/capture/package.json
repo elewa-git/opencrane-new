@@ -6,7 +6,8 @@
   "description": "Record the tools reported by one checked run of an approved image.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/hosted-capture.ts"
+    ".": "./src/hosted-capture.ts",
+    "./types": "./src/hosted-capture.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

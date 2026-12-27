@@ -27,22 +27,14 @@ import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 import { foldHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 
+import type { HostedCaptureTransport, HostedRun } from './hosted-capture.types.ts';
+
 /** Name only the two catalogue changes this worker may record. */
 type CaptureEvent =
   typeof ToolDiscoveryEventType.Discovered | typeof ToolDiscoveryEventType.ToolsChanged;
 
-type HostedRun = z.infer<typeof mcpHostedRunSchema>;
 type Catalogue = z.infer<typeof mcpServerDiscoveredDataSchema>;
 type ImageChecks = z.infer<typeof hostedImageCheckedSchema>['checks'];
-
-/** Restrict the catalogue agent to one verified workload and two inventory methods. */
-export interface HostedCaptureTransport
-{
-  /** Return the image and Pod currently owned by the worker. */
-  observe(signal: AbortSignal): Promise<HostedRun>;
-  /** Ask Gateway for the review description or one page of tool definitions. */
-  request(method: InventoryMethod, cursor: string | undefined, signal: AbortSignal): Promise<string>;
-}
 
 const admitted = hostedAdmissionSchema.shape.status.enum.admitted;
 const admissionUnavailable = 'Hosted image admission unavailable';

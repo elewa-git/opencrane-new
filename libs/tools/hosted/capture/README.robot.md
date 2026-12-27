@@ -2,8 +2,9 @@
 
 ## Caller and authority
 
-Import `captureHostedStart` and the type `HostedCaptureTransport` from
-`@opencrane/tools-hosted-capture`. The [test caller](../../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts)
+Import `captureHostedStart` from `@opencrane/tools-hosted-capture`. Import
+`HostedCaptureTransport` and `HostedRun` from [`@opencrane/tools-hosted-capture/types`](src/hosted-capture.types.ts).
+The [test caller](../../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts)
 supplies the observed workload and a transport restricted to
 [discovery and listing tools](../../../protocol/tools/requests/src/inventory.types.ts).
 No production route opens this connection. The worker grants no access to a tool.

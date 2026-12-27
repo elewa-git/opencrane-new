@@ -12,6 +12,8 @@ result of the original request if the event log loses a reply.
 
 [hosted-capture.ts](hosted-capture.ts) checks the original registration,
 matches the workload and asks the catalogue agent for the tool definitions.
+[The transport contract](hosted-capture.types.ts) restricts the agent to
+requesting the service description and pages of tool definitions.
 
 ## How it connects
 

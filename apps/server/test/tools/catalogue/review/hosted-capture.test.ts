@@ -14,8 +14,9 @@ import {
 } from '@opencrane/projections/tool-policy';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
-  captureHostedStart, type HostedCaptureTransport,
+  captureHostedStart,
 } from '@opencrane/tools-hosted-capture';
+import type { HostedCaptureTransport, HostedRun } from '@opencrane/tools-hosted-capture/types';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 
 import { AccessRole, MessageField, WorkStatus } from '../../../conversations/examples.ts';
@@ -45,7 +46,6 @@ const startObserved = 'mcp.hosted_start_observed';
 const serverId = 'hosted-fixture';
 const imageDigest = 'a'.repeat(64);
 const locator = `ghcr.io/example/fixture@sha256:${imageDigest}`;
-type HostedRun = Awaited<ReturnType<HostedCaptureTransport['observe']>>;
 const run: HostedRun = { imageDigest, platform: x64, podUid: 'pod-one',
   workloadSpecDigest: 'b'.repeat(64), runGeneration: 1 };
 const discovery = { resultType: Discovery.Complete, ttlMs: 60_000, cacheScope: privateCache,
