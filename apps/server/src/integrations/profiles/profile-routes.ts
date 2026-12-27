@@ -8,15 +8,13 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
 import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
-import type { GroupOptions, AccountRouteOptions } from '@opencrane/tools-accounts/options';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 
 import { registerMyTools } from '../access/my-tools.ts';
-import { registerPersonalKeyRoutes } from '../personal/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../access/personal-needs-route.ts';
-import { registerPersonalOAuthRoutes } from '../personal/personal-oauth-routes.ts';
 import { registerAddonRequests } from '../requests/addon-requests.ts';
 import type { IntegrationOptions } from '../routes.ts';
 import { registerConnectionSelection } from '../access/selection-route.ts';
@@ -33,16 +31,14 @@ const changeParameters = parameters.extend({ changeRef: id });
 const adminChangeParameters = adminParameters.extend({ changeRef: id });
 const selectionParameters = z.strictObject({ serverId: id, changeRef: id });
 
-/** Register personal tool settings and the routes that recover an earlier change. */
+/** Register profile reads and changes without receiving the services that store credentials. */
 export function registerConnectionProfileRead(app: FastifyInstance, config: AuthConfig,
-  options?: AccountRouteOptions, catalogue?: IntegrationOptions['catalogue'])
+  options?: GroupOptions, catalogue?: IntegrationOptions['catalogue'])
 {
   const read = profileReader(config, options);
   registerMyTools(app, config, options, catalogue);
   registerToolPermissions(app, config, options, catalogue);
   registerAddonRequests(app, config, options, catalogue);
-  registerPersonalKeyRoutes(app, config, options);
-  registerPersonalOAuthRoutes(app, config, options);
   registerPersonalConnectionNeeds(app, config, options);
   registerConnectionSelection(app, config, options);
   registerConnectionProfileRevoke(app, config, options);

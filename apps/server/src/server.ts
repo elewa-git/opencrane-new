@@ -49,6 +49,9 @@ import { registerMemberRoutes, type MembershipOptions } from './members/routes.t
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
 import { registerMcpInstanceRoutes } from './integrations/instances/instance-routes.ts';
 import type { McpInstanceOptions } from './integrations/instances/instance.types.ts';
+import { accountRoutes } from './runtime/account-settings.ts';
+import { registerPersonalKeyRoutes } from './integrations/personal/personal-key-routes.ts';
+import { registerPersonalOAuthRoutes } from './integrations/personal/personal-oauth-routes.ts';
 import { registerConnectionProfileDisable } from './integrations/profiles/profile-disable-route.ts';
 import { registerConnectionProfileRead } from './integrations/profiles/profile-routes.ts';
 import { registerMcpInstanceWorkerRoutes } from './integrations/instances/instance-worker.ts';
@@ -115,18 +118,21 @@ export function registerRoutes(
   registerAuthRoutes(app, authConfig, options.onboarding);
   registerMemberRoutes(app, authConfig, options.membership);
   registerGroupRoutes(app, authConfig, options.groups);
-  registerMemberReads(app, authConfig, options.memberReads);
-  registerRoutineReads(app, authConfig, options.memberReads);
-  registerConnectionProfileRead(app, authConfig, options.memberReads,
-    options.integrations?.catalogue);
-  registerConnectionProfileDisable(app, authConfig, options.memberReads);
-  registerRoleRoutes(app, authConfig, options.memberReads);
+  const accounts = options.memberReads && accountRoutes(options.memberReads);
+  const readers = accounts?.readers;
+  registerMemberReads(app, authConfig, readers);
+  registerRoutineReads(app, authConfig, readers);
+  registerConnectionProfileRead(app, authConfig, readers, options.integrations?.catalogue);
+  registerPersonalKeyRoutes(app, authConfig, accounts?.keys);
+  registerPersonalOAuthRoutes(app, authConfig, accounts?.oauth);
+  registerConnectionProfileDisable(app, authConfig, readers);
+  registerRoleRoutes(app, authConfig, readers);
   registerInvitationEmail(app, authConfig, options.invitationEmail);
   registerInvitations(app, authConfig, options.invitationEmail);
   registerOwnershipRoutes(app, authConfig, options.ownership);
   registerProviderRoutes(app, authConfig, options.providers);
   registerPersonalPlan(app, authConfig, options.providers);
-  registerOverviewRoutes(app, authConfig, options.memberReads, options.integrations,
+  registerOverviewRoutes(app, authConfig, readers, options.integrations,
     Boolean(options.audit));
   registerModelAccessRoutes(app, authConfig, options.modelAccess);
   registerMemoryReads(app, authConfig, options.memory);

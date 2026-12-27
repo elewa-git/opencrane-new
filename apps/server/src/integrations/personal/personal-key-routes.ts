@@ -18,6 +18,7 @@ import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 
+import { accountReaders } from '../../runtime/account-settings.ts';
 import { sameOrigin } from '../../members/guard.ts';
 import {
   ConnectionOperation,
@@ -94,7 +95,8 @@ export function registerPersonalKeyRoutes(app: FastifyInstance, config: AuthConf
       }
       if (request.method === 'GET')
       {
-        const settings = await readSettings(options, memberId, reference.serverId, config);
+        const reader = accountReaders(options);
+        const settings = await readSettings(reader, memberId, reference.serverId, config);
         return reply.send(settings);
       }
       const body = personalKeyCommandSchema.parse(request.body);

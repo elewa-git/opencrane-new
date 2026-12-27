@@ -26,6 +26,8 @@ A missing receipt tells the caller nothing about another member.
 ## How it connects
 
 [Server](../../../README.md) checks the session and site.
+[Account settings](../../runtime/account-settings.ts) supply separate operations to
+the key and OAuth forms. The other routes receive availability checks only.
 [Tool accounts](../../../../../libs/tools/accounts/README.md) checks which
 profile fields and receipts the caller may see.
 [OAuth settings](../../../../../libs/tools/credentials/oauth/README.md) check the operator

@@ -26,7 +26,8 @@ For company accounts, check that the verified profile still has its saved creden
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.
 - [Profile lists](profile-list.ts) check each personal profile before listing it.
   The key settings route uses the same history to show which account the member chose.
-- [personal-connection-setup.ts](personal-connection-setup.ts) checks which sign-in method to offer.
+- [Sign-in availability](personal-connection-setup.ts) checks which method to offer.
+  It copies the lock and configuration checks without forwarding the credential store.
 - [Chat notices](personal-connection-needs.ts) check which services the member can use.
   [The sign-in hint](personal-connection-hint.ts) checks the settings for one eligible service.
 - [Account options](options.types.ts) separate key submission and OAuth sign-in from

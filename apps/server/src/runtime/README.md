@@ -1,8 +1,13 @@
-# Server logging and shutdown
+# Server runtime
 
-Record requests without private data and let active connections finish when Server stops.
+Give handlers their account operations, record requests without private data and
+let active connections finish when Server stops.
 
 ## What it is responsible for
+
+Bind the profile lock and each store method to its original owner. The key form
+can stage a verified submission. The OAuth form can complete a sign-in attempt.
+Readers can check which forms are available without receiving a store.
 
 Fastify sends request details to the logger. Keep the method, path, host
 and remote port. Remove query strings before writing any log entry.
@@ -13,11 +18,15 @@ a second signal or failed cleanup makes the process exit with an error.
 
 ## Main files
 
+- [Account settings](account-settings.ts) keep key submission and OAuth sign-in separate.
 - [Request logging](logging.ts) configures the logger used by [Server](../server.ts).
 - [Shutdown](shutdown.ts) listens for signals and drains the HTTP and WebSocket servers.
 
 ## How it connects
 
+[Server](../server.ts) selects the operations for each form when Fastify registers
+the handlers. [Profile routes](../integrations/profiles/profile-routes.ts) receive
+only the settings used to check availability.
 [Server startup](../main.ts) supplies the two servers, the grace period and
 the cleanup function. [Redaction](../../../../libs/observability/redaction/README.md)
 removes private details from the request address. The
@@ -29,5 +38,6 @@ removes private details from the request address. The
 With the [test services](../../test/README.md) available, run from the repository root.
 
 ```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/credentials/personal-key-routes.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/process/logging.test.ts apps/server/test/process/shutdown.test.ts
 ```

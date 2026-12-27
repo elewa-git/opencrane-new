@@ -9,10 +9,13 @@ import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
-import type { connectionSetup } from '@opencrane/tools-accounts/personal/setup';
+import * as connectionMethods from '@opencrane/tools-accounts/personal/setup';
 
-import { registerPersonalKeyRoutes } from '../../../src/integrations/personal/personal-key-routes.ts';
-import { registerPersonalConnectionNeeds } from '../../../src/integrations/access/personal-needs-route.ts';
+import * as keyRoutes from '../../../src/integrations/personal/personal-key-routes.ts';
+import * as needsRoutes from '../../../src/integrations/access/personal-needs-route.ts';
+import * as providerRoutes from '../../../src/integrations/personal/personal-oauth-routes.ts';
+import * as profileRoutes from '../../../src/integrations/profiles/profile-routes.ts';
+import { registerRoutes } from '../../../src/server.ts';
 import { ActorId, HttpMethod } from '../../conversations/examples.ts';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 import { readFailure } from '../../tools/integrations/support/access-replies.ts';
@@ -99,8 +102,8 @@ async function routeFixture()
     feed: { memberId },
     personalKeys: { custody: { stage }, db: setup.db, verify: setup.verify },
   };
-  registerPersonalKeyRoutes(app, config, options);
-  registerPersonalConnectionNeeds(app, config, options);
+  keyRoutes.registerPersonalKeyRoutes(app, config, options);
+  needsRoutes.registerPersonalConnectionNeeds(app, config, options);
   const session: SessionData = {
     sub: signedIn, orgId: IntegrationExample.Organisation, roles: [],
     authTime: 1790856000, exp: 2000000000,
@@ -333,6 +336,7 @@ async function checksSavedSelection()
   const target = `connection-selection-${ActorId.Alice}-${serverId}`;
   const before = remote.connections();
   const reads = vi.spyOn(nats.store, 'readStream');
+  const prepare = vi.spyOn(connectionMethods, 'connectionSetup');
   const started = performance.now();
   try
   {
@@ -355,11 +359,15 @@ async function checksSavedSelection()
       assert.ok(deadline <= finished + allowedMs);
     }
     assert.equal(matched, 1);
+    const lookup = prepare.mock.calls[0]?.[0];
+    assert.ok(lookup?.personalKeys);
+    assert.deepEqual(Object.keys(lookup.personalKeys), ['db']);
     assert.equal(remote.connections(), before);
     assert.equal(test.stage.mock.calls.length, 0);
   }
   finally
   {
+    prepare.mockRestore();
     reads.mockRestore();
   }
 }
@@ -369,23 +377,102 @@ it('reads the member selection exactly once without testing or storing a key',
 /** Fail type checking if a key handler or a sign-in hint can read a saved credential. */
 function keyRoutePermissions()
 {
-  type KeyOptions = NonNullable<Parameters<typeof registerPersonalKeyRoutes>[2]>;
+  type KeyOptions = NonNullable<Parameters<typeof keyRoutes.registerPersonalKeyRoutes>[2]>;
   type KeyService = NonNullable<KeyOptions['personalKeys']>;
   const custody = expectTypeOf<keyof KeyService['custody']>();
   custody.toEqualTypeOf<'stage'>();
   const signIn = expectTypeOf<keyof NonNullable<KeyOptions['personalOAuth']>>();
   signIn.toEqualTypeOf<'db'>();
 
-  type Lookup = ReturnType<typeof connectionSetup>;
+  type Lookup = ReturnType<typeof connectionMethods.connectionSetup>;
   const keys = expectTypeOf<keyof NonNullable<Lookup['personalKeys']>>();
   keys.toEqualTypeOf<'db'>();
   const providers = expectTypeOf<keyof NonNullable<Lookup['personalOAuth']>>();
   providers.toEqualTypeOf<'db'>();
 
-  type Needs = NonNullable<Parameters<typeof registerPersonalConnectionNeeds>[2]>;
+  type Needs = NonNullable<Parameters<typeof needsRoutes.registerPersonalConnectionNeeds>[2]>;
   const keyHint = expectTypeOf<keyof NonNullable<Needs['personalKeys']>>();
   keyHint.toEqualTypeOf<'db'>();
   const signInHint = expectTypeOf<keyof NonNullable<Needs['personalOAuth']>>();
   signInHint.toEqualTypeOf<'db'>();
 }
 it('limits key setup to staging and sign-in hints to availability checks', keyRoutePermissions);
+
+/** Refuse any attempt to read stored material or use OAuth while submitting a personal key. */
+function unexpectedOperation(): never
+{
+  throw new Error('Unexpected private operation');
+}
+
+/** Check the actual objects injected into the handlers, including methods hidden by their types. */
+async function separateAccountServices()
+{
+  const test = await routeFixture();
+  const custody = {
+    stage: test.stage,
+    readAccessMaterial: unexpectedOperation,
+    readRevocationMaterial: unexpectedOperation,
+    readRefreshMaterial: unexpectedOperation,
+    claimSend: unexpectedOperation,
+    prepareAttempt: unexpectedOperation,
+    readAttempt: unexpectedOperation,
+    recover: unexpectedOperation,
+  };
+  const verify = vi.fn(test.setup.verify);
+  const service = { custody, db: test.setup.db, verify };
+  const options = { ...test.options, personalKeys: service, personalOAuth: service };
+  const keys = vi.spyOn(keyRoutes, 'registerPersonalKeyRoutes');
+  const oauth = vi.spyOn(providerRoutes, 'registerPersonalOAuthRoutes');
+  const hints = vi.spyOn(needsRoutes, 'registerPersonalConnectionNeeds');
+  const profiles = vi.spyOn(profileRoutes, 'registerConnectionProfileRead');
+  const app = Fastify();
+  try
+  {
+    const services = { memberReads: options };
+    registerRoutes(app, config, services);
+    const form = keys.mock.calls[0]?.[2];
+    const provider = oauth.mock.calls[0]?.[2];
+    const hint = hints.mock.calls[0]?.[2];
+    const profilesRead = profiles.mock.calls[0]?.[2];
+    assert.ok(form?.personalKeys);
+    assert.ok(provider?.personalOAuth);
+    assert.ok(hint?.personalKeys && hint.personalOAuth);
+    assert.ok(profilesRead?.personalKeys && profilesRead.personalOAuth);
+    assert.deepEqual(Object.keys(profilesRead.personalKeys), ['db']);
+    assert.deepEqual(Object.keys(profilesRead.personalOAuth), ['db']);
+    assert.deepEqual(Object.keys(form.personalKeys.custody), ['stage']);
+    assert.deepEqual(Object.keys(form.personalKeys.db), ['lock']);
+    assert.ok(!form.personalOAuth || !('custody' in form.personalOAuth));
+    assert.ok(!provider.personalKeys || !('custody' in provider.personalKeys));
+    const methods = Object.keys(provider.personalOAuth.custody);
+    methods.sort();
+    assert.deepEqual(methods, ['claimSend', 'prepareAttempt', 'readAttempt', 'recover', 'stage']);
+    assert.deepEqual(Object.keys(provider.personalOAuth.db), ['lock']);
+    assert.deepEqual(Object.keys(hint.personalKeys), ['db']);
+    assert.deepEqual(Object.keys(hint.personalOAuth), ['db']);
+    const setup = connectionMethods.connectionSetup(options, config);
+    assert.ok(setup.personalKeys && setup.personalOAuth);
+    assert.deepEqual(Object.keys(setup.personalKeys), ['db']);
+    assert.deepEqual(Object.keys(setup.personalOAuth), ['db']);
+    assert.ok(!('store' in setup));
+    const request = {
+      method: HttpMethod.Write, url: test.path, headers: test.headers(), payload: test.payload,
+    };
+    const reply = await app.inject(request);
+    assert.equal(reply.statusCode, 200);
+    assert.equal(verify.mock.calls.length, 1);
+    assert.equal(test.stage.mock.calls.length, 1);
+    assert.ok(verify.mock.contexts[0] === service);
+    assert.ok(test.stage.mock.contexts[0] === custody);
+  }
+  finally
+  {
+    keys.mockRestore();
+    oauth.mockRestore();
+    hints.mockRestore();
+    profiles.mockRestore();
+    await app.close();
+  }
+}
+it('gives each account route its own operations and preserves method receivers',
+  separateAccountServices, fixtureTimeoutMs);

@@ -30,7 +30,10 @@ It can verify a submission and call `stage` on the store. It cannot read a saved
 key through that interface. Only `PersonalOAuthOptions` supplies sign-in operations
 to the OAuth routes. The `GroupOptions` and `ConnectionSetup` types let readers
 check whether each service has a profile lock without exposing either store.
-These are TypeScript restrictions. They do not isolate processes or change storage.
+[Server](../../../apps/server/src/runtime/account-settings.ts) selects the methods
+when registering each route. [Setup](src/personal-connection-setup.ts) also selects
+the lock and configuration checks explicitly.
+These restrictions do not isolate processes or change storage.
 
 ## Failed provider sign-in
 

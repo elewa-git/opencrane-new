@@ -14,8 +14,9 @@ credential on a turn.
 - [Assistant consent](personal-key-consent.test.ts) checks the account selections on a turn
   before and after a member changes who may use their key.
 - [personal-key-notice.test.ts](personal-key-notice.test.ts)
-- [Key routes](personal-key-routes.test.ts) check refusal and saved settings. The Server
-  type check also fails if the route can read keys or chat notices can stage them.
+- [Key routes](personal-key-routes.test.ts) check refusal and saved settings. They inspect
+  the operations passed to each handler and exercise a submission through Gateway.
+  The Server type check also fails if the route can read keys or chat notices can stage them.
 - [personal-key-turn.test.ts](personal-key-turn.test.ts)
 
 ## How it connects

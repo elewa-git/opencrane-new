@@ -18,6 +18,7 @@ import type { PersonalOAuthContext, PersonalOAuthCallback }
   from '@opencrane/tools-accounts/oauth/context';
 import type { GroupOptions, PersonalOAuthOptions } from '@opencrane/tools-accounts/options';
 
+import { accountReaders } from '../../runtime/account-settings.ts';
 import { sameOrigin } from '../../members/guard.ts';
 import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
 import { IntegrationStatus } from '../integration-status.ts';
@@ -89,20 +90,21 @@ export function registerPersonalOAuthRoutes(app: FastifyInstance, config: AuthCo
         return failedSignIn(request, reply, 503, unavailableReply);
       }
       const dependencies = options.personalOAuth;
+      const reader = accountReaders(options);
       const loadConfiguration = options.loadOAuthConfiguration;
       const identity = { siloId: options.silo, userId: memberId };
       const redirectUri = new URL(personalOAuthCallbackPath, config.redirectUri).href;
       if (request.routeOptions.url?.endsWith(consentSuffix))
       {
-        const handoff = await prepareHandoff(request, config, options, memberId);
-        const context = { options, dependencies, loadConfiguration, handoff };
+        const handoff = await prepareHandoff(request, config, reader, memberId);
+        const context = { options: reader, dependencies, loadConfiguration, handoff };
         const started = await beginPersonalOAuth(context, redirectUri);
         saveOAuthHandoff(reply, config, handoff);
         const consent = { consentUrl: started.consentUrl, scopes: started.scopes };
         return reply.send(consent);
       }
       const handoff = readOAuthHandoff(request, config, identity);
-      const context: PersonalOAuthContext = { options, dependencies, loadConfiguration, handoff };
+      const context: PersonalOAuthContext = { options: reader, dependencies, loadConfiguration, handoff };
       if (request.routeOptions.url === personalOAuthCallbackPath)
       {
         const url = new URL(request.raw.url!, config.redirectUri);

@@ -11,7 +11,8 @@ and reported usage. The request handlers stay grouped by the work people do.
 
 ## Main files
 
-- [Logging and shutdown](runtime/README.md) protect request details and close connections.
+- [Runtime settings](runtime/README.md) separate account operations, protect request details
+  and close connections.
 - [Telemetry](telemetry/README.md) starts optional tracing and flushes it on shutdown.
 - [main.ts](main.ts) starts the service and [server.ts](server.ts) registers HTTP routes.
 - [Private Memory checks](qualification/README.md) run a supervised check inside

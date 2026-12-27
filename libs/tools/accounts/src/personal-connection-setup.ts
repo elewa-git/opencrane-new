@@ -1,10 +1,11 @@
 /** @file Choose the connection method supported by the saved catalogue and installed services. */
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
-import { createLogger } from '@opencrane/observability';
-import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { readCatalogueState } from '@opencrane/models/catalogue-authority';
+import { createLogger } from '@opencrane/observability';
+import type { Db } from '@opencrane/projections/db';
 import { PersonalAuthentication } from '@opencrane/protocol/personal-connections';
+import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
+import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
 import { matchesOAuthSetup, personalOAuthConfigured } from './oauth/oauth-attempt.ts';
 import type {
@@ -23,16 +24,40 @@ export function logConfigurationUnavailable()
   logger.warn(failureContext, 'Personal OAuth configuration unavailable');
 }
 
+/** Preserve the profile lock's receiver without handing the account service the database. */
+export function profileLock(db: Pick<Db, 'lock'>): Pick<Db, 'lock'>
+{
+  if (!db.lock)
+    return {};
+  const lock = db.lock.bind(db);
+  return { lock };
+}
+
+/** Copy the availability checks without carrying key or provider operations into a read. */
+export function connectionServices(options: ConnectionServices): ConnectionServices
+{
+  const services: ConnectionServices = {};
+  if (options.personalKeys)
+    services.personalKeys = { db: profileLock(options.personalKeys.db) };
+  if (options.personalOAuth)
+    services.personalOAuth = { db: profileLock(options.personalOAuth.db) };
+  if (options.loadOAuthConfiguration)
+    services.loadOAuthConfiguration = options.loadOAuthConfiguration.bind(options);
+  return services;
+}
+
 /** Give chat hints and account settings the same silo-specific catalogue lookup. */
 export function connectionSetup(options: ConnectionServices & Pick<GroupOptions, 'store' | 'silo'>,
   config: AuthConfig): ConnectionSetup
 {
+  const { store, silo } = options;
   /** Bound the time spent checking the current catalogue entry for one server. */
   function readCatalogue(serverId: string)
   {
-    return readCatalogueState(options.store, options.silo, serverId, performance.now() + catalogueTimeoutMs);
+    return readCatalogueState(store, silo, serverId, performance.now() + catalogueTimeoutMs);
   }
-  return { ...options, config, readCatalogue };
+  const services = connectionServices(options);
+  return { ...services, config, readCatalogue };
 }
 
 /**
