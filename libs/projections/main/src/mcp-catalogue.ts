@@ -1,4 +1,5 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
@@ -43,46 +44,54 @@ interface McpCatalogueTables {
 
 const live = { catalogue: 'mcp_catalogue', toolModes: 'mcp_tool_modes',
   publications: 'mcp_publication_records' } satisfies McpCatalogueTables;
+/** Keep the rebuild separate from the tables serving live catalogue requests. */
 export const replayMcpCatalogueTables = {
   catalogue: 'mcp_catalogue_replay',
   toolModes: 'mcp_tool_modes_replay',
   publications: 'mcp_publication_records_replay',
 } satisfies McpCatalogueTables;
 
-function field(data: unknown, name: string): string {
-  if (typeof data !== 'object' || data === null) throw new Error('Invalid MCP event data');
-  const value: unknown = Reflect.get(data, name);
-  if (typeof value !== 'string') throw new Error(`Missing MCP ${name}`);
+/** Read a required registration or tool field after the event schema has accepted the data. */
+function field(data: EventPayload, name: string): string
+{
+  const value = data[name];
+  if (typeof value !== 'string')
+    throw new Error(`Missing MCP ${name}`);
   return value;
 }
 
-function numberField(data: unknown, name: string): number {
-  if (typeof data !== 'object' || data === null) throw new Error('Invalid MCP event data');
-  const value: unknown = Reflect.get(data, name);
-  if (typeof value !== 'number') throw new Error(`Missing MCP ${name}`);
+/** Store an absent catalogue reference or rejection reason as a null database column. */
+function optionalField(data: EventPayload, name: string): string | null
+{
+  const value = data[name];
+  if (value === undefined)
+    return null;
+  if (typeof value !== 'string')
+    throw new Error(`Invalid MCP ${name}`);
   return value;
 }
 
-function optionalField(data: unknown, name: string): string | null {
-  if (typeof data !== 'object' || data === null) throw new Error('Invalid MCP event data');
-  const value: unknown = Reflect.get(data, name);
-  if (value === undefined) return null;
-  if (typeof value !== 'string') throw new Error(`Invalid MCP ${name}`);
-  return value;
+/** Keep the previous server name and version when only the tool list has changed. */
+function catalogueDetails(type: string, policy: ToolPolicy)
+{
+  const catalogue = policy.catalogue;
+  const discovered = type === ToolDiscoveryEventType.Discovered;
+  const info = discovered ? catalogue?.serverInfo : undefined;
+  return {
+    count: catalogue?.toolCount ?? null,
+    name: info?.name ?? null,
+    version: info?.version ?? null,
+  };
 }
 
-function serverInfo(data: unknown): { name: string; version: string } | undefined {
-  if (typeof data !== 'object' || data === null) throw new Error('Invalid MCP event data');
-  const value: unknown = Reflect.get(data, 'serverInfo');
-  if (value === undefined) return undefined;
-  return { name: field(value, 'name'), version: field(value, 'version') };
-}
-
-/** The register keeps event facts only. Labels and status wording are mapped below in TypeScript. */
-function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Projection {
+/** Record event facts for the live register or for a separate replay. */
+function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Projection
+{
   return {
     name,
-    async create(db) {
+    /** Prepare tables for both older registrations and newer policies. */
+    async create(db)
+    {
       await createPublicationRecords(db, tables.publications);
       await db.query(`CREATE TABLE IF NOT EXISTS ${tables.catalogue} (
       silo TEXT NOT NULL, server_id TEXT NOT NULL, source_kind TEXT NOT NULL,
@@ -96,22 +105,30 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       silo TEXT NOT NULL, server_id TEXT NOT NULL, tool_name TEXT NOT NULL, mode TEXT NOT NULL,
       PRIMARY KEY (silo, server_id, tool_name))`);
     },
-    async drop(db) {
+    /** Remove only the projection tables selected for this rebuild. */
+    async drop(db)
+    {
       await db.query(`DROP TABLE IF EXISTS ${tables.publications}`);
       await db.query(`DROP TABLE IF EXISTS ${tables.toolModes}`);
       await db.query(`DROP TABLE IF EXISTS ${tables.catalogue}`);
     },
     /** Record publication changes and update the affected catalogue entry during replay. */
-    async apply(db, event, position) {
+    async apply(db, event, position)
+    {
       await applyPublicationRecord(db, tables.publications, event, position);
-      if (!eventTypes.has(event.type)) return;
-      const data: unknown = getEventDefinition(event.type)?.dataSchema.parse(event.data);
+      if (!eventTypes.has(event.type))
+        return;
+      const definition = getEventDefinition(event.type);
+      if (!definition)
+        throw new Error('Invalid MCP event data');
+      const data = definition.dataSchema.parse(event.data);
       const serverId = field(data, 'serverId');
-      if (event.subject !== `mcp-${serverId}`) throw new Error('MCP subject mismatch');
+      if (event.subject !== `mcp-${serverId}`)
+        throw new Error('MCP subject mismatch');
       const existing = await db.query<Pick<McpCatalogueRow, 'server_id' | 'policy'>>(
         `SELECT server_id, policy FROM ${tables.catalogue} WHERE silo = $1 AND server_id = $2`,
         [event.silo, serverId]);
-      const savedPolicy = existing.rows[0]?.['policy'];
+      const savedPolicy = existing.rows[0]?.policy;
       const current = savedPolicy ? toolPolicySchema.parse(savedPolicy) : emptyToolPolicy();
       const policy = applyToolPolicy(current, event, position);
       if (event.type === ToolRegistrationEventType.Registered) {
@@ -123,9 +140,11 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
           event.time, position, JSON.stringify(policy)]);
         return;
       }
-      if (!existing.rows.length) throw new Error('MCP event requires a registered server');
+      if (!existing.rows.length)
+        throw new Error('MCP event requires a registered server');
       await db.query(`UPDATE ${tables.catalogue} SET policy = $3 WHERE silo = $1 AND server_id = $2`, [event.silo, serverId, JSON.stringify(policy)]);
-      if (policyOnlyEvents.has(event.type)) return;
+      if (policyOnlyEvents.has(event.type))
+        return;
       if (event.type === ToolReviewEventType.ModeSet) {
         await db.query(`INSERT INTO ${tables.toolModes} VALUES ($1, $2, $3, $4)
         ON CONFLICT (silo, server_id, tool_name) DO UPDATE SET mode = $4`,
@@ -133,13 +152,14 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
         return;
       }
       const lifecycle = catalogueLifecycle(event.type, policy.published);
-      const toolCount = catalogueToolCount(event.type, data, policy);
-      const info = event.type === ToolDiscoveryEventType.Discovered ? serverInfo(data) : undefined;
+      const details = catalogueDetails(event.type, policy);
+      const reason = optionalField(data, 'reason');
       await db.query(`UPDATE ${tables.catalogue} SET lifecycle = $3,
       tool_count = COALESCE($4, tool_count), server_name = COALESCE($5, server_name),
       server_version = COALESCE($6, server_version), changed_at = $7, position = $8, rejection_reason = $9
       WHERE silo = $1 AND server_id = $2`,
-      [event.silo, serverId, lifecycle, toolCount, info?.name ?? null, info?.version ?? null, event.time, position, optionalField(data, 'reason')]);
+      [event.silo, serverId, lifecycle, details.count, details.name, details.version,
+        event.time, position, reason]);
     },
   };
 }
@@ -152,9 +172,12 @@ function catalogueLifecycle(type: string, published: boolean)
   return type.slice('mcp.'.length).replace('server_', '');
 }
 
+/** Apply saved tool changes to the live register. */
 export const mcpCatalogue = mcpCatalogueProjection('mcp catalogue', live);
+/** Rebuild the same register in separate tables for verification. */
 export const replayMcpCatalogue = mcpCatalogueProjection('mcp catalogue-replay', replayMcpCatalogueTables);
 
+/** Build a readable label from the registration ID until discovery supplies a name. */
 function words(serverId: string): string {
   const value = serverId.replace(/^mcp[-_]/u, '').replaceAll(/[-_]+/gu, ' ');
   return value.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
@@ -172,6 +195,7 @@ function source(row: McpCatalogueRow): IntegrationRow['source'] {
   return { kind: 'package', label: 'Package', detail: `${image}@sha256:${digest.slice(0, 12)}…` };
 }
 
+/** Describe the last recorded change when no more specific refusal is available. */
 function status(lifecycle: string, changedAt: string): IntegrationRow['status'] {
   const time = new Date(changedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
   const values: Record<string, [SharedStateKind, string, string, boolean?]> = {
@@ -191,13 +215,13 @@ function status(lifecycle: string, changedAt: string): IntegrationRow['status'] 
  * refusal to list tools.
  */
 function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
-  const policy = toolPolicySchema.safeParse(row['policy']);
+  const policy = toolPolicySchema.safeParse(row.policy);
   if (policy.success && policy.data.startupReviewRequired === true &&
       row.lifecycle === 'published') {
     return status('discovered', row.changed_at);
   }
   if (row.source_kind === ToolServerSource.Remote && row.lifecycle === 'rejected') {
-    switch (row['rejection_reason']) {
+    switch (row.rejection_reason) {
       case 'discovery_sign_in':
         return { kind: 'needs_input', label: 'Needs input',
           detail: 'The server requires sign-in before listing tools. Discovery runs without an account.' };
@@ -207,6 +231,9 @@ function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
       case 'connection_required':
         return { kind: 'needs_input', label: 'Needs input',
           detail: 'The server needs sign-in or more access before it can list tools.' };
+      case null:
+      case undefined:
+        break;
     }
   }
   return status(row.lifecycle, row.changed_at);
@@ -254,7 +281,7 @@ function serverVersion(row: McpCatalogueRow): string
 function registerEntry(row: McpCatalogueRow): IntegrationRow
 {
   const total = row.tool_count === null ? null : Number(row.tool_count);
-  const checked = toolPolicySchema.safeParse(row['policy']);
+  const checked = toolPolicySchema.safeParse(row.policy);
   const policy = checked.success ? checked.data : null;
   const modes = recordedModes(row, policy);
   const available = modes.filter(permitsRequest);
@@ -277,6 +304,7 @@ export function mapMcpCatalogueRows(rows: McpCatalogueRow[]): IntegrationRow[]
   return rows.map(registerEntry);
 }
 
+/** Show availability only when the latest review and catalogue still permit use. */
 function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): IntegrationRow['status'] {
   // Keep the saved startup result visible when tool discovery is blocked.
   if (policy?.startupReviewRequired === true) {
@@ -295,12 +323,4 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
     return { kind: 'disabled', label: 'Unavailable', detail: 'No fresh tool catalogue check' };
   }
   return catalogueRowStatus(row);
-}
-
-
-/** Use the count from discovery or keep the count from the last saved catalogue. */
-function catalogueToolCount(type: string, data: unknown, policy: ToolPolicy) {
-  if (type === ToolDiscoveryEventType.Discovered)
-    return numberField(data, 'toolCount');
-  return policy.catalogue?.toolCount ?? null;
 }
