@@ -7,7 +7,7 @@ import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability-handlers';
 import type { Query } from "@opencrane/projections/db";
-import type { RuntimeOptions } from './queue.types.ts';
+import type { QueueRow, QueueValue, RuntimeOptions } from './queue.types.ts';
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
@@ -16,7 +16,7 @@ export const handlerWorkerConcurrency = 1;
 
 function transactionAdapter(tx: Query) {
   return {
-    executeSql: (sql: string, values?: unknown[]) => tx.query(sql, values),
+    executeSql: (sql: string, values?: QueueValue[]) => tx.query<QueueRow>(sql, values),
   };
 }
 
@@ -56,12 +56,12 @@ export class HandlerRuntime {
     this.boss.on("error", queueFailed);
   }
 
-  private async executeSql(sql: string, values?: unknown[]) {
+  private async executeSql(sql: string, values?: QueueValue[]) {
     // Keep queue-setting reads on the enqueue transaction too, so a full
     // reaction pool cannot make dispatch borrow another connection.
     const database = this.enqueueDatabase.getStore() ?? this.options.db;
     try {
-      return await database.query(sql, values);
+      return await database.query<QueueRow>(sql, values);
     } catch (error) {
       this.startupErrors?.push(error);
       throw error;
@@ -179,26 +179,26 @@ export class HandlerRuntime {
         localConcurrency: concurrency,
         pollingIntervalSeconds: 0.5,
       } as const;
-      const processJobs = async (jobs: JobWithMetadata<unknown>[]) => {
+      const processJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
         const job = jobs[0];
         if (job) await this.apply(handler, job);
       };
-      const processDeadJobs = async (jobs: JobWithMetadata<unknown>[]) => {
+      const processDeadJobs = async (jobs: JobWithMetadata<EventEnvelope>[]) => {
         const job = jobs[0];
         if (job) await this.recordExhaustion(handler, job);
       };
-      await this.boss.work<unknown, void, typeof workOptions>(
+      await this.boss.work<EventEnvelope, void, typeof workOptions>(
         handler.name, workOptions, processJobs,
       );
       if (handler.exhausted) {
-        await this.boss.work<unknown, void, typeof workOptions>(
+        await this.boss.work<EventEnvelope, void, typeof workOptions>(
           `${handler.name}-dead`, workOptions, processDeadJobs,
         );
       }
     }
   }
 
-  private async recordExhaustion(handler: Handler, job: JobWithMetadata<unknown>): Promise<void> {
+  private async recordExhaustion(handler: Handler, job: JobWithMetadata<EventEnvelope>): Promise<void> {
     const parsed = parseEventByType(job.data);
     const originalId = job.sourceId;
     if (!parsed.success || !originalId || !handler.eventTypes.includes(parsed.event.type) ||
@@ -214,14 +214,14 @@ export class HandlerRuntime {
     handler: Handler,
     event: EventEnvelope,
     originalId: string,
-    expectedData: unknown = event,
+    expectedData: EventEnvelope = event,
   ): Promise<boolean> {
     if (handler.name !== HandlerQueue.CleanupMemory ||
         (event.type !== 'memory.forgotten' && event.type !== 'memory.corrected') ||
         event.silo !== this.options.silo) {
       throw new Error('Invalid cleanup original');
     }
-    const original = await this.options.db.query<{ state: string; data: unknown }>(
+    const original = await this.options.db.query<{ state: string; data: EventEnvelope }>(
       'SELECT state, data FROM pgboss.job WHERE name=$1 AND id=$2',
       [handler.name, originalId],
     );
@@ -242,7 +242,7 @@ export class HandlerRuntime {
   /** Check the job and lock its current claim before recording a handler receipt. */
   private async apply(
     handler: Handler,
-    job: JobWithMetadata<unknown>,
+    job: JobWithMetadata<EventEnvelope>,
   ): Promise<void> {
     const parsed = parseEventByType(job.data);
     if (
@@ -265,7 +265,7 @@ export class HandlerRuntime {
       if (claim.rows[0]?.state !== 'active' || claim.rows[0].retry_count !== job.retryCount) {
         throw new Error('Handler attempt lost its claim');
       }
-      const receipt = await tx.query(
+      const receipt = await tx.query<{ event_id: string }>(
         'INSERT INTO handler_receipts VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING event_id',
         [handler.name, event.id],
       );
@@ -308,7 +308,7 @@ export class HandlerRuntime {
 
   /** Keep failed originals as the lasting failure list after diagnostic copies expire. */
   async deadLetters(name: Handler["name"]) {
-    return (await this.boss.findJobs<unknown>(name)).filter(
+    return (await this.boss.findJobs<EventEnvelope>(name)).filter(
       (job) => job.state === "failed",
     );
   }
