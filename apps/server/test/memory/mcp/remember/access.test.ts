@@ -469,7 +469,7 @@ it('recovers an agent command after a saved append loses its reply', async funct
   } finally {
     append.mockRestore();
   }
-  const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
+  const { reconcileCommands } = await import('@opencrane/memory-changes/recovery');
   const options = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   await pause(MemoryTime.LateWriteMs);

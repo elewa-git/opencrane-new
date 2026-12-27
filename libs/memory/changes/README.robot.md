@@ -27,7 +27,7 @@ for paths and bodies. Check permission before reading a body.
 
 ## Saving a fact
 
-Use `/commands` for `remember`, `readCommand` and `reconcileCommands`. A new
+Use `/commands` for `remember` and `readCommand`. Use `/recovery` for `reconcileCommands`. A new
 save checks access and source references, takes the command lock and checks
 the scope history again. An identical retry can recover the first receipt.
 Reuse the command id with different input and a current fact raises a conflict.

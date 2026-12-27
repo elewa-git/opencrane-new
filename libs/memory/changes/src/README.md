@@ -9,7 +9,8 @@ when a person or assistant retries.
 
 ## Main files
 
-- [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
+- [commands.ts](commands.ts) saves facts and checks receipts.
+- [recovery.ts](recovery.ts) checks interrupted writes without repeating a command.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.
 - [forget.ts](forget.ts) hides a fact and reads the outcome of a correction or deletion.

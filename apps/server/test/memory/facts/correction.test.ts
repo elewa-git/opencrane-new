@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events/memory';
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
-import { reconcileCommands } from '@opencrane/memory-changes/commands';
+import { reconcileCommands } from '@opencrane/memory-changes/recovery';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 

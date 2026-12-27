@@ -8,7 +8,8 @@
   "exports": {
     "./forget": "./src/forget.ts",
     "./correct": "./src/correct.ts",
-    "./commands": "./src/commands.ts"
+    "./commands": "./src/commands.ts",
+    "./recovery": "./src/recovery.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

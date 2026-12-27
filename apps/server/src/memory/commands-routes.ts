@@ -9,8 +9,9 @@ import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused } from '@o
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import {
-  remember, readCommand, changeParams, reconcileCommands,
+  remember, readCommand, changeParams,
 } from '@opencrane/memory-changes/commands';
+import { reconcileCommands } from '@opencrane/memory-changes/recovery';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { limits, readParams } from '@opencrane/memory-history';

@@ -88,7 +88,7 @@ can check pending commands using its existing Memory settings.
 
 ```ts
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { reconcileCommands } from '@opencrane/memory-changes/commands';
+import { reconcileCommands } from '@opencrane/memory-changes/recovery';
 
 export async function recoverInterruptedWrites(options: MemoryOptions)
 {
