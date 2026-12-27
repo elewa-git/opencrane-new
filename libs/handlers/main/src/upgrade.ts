@@ -1,15 +1,28 @@
+/** @file Check the dispatcher checkpoint and apply subscription changes while workers are stopped. */
+
 import { failedJobSummaries } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
-import type { Db, Query } from "@opencrane/projections/db";
+import { projectionLockKey, type Db, type Query } from "@opencrane/projections/db";
 import type { EventSource } from "@opencrane/projections/runner";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
 import type {
   DispatcherState, UpgradeProgress, UpgradeReport, UpgradeScan,
 } from './dispatcher.types.ts';
 import { scanUpgrade, requireOnlySession } from "./upgrade-scan.ts";
+import { dispatcherName } from './dispatcher.ts';
 import { HandlerRuntime } from "./queue.ts";
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 
+/** Check the lock taken by the live worker, including workers started before this release. */
+const dispatcherLock = projectionLockKey(dispatcherName);
+
+/** Report a running worker before checking for other open database sessions. */
+const dispatcherRunning = 'The dispatcher is running; stop it before upgrading handlers';
+
+/** Keep two upgrade commands from applying the same scan concurrently. */
+const upgradeLock = 'handler-upgrade';
+
+/** Refuse a checkpoint outside the available event history. */
 async function checkedSequence(source: EventSource, row: DispatcherState): Promise<number> {
   const sequence = Number(row.sequence);
   const head = await source.head();
@@ -19,13 +32,14 @@ async function checkedSequence(source: EventSource, row: DispatcherState): Promi
   return sequence;
 }
 
+/** Probe the live worker's lock for the duration of this transaction only. */
 async function requireStoppedDispatcher(tx: Query): Promise<void> {
   const result = await tx.query<{ acquired: boolean }>(
     "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired",
-    ["opencrane:projection:handler-dispatcher"],
+    [dispatcherLock],
   );
   if (!result.rows[0]?.acquired) {
-    throw new Error("The dispatcher is running; stop it before upgrading handlers");
+    throw new Error(dispatcherRunning);
   }
 }
 
@@ -83,10 +97,10 @@ async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<Up
 async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: Db) {
   const lock = await db.query<{ acquired: boolean }>(
     'SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired',
-    ['opencrane:projection:handler-dispatcher'],
+    [dispatcherLock],
   );
   if (!lock.rows[0]?.acquired) {
-    throw new Error('The dispatcher is running; stop it before upgrading handlers');
+    throw new Error(dispatcherRunning);
   }
   const options = { ...runtime.options, db };
   const local = new HandlerRuntime(options);
@@ -110,7 +124,7 @@ async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: D
   } finally {
     await local.stop();
     await db.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))',
-      ['opencrane:projection:handler-dispatcher']);
+      [dispatcherLock]);
   }
 }
 
@@ -138,5 +152,5 @@ export async function upgradeHandlers(
   async function run(locked: Db) {
     return upgradeLocked(runtime, source, locked);
   }
-  return db.lock('handler-upgrade', run);
+  return db.lock(upgradeLock, run);
 }

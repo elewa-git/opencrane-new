@@ -1,7 +1,9 @@
+/** @file Prepare the private worker manifest under the dispatcher lock without running a reaction. */
+
 import type { HandlerName } from '@opencrane/events/handlers';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
+import { dispatcherName, prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { dispatcherHandlerNames } from '@opencrane/handlers-selection/dispatcher';
@@ -12,6 +14,8 @@ function noReaction(): Promise<void> {
 function subscription(name: HandlerName) {
   return registerHandler(name, noReaction);
 }
+
+/** Check subscriptions under the live dispatcher lock before starting private services. */
 export async function preparePrivateDispatcher(env: Record<string, string>) {
   const logger = createLogger('dev-private-dispatcher');
   function databaseFailed() {
@@ -27,7 +31,7 @@ export async function preparePrivateDispatcher(env: Record<string, string>) {
     }
   }
   try {
-    await storage.db.lock!('handler-dispatcher', prepare);
+    await storage.db.lock!(dispatcherName, prepare);
   } catch {
     throw new Error('Private dispatcher setup unavailable; check stopped-services upgrade/backfill');
   } finally {

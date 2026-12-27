@@ -72,6 +72,10 @@ Callers check chat permission first and confirm the matched position in the even
 check their saved work after a restart. It still omits closed human chats. The
 projection only selects candidates; the bridge checks events before cleanup.
 
+[projectionLockKey](src/db.ts) prefixes each name with `opencrane:projection:`.
+Use this function for a direct advisory lock check against a live projection.
+Changing the prefix would let old and new workers run together.
+
 `Db.lock` accepts optional `{timeoutMs, signal}` settings. The timeout bounds both
 pool acquisition and the advisory-lock wait. A cancelled or expired acquisition destroys
 its connection, including one that arrives late from the pool. Bounded acquisitions use

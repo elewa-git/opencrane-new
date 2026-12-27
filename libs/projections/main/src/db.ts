@@ -1,3 +1,11 @@
+/** @file Define the database operations a projection can perform while applying events. */
+
+/** Match a projection's PostgreSQL advisory lock for acquisition, checks and release. */
+export function projectionLockKey(name: string): string
+{
+  return `opencrane:projection:${name}`;
+}
+
 export class QueryDeadlineExceeded extends Error {
   constructor() {
     super('Database read expired');

@@ -75,6 +75,12 @@ and interruptions reported by `isEventStoreUnavailable`. The computer watcher
 and live table workers pass this check to `recoverJetStreamOperation` for reads.
 Gaps in the event log and errors applying a change still stop the worker.
 
+[Dispatcher startup](src/dispatcher.ts) and [private setup](../../../infra/dev-stack/private-dispatcher.ts)
+use `dispatcherName` for the lock. The [upgrade command](src/upgrade.ts) uses
+[projectionLockKey](../../projections/main/src/db.ts) to probe, acquire and release
+the installed key `opencrane:projection:handler-dispatcher`. The
+[pool test](test/dispatcher-pool.test.ts) checks that key from another connection.
+
 The durable `handler-dispatcher` consumer reads `ev.>` from the beginning,
 with explicit acknowledgements and one unacknowledged message. All subscribed
 jobs and a global SQL checkpoint commit together before acknowledgement.

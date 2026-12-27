@@ -1,9 +1,11 @@
+/** @file Run projection queries, transactions and exclusive locks on PostgreSQL connections. */
+
 import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
-import { QueryDeadlineExceeded, type Db } from "./db.ts";
+import { projectionLockKey, QueryDeadlineExceeded, type Db } from "./db.ts";
 import { mapMcpCatalogueRows } from './mcp-catalogue.ts';
 import { mapComputerRows, type ComputerDbRow } from './computers.ts';
 
@@ -99,12 +101,13 @@ export function pgDb(pool: Pool): Db {
   };
 }
 
+/** Discard the connection if the lock or its timeout cannot be cleared safely. */
 async function releaseProjectionLock(client: PoolClient, name: string, lost: boolean,
   resetTimeout: boolean) {
   try {
     if (!lost) {
       const unlock = { text: 'SELECT pg_advisory_unlock(hashtextextended($1, 0))',
-        values: [`opencrane:projection:${name}`], query_timeout: 1000 };
+        values: [projectionLockKey(name)], query_timeout: 1000 };
       await client.query(unlock);
       if (resetTimeout) {
         const reset = { text: 'RESET lock_timeout', query_timeout: 1000 };
@@ -186,6 +189,7 @@ async function acquireProjectionLock(pool: Pool, name: string,
   }
 }
 
+/** Use bounded waits so a cancelled caller can leave before the current writer finishes. */
 async function waitForProjectionLock(client: PoolClient, name: string,
   timeoutMs: number | undefined, stopped: () => boolean) {
   if (timeoutMs !== undefined) {
@@ -199,7 +203,7 @@ async function waitForProjectionLock(client: PoolClient, name: string,
     try {
       const lockStarted = performance.now();
       await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))',
-        [`opencrane:projection:${name}`]);
+        [projectionLockKey(name)]);
       logMemoryLockStep(name, 'advisory_lock', lockStarted);
       if (timeoutMs !== undefined && timeoutMs > acquisitionLockWaitMs) {
         // Avoid another SQL round trip when the acquisition already set this same timeout.

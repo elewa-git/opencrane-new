@@ -1,3 +1,5 @@
+/** @file Reserve the dispatcher connection and queue each saved event at its checkpoint. */
+
 import { once } from "node:events";
 import {
   AckPolicy,
@@ -22,8 +24,11 @@ import type {
 } from '@opencrane/handlers-recovery/types';
 import type { Db, Query } from "@opencrane/projections/db";
 
+/** Use the same durable consumer and exclusive database lock on every worker restart. */
+export const dispatcherName = 'handler-dispatcher';
+
 const configuration = {
-  durable_name: "handler-dispatcher",
+  durable_name: dispatcherName,
   ack_policy: AckPolicy.Explicit,
   deliver_policy: DeliverPolicy.All,
   filter_subject: "ev.>",
@@ -82,7 +87,7 @@ export async function dispatch(
       throw error;
     }
   }
-  await db.lock("handler-dispatcher", run);
+  await db.lock(dispatcherName, run);
 }
 
 /** Prepare fresh subscriptions or report the required upgrade without changing saved work.
