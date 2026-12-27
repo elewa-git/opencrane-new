@@ -25,6 +25,10 @@ report. The [large text tests](../../../apps/server/test/inspection/plain-text.t
 exercise that limit with valid Unicode and a control character in the last byte.
 
 The worker sends a fixed reason in the error cause. [inspectionReason](src/inspection-refusal.ts)
-checks the code and falls back to `invalid_file`. See the
+accepts an Error and checks the code against
+[the document refusals](../../events/files/src/file-event-type.ts). A missing or
+unrecognised cause means `invalid_file`. Use the same fallback when a worker
+rejects with a value other than an Error. The scanner reports virus detections
+separately. See the
 [upload API](../../../docs/architecture/upload-api.md) for the public codes and
 [server checks](../../../apps/server/test/files/requests/file-reasons.test.ts) for examples.

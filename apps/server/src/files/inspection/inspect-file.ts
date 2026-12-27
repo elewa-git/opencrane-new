@@ -3,7 +3,7 @@
 import { Worker } from 'node:worker_threads';
 
 import {
-  InspectionRefusal, inspectionReason,
+  InspectionMessage, InspectionRefusal, inspectionReason,
 } from '@opencrane/files-inspection/refusal';
 
 import { inspectionReady } from './inspection-messages.ts';
@@ -19,7 +19,9 @@ const timeoutMessage = 'File inspection timed out or exceeded limits';
 const limitMessage = 'File inspection failed or exceeded limits';
 const failureMessage = 'File inspection failed';
 const publicMessages = new Set([
-  'Unsupported file type', 'Unsafe Office document', 'Invalid Office document',
+  InspectionMessage.UnsupportedFormat,
+  InspectionMessage.UnsafeOffice,
+  InspectionMessage.InvalidOffice,
   timeoutMessage, limitMessage, failureMessage,
 ]);
 
