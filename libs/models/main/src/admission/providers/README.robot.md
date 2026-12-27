@@ -13,10 +13,10 @@ requires a signed token for `provider-verification` and forwards the command
 and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
-[The provider handler](provider-routes.ts) checks the signature against the original command.
+[The provider handler](../../../../providers/verification/src/provider-routes.ts) checks the signature against the original command.
 The [signed value check](../../../../decision-request/src/signed-value.validator.ts) leaves the key order and
 all extra fields intact until that check has run.
-[The listener settings](provider-routes.types.ts) supply the token issuer, membership
+[The listener settings](../../../../providers/verification/src/provider-routes.types.ts) supply the token issuer, membership
 checks and key service together. Only the [command listener](../../../../../../apps/agent-gateway/src/commands/README.md)
 receives `/providers/verify` with a command in the request body. For a provider
 call the gateway forwards the same command in `x-provider-command` to Approver

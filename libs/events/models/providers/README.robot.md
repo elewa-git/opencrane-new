@@ -55,5 +55,5 @@ share the attempt ID, provider ID, revision, actor and kind of check. The
 dispatch and result can name a reservation by UUID. Any reserved or settled
 amount must be a safe, non-negative integer in euro cents.
 A result can be `pass`, `fail`, `unknown`, `skipped` or `budget_refused`.
-The [verification handler](../../../models/main/src/admission/providers/provider-verification.ts)
+The [verification handler](../../../models/providers/verification/src/provider-verification.ts)
 decides whether a check may actually run.

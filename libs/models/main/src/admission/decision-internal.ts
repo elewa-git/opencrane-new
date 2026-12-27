@@ -2,8 +2,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import { providerRoutes } from './providers/provider-routes.ts';
-import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
+import { providerRoutes } from '@opencrane/models-providers-verification/routes';
+import type { ProviderRouteOptions } from '@opencrane/models-providers-verification/routes.types';
 
 const ApprovalPath = {
   /** Share only the public keys used to verify capabilities. */

@@ -13,7 +13,7 @@ import type { DecisionConversationReader } from '@opencrane/models-decisions-con
 import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
-import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
+import type { ProviderVerificationOptions } from '@opencrane/models-providers-verification/routes.types';
 
 /** Describe the private endpoint available after the operating system accepts the port. */
 export interface DecisionListener

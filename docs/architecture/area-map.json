@@ -351,6 +351,7 @@
         {
           "name": "Call admission",
           "paths": [
+            "libs/models/providers/verification/src/",
             "libs/models/decisions/commands/src/",
             "libs/models/decisions/conversation/src/",
             "libs/models/chatgpt/client/src/",

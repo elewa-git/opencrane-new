@@ -8,17 +8,18 @@ Member asks a question → **Check permission and reserve money** → Agent Gate
 
 ## What this is
 
-Each paid question costs money, so Models checks which AI service may answer and sets aside
-part of the budget before the request leaves the installation. After the reply, Agent
-Gateway reports how much was used. The budget writer then works out the charge from that
-usage and the price saved with the reservation.
+Each paid question costs money, so Models checks which AI service may answer and asks the
+budget writer to set aside part of the budget before the request leaves the installation.
+After the reply, Agent Gateway reports how much was used. The budget writer then works out
+the charge from that usage and the price saved with the reservation.
 
 ## Where it fits
 
-Agent Gateway sends permission requests to Approver, the private permission service, and
-uses Budget for safe spending. Ordinary permission checks and Budget both still run inside
-the private models process. An Ops worker passes each saved usage report to the budget
-writer, which decides the charge.
+Agent Gateway sends permission requests to [Approver](../../apps/approver/README.md) and
+uses [Budget](../../apps/budget/README.md) for safe spending. Each app owns its startup
+code. Ordinary permission checks and the budget writer still run inside the private models
+process. An Ops worker passes each saved usage report to the budget writer, which decides
+the charge.
 
 ```mermaid
 flowchart LR
@@ -26,6 +27,7 @@ flowchart LR
   proxy["apps/computer<br/>assistant request routing"] -.-> routing["libs/models/routing<br/>model routes and gateway requests"]
   gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/server<br/>private models process"]
   service -.-> models
+  service -.-> budgets["libs/budgets<br/>holds and charges"]
   chat -.-> pages["Spending reports<br/>pages and cursors"]
   pages -.-> models
   models -.-> people["libs/people<br/>membership and groups"]
@@ -70,9 +72,13 @@ list and the tariff used for an earlier reservation or a new call.
 The [spending report](spending/README.md) [page readers](spending/pages/README.md)
 use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
 [Conversations](../conversations/admission/main/src/admission.ts) checks whether a turn can
-start using the [main package](main/README.md), which supplies decision checks, budgets,
-approvals, tool permissions and provider route selection. That package also has the gateway
-and decision request handlers for models and tools. The live HTTP listeners sit outside it.
+start using [Model decisions](main/README.md), which covers request handling, provider route
+selection, budget settings and requests to stop spending. Those decisions use
+[saved conversation evidence](decisions/conversation/README.md) to check the payer and past
+approvals. [Private commands](decisions/commands/README.md) defines the accepted fields and
+caller identity for spending and child conversation requests.
+[Budget decisions](../budgets/actor/README.md) covers holds and charges, and
+[Charge review](../budgets/reconciliation/README.md) covers uncertain costs.
 The [computer proxy](../../apps/computer/src/gateway/proxy.ts) uses
 [Model routing](routing/README.md) to choose a model for a task and prepare its gateway
 request. [Model requests](requests/README.md) checks incoming streaming
@@ -82,6 +88,8 @@ access lists caught up with those changes. Provider administration and draining 
 in [Provider lifecycle changes](providers/changes/README.md),
 [Provider registry](providers/registry/README.md) and
 [Provider draining and turn admission](providers/turns/README.md).
+[Provider verification](providers/verification/README.md) handles connection check requests
+and their permissions.
 Personal ChatGPT plan flows sit in [ChatGPT sign-in and renewal](chatgpt/sign-in/README.md),
 [Personal plan linking and replies](chatgpt/link/README.md),
 [Plan offers and usage](chatgpt/plan/README.md) and
@@ -101,14 +109,15 @@ tables in PostgreSQL from those events.
 
 - Choose a model for a chat, a summary or another supported task.
 - Check the member, the assistant and the person or group paying for the work.
-- Reserve money before a paid request leaves the installation.
-- Replace the reservation with the reported charge and flag uncertain costs for review.
+- Ask the [budget actor](../budgets/actor/README.md) to reserve money before a paid request
+  leaves the installation.
+- Show recorded charges in [spending reports](spending/README.md).
 
 ## Processes it handles
 
 1. **A member asks a question.** The decision service checks the model and
-   reserves part of the budget. The gateway can then send the request to
-   the provider.
+   asks the budget writer to reserve part of the budget. The gateway can then
+   send the request to the provider.
 2. **The budget runs out.** If the reservation would exceed the limit, the
    gateway cannot forward the request. Choosing an available model alone
    gives the assistant no spending authority.

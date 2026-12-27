@@ -154,6 +154,7 @@
     "@opencrane/models-providers-changes": "0.1.0",
     "@opencrane/models-providers-registry": "0.1.0",
     "@opencrane/models-providers-turns": "0.1.0",
+    "@opencrane/models-providers-verification": "0.1.0",
     "@opencrane/models-routing": "0.1.0",
     "@opencrane/models-spending-cursors": "0.1.0",
     "@opencrane/models-spending-pages": "0.1.0",

@@ -30,7 +30,7 @@ type is available from `@opencrane/models-decision-request/types` for handlers
 that have not yet checked the fields. It keeps object references, field order, arrays
 and scalar values intact, including numeric overflow. It neither authenticates
 the caller nor checks command fields. The [budget route](../main/src/admission/decision-internal.ts)
-and [provider route](../main/src/admission/providers/provider-routes.ts) verify
+and [provider route](../providers/verification/src/provider-routes.ts) verify
 the signature before validating the requested operation.
 
 ## Verification

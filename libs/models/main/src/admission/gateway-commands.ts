@@ -20,8 +20,8 @@ import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type {
   BudgetCommandAuthority, CommandHandlers, GatewayCommandRoutes,
 } from '@opencrane/models-decisions-commands/types';
-import { providerRoutes } from './providers/provider-routes.ts';
-import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
+import { providerRoutes } from '@opencrane/models-providers-verification/routes';
+import type { ProviderVerificationOptions } from '@opencrane/models-providers-verification/routes.types';
 
 /** Check the original signed fields before the budget writer decides whether to append a change. */
 export async function changeBudget(

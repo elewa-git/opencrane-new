@@ -32,7 +32,7 @@ Import `verificationAgentId` and `providerCheckTimeoutMs` from the same module.
 Identify the agent as `provider-verification` on the reservation. The agent
 waits up to 15 seconds for a gateway reply. A timeout does not prove the
 provider declined the call. Leave settlement to the
-[verification handler](../../../models/main/src/admission/providers/provider-verification.ts).
+[verification handler](../../../models/providers/verification/src/provider-verification.ts).
 
 ## Provider replies
 

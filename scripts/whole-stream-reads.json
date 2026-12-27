@@ -77,7 +77,7 @@
     "libs/isolation/network/relay/src/egress-receipt.ts": 1,
     "libs/models/main/src/admission/gateway.ts": 1,
     "libs/models/providers/turns/src/provider-drain.ts": 1,
-    "libs/models/main/src/admission/providers/provider-verification.ts": 4,
+    "libs/models/providers/verification/src/provider-verification.ts": 4,
     "libs/tools/approval-withdrawal/src/approval-cancellation.ts": 2,
     "libs/models/main/src/approvals.ts": 5,
     "libs/authz/checks/src/authority.ts": 1,

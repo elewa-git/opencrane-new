@@ -24,8 +24,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
   The [scan controls](../../../../tests/fixtures/credentials/src/maintenance/README.md) let a test
   interrupt a cleanup pass and check the next page after restart.
 
-- [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits
-  while shutdown records each interrupted connection once.
+- [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits in the
+  [network relay library](../../../isolation/network/relay/README.md) while shutdown records
+  each interrupted connection once.
 - [Provider retries](../../providers/changes/test/provider-change.test.ts) live in
   [Provider lifecycle changes](../../providers/changes/README.md) and check saved fields
   and key references without connecting to a provider. Inside this folder,
@@ -42,8 +43,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   the public route refuses before reading the body and a retry cannot spend twice.
   Private turn caller credentials are covered in Computer's own
   [Private turn callers](../../../computers/private-callers/README.md) package.
-- [Approval checks](../../../tools/approval-withdrawal/test/approval-turn.test.ts) distinguish an ended turn from a new
-  message that makes an earlier tool approval stale.
+- [Approval checks](../../../tools/approval-withdrawal/test/approval-turn.test.ts) live in Tools and distinguish
+  an ended turn from a new message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
 - [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
@@ -123,7 +124,16 @@ admission. Peer package suites live beside their own libraries in
 [Personal plan linking and replies](../../chatgpt/link/README.md),
 [Plan offers and usage](../../chatgpt/plan/README.md),
 [Personal plan client](../../chatgpt/client/README.md) and Computer's
-[Private turn callers](../../../computers/private-callers/README.md). Use the [protocol
+[Private turn callers](../../../computers/private-callers/README.md).
+
+Tests for [conversation history](../../decisions/conversation/README.md),
+[approval records](../../../tools/approval-record/README.md),
+[gateway publication](../../../tools/gateway/publication/README.md) and
+[tool policy](../../../tools/mcp/policy/README.md) also live with their owners.
+The [budget actor](../../../budgets/actor/README.md) keeps the root budget and root stop tests.
+[Reconciliation](../../../budgets/reconciliation/README.md) keeps the accounting and charge review tests.
+
+Use the [protocol
 tests](../../../protocol/connection/checks/test/README.md) for browser message formats. Check the package guide for
 integration service requirements.
 

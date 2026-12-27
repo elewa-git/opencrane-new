@@ -300,6 +300,7 @@
                 "@opencrane/models-providers-changes",
                 "@opencrane/models-providers-registry",
                 "@opencrane/models-providers-turns",
+                "@opencrane/models-providers-verification",
                 "@opencrane/models-requests",
                 "@opencrane/models-routing",
                 "@opencrane/models-spending-cursors",

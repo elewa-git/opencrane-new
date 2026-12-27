@@ -14,8 +14,9 @@ access also needs a pass for one destination.
 
 [Authz](../../../../authz/turns/src/turn-binding-check.ts) compares the turn with
 its saved start and the current computer. The checks use the records supplied by Models.
-Keep the original deadline while checking event positions. If a conversation
-needs a longer read, refuse the attempt while one background read catches up.
+Keep the original deadline while checking event positions. The
+[conversation history library](../../../decisions/conversation/README.md) refuses an attempt
+that needs a longer read while one background read catches up.
 
 An assistant that needs the web also needs a pass for one destination.
 Check permission again before making the connection and while it stays open.
@@ -33,8 +34,9 @@ Check permission again before making the connection and while it stays open.
   use the same member and signature checks for spending limits.
 - [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
 - [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
-- [Child starts](../../../decisions/commands/src/decision-child-start.ts) take the computer identity from a signed pass.
-  [The request and reply](../../../decisions/commands/src/decision-operations.types.ts) share the fields of a recorded chat turn.
+- The [private command library](../../../decisions/commands/README.md) takes the computer identity for a
+  [child start](../../../decisions/commands/src/decision-child-start.ts) from a signed pass.
+  Its [request and reply](../../../decisions/commands/src/decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Delegated work](descendant-admission.ts) checks the original turn, access and
   spending allowance. Pass the [caller’s deadline](../native-call.types.ts)
   and the original start time if the access check has begun. A saved start alone cannot authorise a call.
@@ -48,16 +50,20 @@ Check permission again before making the connection and while it stays open.
 - [Model access](../../../access/README.md) keeps the [grant lists](../../../access/src/access-projection.ts). They show where
   each permission came from and whether the tables include the latest changes.
 - [Grant errors](../../../access/src/access-change-errors.ts) distinguish a conflict from an uncertain change.
-- [Provider checks](providers/README.md) test the connection and check it again before a call.
+- [Provider admission](providers/README.md) builds the gateway routes for connection checks and checks
+  the connection again before a call. [Provider verification](../../../providers/verification/README.md)
+  owns the connection test and its permission handling.
 - [Turn admission](../../../providers/turns/README.md) checks provider pauses and the payer for each turn.
 - [Plan offers](../../../chatgpt/plan/README.md) check the account and offer for a personal ChatGPT plan.
   [Personal plan replies](../../../chatgpt/link/README.md) read the provider's reply.
-- [decision-conversation.ts](../../../decisions/conversation/src/decision-conversation.ts) checks indexed positions against the log.
-- [decision-conversation-catchup.ts](../../../decisions/conversation/src/decision-conversation-catchup.ts) shares a pending read.
-- [decision-summary.ts](../../../decisions/conversation/src/decision-summary.ts) retains payer facts without keeping message text.
+- The [conversation history library](../../../decisions/conversation/README.md) supplies checked events.
+  [decision-conversation.ts](../../../decisions/conversation/src/decision-conversation.ts) checks indexed positions against the log.
+  [decision-conversation-catchup.ts](../../../decisions/conversation/src/decision-conversation-catchup.ts) shares a pending read.
+  [decision-summary.ts](../../../decisions/conversation/src/decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
-- [Gateway settings](../../../../tools/gateway/publication/src/gateway-generation.ts) keep the reviewed routes together.
-- [Gateway checks](../../../../tools/gateway/publication/src/gateway-admission.ts) reject a call when the live routes have changed.
+- [Gateway publication](../../../../tools/gateway/publication/README.md) belongs to Tools.
+  Its [settings](../../../../tools/gateway/publication/src/gateway-generation.ts) keep the reviewed routes together.
+  Its [admission checks](../../../../tools/gateway/publication/src/gateway-admission.ts) reject a call when the live routes have changed.
 - [Publication](../../../../tools/review/src/publication.ts) identifies the reviewed list.
   [Tool policy](../../../../tools/review/src/choices.ts) supplies the administrator's choices.
 - [Gateway settings](gateway.types.ts) describe which routes the process loads and
@@ -72,11 +78,12 @@ Check permission again before making the connection and while it stays open.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
 - [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
 - [egress-history.ts](egress-history.ts) reads changes since the previous access check.
-- [egress-relay.ts](../../../../isolation/network/relay/src/egress-relay.ts) closes the connection when permission ends.
-  The [app listener](../../../../../apps/agent-gateway/src/README.md) reserves
-  the local port until the permit expires.
-- [egress-receipt.ts](../../../../isolation/network/relay/src/egress-receipt.ts) records the outcome for one connection.
-- [egress-startup.ts](../../../../isolation/network/relay/src/egress-startup.ts) recovers unfinished receipts and stops active relays at shutdown.
+- The [network relay library](../../../../isolation/network/relay/README.md) owns permits, closing and receipt recovery.
+  [egress-relay.ts](../../../../isolation/network/relay/src/egress-relay.ts) closes the connection when permission ends.
+  [egress-receipt.ts](../../../../isolation/network/relay/src/egress-receipt.ts) records the outcome for one connection.
+  [egress-startup.ts](../../../../isolation/network/relay/src/egress-startup.ts) recovers unfinished receipts and stops active relays at shutdown.
+- The host supplied by [Agent Gateway](../../../../../apps/agent-gateway/src/README.md) starts the network listener
+  and reserves the local port until the permit expires.
 
 ## How it connects
 
@@ -109,5 +116,7 @@ flowchart TD
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run libs/models/decisions/conversation/test/decision-conversation-catchup.test.ts`
-from the repository root. For web access, use the [Models test services](../../README.robot.md#run-and-test)
-and run `nice -n 10 npx vitest run libs/models/main/test/egress-admission.test.ts`.
+from the repository root. This test lives with the
+[conversation history library](../../../decisions/conversation/README.md). For web access, use the
+[Models test services](../../README.robot.md#run-and-test) and run
+`nice -n 10 npx vitest run libs/models/main/test/egress-admission.test.ts`.

@@ -24,7 +24,9 @@ flowchart LR
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["Authz, People and Tools<br/>membership, accounts and consent"]
-  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
+  owner -.-> budgets["libs/budgets<br/>holds, limits and charges"]
+  models -.-> budgets
+  models -.-> history["libs/events, libs/event-store and libs/projections<br/>receipts and usage"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 
@@ -52,11 +54,15 @@ flowchart TD
 
 This package supplies the [Models domain](../README.md) with the checks that decide whether
 an assistant can spend money or use a tool. It contains the handlers for gateway and decision
-requests about models and tools. Live HTTP listeners are kept outside this package.
-[Conversations](../../conversations/admission/main/src/admission.ts) uses it to prepare chat
-turns. Use the [package exports](package.json) to load only the module you need, such as
-provider route selection, decision checks, budgets or gateway admission. The welcome flow in
-`libs/agents` uses the same identity for the member's personal assistant.
+requests about models and tools. The [command contracts](../decisions/commands/README.md)
+define the fields and caller identity those handlers accept.
+[Conversation evidence](../decisions/conversation/README.md) supplies checked events or
+summaries for decisions about the payer and past approvals. Live HTTP listeners are kept
+outside this package. [Conversations](../../conversations/admission/main/src/admission.ts)
+uses it to prepare chat turns. Use the [package exports](package.json) to load only the module
+you need, such as provider route selection, decision checks, budget settings or gateway
+request handling. The welcome flow in `libs/agents` uses the same identity for the member's
+personal assistant.
 
 The [computer proxy](../../../apps/computer/src/gateway/proxy.ts) has no dependency on this
 package. It takes its model route and gateway request from the
@@ -67,19 +73,21 @@ short-lived credentials for a private turn.
 
 Peer packages handle related work. [Model requests](../requests/README.md) checks streaming
 requests before admission, and [Model access](../access/README.md) keeps access lists up to
-date. [Providers](../providers/README.md) covers provider changes, connection authorisation
-and draining. [ChatGPT](../chatgpt/README.md) covers personal plan sign-in, linking, offers
-and signed commands.
+date. [Providers](../providers/README.md) covers provider changes and draining, while
+[Provider verification](../providers/verification/README.md) owns the connection check routes
+and their permission handling. [ChatGPT](../chatgpt/README.md) covers personal plan sign-in,
+linking, offers and signed commands.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
-[budget writer](../../../apps/budget/README.md). The
-[models process](../../../apps/server/src/models-main.ts) starts
-[AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
-service for permission before forwarding an assistant's request.
-For a permitted connection to an outside site, the process supplies the
-[local listener](../../../apps/agent-gateway/src/README.md). Models stops
-forwarding traffic if the assistant loses access.
+[budget writer](../../../apps/budget/README.md). Each app owns its startup code. The
+[models process](../../../apps/server/src/models-main.ts) hosts ordinary permission checks
+and the budget writer. It starts [AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway),
+which asks for permission before forwarding an assistant's request.
+For a permitted connection to an outside site, the host supplied by
+[Agent Gateway](../../../apps/agent-gateway/src/README.md) starts the network listener. The
+[network relay](../../isolation/network/relay/README.md) manages permits, closes connections
+when access ends and recovers receipts after an interrupted save.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
 [Request checks](../decision-request/README.md) preserve the original text of each signed command.
@@ -95,7 +103,13 @@ checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
 [Tool approval records](../../events/tools/approvals/README.md) tell the card reader
 what a member decided or why the approval was cancelled.
+[Tool approvals](../../tools/approvals/README.md) uses the rebuilt approval record when a
+member asks what happened to a call.
 [Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
+[Personal key connections](../../tools/credentials/bearer/README.md) handles changes to a
+member's saved key. [Profile history](../../tools/credentials/history/README.md) and
+[profile checks](../../tools/credentials/profiles/README.md) support replacing a key and
+saving a personal account.
 [Recorded facts](../../memory/recorded-facts/README.md) checks whether a
 revision supplied to the assistant can still be used for this call.
 [Memory](../../memory/tools/README.md) verifies signed requests from the
@@ -110,35 +124,39 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Select the provider or personal plan route for an admitted call and check that its
   provider can receive the request.
 - Check current membership, model grants, permissions and the payer for the turn.
-- Rebuild [profile history](../../tools/credentials/history/README.md) before replacing a key.
-- Use [profile checks](../../tools/credentials/profiles/README.md) before saving a personal account.
+- Use [account choice](../../tools/credentials/choice/README.md) to check whether a member's
+  selected tool account is ready for the turn.
+- Use [company account checks](../../tools/credentials/company/README.md) before deciding
+  whether to release a shared account's credential.
 - Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
 - Ask [Authz](../../authz/tools/src/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.
 - Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
-- Hold money before paid work, count reported usage once and show spending in euro cents.
+- Check the [run's allowance](../../budgets/root/README.md) and ask the
+  [budget actor](../../budgets/actor/README.md) to hold money before paid work.
+- Handle budget settings and requests to stop spending.
 - Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
   can still receive a limit before allowing the change.
 - Ask [Budget stops](../../budgets/stops/README.md) whether delegated work
   still belongs to the run that pays for it.
-- Check [who may review or resolve a charge](../../budgets/reconciliation/src/effect-access.ts).
-- Ask [Budget accounting](../../budgets/accounting/README.md) to check the charge when
-  resolving a disputed call.
-- Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
-  one-use approvals and personal account before a call.
-- Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
-  when the member asks what happened to a call.
+- Apply [tool policy](../../tools/mcp/policy/README.md) to the member’s
+  [saved choice](src/tool-permissions.ts), and check the reviewed tool, one-use approvals and
+  personal account before a call.
+- Use the [approval record](../../tools/approval-record/README.md) and
+  [withdrawal checks](../../tools/approval-withdrawal/README.md) to keep or close a pending
+  tool request.
 - Check [operator settings](../../tools/credentials/oauth/src/oauth-configuration.ts) before using a saved tool account.
 - Use the same [endpoint](../../tools/credentials/registration/src/server.ts), [scope](../../tools/credentials/oauth/src/oauth-configuration.ts)
-  and [renewal checks](../../tools/credentials/oauth/src/oauth-refresh-fold.ts) with Tools.
-- Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
-  sign-in settings and saved account events.
+  and [renewal checks](../../tools/credentials/oauth/src/oauth-refresh-fold.ts) with
+  [Tools](../../tools/accounts/README.md).
 - Refuse a call that relies on a memory the assistant can no longer use.
-- Check permitted web destinations and record the outcome of each connection.
+- Check permitted web destinations before the
+  [network relay](../../isolation/network/relay/README.md) carries a connection.
 - Check personal plan admission steps, select personal plan routes and supply the
   simulated provider used in development.
-- Check the saved tool list before [Tools](../../tools/gateway/README.md)
-  delivers it. Check the running gateway’s confirmation again before a call.
+- Use [gateway publication](../../tools/gateway/publication/README.md) to confirm that a call
+  matches a published route. That library also prepares settings before
+  [Tools](../../tools/gateway/README.md) delivers them.
 
 ## Processes it handles
 
@@ -151,7 +169,9 @@ It waits for HTTPS to verify the site while the permission is still valid.
    A [background job](../../budgets/writer/src/settlement-handler.ts)
    sends the event ID to [Budget](../../../apps/budget/README.md).
    Budget checks the saved amount and charges once even if the job repeats.
-   An uncertain charge stays available for review.
+   An uncertain charge stays available in
+   [Charge review](../../budgets/reconciliation/README.md), which checks
+   [who may review or resolve it](../../budgets/reconciliation/src/effect-access.ts).
 3. **An assistant needs a tool.** Models checks the reviewed definition, the
    organisation's rules and the member's choice. If approval is needed, only
    that call can use the answer, and only once.

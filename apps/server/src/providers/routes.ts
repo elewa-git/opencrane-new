@@ -29,7 +29,7 @@ import { providerDrainCommand, providerDrainStatus } from '@opencrane/models-pro
 import { providerSwitchOn } from '@opencrane/models-providers-changes/switch-on';
 import { providerBindingCommand, providerDependencies } from '@opencrane/models-providers-changes/bindings';
 import { providerRetirementPreview } from '@opencrane/models-providers-changes/retirement';
-import { requestProviderVerification } from '@opencrane/models/provider-verification';
+import { requestProviderVerification } from '@opencrane/models-providers-verification';
 import { verificationReply } from '@opencrane/protocol-models-provider-checks';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import {

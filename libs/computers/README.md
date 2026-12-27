@@ -38,6 +38,7 @@ protocol that carries the desktop pictures. Temporary [control](control/README.m
 | [Leases](control/leases/README.md) | Keep desktop input with one authorised session. |
 | [Pausing](control/pausing/README.md) | Verify that assistant work stopped before a member takes control. |
 | [Remote Framebuffer](rfb/README.md) | Check desktop messages or capture one picture for Server. |
+| [Private callers](private-callers/README.md) | Match short-lived credentials to an active private chat turn for the Computer gateway proxy. |
 
 ```mermaid
 flowchart LR
@@ -59,6 +60,7 @@ flowchart LR
   destinations -.-> store
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes and web policy"]
   destinations -.-> isolation
+  proxy["Computer gateway proxy"] -.->|match active turn| privateCallers["libs/computers/private-callers"]
 ```
 
 ### Business logic
@@ -86,6 +88,7 @@ flowchart TD
 - Keep a computer awake while a reply is pending.
 - Resume an idle computer or replace one that has been lost.
 - Supply a view of the desktop without letting a viewer type or click.
+- Match short-lived private chat turn credentials to one active turn on a Computer until the turn closes or its grant expires.
 
 ## Processes it handles
 

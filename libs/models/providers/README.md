@@ -21,3 +21,4 @@ why work must wait.
 - [Provider Lifecycle Changes](changes/README.md)
 - [Provider Registry and Authorisation](registry/README.md)
 - [Provider Draining and Turn Admission](turns/README.md)
+- [Provider connection checks](verification/README.md)

@@ -15,7 +15,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import {
   admitProviderVerification, requestProviderVerification, runProviderVerification,
-} from '../src/admission/providers/provider-verification.ts';
+} from '@opencrane/models-providers-verification';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

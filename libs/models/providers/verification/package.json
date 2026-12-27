@@ -1,0 +1,42 @@
+{
+  "name": "@opencrane/models-providers-verification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check access and send a fixed provider test through the verification agent.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./permission": "./src/provider-permission.ts",
+    "./routes": "./src/provider-routes.ts",
+    "./routes.types": "./src/provider-routes.types.ts",
+    ".": "./src/provider-verification.ts",
+    "./types": "./src/provider-verification.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-root": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-requests": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0",
+    "@opencrane/protocol-models-verification": "0.1.0",
+    "@opencrane/secrets-files": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

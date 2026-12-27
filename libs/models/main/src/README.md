@@ -12,7 +12,7 @@ and who pays for it.
 
 ## What it is responsible for
 
-Check access, approvals, tool permissions, routes and payer before sending, and account for usage afterwards.
+Check access, approvals, tool permissions, routes and payer before sending, then pass on usage reports for settlement.
 [People](../../../people/README.md) checks membership and access to shared side chats.
 [Secrets](../../../secrets/README.md) stores private credentials.
 
@@ -35,7 +35,7 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
   keeps the saved outcome and request ID together, even if the reply fails.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).
-- [Approval checks](../../../tools/approval-withdrawal/src/approval-invalidation.ts) use the [saved request and conversation](../../../tools/approval-withdrawal/src/approval-invalidation.types.ts)
+- [Approval checks](../../../tools/approval-withdrawal/src/approval-invalidation.ts) in Tools use the [saved request and conversation](../../../tools/approval-withdrawal/src/approval-invalidation.types.ts)
   to decide whether consent still covers a tool call.
 - [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.
@@ -52,7 +52,9 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
   keep the original deadline separate from the request bytes and permit. Computer's own
   [Private turn callers](../../../computers/private-callers/README.md) package issues
   and matches short-lived credentials for each private turn.
-- [Spending limits](budgets/README.md) covers reservations, stops and settlement.
+- [Spending limits](budgets/README.md) checks limit changes and handles budget stops.
+  The [budget actor](../../../budgets/actor/README.md) decides holds and charges, and
+  [Reconciliation](../../../budgets/reconciliation/README.md) covers settlement.
 - [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
   Bind the [verified account](../../../events/connections/main/src/accounts.ts)
@@ -66,8 +68,8 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
   verifies the account and its owner before using any of its scopes.
   [Connection positions](../../../tools/credentials/choice/src/connection-positions.ts)
   keep the final personal key check tied to the grants seen before address lookup.
-- [mcp.ts](../../../tools/mcp/policy/src/mcp.ts) checks which tools an assistant may call.
-- [Tool requests](../../../tools/mcp/policy/src/mcp.ts) check received messages and read saved permissions.
+- [Tool policy](../../../tools/mcp/policy/README.md) in Tools checks which tools an assistant may call.
+  Its [request checks](../../../tools/mcp/policy/src/mcp.ts) check received messages and read saved permissions.
   A local Memory read can check a thread and scope without making a tool call.
 - [Tool review](../../../tools/review/README.md) supplies the reviewed choices
   for [Gateway configuration](../../../tools/gateway/publication/src/gateway-generation.ts).
@@ -84,11 +86,16 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
 
 Conversations uses this code to prepare a turn, and Approver uses it to check requests from
 Agent Gateway. Ops sends saved usage reports back so Budget can settle the charge.
+Computer uses only the separate [Model routing](../../routing/README.md) and
+[Private turn callers](../../../computers/private-callers/README.md) packages for these operations.
+It never imports this library.
 
 [Conversations](../../../conversations/admission/main/src/admission.ts) checks the turn.
-The [models process](../../../../apps/server/src/models-main.ts) runs the checks
-and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
-reports for settlement. A missing report leaves the charge open for review.
+The active [private process](../../../../apps/server/src/models-main.ts) hosts the permission checks
+and the budget writer, and starts the gateway. [Approver](../../../../apps/approver/src/main.ts) and
+[Budget](../../../../apps/budget/src/main.ts) own their startup code.
+[Ops](../../../../apps/ops/src/worker.ts) sends saved reports for settlement.
+A missing report leaves the charge open for review.
 
 See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
 
