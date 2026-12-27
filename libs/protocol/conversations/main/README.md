@@ -22,6 +22,7 @@ flowchart LR
   defaults -.-> settings["Session settings<br/>assistant kind and Memory"]
   web -.-> list["Protocol<br/>page and welcome"]
   list -.-> rows["Conversation rows<br/>participants and mode"]
+  server -.->|row kind and status| rows
   rows -.-> agents["Assistant records<br/>personal or shared"]
   rows -.-> events["Conversation events<br/>ID and participant checks"]
 ```
@@ -38,6 +39,7 @@ flowchart LR
 ## Processes it handles
 
 When a member opens the chat list, Server decides which records that member may see.
+Server marks each conversation so Web can tell it apart from the welcome entry.
 Web checks the reply before displaying the rows. A row that mixes the fields
 for a direct conversation and an assistant session fails validation.
 

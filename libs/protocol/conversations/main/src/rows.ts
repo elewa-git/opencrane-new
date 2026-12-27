@@ -10,7 +10,9 @@ import {
   conversationStatusSchema,
 } from './modes.ts';
 
-const conversationRow = 'conversation';
+/** Mark a conversation on a list that may also contain the member’s completed welcome. */
+export const conversationRow = 'conversation';
+
 const rowKind = z.literal(conversationRow);
 const text = z.string();
 const flag = z.boolean();

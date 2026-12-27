@@ -15,6 +15,7 @@ making an access decision.
 
 ## How it connects
 
+[Server](../../../../../apps/server/src/chat/lists/conversation-list.ts) uses the row kind and closed status.
 The [chat list](../../../main/src/chat.ts) consumes the row check.
 The [package guide](../README.md) explains the roles of Server and Web.
 

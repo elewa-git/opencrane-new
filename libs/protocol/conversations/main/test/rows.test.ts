@@ -1,7 +1,8 @@
 import { assert, it } from 'vitest';
 
-import { chatConversationSchema } from '../src/rows.ts';
+import { chatConversationSchema, conversationRow } from '../src/rows.ts';
 
+const conversationExample = 'conversation' as const;
 const assistantSession = 'agent_session' as const;
 const colleagueChat = 'direct' as const;
 const groupChat = 'group' as const;
@@ -12,6 +13,15 @@ const authored = { ...record, createdBy: 'alice' };
 const assistant = { ...authored, assistantId: 'assistant' };
 const direct = { ...authored, mode: colleagueChat, participantIds: ['alice', 'bea'] };
 const group = { ...record, mode: groupChat, participantIds: ['alice', 'bea', 'carol'] };
+
+function identifiesConversation()
+{
+  assert.equal(conversationRow, conversationExample);
+  const row = { ...direct, kind: conversationExample } as const;
+  assert.deepEqual(chatConversationSchema.parse(row), row);
+}
+
+it('marks a normal chat separately from the welcome entry', identifiesConversation);
 
 function restoresLegacyMode()
 {

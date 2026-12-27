@@ -2,7 +2,9 @@
 
 ## Import
 
-Use `chatConversationSchema` from `@opencrane/protocol-conversations/rows`.
+Import `conversationRow` and `chatConversationSchema` from `@opencrane/protocol-conversations/rows`.
+[Server](../../../../apps/server/src/chat/lists/conversation-list.ts) sets `kind` to
+`conversationRow` for a conversation. Web checks it with the schema.
 The [row schema](src/rows.ts) is one branch of the list returned by
 [chatListWithWelcomeSchema](../../main/src/chat.ts). The welcome entry and
 cursor are checked outside this package.
@@ -10,7 +12,7 @@ cursor are checked outside this package.
 ## Choices
 
 Import `conversationModeSchema`, `assistantKindSchema` and `conversationStatusSchema`
-from `@opencrane/protocol-conversations/modes`. Web reads their `enum` values.
+from `@opencrane/protocol-conversations/modes`. Web reads their `enum` values. Server checks the closed status before offering the close action.
 [The choices](src/modes.ts) use the [saved modes](../../../events/conversations/main/src/modes.ts)
 and [assistant kinds](../../../events/agents/main/src/kinds.ts).
 
