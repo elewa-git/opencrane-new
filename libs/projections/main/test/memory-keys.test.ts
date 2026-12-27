@@ -9,7 +9,9 @@ import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
-import { memoryKeys, memoryScopeId, memoryIdentity } from '../src/memory-keys.ts';
+import {
+  memoryKeys, memoryScopeId, memoryIdentity, memoryStoragePlaceholder, MemoryKeyStatus,
+} from '../src/memory-keys.ts';
 
 const identity = {
   silo: 'test', scopeKind: 'person' as const, ownerId: 'alice', memoryId: 'fact', revision: 1,
@@ -64,6 +66,39 @@ function withKeys(test: (keys: ReturnType<typeof memoryKeys>, directory: string)
     rmSync(directory, { recursive: true, force: true });
   }
 }
+function matchesSavedSize()
+{
+  function check(keys: ReturnType<typeof memoryKeys>)
+  {
+    const current = currentIdentity();
+    const maximum = '🦀'.repeat(1024);
+    const examples = ['a', 'é', '雪', '🦀', maximum];
+    const preview = memoryStoragePlaceholder(maximum);
+    const keyStatus = expect(keys.status(current));
+    keyStatus.toBe(MemoryKeyStatus.Missing);
+    const expectedId = 'key:' + '0'.repeat(64);
+    const previewId = expect(preview.keyId);
+    previewId.toBe(expectedId);
+    keys.provision(current);
+    for (const text of examples) {
+      const placeholder = memoryStoragePlaceholder(text);
+      const stored = keys.encrypt(current, text);
+      const content = Buffer.from(placeholder.ciphertext, 'base64');
+      const padding = Buffer.alloc(Buffer.byteLength(text) + 28);
+      const previewBytes = expect(content);
+      previewBytes.toEqual(padding);
+      const sample = fixtureEvent(placeholder.ciphertext, placeholder.keyId);
+      const actual = fixtureEvent(stored.ciphertext, stored.keyId);
+      const expectedSize = Buffer.byteLength(JSON.stringify(actual));
+      const previewSize = Buffer.byteLength(JSON.stringify(sample));
+      const measured = expect(previewSize);
+      measured.toBe(expectedSize);
+    }
+  }
+  withKeys(check);
+}
+it('sizes a saved Memory event exactly before requesting a key', matchesSavedSize);
+
 function limits() {
   function check(keys: ReturnType<typeof memoryKeys>) {
     const current = currentIdentity();

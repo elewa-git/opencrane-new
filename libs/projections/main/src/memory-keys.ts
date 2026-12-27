@@ -32,10 +32,24 @@ const keyBytes = 32;
 const nonceBytes = 12;
 const cipherOptions = { authTagLength: 16 } as const;
 const ciphertextOffset = nonceBytes + cipherOptions.authTagLength;
+const keyReferenceHexLength = 64;
 const minimumEnvelopeBytes = ciphertextOffset + 1;
 const maximumEnvelopeBytes = ciphertextOffset + 4096;
 const scopeFields = { silo: true, scopeKind: true, ownerId: true } as const;
 const scopeOwnership = memoryRevisionIdentitySchema.pick(scopeFields);
+
+/**
+ * Check the size of a proposed fact or correction before creating a key.
+ * Replace these empty fields with the encrypted value before appending the event.
+ */
+export function memoryStoragePlaceholder(text: string)
+{
+  const storedSize = Buffer.byteLength(text) + ciphertextOffset;
+  const padding = Buffer.alloc(storedSize);
+  const ciphertext = padding.toString('base64');
+  const keyId = `key:${'0'.repeat(keyReferenceHexLength)}`;
+  return { ciphertext, keyId };
+}
 
 /** Derive the scope shared by the store and projection from the checked owner. */
 export function memoryScopeId(silo: string, kind: MemoryIdentity['scopeKind'], ownerId: string)

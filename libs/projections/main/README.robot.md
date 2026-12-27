@@ -507,6 +507,12 @@ added; the offline conversations replay command is described below.
 
 ## Memory key custody
 
+Use `memoryStoragePlaceholder` from [the key library](src/memory-keys.ts) to check
+the size of a proposed event before provisioning a key. It reserves the same number
+of UTF-8 bytes, including the nonce, tag and key reference. Replace it with the
+encrypted result before saving. [The size test](test/memory-keys.test.ts) compares
+whole records for one to four bytes per character through the 4,096-byte limit.
+
 `memoryScopeId` derives scope ids; `memoryIdentity` checks saved ownership or
 returns null for legacy events. `memoryKeys(directory)` provisions, encrypts,
 decrypts and deletes revision keys
