@@ -1,4 +1,6 @@
-import { assert, it } from 'vitest';
+import { strict as assert } from 'node:assert';
+
+import { it } from 'vitest';
 
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
