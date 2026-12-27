@@ -1,5 +1,6 @@
 /** @file Exercise personal and organisation routine lists across access changes and replay. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -71,7 +72,8 @@ function request(query = '', actor = 'alice', orgId = 'org-test', view = 'mine')
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url: `/api/routines?view=${view}&${query}`, headers });
 }
-type Page = { rows: Record<string, unknown>[]; next: string | null;
+type Item = z.infer<typeof routineMetadataSchema>;
+type Page = { rows: Item[]; next: string | null;
   complete: boolean; executionAvailable: false };
 async function page(query = '', actor = 'alice', view = 'mine') {
   const response = await request(query, actor, 'org-test', view);
@@ -88,7 +90,7 @@ async function page(query = '', actor = 'alice', view = 'mine') {
   for (const row of result.rows) expect(routineMetadataSchema.safeParse(row).success).toBe(true);
   return result;
 }
-function identity(row: Record<string, unknown>) { return row['routineId']; }
+function identity(row: Item) { return row['routineId']; }
 async function boundedPages() {
   const expected = ['retired'];
   await save({ ...record('foreign'), silo: 'foreign' }, false);
@@ -104,9 +106,10 @@ async function boundedPages() {
   const append = vi.spyOn(nats.store, 'append');
   const approval = vi.spyOn(models, 'readApproval');
   const originalQuery = db.query.bind(db);
-  async function boundedQuery<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await originalQuery<Row>(sql, values, options);
+  async function boundedQuery<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  ) {
+    const result = await originalQuery(sql, values, options);
     if (sql.includes('FROM routines WHERE')) {
       expect(result.rows.length).toBeLessThanOrEqual(Number(values?.at(-1)));
       expect(result.rows.length).toBeLessThanOrEqual(51);
@@ -267,9 +270,10 @@ async function unreadableRoutineChanges(duringLoading: boolean) {
   if (duringLoading) {
     const original = db.query.bind(db);
     let progressReads = 0;
-    async function retireDuringLoading<Row extends Record<string, unknown>>(
-      sql: string, values?: unknown[], options?: { deadline: number }) {
-      const result = await original<Row>(sql, values, options);
+    async function retireDuringLoading<Parameter>(
+      sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+    ) {
+      const result = await original(sql, values, options);
       if (sql.includes('JOIN projection_generations')) {
         progressReads += 1;
         if (progressReads === 2) {
@@ -336,9 +340,10 @@ async function duringPage(kind: string) {
   await save(record('orders'));
   const original = db.query.bind(db);
   let progressReads = 0;
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await original<Row>(sql, values, options);
+  async function query<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  ) {
+    const result = await original(sql, values, options);
     if (sql.includes('JOIN projection_generations')) {
       progressReads += 1;
       if (progressReads === 2 && kind === 'remove-final') {
@@ -448,9 +453,10 @@ async function adminPages() {
   const append = vi.spyOn(nats.store, 'append');
   const approval = vi.spyOn(models, 'readApproval');
   const originalQuery = db.query.bind(db);
-  async function boundedQuery<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await originalQuery<Row>(sql, values, options);
+  async function boundedQuery<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  ) {
+    const result = await originalQuery(sql, values, options);
     if (sql.includes('FROM routines WHERE')) {
       expect(values).toEqual(['test', expect.any(Number), expect.any(Number)]);
       expect(result.rows.length).toBeLessThanOrEqual(Number(values?.at(-1)));
@@ -487,9 +493,10 @@ async function adminAccess(change: string, load: string) {
   if (change === 'member') actor = 'alice';
   if (load !== 'empty') await save(record('orders'));
   const original = db.query.bind(db);
-  async function loadWithAccessChange<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[], options?: { deadline: number }) {
-    const result = await original<Row>(sql, values, options);
+  async function loadWithAccessChange<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  ) {
+    const result = await original(sql, values, options);
     if (!sql.includes('FROM routines WHERE')) return result;
     if (change === 'remove') {
       await save(event('removed', 'member-admin', 'member.removed'), false, false);
@@ -521,9 +528,10 @@ async function allReassignment(stage: string) {
   const original = db.query.bind(db);
   let progressReads = 0;
   let changed = false;
-  async function reassign<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const result = await original<Row>(sql, values, options);
+  async function reassign<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  ) {
+    const result = await original(sql, values, options);
     if (sql.includes('JOIN projection_generations')) progressReads += 1;
     const candidates = stage === 'candidates' && sql.includes('FROM routines WHERE');
     const final = stage === 'final' && progressReads === 2;
