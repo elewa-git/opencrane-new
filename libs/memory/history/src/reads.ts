@@ -5,7 +5,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
 import { sourceStatuses } from './detail-sources.ts';
-import type { FactRow, PageRow, DetailRow } from './facts.types.ts';
+import type {
+  DetailRow, FactRow, MemoryPageSettings, PageOptions, PageRow, Snapshot, SnapshotOptions,
+} from './facts.types.ts';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 
 export class MemoryConflict extends Error {}
@@ -47,9 +49,8 @@ function searchTerms(query: string) {
     exactIdentifiers: exactIdentifiers.join(' & ') || null, prefix: prefix.join(' & ') };
 }
 
-type Snapshot = { position: number; generation: string };
 /** Check that Memory has caught up with this scope before reading its facts. */
-export async function memorySnapshot(options: Pick<MemoryOptions, 'store' | 'db'>, scope: Scope,
+export async function memorySnapshot(options: SnapshotOptions, scope: Scope,
   deadline = performance.now() + 10_000): Promise<Snapshot> {
   const position = await options.store.head(`scope-${scope.scopeId}`, deadline);
   const result = await options.db.query<{ sequence: string; generation: string }>(`
@@ -154,13 +155,8 @@ function factPageSql(search: boolean) {
   WHERE silo=$1 AND scope_id=$2 ORDER BY page.ordinal`;
 }
 
-export type MemoryPageSettings = {
-  secret: string;
-  bounds?: Pick<typeof limits, 'pageFacts' | 'pageBytes'>;
-};
-
 /** Return whole facts within the caller's limits after it has authorised this scope. */
-export async function listFacts(options: Pick<MemoryOptions, 'db' | 'silo' | 'store'>,
+export async function listFacts(options: PageOptions,
   requester: string, scope: Scope,
   query: z.infer<typeof readInput>, settings: MemoryPageSettings) {
   const { secret, bounds = limits } = settings;

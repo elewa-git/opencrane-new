@@ -6,6 +6,8 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 
+import type { MessageSource } from './facts.types.ts';
+
 const sourceLookupMs = 1_000;
 
 /** Refuse a malformed assistant report before comparing the cited message identifier. */
@@ -18,7 +20,7 @@ function matchesMessage<Fields>(fields: Fields, messageId: string)
 
 /** Check the current conversation membership and the saved message behind a source. */
 export async function messageAccess(options: MemoryOptions, requester: string,
-  source: { conversationId: string; messageId: string })
+  source: MessageSource)
 {
   if (!options.chat) {
     throw new Error('Source access unavailable');

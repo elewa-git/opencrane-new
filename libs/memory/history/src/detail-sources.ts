@@ -5,7 +5,7 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { messageAccess } from './message-source.ts';
 import { z } from 'zod';
 
-export type FactSource = z.infer<typeof memoryWrittenDataSchema>['sources'][number];
+import type { FactSource } from './facts.types.ts';
 type SourceStatus =
   | { status: 'available'; label: "a member's statement" }
   | { status: 'available'; reference: Extract<FactSource, { conversationId: string }> }
