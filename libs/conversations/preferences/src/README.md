@@ -11,6 +11,9 @@ Check current access before recording a preference or confirming an earlier comm
 [State](state.ts) checks the displayed message against its saved event, keeps
 a summary of completed commands and reports when a choice reaches the list.
 
+[Preference types](state.types.ts) describe the checked command, visible row
+and saved choices used by the summary.
+
 ## How it connects
 
 [Server](../../../../apps/server/src/chat/routes.ts) supplies the signed-in member.

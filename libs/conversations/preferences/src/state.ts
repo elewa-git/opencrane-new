@@ -17,21 +17,27 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stre
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationAccessFence } from '@opencrane/authz/checks/authority';
 import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
+import type { ListState } from '@opencrane/projections/conversation-list-state.types';
 import { isHiddenConversationRow } from '@opencrane/projections/conversations';
 import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations/private-session';
 import { ChatConflict } from '@opencrane/conversations/commands';
+import type {
+  ArchiveChoice,
+  PreferenceCommand,
+  PreferenceJoin,
+  PreferenceSummary,
+  ReadCommand,
+  VisiblePreferenceRow,
+} from './state.types.ts';
 
-type Input = z.infer<typeof chatStateCommandSchema>;
-type Archive = { archived: boolean; position: number };
-type Summary = { commands: Map<string, number>; archives: Map<string, Archive> };
 const preferenceData = conversationArchiveSetDataSchema.or(conversationReadAdvancedDataSchema);
 const listState = z.object({ archived: z.boolean(), archivePosition: z.int().nonnegative(),
   throughPosition: z.int().nonnegative(), throughEventId: z.string().optional() }).nullable();
 
 /** Supply the initial choices when this period of membership has no saved preferences. */
-export function listPreference(joinEventId: string, value: unknown) {
+export function listPreference(joinEventId: string, value: ListState | null) {
   const state = listState.parse(value);
   return { joinEventId, archived: state?.archived ?? false,
     archivePosition: state?.archivePosition ?? 0, throughPosition: state?.throughPosition ?? 0,
@@ -43,11 +49,11 @@ function joinKey(conversationId: string, joinEventId: string) {
   return JSON.stringify([conversationId, joinEventId]);
 }
 /** Start a new summary of a member’s archive choices and command positions. */
-function emptyState(): Summary {
-  return { commands: new Map<string, number>(), archives: new Map<string, Archive>() };
+function emptyState(): PreferenceSummary {
+  return { commands: new Map<string, number>(), archives: new Map<string, ArchiveChoice>() };
 }
 /** Remember each command for retries and the last archive choice for each join. */
-function addState(summary: Summary, row: StoredEvent) {
+function addState(summary: PreferenceSummary, row: StoredEvent) {
   const event = row.event;
   if (!parseEventByType(event).success) throw new Error('Invalid saved preference');
   const data = preferenceData.parse(event.data);
@@ -58,10 +64,10 @@ function addState(summary: Summary, row: StoredEvent) {
   }
 }
 /** Estimate the space used by a summary so Event Store can limit memory use. */
-function stateSize(summary: Summary) {
+function stateSize(summary: PreferenceSummary) {
   return summary.commands.size * 256 + summary.archives.size * 512;
 }
-const stateKind: SummaryKind<Summary> = {
+const stateKind: SummaryKind<PreferenceSummary> = {
   name: 'chat-preferences', keep: 64, empty: emptyState, add: addState,
   budget: { limit: 8 * 1024 * 1024, size: stateSize },
 };
@@ -70,7 +76,7 @@ const stateKind: SummaryKind<Summary> = {
 function stateFacts(options: ChatOptions, memberId: string, conversationId: string,
   joinEventId: string, commandId: string, deadline: number) {
   /** Return only the command and archive details the caller needs. */
-  function take(summary: Summary, sequence: number) {
+  function take(summary: PreferenceSummary, sequence: number) {
     const archive = summary.archives.get(joinKey(conversationId, joinEventId));
     return { sequence, previous: summary.commands.get(commandId),
       archive: archive ?? { archived: false, position: 0 } };
@@ -81,11 +87,11 @@ function stateFacts(options: ChatOptions, memberId: string, conversationId: stri
 
 /** Bind an archive or read command to the member, the join and the full request. */
 function preferenceEvent(options: ChatOptions, memberId: string,
-  conversationId: string, input: Input): EventEnvelope {
+  conversationId: string, input: PreferenceCommand): EventEnvelope {
   const id = preferenceId(options.silo, memberId, input.id);
   // Keep the expected position too, so changing any command field cannot reuse its id.
   const request = preferenceHash(input);
-  const common = { conversationId, memberId, joinEventId: input.joinEventId };
+  const common: PreferenceJoin = { conversationId, memberId, joinEventId: input.joinEventId };
   let type: string;
   let data: z.infer<typeof preferenceData>;
   if (input.action === 'archive') {
@@ -122,11 +128,10 @@ function verifyRetry(saved: StoredEvent, expected: EventEnvelope) {
 
 /** Require a visible row and its matching saved event before advancing a read position. */
 async function verifyRead(options: ChatOptions, conversationId: string,
-  input: Extract<Input, { action: 'read' }>, historyPosition: number, deadline: number) {
+  input: ReadCommand, historyPosition: number, deadline: number) {
   if (input.throughPosition < historyPosition) throw new ChatConflict('Read precedes this join');
   // Accept only a row that the history reader can already return to this device.
-  const visible = await options.db.query<{ event_id: string; type: string; data: unknown;
-    closed_position: string | null }>(
+  const visible = await options.db.query<VisiblePreferenceRow>(
     `SELECT f.event_id, f.type, f.data, c.closed_position FROM conversation_feed f
       JOIN conversations c ON c.silo=f.silo AND c.conversation_id=f.conversation_id
       WHERE f.silo=$1 AND f.conversation_id=$2 AND f.position=$3 AND f.event_id=$4`,
@@ -149,7 +154,7 @@ async function verifyRead(options: ChatOptions, conversationId: string,
 
 /** Check membership, the current join and private session access before a write or retry. */
 async function preferenceWriteAccess(options: ChatOptions, memberId: string,
-  conversationId: string, input: Input,
+  conversationId: string, input: PreferenceCommand,
   session: Awaited<ReturnType<typeof privateSessionCreation>> | undefined,
   inheritedSubjects: string[], deadline: number) {
   const subjects = [`member-${memberId}`, `participation-${conversationId}`, ...inheritedSubjects];
