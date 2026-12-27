@@ -15,10 +15,8 @@ import { toolReviewDigest, catalogueDigest } from '@opencrane/events-tools-revis
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
-import {
-  startPersonalOAuth,
-  claimPersonalOAuthCallback,
-} from '@opencrane/tools-accounts-oauth-consent/testing';
+import { startPersonalOAuth } from '@opencrane/tools-accounts-oauth-start';
+import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts-oauth-start/callback';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { fixture, keyring } from './custody.ts';
 import { nextCandidate, events, consentBinding, storage } from './runtime.ts';

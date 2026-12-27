@@ -37,7 +37,7 @@ import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/to
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { z } from 'zod';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { prepareOAuthAttempt } from '@opencrane/tools-accounts-oauth-consent/testing';
+import { prepareOAuthAttempt } from '@opencrane/tools-accounts-oauth-start/attempt';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { runningScan } from '../../../../tests/fixtures/credentials/src/maintenance/scan.ts';
 import {

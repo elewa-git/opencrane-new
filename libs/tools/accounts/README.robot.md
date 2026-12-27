@@ -730,9 +730,9 @@ no state or verifier.
 [Tool credentials](../credentials/oauth/src/oauth-configuration.ts) checks the configured
 scope format. Registration checks supply the same [endpoint digest](../credentials/registration/src/server.ts)
 used for a saved selection. Only Tools checks which permissions to request.
-The [consent test entry](oauth/consent/test/consent.ts) lets the
+The [attempt entry](oauth/start/src/oauth-attempt.ts) lets the
 [custody tests](../../models/main/test/connection-custody.test.ts) call preparation
-directly. Production code cannot import that entry.
+directly.
 Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
 with the [Models test services](../../models/main/README.robot.md#run-and-test).
 
@@ -746,8 +746,9 @@ then recovers a saved activation before exchanging a code.
 Only after confirmation does it save the account choice.
 `personalOAuthStatus` requires a current grant and the same selected profile.
 `cancelPersonalOAuth` checks the provider’s cancellation against the original attempt.
-The [custody tests](../../models/main/test/connection-custody.test.ts) use
-`@opencrane/tools-accounts-oauth-consent/testing` to exercise the individual steps.
+The [custody tests](../../models/main/test/connection-custody.test.ts) exercise the individual steps.
+Their [exchange](oauth/consent/src/oauth-worker.ts) and [confirmation](oauth/consent/src/oauth-confirmation.ts)
+imports use separate testing entries that production code must not import.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the

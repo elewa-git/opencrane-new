@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/personal-oauth-actions.ts",
-    "./testing": "./test/consent.ts"
+    "./testing/exchange": "./src/oauth-worker.ts",
+    "./testing/confirmation": "./src/oauth-confirmation.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

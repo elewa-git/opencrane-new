@@ -6,7 +6,8 @@
 
 | Import | Source |
 | --- | --- |
-| `@opencrane/tools-accounts-oauth-consent/testing` | [test/consent.ts](test/consent.ts) |
+| `@opencrane/tools-accounts-oauth-consent/testing/confirmation` | [src/oauth-confirmation.ts](src/oauth-confirmation.ts) |
+| `@opencrane/tools-accounts-oauth-consent/testing/exchange` | [src/oauth-worker.ts](src/oauth-worker.ts) |
 | `@opencrane/tools-accounts-oauth-consent` | [src/personal-oauth-actions.ts](src/personal-oauth-actions.ts) |
 
 ## Contract

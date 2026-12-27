@@ -564,3 +564,32 @@ function checkAccountSteps()
 }
 
 it('keeps provider requests and retained credentials inside tool accounts', checkAccountSteps);
+
+const consentFixtureRules = [
+  ['oauth-start-only-in-accounts-and-consent', 'start/src/oauth-callback.ts',
+    'tests/fixtures/credentials/src/consent.ts'],
+  ['oauth-exchange-only-in-accounts-and-provider', 'consent/src/oauth-worker.ts',
+    'tests/fixtures/credentials/src/provider.ts'],
+  ['oauth-attempt-only-in-accounts-and-custody', 'start/src/oauth-attempt.ts',
+    'libs/models/main/test/connection-custody.test.ts'],
+];
+
+/** Reject copied fixtures and callers that skip the member’s sign-in checks. */
+function restrictConsentFixture(name, step, file)
+{
+  function matches(rule)
+  {
+    return rule.name === name;
+  }
+  const rule = configuration.forbidden.find(matches);
+  expect(rule?.severity).toBe('error');
+  expect(applicationTests.forbidden.find(matches)).toEqual(rule);
+  const target = new RegExp(rule.to.path);
+  const allowed = new RegExp(rule.from.pathNot);
+  expect(target.test(accountSource + 'oauth/' + step)).toBe(true);
+  expect(allowed.test(file)).toBe(true);
+  expect(allowed.test(file + '.copy.ts')).toBe(false);
+  expect(allowed.test('apps/server/src/main.ts')).toBe(false);
+}
+
+it.each(consentFixtureRules)('limits the account fixture for %s', restrictConsentFixture);

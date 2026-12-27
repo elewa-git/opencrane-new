@@ -5,7 +5,7 @@ import { expect } from 'vitest';
 import { sha256Hex } from '@opencrane/events-digest';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { pgDb } from '@opencrane/projections-database/postgres';
-import { exchangePersonalOAuth } from '@opencrane/tools-accounts-oauth-consent/testing';
+import { exchangePersonalOAuth } from '@opencrane/tools-accounts-oauth-consent/testing/exchange';
 import { callbackFixture } from './consent.ts';
 import { requestBody } from './request.ts';
 import { events, consentBinding, storage } from './runtime.ts';
@@ -338,7 +338,8 @@ export async function exchangeFixture(mode: string = ProviderMode.Valid, signed 
 export async function confirmAccount(test: Awaited<ReturnType<typeof exchangeFixture>>,
   evidence: Awaited<ReturnType<typeof test.run>> | undefined, confirmed = true)
 {
-  const { confirmPersonalOAuth } = await import('@opencrane/tools-accounts-oauth-consent/testing');
+  const { confirmPersonalOAuth } =
+    await import('@opencrane/tools-accounts-oauth-consent/testing/confirmation');
   return confirmPersonalOAuth(events.store, consentBinding, test.session, test.custody,
     test.command, evidence, confirmed, pgDb(storage.queue));
 }

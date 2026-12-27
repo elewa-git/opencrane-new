@@ -154,18 +154,36 @@ const accountSteps = [
   'renewal/src/oauth-refresh.ts',
   'retention/src/oauth-access-expiry.ts',
   'retention/src/oauth-retained-access.ts',
-  'start/src/oauth-attempt.ts',
-  'start/src/oauth-callback.ts',
   'start/src/oauth-failure.ts',
-  'start/src/oauth-start.ts',
 ];
-const accountTargets = accountSteps.map(literal);
-const accountOperations = {
-  name: 'oauth-steps-only-in-tool-accounts',
-  severity: 'error',
-  from: { pathNot: '^libs/tools/accounts/' },
-  to: { path: '^libs/tools/accounts/oauth/(' + accountTargets.join('|') + ')$' },
-};
+
+/** Let each test fixture call its own sign-in step without exporting the whole flow. */
+function _accountOperations(name, entries, fixture)
+{
+  const targets = entries.map(literal);
+  let allowed = '^libs/tools/accounts/';
+  if (fixture)
+    allowed += '|^' + literal(fixture) + '$';
+  return {
+    name,
+    severity: 'error',
+    from: { pathNot: allowed },
+    to: { path: '^libs/tools/accounts/oauth/(' + targets.join('|') + ')$' },
+  };
+}
+
+const accountOperations = _accountOperations('oauth-steps-only-in-tool-accounts', accountSteps);
+const consentStart = _accountOperations('oauth-start-only-in-accounts-and-consent', [
+  'start/src/oauth-start.ts',
+  'start/src/oauth-callback.ts',
+], 'tests/fixtures/credentials/src/consent.ts');
+const providerExchange = _accountOperations('oauth-exchange-only-in-accounts-and-provider', [
+  'consent/src/oauth-worker.ts',
+  'consent/src/oauth-confirmation.ts',
+], 'tests/fixtures/credentials/src/provider.ts');
+const consentAttempt = _accountOperations('oauth-attempt-only-in-accounts-and-custody', [
+  'start/src/oauth-attempt.ts',
+], 'libs/models/main/test/connection-custody.test.ts');
 
 // Keep private test operations with their existing callers when using direct package paths.
 const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
@@ -447,6 +465,9 @@ module.exports = {
   forbidden: [
     storageLease,
     accountOperations,
+    consentStart,
+    providerExchange,
+    consentAttempt,
     accountHint,
     companyPreparation,
     providerRevocation,
