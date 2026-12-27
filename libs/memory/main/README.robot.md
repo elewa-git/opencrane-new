@@ -9,8 +9,15 @@ Import `Scope` and `MemoryOptions` from
 [`@opencrane/memory/access/types`](src/access.types.ts).
 A scope id must match the current silo, scope kind and owner. Matching an id
 alone does not authorise a read. Pass the resolved scope and requester to
-`scopeAccess`. Use `describeRights` to check removal rights. A write-only
-check on assistant notes does not grant permission to read text.
+`scopeAccess`. Choose a `ScopePurpose` from the [permissions module](src/permissions.ts).
+
+- `Read` is the default. It checks the read grant for assistant notes.
+- `DescribeRights` checks read before write for assistant notes and groups.
+  Both grants are needed to forget a fact in either collection.
+- `Write` checks the write grant for assistant notes without granting read access.
+
+Each purpose still checks the requester’s identity or group membership.
+A person may read, write, correct and forget facts in their own collection.
 
 Import `readFacts` and `writeFacts` from [`@opencrane/events-grants/changes`](../../events/grants/src/changes.ts)
 to check grants on a collection. Use [`permissionUnavailable`](src/permissions.ts) to

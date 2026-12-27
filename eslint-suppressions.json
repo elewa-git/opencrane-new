@@ -130,11 +130,6 @@
       "count": 2
     }
   },
-  "libs/memory/main/src/access.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/memory/changes/src/commands.ts": {
     "max-params": {
       "count": 2

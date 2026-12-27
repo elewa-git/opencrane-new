@@ -18,6 +18,7 @@ import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
@@ -91,7 +92,7 @@ async function correctionTarget(options: MemoryOptions, requester: string,
   if (agent && (scope.scopeKind !== 'person' || scope.ownerId !== requester)) {
     throw new MemoryRefused();
   }
-  const access = await scopeAccess(options, requester, scope, true);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights);
   if (!access.canCorrect) {
     throw new MemoryRefused();
   }
@@ -158,7 +159,7 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
   const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`]);
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
-  const access = await scopeAccess(options, requester, scope, true, checks);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights, checks);
   if (!access.canCorrect) {
     throw new MemoryRefused();
   }

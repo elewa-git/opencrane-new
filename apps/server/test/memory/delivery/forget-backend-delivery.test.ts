@@ -30,6 +30,7 @@ import { forgetTool } from '@opencrane/events/memory-recall';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 
 import { registerMemoryCommands } from '../../../src/memory/commands-routes.ts';
@@ -492,7 +493,9 @@ async function checksRecoveryRoutePermission()
   const test = await recallBackend(true);
   const recover = await recoveryRoute(test);
   const sharedScope = scopeFor('test', NativeTool.Group, 'sales');
-  const access = await scopeAccess(test.memory, ActorId.Alice, sharedScope, true);
+  const access = await scopeAccess(
+    test.memory, ActorId.Alice, sharedScope, ScopePurpose.DescribeRights,
+  );
   const expectedAccess = { canRead: true, canWrite: true, canCorrect: false };
   const accessCheck = expect(access);
   accessCheck.toMatchObject(expectedAccess);

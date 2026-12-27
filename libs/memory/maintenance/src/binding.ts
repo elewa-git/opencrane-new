@@ -20,6 +20,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused } from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
@@ -163,7 +164,7 @@ export async function bindMaintenance(
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester,
     GranteeKind.Member, checks.applied);
-  const access = await scopeAccess(options, requester, scope, true, checks);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights, checks);
   if (!access.canRead || !access.canWrite) {
     throw new MemoryRefused();
   }

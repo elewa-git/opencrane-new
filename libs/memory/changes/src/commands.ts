@@ -23,6 +23,7 @@ import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused }
   from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { bindingReceipt } from '@opencrane/memory-maintenance/binding';
 import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
@@ -157,7 +158,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     principalKind = 'agent';
   }
   // Check write permission before inspecting private content or reserving a database client.
-  const initialAccess = await scopeAccess(options, requester, scope, false, undefined, true);
+  const initialAccess = await scopeAccess(options, requester, scope, ScopePurpose.Write);
   if (!initialAccess.canWrite) {
     throw new MemoryRefused();
   }
@@ -186,7 +187,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
     agent?.deadline);
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
-  const access = await scopeAccess(options, requester, scope, false, checks, true);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.Write, checks);
   if (!access.canWrite) {
     throw new MemoryRefused();
   }

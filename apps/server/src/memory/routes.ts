@@ -10,6 +10,7 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import {
   scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
 } from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import {
   detailFact, listFacts, memorySnapshot, readInput, readParams, scopeInput, limits,
@@ -154,7 +155,7 @@ async function confirmMaintenanceAccess(options: MemoryOptions, requester: strin
   const checks = memoryAccessChecks(options, requester);
   await readActiveMember(options.store, options.binding, requester,
     GranteeKind.Member, checks.applied);
-  const access = await scopeAccess(options, requester, scope, false, checks);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.Read, checks);
   if (!access.canRead)
     throw new MemoryRefused();
 }
@@ -178,7 +179,9 @@ async function discoverScopes(
   const scopes: Awaited<ReturnType<typeof scopeAccess>>[] = [];
   for (const scope of candidates) {
     try {
-      const access = await scopeAccess(options, requester, scope, true, checks);
+      const access = await scopeAccess(
+        options, requester, scope, ScopePurpose.DescribeRights, checks,
+      );
       await memorySnapshot(options, scope);
       scopes.push(access);
     } catch (error) {
@@ -223,7 +226,8 @@ async function readContent(
   const params = scopeParams.parse(request.params);
   const scope = await resolveScope(options, requester, params.scopeId);
   const describeRights = request.routeOptions.url?.endsWith(factPath) ?? false;
-  const access = await scopeAccess(options, requester, scope, describeRights, checks);
+  const purpose = describeRights ? ScopePurpose.DescribeRights : ScopePurpose.Read;
+  const access = await scopeAccess(options, requester, scope, purpose, checks);
   if (!access.canRead) {
     throw new MemoryRefused();
   }

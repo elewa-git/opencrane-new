@@ -6,6 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused } from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import {
   remember, readCommand, changeParams, reconcileCommands,
@@ -165,7 +166,7 @@ async function handleCommand(
     return { status: 200, body: result };
   }
   const params = changeParams.parse(request.params);
-  const access = await scopeAccess(options, requester, scope, true, checks);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights, checks);
   if (!access.canRead && !access.canWrite) {
     throw new MemoryRefused();
   }

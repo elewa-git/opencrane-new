@@ -1,31 +1,49 @@
 /** @file Check access to saved Memory against the current member, assistant and grant records. */
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { granteeKindSchema } from '@opencrane/events-grants/recipients';
+
 import { z } from 'zod';
-import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
+
 import type { authorityFence } from '@opencrane/authz/checks/authority';
-import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import {
-  assistantCreatedDataSchema,
-  assistantSettingsChangedDataSchema,
+  AssistantEventType, assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { GrantEventType, readFacts, writeFacts } from '@opencrane/events-grants/changes';
+import { GranteeKind, granteeKindSchema } from '@opencrane/events-grants/recipients';
+import { teamCreated } from '@opencrane/events-people-membership';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import type {
-  ForgetAccess, MemoryOptions, Scope, ScopeCandidate, ScopeCheckpoint,
-} from './access.types.ts';
+import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
-export class MemoryRefused extends Error {}
+import type {
+  AccessPurpose, ForgetAccess, MemoryOptions, Scope, ScopeCandidate, ScopeCheckpoint,
+} from './access.types.ts';
+import { permissionUnavailable, ScopePurpose } from './permissions.ts';
+
+const scopeLookupMs = 10_000;
+const permissionsUnavailable = 'Permissions unavailable';
+
+const scopeProjections = [
+  { name: 'groups', subject: 'team-*', eventType: teamCreated },
+  { name: 'computers', subject: 'assistant-*', eventType: AssistantEventType.Created },
+];
+
+/** Refuse access without revealing whether the requested owner or fact exists. */
+export class MemoryRefused extends Error
+{
+}
 
 /** Derive the same scope id for every request by this owner in the silo. */
-export function scopeFor(silo: string, scopeKind: Scope['scopeKind'], ownerId: string): Scope {
+export function scopeFor(silo: string, scopeKind: Scope['scopeKind'], ownerId: string): Scope
+{
   return { scopeId: memoryScopeId(silo, scopeKind, ownerId), scopeKind, ownerId };
 }
 
-const ownerIdentifier = recordIdSchema;
-
 /** Wait for the saved groups and assistants to appear before ruling out a scope. */
-async function requireScopeTables(options: MemoryOptions, deadline: number) {
+async function requireScopeTables(options: MemoryOptions, deadline: number)
+{
   const scopeDb = options.scopeDb ?? options.db;
   const result = await scopeDb.query<ScopeCheckpoint>(`
     SELECT name, sequence FROM projection_checkpoints WHERE name IN ('groups', 'computers')`,
@@ -34,11 +52,7 @@ async function requireScopeTables(options: MemoryOptions, deadline: number) {
   for (const row of result.rows) {
     checkpoints.set(row.name, Number(row.sequence));
   }
-  const setup = [
-    { name: 'groups', subject: 'team-*', eventType: 'team.created' },
-    { name: 'computers', subject: 'assistant-*', eventType: 'assistant.created' },
-  ];
-  for (const target of setup) {
+  for (const target of scopeProjections) {
     const sequence = checkpoints.get(target.name);
     if (sequence === undefined) {
       throw new Error('Scope tables unavailable');
@@ -54,8 +68,9 @@ async function requireScopeTables(options: MemoryOptions, deadline: number) {
 
 /** Match a scope id without revealing which other owners have saved facts. */
 export async function resolveScope(options: MemoryOptions, requester: string, scopeId: string,
-  deadline = performance.now() + 10_000) {
-  const personal = scopeFor(options.silo, 'person', requester);
+  deadline = performance.now() + scopeLookupMs)
+{
+  const personal = scopeFor(options.silo, MemoryScopeKind.Person, requester);
   if (personal.scopeId === scopeId) {
     return personal;
   }
@@ -66,7 +81,7 @@ export async function resolveScope(options: MemoryOptions, requester: string, sc
     UNION ALL SELECT 'assistant_notes', assistant_id FROM computers WHERE silo=$1`,
     [options.silo], { deadline });
   for (const candidate of candidates.rows) {
-    if (!ownerIdentifier.safeParse(candidate.id).success) {
+    if (!recordIdSchema.safeParse(candidate.id).success) {
       continue;
     }
     const scope = scopeFor(options.silo, candidate.kind, candidate.id);
@@ -77,19 +92,21 @@ export async function resolveScope(options: MemoryOptions, requester: string, sc
   throw new MemoryRefused();
 }
 
-// Keep checks within this request. Never reuse a permission result for the next reader.
 /** Share receipts and membership lookups only within this request. */
 export function memoryAccessChecks(options: MemoryOptions, requester: string,
-  fresh?: Awaited<ReturnType<typeof authorityFence>>) {
+  fresh?: Awaited<ReturnType<typeof authorityFence>>)
+{
   /** Include streams that can change permission before a write. */
-  function watch(subject: string) {
+  function watch(subject: string)
+  {
     fresh?.include(subject);
   }
   const receipts = new Map<string, Promise<boolean>>();
   const memberships = new Map<string, Promise<void>>();
   const auth = memberAuthorisation(options.binding);
   /** Check whether OpenFGA has received this saved change. */
-  function applied(eventId: string) {
+  function applied(eventId: string)
+  {
     let result = receipts.get(eventId);
     if (!result) {
       result = auth.applied(eventId);
@@ -98,12 +115,13 @@ export function memoryAccessChecks(options: MemoryOptions, requester: string,
     return result;
   }
   /** Confirm membership before relying on a group grant. */
-  function group(groupId: string) {
+  function group(groupId: string)
+  {
     watch(`team-${groupId}`);
     let result = memberships.get(groupId);
     if (!result) {
       result = groupMembership(options.store, options.silo, requester, groupId,
-        options.binding, performance.now() + 10_000, applied);
+        options.binding, performance.now() + scopeLookupMs, applied);
       memberships.set(groupId, result);
     }
     return result;
@@ -114,33 +132,41 @@ type AccessChecks = ReturnType<typeof memoryAccessChecks>;
 
 /** Check ownership or membership before reporting the rights for this scope. */
 export async function scopeAccess(options: MemoryOptions, requester: string, scope: Scope,
-  describeRights = false, checks = memoryAccessChecks(options, requester), writeOnly = false) {
+  purpose: AccessPurpose = ScopePurpose.Read, checks = memoryAccessChecks(options, requester))
+{
   if (scope.scopeId !== memoryScopeId(options.silo, scope.scopeKind, scope.ownerId)) {
     throw new MemoryRefused();
   }
-  if (scope.scopeKind === 'person') {
+  if (scope.scopeKind === MemoryScopeKind.Person) {
     if (scope.ownerId !== requester) {
       throw new MemoryRefused();
     }
-    return { ...scope, audience: { kind: 'person', ownerId: requester },
-      canRead: true, canWrite: true, canForget: true, canCorrect: true };
+    return {
+      ...scope,
+      audience: { kind: MemoryScopeKind.Person, ownerId: requester },
+      canRead: true, canWrite: true, canForget: true, canCorrect: true,
+    };
   }
-  if (scope.scopeKind === 'group') {
+  if (scope.scopeKind === MemoryScopeKind.Group) {
     await checks.group(scope.ownerId);
     let canForget = false;
-    if (describeRights) {
-      const canRead = await operationAllowed(options, requester, scope, 'memory_read', checks);
-      const canWrite = await operationAllowed(options, requester, scope, 'memory_write', checks);
+    if (purpose === ScopePurpose.DescribeRights) {
+      const canRead = await operationAllowed(options, requester, scope, readFacts, checks);
+      const canWrite = await operationAllowed(options, requester, scope, writeFacts, checks);
       canForget = canRead && canWrite;
     }
-    return { ...scope, audience: { kind: 'group', ownerId: scope.ownerId },
-      canRead: true, canWrite: true, canForget, canCorrect: false };
+    return {
+      ...scope,
+      audience: { kind: MemoryScopeKind.Group, ownerId: scope.ownerId },
+      canRead: true, canWrite: true, canForget, canCorrect: false,
+    };
   }
-  return notesAccess(options, requester, scope, describeRights, checks, writeOnly);
+  return notesAccess(options, requester, scope, purpose, checks);
 }
 
 /** Reject a removal unless the requester may forget this fact. */
-export function requireForgetAccess(access: ForgetAccess) {
+export function requireForgetAccess(access: ForgetAccess)
+{
   if (!access.canForget) {
     throw new MemoryRefused();
   }
@@ -148,21 +174,22 @@ export function requireForgetAccess(access: ForgetAccess) {
 
 /** Check the assistant owner and the grants needed for this operation. */
 async function notesAccess(options: MemoryOptions, requester: string, scope: Scope,
-  describeRights: boolean, checks: AccessChecks, writeOnly: boolean) {
+  purpose: AccessPurpose, checks: AccessChecks)
+{
   checks.watch(`assistant-${scope.ownerId}`);
   const { created, assistant } = await readAssistant(options, scope.ownerId);
-  if (assistant.kind === 'team') {
+  if (assistant.kind === AssistantKind.Team) {
     await checks.group(assistant.ownerId);
   } else if (assistant.ownerId !== requester) {
     throw new MemoryRefused();
   }
   let canRead = false;
-  if (!writeOnly) {
-    canRead = await operationAllowed(options, requester, scope, 'memory_read', checks);
+  if (purpose !== ScopePurpose.Write) {
+    canRead = await operationAllowed(options, requester, scope, readFacts, checks);
   }
   let canWrite = false;
-  if (describeRights || writeOnly) {
-    canWrite = await operationAllowed(options, requester, scope, 'memory_write', checks);
+  if (purpose !== ScopePurpose.Read) {
+    canWrite = await operationAllowed(options, requester, scope, writeFacts, checks);
   }
   // Omit notes without grants so their pending permissions cannot block personal memory.
   if (!canRead && !canWrite) {
@@ -173,26 +200,29 @@ async function notesAccess(options: MemoryOptions, requester: string, scope: Sco
     throw new Error('Assistant permissions unavailable');
   }
   const acting = await auth.actsFor(requester, scope.ownerId);
-  if (acting.status === 'unavailable') {
-    throw new Error('Permissions unavailable');
+  if (acting.status === permissionUnavailable) {
+    throw new Error(permissionsUnavailable);
   }
   if (!acting.allowed) {
     throw new MemoryRefused();
   }
-  let audienceKind = 'person';
-  if (assistant.kind === 'team') {
-    audienceKind = 'group';
-  }
-  return { ...scope, audience: { kind: audienceKind, ownerId: assistant.ownerId },
-    canRead, canWrite, canForget: canRead && canWrite, canCorrect: false };
+  const audienceKind = assistant.kind === AssistantKind.Team
+    ? MemoryScopeKind.Group
+    : MemoryScopeKind.Person;
+  return {
+    ...scope,
+    audience: { kind: audienceKind, ownerId: assistant.ownerId },
+    canRead, canWrite, canForget: canRead && canWrite, canCorrect: false,
+  };
 }
 
 /** Use saved settings to reject an inactive assistant. */
-export async function readAssistant(options: MemoryOptions, assistantId: string) {
+export async function readAssistant(options: MemoryOptions, assistantId: string)
+{
   const rows = await history(options.store, `assistant-${assistantId}`, options.silo,
     performance.now() + 10_000);
   const created = rows[0]?.event;
-  if (created?.type !== 'assistant.created') {
+  if (created?.type !== AssistantEventType.Created) {
     throw new MemoryRefused();
   }
   const assistant = assistantCreatedDataSchema.parse(created.data);
@@ -201,7 +231,7 @@ export async function readAssistant(options: MemoryOptions, assistantId: string)
   }
   let active = true;
   for (const row of rows) {
-    if (row.event.type !== 'assistant.settings_changed') {
+    if (row.event.type !== AssistantEventType.SettingsChanged) {
       continue;
     }
     const settings = assistantSettingsChangedDataSchema.parse(row.event.data);
@@ -218,16 +248,19 @@ export async function readAssistant(options: MemoryOptions, assistantId: string)
   return { created, assistant };
 }
 
-const grantFields = z.object({ granteeId: z.string(),
-  granteeKind: granteeKindSchema.optional() });
+const grantFields = z.object({
+  granteeId: z.string(),
+  granteeKind: granteeKindSchema.optional(),
+});
 type Grant = z.infer<typeof grantFields>;
 
 /** Match the requester, assistant or a group the requester belongs to. */
-async function relevantGrant(requester: string, scope: Scope, grant: Grant, checks: AccessChecks) {
-  if (grant.granteeKind === 'member') {
+async function relevantGrant(requester: string, scope: Scope, grant: Grant, checks: AccessChecks)
+{
+  if (grant.granteeKind === GranteeKind.Member) {
     return grant.granteeId === requester;
   }
-  if (grant.granteeKind === 'assistant') {
+  if (grant.granteeKind === GranteeKind.Assistant) {
     return grant.granteeId === scope.ownerId;
   }
   if (!grant.granteeKind && [requester, scope.ownerId].includes(grant.granteeId)) {
@@ -245,12 +278,15 @@ async function relevantGrant(requester: string, scope: Scope, grant: Grant, chec
 }
 
 /** Keep grantees with the same id but different kinds separate. */
-function grantKey(kind: string, id: string) {
+function grantKey(kind: string, id: string)
+{
   return JSON.stringify([kind, id]);
 }
+
 /** Remove grants of every matching kind when an older revocation omits the kind. */
-function revokeGrant(grantees: Map<string, Grant>, grant: Grant) {
-  let kinds = ['member', 'team', 'assistant'];
+function revokeGrant(grantees: Map<string, Grant>, grant: Grant)
+{
+  let kinds = [GranteeKind.Member, GranteeKind.Team, GranteeKind.Assistant];
   if (grant.granteeKind) {
     kinds = [grant.granteeKind];
   }
@@ -258,14 +294,17 @@ function revokeGrant(grantees: Map<string, Grant>, grant: Grant) {
     grantees.delete(grantKey(kind, grant.granteeId));
   }
 }
+
 /** Require a member or group grant before asking about a person. */
-function permitsPerson(grant: Grant) {
-  return grant.granteeKind === 'member' || grant.granteeKind === 'team';
+function permitsPerson(grant: Grant)
+{
+  return grant.granteeKind === GranteeKind.Member || grant.granteeKind === GranteeKind.Team;
 }
 
 /** Apply grants and revocations in order before checking the current permission. */
 async function operationAllowed(options: MemoryOptions, requester: string,
-  scope: Scope, operation: string, checks: AccessChecks) {
+  scope: Scope, operation: typeof readFacts | typeof writeFacts, checks: AccessChecks)
+{
   checks.watch(grantStream(operation, scope.scopeId));
   const rows = await history(options.store, grantStream(operation, scope.scopeId), options.silo,
     performance.now() + 10_000);
@@ -278,10 +317,10 @@ async function operationAllowed(options: MemoryOptions, requester: string,
     if (!await checks.applied(row.event.id)) {
       throw new Error('Grant permissions unavailable');
     }
-    if (row.event.type === 'grant.revoked') {
+    if (row.event.type === GrantEventType.Revoked) {
       revokeGrant(grantees, grant);
     }
-    if (row.event.type === 'grant.given' && grant.granteeKind) {
+    if (row.event.type === GrantEventType.Given && grant.granteeKind) {
       grantees.set(grantKey(grant.granteeKind, grant.granteeId), grant);
     }
   }
@@ -290,9 +329,11 @@ async function operationAllowed(options: MemoryOptions, requester: string,
     return false;
   }
   const auth = memberAuthorisation(options.binding);
-  const permission = await auth.use('person', requester, operation, scope.scopeId);
-  if (permission.status === 'unavailable') {
-    throw new Error('Permissions unavailable');
+  const permission = await auth.use(
+    MemoryScopeKind.Person, requester, operation, scope.scopeId,
+  );
+  if (permission.status === permissionUnavailable) {
+    throw new Error(permissionsUnavailable);
   }
   return permission.allowed;
 }

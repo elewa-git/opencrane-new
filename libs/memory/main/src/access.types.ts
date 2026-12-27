@@ -4,6 +4,11 @@ import type { MemoryIssuer } from '@opencrane/memory-tools/tool-context.types';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
 import type { Db } from '@opencrane/projections/db';
 
+import type { ScopePurpose } from './permissions.ts';
+
+/** Limit each access check to one of the supported reasons for requesting permission. */
+export type AccessPurpose = (typeof ScopePurpose)[keyof typeof ScopePurpose];
+
 /** Identify the last event applied to a group or assistant projection. */
 export type ScopeCheckpoint = {
   /** Name the projection that supplies the owners to look up. */

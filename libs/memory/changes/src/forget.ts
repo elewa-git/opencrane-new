@@ -17,6 +17,7 @@ import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused }
   from '@opencrane/memory';
+import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
@@ -154,7 +155,7 @@ export async function forget(options: MemoryOptions, requester: string,
     throw new MemoryRefused();
   }
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
-  const initialAccess = await scopeAccess(options, requester, scope, true);
+  const initialAccess = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights);
   requireForgetAccess(initialAccess);
   const { memoryId } = target;
   const input = readCommandBody(raw, memoryForgetCommandSchema);
@@ -205,7 +206,7 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
   const fresh = await authorityFence(options.store, performance.now(), [`member-${requester}`]);
   const checks = memoryAccessChecks(options, requester, fresh);
   await readActiveMember(options.store, options.binding, requester, 'member', checks.applied);
-  const access = await scopeAccess(options, requester, scope, true, checks);
+  const access = await scopeAccess(options, requester, scope, ScopePurpose.DescribeRights, checks);
   requireForgetAccess(access);
   return fresh;
 }
