@@ -1,16 +1,23 @@
 /** @file Register the public HTTP endpoints for routine metadata and history. */
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { ListChanged } from '@opencrane/projections-pagination';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+
+import { RoutineReply } from '../choices.ts';
+import { readRoutineList, routineListQuery } from './routine-list.ts';
 import { readRoutineMetadata } from './routine-read.ts';
 import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
-import { ListChanged } from '@opencrane/projections-pagination';
-import { readRoutineList, routineListQuery } from './routine-list.ts';
 
+const historyPath = '/api/routines/:routineId/runs';
+const detailPath = '/api/routines/:routineId';
+const listPath = '/api/routines';
 const routeFields = z.object({ routineId: recordIdSchema.optional() });
 const parameters = routeFields.strict();
 
@@ -18,9 +25,9 @@ const parameters = routeFields.strict();
 export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions)
 {
-  app.get('/api/routines', handler);
-  app.get('/api/routines/:routineId', handler);
-  app.get('/api/routines/:routineId/runs', handler);
+  app.get(listPath, handler);
+  app.get(detailPath, handler);
+  app.get(historyPath, handler);
   /** Require an organisation session and an active member before serving any routine data. */
   async function handler(request: FastifyRequest, reply: FastifyReply)
   {
@@ -28,31 +35,31 @@ export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
     const session = sessionFor(request, config, new Date());
     if (!session) {
       const response = reply.code(401);
-      return response.send({ status: 'refused' });
+      return response.send({ status: RoutineReply.Refused });
     }
     if (!isOrganisationSession(config, session)) {
       const response = reply.code(403);
-      return response.send({ status: 'refused' });
+      return response.send({ status: RoutineReply.Refused });
     }
     if (!options) {
       const response = reply.code(503);
-      return response.send({ status: 'unavailable' });
+      return response.send({ status: RoutineReply.Unavailable });
     }
     if (options.silo !== options.binding.silo) {
       const response = reply.code(403);
-      return response.send({ status: 'refused' });
+      return response.send({ status: RoutineReply.Refused });
     }
     const parsed = parameters.safeParse(request.params);
     if (!parsed.success) {
       const response = reply.code(400);
-      return response.send({ status: 'refused' });
+      return response.send({ status: RoutineReply.Refused });
     }
-    const runs = request.routeOptions.url === '/api/routines/:routineId/runs';
+    const runs = request.routeOptions.url === historyPath;
     const query = routineRunsQuery.safeParse(request.query);
     if (runs && !query.success)
     {
       const response = reply.code(400);
-      return response.send({ status: 'refused' });
+      return response.send({ status: RoutineReply.Refused });
     }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
@@ -73,14 +80,14 @@ export function registerRoutineReads(app: FastifyInstance, config: AuthConfig,
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
         const response = reply.code(403);
-        return response.send({ status: 'refused' });
+        return response.send({ status: RoutineReply.Refused });
       }
       if (error instanceof ListChanged) {
         const response = reply.code(409);
-        return response.send({ status: 'restart' });
+        return response.send({ status: RoutineReply.Restart });
       }
       const response = reply.code(503);
-      return response.send({ status: 'unavailable' });
+      return response.send({ status: RoutineReply.Unavailable });
     }
   }
 }
@@ -93,7 +100,7 @@ async function sendRoutineList(request: FastifyRequest, reply: FastifyReply,
   if (!query.success)
   {
     const response = reply.code(400);
-    return response.send({ status: 'refused' });
+    return response.send({ status: RoutineReply.Refused });
   }
   const page = await readRoutineList(options, memberId, query.data, secret);
   return reply.send(page);
