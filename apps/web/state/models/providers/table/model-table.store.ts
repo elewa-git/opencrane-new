@@ -9,7 +9,7 @@ import { ProviderBindingKind } from '@opencrane/protocol-models-chat-default/set
 import {
   modelAssistantsSchema as assistantsSchema,
   modelBindingsSchema as bindingsSchema,
-} from '@opencrane/protocol-models-providers/model-usage';
+} from '@opencrane/protocol-models-usage';
 import {
   GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
 } from '../requests/provider.types';

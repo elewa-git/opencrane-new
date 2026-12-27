@@ -277,6 +277,7 @@
                 "@opencrane/protocol-models-provider-checks",
                 "@opencrane/protocol-models-providers",
                 "@opencrane/protocol-models-spending",
+                "@opencrane/protocol-models-usage",
                 "@opencrane/protocol-models-verification",
                 "@opencrane/protocol-organisation-overview",
                 "@opencrane/protocol-people-groups",

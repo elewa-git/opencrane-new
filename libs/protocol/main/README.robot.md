@@ -291,11 +291,10 @@ Running tool lines and attempt lists are not rendered yet. Tests are in
 
 ## Provider replies
 
-[Provider replies](../models/providers/README.md) have three readers. The registry
-checks rows, routing and command receipts. The chat setup page reads the saved
-default and the provider position. The model table reads rows and assistant
-names from the same service. Keep those two views of the bindings response
-separate. A list can describe model use without supplying a default.
+[Provider replies](../models/providers/README.md) check rows, routing and command
+receipts. The chat setup page reads the saved default and provider position.
+The model table reads [model usage](../models/usage/README.md) to check
+bindings and assistant names. A list can describe model use without supplying a default.
 
 [Setup](../models/chat-default/src/setup.ts) checks the fields used by development and package
 setup. Both wait for a saved `silo_default` row with a positive event position.

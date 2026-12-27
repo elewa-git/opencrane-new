@@ -13,7 +13,8 @@ The [Models domain](../../models/README.md) decides what was spent.
 [Chat setup](chat-default/README.md) checks saved choices and the switch to managed calls.
 [Verification](verification/README.md) fixes the question and response limit for a paid test.
 [Provider checks](provider-checks/README.md) match gateway receipts to reviewed connections.
-[Provider replies](providers/README.md) check connection details, model usage and refusal reasons.
+[Provider replies](providers/README.md) check connection details and refusal reasons.
+[Model usage](usage/README.md) checks which assistants use a model.
 
 [Budget contracts](budgets/README.md) check limits, stopped turns and the private
 monthly summary in chat. [Spending](spending/README.md) describes the three reports, from the original

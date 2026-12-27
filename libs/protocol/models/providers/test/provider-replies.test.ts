@@ -1,7 +1,6 @@
-/** @file Check provider settings replies, saved choices and refusal reasons. */
+/** @file Check provider settings, saved changes and refusal reasons. */
 import { assert, it } from 'vitest';
 
-import { modelBindingSchema } from '@opencrane/protocol-models-providers/model-usage';
 import {
   providerChoiceRefusalSchema, providerForbiddenSchema,
 } from '@opencrane/protocol-models-providers/refusals';
@@ -51,15 +50,6 @@ function providerChoices()
   assert.deepEqual(providerChoiceRefusalSchema.options, choices);
 }
 
-/** Keep the model table's assistant and silo choices compatible with saved bindings. */
-function usageChoices()
-{
-  const targets = { assistant: 'assistant', silo_default: 'silo_default' };
-  const states = { active: 'active', paused: 'paused' };
-  assert.deepEqual(modelBindingSchema.shape.kind.enum, targets);
-  assert.deepEqual(modelBindingSchema.shape.state.enum, states);
-}
-
 /** Preserve optional progress text, but never report an unsuccessful write as a saved change. */
 function providerReceipt()
 {
@@ -83,5 +73,4 @@ function providerReceipt()
 it('recognises a missing price without adding it to the binding reasons', refusalReasons);
 it('never infers a specific cause from another refusal', unrelatedReasons);
 it('keeps the names of provider services and choice refusals', providerChoices);
-it('keeps the names of model binding targets and states', usageChoices);
 it('requires a recorded change and checks the optional progress', providerReceipt);

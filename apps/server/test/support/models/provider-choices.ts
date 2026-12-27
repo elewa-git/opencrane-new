@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { providerChatBindingsSchema } from '@opencrane/protocol-models-chat-default';
 import { providerBindingPositionsSchema } from '@opencrane/protocol-models-chat-default/setup';
-import { modelBindingSchema } from '@opencrane/protocol-models-providers/model-usage';
+import { modelBindingSchema } from '@opencrane/protocol-models-usage';
 import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 

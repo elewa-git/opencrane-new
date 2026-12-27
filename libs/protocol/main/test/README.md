@@ -27,6 +27,7 @@ optional fields appear.
 - [`key-assistants.test.ts`](key-assistants.test.ts) checks assistant lists and selection receipts.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
 - [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
+- [Model usage](../../models/usage/test/README.md) checks assistant rows and binding names.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
 - [Tool access tests](../../tools/access/test/README.md) check audience limits and permission receipts.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.

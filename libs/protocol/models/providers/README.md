@@ -2,8 +2,8 @@
 
 ## What this is
 
-Name the provider actions and check the details, usage and refusal reasons shown in settings.
-An administrator can see which assistants use a model. If a request fails,
+Check provider settings, saved changes and the reasons a request can fail.
+An administrator can see which models a connection enables. If a request fails,
 the page can tell a missing price apart from a lack of permission.
 
 ## Where it fits
@@ -22,7 +22,6 @@ flowchart LR
   models["Models<br/>refusal reasons"] -.-> contracts
   contracts -.-> events["Provider events<br/>services and choices"]
   contracts -.-> receipts["Receipts<br/>saved changes"]
-  contracts -.-> json["Protocol JSON<br/>additional fields"]
   contracts -.-> zod["Zod<br/>check values"]
 ```
 
@@ -31,13 +30,12 @@ flowchart LR
 - Check connections, selected models, price tables and task routing.
 - Distinguish an absent change from a recorded check that has no answer yet.
 - Read a saved change receipt and its reported progress.
-- Identify an assistant or silo choice and the number of assistants using it.
 - Distinguish a refusal to choose a model from a refusal to test it.
 
 ## Processes it handles
 
-**Review usage.** Web reads the models assigned to a connection. It can show
-an assistant count without needing the saved position of the chat default.
+**Review a change.** Web checks the receipt and the latest verification
+result. [Model usage](../usage/README.md) checks which assistants rely on the model.
 
 **Recover from a refusal.** A missing price can prevent a paid test.
 A model choice can fail because the connection is unavailable or the model

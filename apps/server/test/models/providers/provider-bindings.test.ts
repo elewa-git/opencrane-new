@@ -19,7 +19,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
-import { modelBindingSchema } from '@opencrane/protocol-models-providers/model-usage';
+import { modelBindingSchema } from '@opencrane/protocol-models-usage';
 import {
   providerBindingPositionsSchema,
 } from '@opencrane/protocol-models-chat-default/setup';

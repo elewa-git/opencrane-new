@@ -12,7 +12,7 @@ import { validateEventMessageSchema } from '@opencrane/protocol-connection-check
 import {
   modelAssistantsSchema,
   modelBindingSchema,
-} from '@opencrane/protocol-models-providers/model-usage';
+} from '@opencrane/protocol-models-usage';
 
 const details = { enabled: false, revisions: [1, null, 'earlier'] };
 const invalidDetails = { revisions: [1, 2n] };

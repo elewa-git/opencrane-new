@@ -5,7 +5,7 @@ import type { ModelAccessResponse } from '@opencrane/protocol-models-access/type
 import {
   modelBindingSchema as bindingSchema,
   type modelAssistantsSchema as assistantsSchema,
-} from '@opencrane/protocol-models-providers/model-usage';
+} from '@opencrane/protocol-models-usage';
 
 /** Ignore a paused model choice when checking which assistants need access. */
 export const BindingState = bindingSchema.shape.state.enum;

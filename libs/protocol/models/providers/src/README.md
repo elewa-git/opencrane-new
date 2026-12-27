@@ -10,7 +10,6 @@ Check the fields a screen uses. The server still checks who may read or change a
 
 - [Settings](settings.ts) names each action and distinguishes saved keys from checked connections.
 - [Registry](registry.ts) checks connections, model lists and change receipts.
-- [Usage](model-usage.ts) checks saved choices and assistant names.
 - [Refusals](refusals.ts) checks why an operation failed.
 - [Refusal type](refusals.types.ts) describes a failed choice of model.
 
@@ -19,7 +18,7 @@ Check the fields a screen uses. The server still checks who may read or change a
 [Web](../../../../../apps/web/state/models/providers/README.md) parses the replies.
 [Provider events](../../../../events/models/providers/README.md) name the services,
 targets and states. [Receipts](../../../record/receipts/README.md) check the saved status.
-[Protocol JSON](../../../json/README.md) checks additional fields.
+[Model usage](../../usage/README.md) checks bindings and assistant names separately.
 
 ## How to run or test it
 

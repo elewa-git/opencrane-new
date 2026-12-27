@@ -10,7 +10,8 @@ checked. Treat an incomplete read as missing information.
 ## Main files
 
 The [table store](model-table.store.ts) builds [display rows](model-table.types.ts) and
-checks [assistant use](model-usage.ts).
+checks [assistant use](model-usage.ts). [Model usage contracts](../../../../../../libs/protocol/models/usage/README.md)
+check the saved choices and visible names before the table compares counts.
 
 ## How it connects
 
