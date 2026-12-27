@@ -186,8 +186,7 @@
         {
           "name": "Viewing and control",
           "paths": [
-            "libs/computers/control/main/src/takeover.ts",
-            "libs/computers/control/main/src/takeover-refusals.ts",
+            "libs/computers/control/main/src/",
             "libs/computers/control/leases/src/writer-lease.ts",
             "libs/computers/control/pausing/src/bridge-pausing.ts"
           ]

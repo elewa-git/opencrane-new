@@ -16,7 +16,7 @@ and resolves the member. Replies use `cache-control: no-store`.
 
 ## Reads
 
-[readDomains](src/index.ts) requires matching silo and permission settings
+[readDomains](src/allowed-websites.ts) requires matching silo and permission settings
 and current admin access. It gives [Isolation](../../isolation/network/egress/src/egress-domains.ts)
 ten seconds to load the most recent event on `egress-policy-<silo>`.
 With no setting the result has `domains: []` and `sequence: 0`. A saved empty

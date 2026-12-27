@@ -16,7 +16,7 @@ Check current admin access and save a change only against the list the admin saw
 
 ## Main files
 
-- [index.ts](index.ts) checks a request and reads or saves the list.
+- [allowed-websites.ts](allowed-websites.ts) checks a request and reads or saves the list.
 - [destinations.types.ts](destinations.types.ts) describes the installation and its services.
 
 ## How it connects

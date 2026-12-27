@@ -49,8 +49,8 @@ that a move cannot change any read or restore a removed allowance. The
 repository instead of using these helpers.
 
 [Dependency repository](dependency-repository.mjs) builds a few small libraries and applies the real
-import rules to them. The [dependency tests](../../dependency-graph.test.mjs) use it to prove which
-imports are refused.
+import rules to them. The [dependency tests](../../dependency-graph.test.mjs) and
+[website tests](../../dependency-destinations.test.mjs) use it to prove which imports are refused.
 
 See the [test guide](../README.md) for the wider context.
 

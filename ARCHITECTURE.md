@@ -90,7 +90,7 @@ sequenceDiagram
 ```
 
 [Approver](apps/approver/src/permissions/websites.ts) also checks the current
-role in OpenFGA. [Admin API](libs/computers/destinations/src/index.ts) refuses
+role in OpenFGA. [Admin API](libs/computers/destinations/src/allowed-websites.ts) refuses
 a late answer, a different request or a changed position. Removing and restoring
 the same role changes the position, so the administrator must try again.
 An exact replay on another Admin API listener returns the saved result only

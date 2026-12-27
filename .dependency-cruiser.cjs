@@ -417,7 +417,7 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
 // Keep the destination list behind the original settings route and its direct test.
 const domainHandler = 'libs/admin/permissions/src/egress/domains.ts';
 const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
-  'libs/computers/destinations/src/index.ts', [
+  'libs/computers/destinations/src/allowed-websites.ts', [
     domainHandler,
     'apps/server/test/tools/access/egress-domains.test.ts',
   ]);
@@ -426,7 +426,7 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
 const destinationTypes = _restrictedEntry('destination-types-only-in-settings',
   'libs/computers/destinations/src/destinations.types.ts', [
     domainHandler,
-    'libs/computers/destinations/src/index.ts',
+    'libs/computers/destinations/src/allowed-websites.ts',
   ]);
 
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
