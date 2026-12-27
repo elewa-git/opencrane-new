@@ -332,8 +332,14 @@ repeats the same command on another port and checks a demotion before OpenFGA
 catches up. A second test starts a separate Node process, saves a setting and
 reopens it read-only after shutdown. The [chart](../../infra/package/chart/templates/admin-api.yaml)
 now defines an independent replica count, a private Service and a policy allowing only
-Web to connect. Backup and restore check every writer. Ingress, gateway permission
-checks and independently deployed replicas still need live verification.
+Web to connect. Backup and restore check every writer.
+
+The [website permission fixture](../../infra/dev-stack/test/website-permission.ts)
+connects Admin API to Gateway and Approver in one process. An approved write needs
+the same member and ownership positions at both ends. Keep the original deadline
+while checking them. Next, authenticate the two service connections and verify
+the same refusal and replay cases across Pods before routing admin traffic.
+Model and tool grants still use their existing local checks.
 
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)

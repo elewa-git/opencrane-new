@@ -58,7 +58,37 @@ cover separate sockets sharing one event history and an independent process that
 reopens the saved settings after a read-only restart. A saved demotion prevents a
 second read or write even if OpenFGA still reports the old role. The installed
 routes still run in [Server](apps/server/src/server.ts). The separate listener
-does not yet receive ingress traffic or ask Agent Gateway for permission.
+does not yet receive ingress traffic.
+
+The [website permission test](infra/dev-stack/test/website-permission.ts) connects
+the three operations in one process. The installed listener still checks access
+locally. The test follows one administrator changing the allowed websites.
+
+```mermaid
+sequenceDiagram
+    participant Admin as Admin API
+    participant Gateway as Agent Gateway
+    participant Approver
+    participant Log as Silo event log
+    Admin->>Log: Read member and ownership positions
+    Admin->>Gateway: Member, silo, operation, change digest and request ID
+    Gateway->>Approver: Check this request
+    Approver->>Log: Read current membership and ownership
+    Approver-->>Gateway: Refusal or approval with both positions
+    Gateway-->>Admin: Return the matching answer
+    opt Approval matches the request and both positions
+        Admin->>Log: Recheck both positions before the deadline
+        opt Authority still current and command is new
+            Admin->>Log: Append one website policy change
+        end
+    end
+```
+
+[Approver](apps/approver/src/permissions/websites.ts) also checks the current
+role in OpenFGA. [Admin API](libs/computers/destinations/src/index.ts) refuses
+a late answer, a different request or a changed position. Removing and restoring
+the same role changes the position, so the administrator must try again.
+An exact replay returns the saved result only after a fresh check.
 
 The [private launcher](infra/dev-stack/private-services.ts) supplies
 [Budget](apps/budget/README.md), Approver and [Agent Gateway](apps/agent-gateway/README.md)
@@ -96,7 +126,7 @@ where Budget and the general Approver still run.
 | [Server](apps/server/src/main.ts) | Sends signed budget, provider, personal plan and child start commands to [Agent Gateway](apps/agent-gateway/src/commands/README.md). Approver rejects these routes. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
-| [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. |
+| [Catalogue agent](libs/agents/catalogue/README.md) | Collects the server description and tool pages. Gateway owns the [installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) workers and supplies the registered destination. The agent receives no address or credential. |
 | [Personal settings on Server](apps/server/src/integrations/personal/personal-key-routes.ts) | Refuses to save or rotate a key without the secret store. With the store configured, Server requires [verification and a fresh access check](#who-sets-a-personal-mcp-key-and-who-uses-it) before saving the reference. |
 | [Verification agent](libs/agents/personal/verification/src/check.ts) | When verification is available, requests one read-only identity check. Gateway asks [Approver](apps/approver/src/personal-key.ts) about the saved references. Only the [Gateway adapter](apps/agent-gateway/src/credentials/identity.ts) puts the key on the request to the reviewed MCP. |
 
