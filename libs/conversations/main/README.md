@@ -126,13 +126,13 @@ reply and a change of access while the person reviews their answer.
 They use the [review checks](src/turns/children/publication.validators.ts)
 to read the signed details before testing a change of conversation or turn.
 
-Sort a page of chat rows by visible activity, using the second position to break ties.
-[Protocol](../../protocol/conversations/list/README.md) checks the request for the page.
+Keep internal routine sessions out of public chat requests. Server still checks
+the member's access to each conversation.
 
 ```ts
-import { newestListMatch } from '@opencrane/conversations/list-cursor';
+import { isPublicChatId } from '@opencrane/conversations/public-id';
 
-rows.sort(newestListMatch);
+const publicId = isPublicChatId('team-chat');
 ```
 
 ## Folders

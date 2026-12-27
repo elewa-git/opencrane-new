@@ -19,7 +19,7 @@ import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild
 import { routines } from '@opencrane/projections/routines';
 import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '@opencrane/authz/testing';
-import { conversationListCursor } from '@opencrane/conversations/list-cursor';
+import { conversationListCursor } from '@opencrane/projections-pagination';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';

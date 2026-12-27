@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
 import { RequiredMemberPermission, unavailableMemberCheck } from '@opencrane/people/member-permissions';
 
 import { routineMetadataSchema } from './routine-read.ts';

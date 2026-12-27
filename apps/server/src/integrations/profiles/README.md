@@ -19,7 +19,8 @@ A missing receipt tells the caller nothing about another member.
 - [Profile reads](profile-routes.ts) distinguish the account owner’s view from
   the administrator’s view and check who may recover each change.
 - [Profile lists](profile-list-route.ts) ask the member to restart paging if
-  the list changes. [Request checks](profile-request.ts) reject unexpected bodies.
+  [Pagination](../../../../../libs/projections/pagination/README.md) reports
+  a different list. [Request checks](profile-request.ts) reject unexpected bodies.
 - [Revocation](profile-revoke-route.ts) disconnects an account for its owner.
   [Disabling](profile-disable-route.ts) accepts an administrator’s request.
 

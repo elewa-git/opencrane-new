@@ -78,7 +78,7 @@ apps/server/src/chat/display.ts,Split,libs/conversations/main/src/turns/messages
 apps/server/src/chat/group-close-access.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/groups.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
-apps/server/src/chat/list-cursor.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
+apps/server/src/chat/list-cursor.ts,Move,libs/projections/pagination/src/,Record / Projection and replay,0,Keep signed positions for conversation lists and other projected lists.
 apps/server/src/chat/list-summary.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
 apps/server/src/chat/list-welcome.ts,Split,libs/conversations/main/src/turns/history/ + libs/agents/personal/onboarding/welcome/src/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
 apps/server/src/chat/memory-admission.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.

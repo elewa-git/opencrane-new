@@ -8,7 +8,7 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readRoutineMetadata } from './routine-read.ts';
 import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
-import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { ConversationListChanged } from '@opencrane/projections-pagination';
 import { readRoutineList, routineListQuery } from './routine-list.ts';
 
 const parameters = z.object({ routineId: recordIdSchema.optional() }).strict();

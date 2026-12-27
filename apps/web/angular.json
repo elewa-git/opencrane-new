@@ -244,6 +244,7 @@
                 "@opencrane/projections-conversations-children",
                 "@opencrane/projections-conversations-list",
                 "@opencrane/projections-memory-installation",
+                "@opencrane/projections-pagination",
                 "@opencrane/projections-tools-addons",
                 "@opencrane/projections-tools-catalogue",
                 "@opencrane/protocol",

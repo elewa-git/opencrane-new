@@ -14,7 +14,7 @@ The [validator](src/conversation-list-query.ts) rejects any extra fields. If omi
 `section` is `recent`, `q` is empty and `limit` is 20. The search text is at most
 100 characters. The page size must convert to an integer from 1 through 50.
 The optional `cursor` is at most 2,000 characters. The
-[page reader](../../../conversations/main/src/turns/history/list-cursor.ts)
+[page reader](../../../projections/pagination/src/list-cursor.ts)
 checks that the token belongs to the viewer and the current search.
 
 ## Archive and read commands

@@ -21,6 +21,8 @@ underlying view can require a fresh page.
 [Server](../../server.ts) supplies the session settings, PostgreSQL projections
 and event store. The [access checks](../../../../../libs/authz/README.md) use
 saved membership and routine ownership before a response leaves Server.
+[Pagination](../../../../../libs/projections/pagination/README.md) checks the
+token before the reader compares the saved generation with the current one.
 
 ## How to run or test it
 

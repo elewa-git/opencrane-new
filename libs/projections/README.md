@@ -12,6 +12,8 @@ changes and records how far it has read.
 Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Its [main package](main/README.md) provides the table definitions, the worker
 that applies changes and the queries that read them.
+[Pagination](pagination/README.md) keeps the next page tied to the same
+list and saved position.
 The [Connections folder](connections/README.md) holds the
 [profile index](connections/profiles/README.md). It lists each member's
 saved tool accounts in creation order.

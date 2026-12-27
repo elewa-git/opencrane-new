@@ -37,7 +37,7 @@ import {
 import {
   ConversationListChanged,
   ConversationListIncomplete,
-} from '@opencrane/conversations/list-cursor';
+} from '@opencrane/projections-pagination';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import {
   ParticipationApplying as ChatAccessApplying,

@@ -50,6 +50,8 @@ The [profile index](../../projections/connections/profiles/README.robot.md)
 supplies identifiers in creation order. The reader checks its position and
 rebuild generation with the worker's
 [checkpoint name](../../projections/connections/profiles/src/checkpoint.ts).
+[Pagination](../../projections/pagination/README.robot.md) checks the signed
+position before the reader compares the saved generation with this checkpoint.
 A new profile missing from the index stops the page.
 The profile list and key settings use `readSelectionHistory` for a single member
 and server. The caller supplies the existing deadline. Reading this stream grants

@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { unavailableMemberCheck } from '@opencrane/people/member-permissions';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
 import {
   RoutineEventType,
   routineControlSchema,

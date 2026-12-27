@@ -26,8 +26,9 @@ For company accounts, check that the verified profile still has its saved creden
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.
 - [Profile lists](profile-list.ts) use the
   [profile checkpoint](../../../projections/connections/profiles/src/checkpoint.ts)
-  to check that the index includes the latest creations. They look up each
-  profile's current status before returning the page.
+  to check that the index includes the latest creations. [Pagination](../../../projections/pagination/README.md)
+  checks the saved position. The reader looks up the current status of each
+  profile before returning the page.
   The key settings route uses the same history to show which account the member chose.
 - [Sign-in availability](personal-connection-setup.ts) checks which method to offer.
   It copies the lock and configuration checks without forwarding the credential store.

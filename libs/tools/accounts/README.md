@@ -27,10 +27,11 @@ uses [Personal keys](../credentials/personal/README.md) to check access and veri
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
 The [profile list](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
-uses the [profile index](../../projections/connections/profiles/README.md)
-for the order of results and the event log for their status. Tools checks membership
-before returning the list or the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts)
-of a change. [Profile history](../credentials/history/README.md) rebuilds the saved generation.
+uses the [profile index](../../projections/connections/profiles/README.md) for order
+and saved events for status. [Pagination](../../projections/pagination/README.md)
+checks the next page. Tools checks membership before returning the list or
+the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts).
+[Profile history](../credentials/history/README.md) rebuilds the saved generation.
 [Profiles](../credentials/profiles/README.md) checks account identity.
 [Models](../../models/main/src/README.robot.md#shared-account-checks) checks the selected profile.
 The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
@@ -45,7 +46,7 @@ flowchart LR
   accounts -->|checks account selection| models["Models"]
   accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
-  accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]
+  accounts -->|reads profiles and checks page tokens| views["Projections<br/>PostgreSQL index and pagination"]
   accounts -.-> store["libs/event-store<br/>saved account changes"]
 ```
 

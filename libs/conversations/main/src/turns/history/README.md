@@ -8,8 +8,7 @@ See [Conversation turns](../README.md) for the surrounding code.
 ## What it is responsible for
 
 Keep the first position of each command and track which messages, replies
-and Stops belong to each turn. Check that a request for the next page of chats
-uses the same list and search.
+and Stops belong to each turn. Return only the rows this member can see.
 
 ## Main files
 
@@ -37,7 +36,8 @@ uses the same list and search.
   and archive choice for the member’s current join.
 - [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
 - [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
-- [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
+- [Pagination](../../../../../projections/pagination/README.md) signs the position
+  for the next page and checks it on return.
   [Protocol](../../../../../protocol/conversations/list/README.md) checks the query first.
 
 ## How it connects

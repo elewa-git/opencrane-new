@@ -15,7 +15,7 @@ import {
   newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete,
-} from '@opencrane/conversations/list-cursor';
+} from '@opencrane/projections-pagination';
 import { summary } from '@opencrane/conversations/list-summary';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 import {

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { ConversationListChanged } from '@opencrane/projections-pagination';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

@@ -1,7 +1,7 @@
 /** @file Read the selected account and assemble a member’s page of saved profiles. */
 import { z } from 'zod';
 
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/projections-pagination';
 import { history } from '@opencrane/event-store/event-history';
 import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';

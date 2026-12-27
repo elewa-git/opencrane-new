@@ -41,7 +41,6 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
-    "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
@@ -56,6 +55,7 @@
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-connections-profiles": "0.1.0",
+    "@opencrane/projections-pagination": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
