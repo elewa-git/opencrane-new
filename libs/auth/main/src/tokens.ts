@@ -25,9 +25,12 @@ const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
   sharingClass: z.literal('shared_only').optional(),
   personalSelections: personalSelectionsSchema.optional(),
 });
+/** Bind the member’s selected account and its revision to the requesting turn. */
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 
+/** Direct a Computer pass to Agent Gateway for the current Computer generation. */
 export const computerTokenAudience = 'agentgateway';
+/** Identify a signed turn when checking whether a requested action may proceed. */
 export const turnTokenAudience = 'decision-service';
 /** Restrict a scan pass to the silo's scanner service. */
 export const scannerTokenAudience = 'scanner';
@@ -92,8 +95,10 @@ const egressInput = egressDestinationSchema.extend({
 const egressClaims = egressInput.extend({ typ: z.literal('computer-egress'),
   aud: z.literal('computer-egress'), iss: z.string(), jti: z.uuid(),
   iat: z.int(), exp: z.int() });
+/** Describe the destination and channel that a Computer may use for this turn. */
 export type EgressCapability = z.infer<typeof egressClaims>;
 
+/** End access at the earliest turn, grant or desktop lease expiry. */
 function egressExpiry(input: z.infer<typeof egressInput>) {
   if (input.channel === 'desktop' && input.leaseExpiresAt === undefined) {
     throw new Error('Egress capability refused');
@@ -101,6 +106,7 @@ function egressExpiry(input: z.infer<typeof egressInput>) {
   return Math.floor(Math.min(input.turnExpiresAt, input.grantExpiresAt,
     input.leaseExpiresAt ?? Infinity) / 1000);
 }
+/** Limit the age and duration of a pass in seconds for its intended recipient. */
 function lifetime(audience: string) {
   if (audience === scannerTokenAudience)
     return scannerPassSeconds;
@@ -109,9 +115,13 @@ function lifetime(audience: string) {
   return 600;
 }
 
+/** Return the signed pass to the caller and keep only its identifier in events. */
 export interface IssuedToken {
+  /** Identify this pass when checking whether it is still active. */
   id: string;
+  /** Send the signed value only to the intended recipient. Never record it in an event. */
   value: string;
+  /** Give the expiry in milliseconds since the Unix epoch. */
   expiresAt: number;
 }
 
@@ -130,6 +140,7 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   const keys = createLocalJWKSet(jwks);
   const trustedServices = { ...scannerServices };
 
+  /** Check the signature, required claims and maximum lifetime for this recipient. */
   async function verifySigned(value: string, audience: string) {
     const verification = {
       issuer, audience, algorithms: [algorithm], requiredClaims: ['exp', 'iat', 'jti'],
@@ -144,6 +155,7 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
     return result.payload;
   }
 
+  /** Require the trusted service, silo and purpose for the exact pending scan. */
   async function verifyScanner(value: string, expected: unknown) {
     try {
       const request = scannerRequestSchema.parse(expected);
@@ -163,6 +175,7 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
 
   return {
     verifyScanner,
+    /** Verify a service pass and, when supplied, the active identifier. Scans use verifyScanner. */
     async verify(value: string, audience: string, activeId?: string) {
       const payload = await verifySigned(value, audience);
       // Require the scanner's trusted mapping and exact pending request check.
@@ -183,6 +196,7 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   };
 }
 
+/** Keep each signed administrative command valid only for its intended operation. */
 export const commandAudiences = ['budget-admin', 'chatgpt-link', 'provider-verification'] as const;
 
 /** Fix the audience when the issuer is built so command data cannot select another operation. */
@@ -196,6 +210,7 @@ function commandSigner(audience: typeof commandAudiences[number],
   return signCommand;
 }
 
+/** Check the issuing service once and refuse a scan request if no identity was configured. */
 function scannerSigner(identity: unknown,
   issue: (payload: JWTPayload, audience: string, ttl: number) => Promise<IssuedToken>) {
   let scannerIdentity: ScannerIdentity | undefined;
@@ -207,6 +222,7 @@ function scannerSigner(identity: unknown,
     throw new Error('Scanner pass refused');
   }
 
+  /** Sign one request only when its purpose matches the configured service. */
   return async function scanner(input: unknown) {
     try {
       const request = scannerRequestSchema.parse(input);
@@ -239,6 +255,7 @@ export async function tokenIssuer(options: TokenOptions) {
   const jwks = { keys: [{ ...await exportJWK(publicKey), kid: 'lifecycle', alg: algorithm, use: signatureUse }] };
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
 
+  /** Sign the pass up to the earlier expiry and refuse one that has already expired. */
   async function issue(payload: JWTPayload, audience: string, ttl: number,
     tokenId?: string, expiryLimit = Infinity): Promise<IssuedToken> {
     const issuedAt = now();
@@ -255,6 +272,7 @@ export async function tokenIssuer(options: TokenOptions) {
     jwks,
     scanner,
     ...tokenVerifier(jwks, options.issuer, now),
+    /** Restrict the Computer to the checked route until the earliest applicable expiry. */
     async egress(input: z.infer<typeof egressInput>) {
       const checked = egressInput.parse(input);
       const payload = { ...checked, typ: 'computer-egress' };
@@ -274,6 +292,7 @@ export async function tokenIssuer(options: TokenOptions) {
       token.setExpirationTime(expires);
       return token.sign(key);
     },
+    /** Bind the takeover to the current Pod, Computer generation and affected turns. */
     takeoverGate(input: { silo: string; computer: string; assistant: string;
       generation: number; podUid: string; takeoverId: string; affectedTurnIds: string[] }) {
       const payload = { ...input, typ: 'takeover-gate' };
@@ -282,6 +301,7 @@ export async function tokenIssuer(options: TokenOptions) {
     budget: commandSigner('budget-admin', issue),
     chatGptLink: commandSigner('chatgpt-link', issue),
     providerVerification: commandSigner('provider-verification', issue),
+    /** Issue the Computer pass for one silo, assistant and running generation. */
     computer(input: { silo: string; computerId: string; assistantId: string; generation: number; tokenId?: string }) {
       return issue({ typ: 'computer', silo: input.silo, computer: input.computerId,
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);
@@ -314,6 +334,7 @@ export async function tokenIssuer(options: TokenOptions) {
   };
 }
 
+/** Require a valid egress pass for the channel on which the request arrived. */
 export async function verifyEgressCapability(verifier: ReturnType<typeof tokenVerifier>,
   value: string, channel: EgressCapability['channel']) {
   const payload = await verifier.verify(value, 'computer-egress');
