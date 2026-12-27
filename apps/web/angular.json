@@ -123,6 +123,7 @@
                 "@opencrane/budgets-pages",
                 "@opencrane/budgets-replay",
                 "@opencrane/budgets-reservations",
+                "@opencrane/budgets-settlement",
                 "@opencrane/budgets-stops",
                 "@opencrane/budgets-writer",
                 "@opencrane/computer",

@@ -210,7 +210,8 @@ No stack or paid provider call proves this route yet.
   binds usage to the payer, model, tariff, turn and optional root. Check again
   before dispatch. Concurrent calls can finish above the limit. The next paid
   attempt is refused when usage reaches the limit.
-  `settlement-amount.ts` reconciles receipts for the same ID and keeps the
+  [Budget settlement](../../../../budgets/settlement/README.robot.md)
+  reconciles receipts for the same ID and keeps the
   largest verified charge once. Each saved observation must match the permit,
   computer, model and tariff. Its cost must agree with the reported tokens.
   An invalid observation leaves the outcome under review without setting the

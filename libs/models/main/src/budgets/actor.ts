@@ -2,7 +2,7 @@
 import {
   checkedReport, findReservation, matchesObservation, nextReportId, observedPayload, reconcileCharge,
   resolvedCharge,
-} from './settlement/settlement-amount.ts';
+} from '@opencrane/budgets-settlement';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,

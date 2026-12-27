@@ -555,7 +555,8 @@ granting it permission to approve calls.
 
 The [dispatcher](libs/budgets/writer/src/settlement-handler.ts) sends the event ID
 and permit or Computer stream to the [Budget listener](apps/budget/src/settlement.ts).
-Budget checks the saved evidence. Approver rejects both settlement routes.
+Budget checks the saved evidence with the [receipt rules](libs/budgets/settlement/README.md).
+Approver rejects both settlement routes.
 Budget still shares a process and writer with Approver until the
 [deployment split](docs/architecture/migration-plan.md#6-five-service-deployments). See the [event catalogue](docs/architecture/events.md)
 for the evidence each command needs.
@@ -666,7 +667,7 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
 | `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
 | `memory/` and `chat/recall-*.ts` | Memory owns recall preparation, fact changes, history and maintenance. Keep the request and computer message handlers in Server. |
-| `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. Ingress sends admin commands directly to Admin API. Web Server handles member requests. |
+| `models/`, `providers/` and `effects/` | Models owns provider choice and spending pages. Budgets checks receipts and records charges. Ingress sends admin commands directly to Admin API. Web Server handles member requests. |
 | `routine-*.ts` | Routines owns schedules, agent eligibility and run outcomes. Keep the read routes and socket sender in Server. Keep active budget ownership in Budget. |
 | `models-main.ts`, `models-route.ts` and `models-memory.ts` | Separate gateway routing, permission checks, admin policy changes and the budget writer. Keep destination settings with the process that opens the connection. |
 
@@ -722,8 +723,10 @@ flowchart LR
 
 ### Models
 
-[Models](libs/models/README.md) handles selection, call admission and settlement.
-[Budgets](libs/budgets/README.md) owns replay of limits, holds and charges.
+[Models](libs/models/README.md) handles selection, call admission and the
+review of disputed charges. [Budgets](libs/budgets/README.md) owns replay
+of limits, holds and charges. [Settlement](libs/budgets/settlement/README.md)
+checks receipts against the saved price before the writer records a charge.
 The [page reader](libs/budgets/pages/README.md) shows each member's charges.
 [Spending reports](libs/models/spending/pages/README.md) select public rows
 for administrators. They check the [saved position](libs/models/spending/cursors/README.md)
@@ -773,6 +776,8 @@ libs/budgets/reservations/src/
   dispatch.ts
   dispatch.types.ts
   reservation.ts
+libs/budgets/settlement/src/
+  settlement-amount.ts
 libs/budgets/stops/src/
   budget-stop.types.ts
   budget-turn.ts
@@ -805,6 +810,9 @@ libs/models/main/src/
     actor.ts
     budget-config.ts
     settlement/
+      effect-access.ts
+      effect-access.types.ts
+      reconciliation.ts
 ```
 
 | Starting point in `libs/models/src` | Proposed owner |

@@ -6,7 +6,7 @@ Work out how much money a silo still has available.
 
 A silo can have an organisation limit and separate limits for paying groups
 and assistants. Before another paid call starts, the writer must allow for
-earlier calls that have yet to report their final cost.
+charges already reported for the same period.
 
 ## Where it fits
 
@@ -28,6 +28,8 @@ flowchart LR
   pages -.-> replay
   limits -.-> replay["Budget replay"]
   writer -.-> replay
+  writer -.-> settlement["Budget settlement"]
+  settlement -.-> replay
   accounts["Spending projection"] -.-> replay
   replay -.-> reservations["Reservations"]
   writer -.-> reservations
@@ -54,14 +56,16 @@ which unfinished turns still need the message.
 [Write recovery](writer/README.md) checks whether a spending change was
 saved when the event log did not reply.
 [Reservations](reservations/README.md) matches a hold to the original payer and call.
+[Settlement](settlement/README.md) compares usage reports with that call and its price.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
 
 ## Processes it handles
 
-A hold sets money aside for a paid call. When the provider reports its use,
-the writer can settle the cost. If the writer restarts first, replay restores
-the hold before the next request can spend that money.
+A reservation ties a call to its payer and the price in force at the time.
+The writer records the charge when usage arrives. If the writer restarts
+first, replay restores the reservation so a later receipt still has the
+right payer.
 
 ## How to run or test it
 

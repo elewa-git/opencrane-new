@@ -1,6 +1,6 @@
 # Spending limits
 
-Check whether a new call can start while earlier calls still have money on hold.
+Check whether a paid call can start while reports for earlier calls are pending.
 
 ## What it is responsible for
 
@@ -25,7 +25,8 @@ paid call from starting.
 - [pending-budget-stops.ts](../../../../budgets/stops/src/pending-budget-stops.ts) finds which unfinished turns need a stop.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
 - [Accounting](../../../../budgets/accounting/README.md) looks up the current charge for a saved decision.
-- [Settlement](settlement/README.md) explains how a hold becomes a final charge.
+- [Budget settlement](../../../../budgets/settlement/README.md) checks receipts against the original price.
+- [Dispute review](settlement/README.md) checks who can resolve a disputed charge.
 
 ## How it connects
 
@@ -35,7 +36,9 @@ charge. Replay uses the saved call date to put the cost in the right period.
 
 [Budget](../../../../../apps/budget/src/main.ts) takes the silo lease and starts the
 [budget actor](actor.ts), which handles spending requests one at a time.
-The [decision service](../decision.ts) asks it to reserve money. The
+The [decision service](../decision.ts) requests a reservation for a call.
+A new reservation records the payer and price at zero cents. The actor
+settles the cost after checking the reported usage. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
 
 [Server](../../../../../apps/server/src/models/budget-choices.ts) asks for one page of
