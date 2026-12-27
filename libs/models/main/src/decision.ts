@@ -32,8 +32,10 @@ import type {
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from './admission/decision-refusal.ts';
 import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
-import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute, DecisionPath, DecisionDestination }
-  from './admission/decision-turn-token.ts';
+import {
+  legacyTurnSchema, requireManagedTurnClaims, decisionRoute, DecisionPath, DecisionDestination,
+  toolPermissionTarget,
+} from './admission/decision-turn-token.ts';
 import { egressRequests } from './admission/egress-capability.ts';
 import { modelPermission } from './admission/providers/decision-provider.ts';
 import { approvalDecision } from './approvals.ts';
@@ -350,12 +352,7 @@ async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
   const callId = parsed.call.params._meta.callId;
   audit.callId = callId;
   requireMcpThread(parsed.call, turnToken.thread);
-  const toolPath = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u;
-  const match = req.url ? toolPath.exec(req.url) : null;
-  const serverId = match?.[1];
-  const connectionId = match?.[2];
-  if (!serverId || !connectionId)
-    throw new Error('Unknown MCP route');
+  const { serverId, connectionId } = toolPermissionTarget(req.url);
   fresh.include(`mcp-${serverId}`);
   const reviewedPolicy = await mcpPolicy(
     actor.store, actor.silo, serverId, connectionId, parsed, req.headers, fresh.deadline,

@@ -53,6 +53,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
+- [Tool permission routes](tool-permission-route.test.ts) check that the selected server
+  and connection match the unmodified request path, including for a personal account.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
   They also check rejected commands and draining pending replies before shutdown.
 - [Personal key verification](../../../tools/credentials/registration/test/identity.test.ts) checks the tool review

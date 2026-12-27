@@ -2,7 +2,7 @@
 import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { z } from 'zod';
-import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
+import { type legacyTurnSchema, toolPermissionTarget } from './admission/decision-turn-token.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -75,11 +75,7 @@ async function readServerRows(store: EventStore, silo: string, serverId: string,
 /** Prepare personal account history before the decision's short access check starts. */
 export async function preparePersonalCall(store: EventStore, binding: Binding,
   turn: z.infer<typeof legacyTurnSchema>, request: PersonalCallRequest) {
-  const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(request.url ?? '');
-  if (!match) {
-    throw new Error('Unknown MCP route');
-  }
-  const serverId = match[1]!;
+  const { serverId } = toolPermissionTarget(request.url);
   const deadline = performance.now() + 10_000;
   const policy = await readToolPolicy(store, binding.silo, serverId, deadline);
   if (policy.accountMode !== 'personal') {

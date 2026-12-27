@@ -49,6 +49,11 @@ It does not schedule work. `prepareCall` reads the body and any private context
 before starting the final access check. A failed reply uses the same
 [decision audit](../../../decision-audit/README.md) as the original request.
 
+[The tool path check](decision-turn-token.ts) reads the two names in
+`/authorize/mcp/{serverId}/{connectionId}` without decoding either one.
+Run it before checking a personal account and again before issuing the permit.
+The prefix still routes a malformed tool request through the refusal handler.
+
 After checking access, Approver passes [the issuer](../mcp-dispatch.ts) one
 [`McpPermitRequest`](../mcp-dispatch.types.ts) with the original request body,
 policy, deadline and spending checks. A Memory call includes the prepared signer.

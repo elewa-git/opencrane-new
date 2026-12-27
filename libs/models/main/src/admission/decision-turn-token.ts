@@ -95,6 +95,19 @@ export const DecisionPath = {
   Memory: '/authorize/mcp/memory/server',
 } as const;
 
+/** Use the raw tool path for both account preparation and the final permit check. */
+export function toolPermissionTarget(url: string | undefined)
+{
+  const path = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u;
+  const match = url ? path.exec(url) : null;
+  const serverId = match?.[1];
+  const connectionId = match?.[2];
+  if (!serverId || !connectionId)
+    throw new Error('Unknown MCP route');
+
+  return { serverId, connectionId };
+}
+
 /** Distinguish subscription replies from calls that the gateway forwards. */
 export const DecisionDestination = {
   /** Reply using the member's subscription and saved grants. */
