@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { wireSubject } from '@opencrane/event-store/contract';
@@ -329,6 +330,34 @@ async function refusesMissingLegacyAttribution() {
 it('keeps incomplete legacy history unavailable rather than inventing call attribution',
   refusesMissingLegacyAttribution);
 
+/** Only positions, page limits, months and identifiers belong in a spending page query. */
+const reportParameters = z.array(z.union([z.string(), z.number()]));
+
+/** The PostgreSQL driver returns a separate row for each line of a text plan. */
+const planLines = z.array(z.object({ 'QUERY PLAN': z.string() }));
+
+/** Read the plan from the same database connection that will serve the page. */
+async function explain(db: Query, sql: string, values: (number | string)[])
+{
+  const plan = await db.query(`EXPLAIN ${sql}`, values);
+  const lines = planLines.parse(plan.rows);
+  const text: string[] = [];
+  for (const line of lines) {
+    text.push(line['QUERY PLAN']);
+  }
+  return text.join('\n');
+}
+
+/** Check that PostgreSQL can serve the next page in index order without filtering rows. */
+async function orderedPlan(db: Query, sql: string, values: (number | string)[], limit: number)
+{
+  assert.equal(values.at(-1), limit);
+  const details = await explain(db, sql, values);
+  assert.match(details, /Index Cond/u);
+  assert.doesNotMatch(details, /Filter:|Sort/u);
+  return details;
+}
+
 async function boundedReads() {
   await actor.beginCall(call());
   await runner.run(budgets);
@@ -347,11 +376,12 @@ async function boundedReads() {
   expect(statements).toHaveLength(2);
   expect(statements[1]).toContain('LIMIT');
   await postgres.db.query('SET enable_seqscan = off');
-  const plan = await postgres.db.query(`EXPLAIN SELECT position FROM model_budget_calls
+  const statement = `SELECT position FROM model_budget_calls
     WHERE silo = $1 AND paying_group_id = $2 AND assistant_id = $3 AND position > $4
-    ORDER BY position LIMIT 3`, ['test', 'sales', 'sales-assistant', 0]);
-  expect(JSON.stringify(plan.rows)).toContain('Index');
-  expect(JSON.stringify(plan.rows)).not.toContain('Sort');
+    ORDER BY position LIMIT 3`;
+  const details = await explain(postgres.db, statement, ['test', 'sales', 'sales-assistant', 0]);
+  assert.match(details, /Index/u);
+  assert.doesNotMatch(details, /Sort/u);
 }
 it('reads only bounded indexed rows with a database deadline and no event history', boundedReads);
 
@@ -419,13 +449,9 @@ async function indexedMonthReads() {
     >(sql: string, values?: Values, options?: Parameters<Query['query']>[2]) {
       expect(options?.deadline).toBeGreaterThan(performance.now());
       if (sql.includes('FROM model_budget_calls')) {
-        expect(values?.at(-1)).toBe(3);
-        const plan = await postgres.db.query(`EXPLAIN ${sql}`, values);
-        const details = JSON.stringify(plan.rows);
-        expect(details).toContain('Index Cond');
-        expect(details).toContain('2026-10');
-        expect(details).not.toContain('Filter:');
-        expect(details).not.toContain('Sort');
+        const inputs = reportParameters.parse(values);
+        const details = await orderedPlan(postgres.db, sql, inputs, 3);
+        assert.match(details, /2026-10/u);
       }
       return postgres.db.query<Row>(sql, values, options);
     }
@@ -651,12 +677,8 @@ async function boundedEffectReads() {
         statements.push(sql);
         expect(options?.deadline).toBe(deadline);
         if (sql.includes('FROM model_budget_effects')) {
-          expect(values?.at(-1)).toBe(51);
-          const plan = await tx.query(`EXPLAIN ${sql}`, values);
-          const details = JSON.stringify(plan.rows);
-          expect(details).toContain('Index Cond');
-          expect(details).not.toContain('Filter:');
-          expect(details).not.toContain('Sort');
+          const inputs = reportParameters.parse(values);
+          await orderedPlan(tx, sql, inputs, 51);
         }
         return tx.query<Row>(sql, values, options);
       }
@@ -879,10 +901,8 @@ async function boundsCurrentReads() {
       expect(options?.deadline).toBe(deadline);
       if (sql.includes('FROM model_current_effects')) {
         expect(sql).not.toContain('SELECT *');
-        expect(values?.at(-1)).toBe(51);
-        const plan = await tx.query(`EXPLAIN ${sql}`, values);
-        expect(JSON.stringify(plan.rows)).toContain('Index Cond');
-        expect(JSON.stringify(plan.rows)).not.toMatch(/Filter:|Sort/);
+        const inputs = reportParameters.parse(values);
+        await orderedPlan(tx, sql, inputs, 51);
       }
       return tx.query<Row>(sql, values, options);
     }
