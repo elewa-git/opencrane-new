@@ -27,6 +27,7 @@ type Row = {
   position: string;
 };
 
+/** Prepare the replay table and indexes for lookups by server or command. */
 export async function createPublicationRecords(db: Query, table: string) {
   await db.query(`CREATE TABLE IF NOT EXISTS ${table} (
     silo TEXT NOT NULL, subject TEXT NOT NULL, type TEXT NOT NULL, command_id TEXT,
@@ -37,6 +38,7 @@ export async function createPublicationRecords(db: Query, table: string) {
   await db.query(`CREATE INDEX IF NOT EXISTS ${table}_command ON ${table} (silo, command_id)`);
 }
 
+/** Save publication evidence once per position. Omit private registration addresses. */
 export async function applyPublicationRecord(db: Query, table: string,
   event: EventEnvelope, position: number) {
   if (!types.has(event.type)) return;
@@ -53,8 +55,11 @@ export async function applyPublicationRecord(db: Query, table: string,
     ON CONFLICT DO NOTHING`, values);
 }
 
+/** Stop waiting for a publication lookup after ten seconds and release the timer. */
 async function boundedRead<Result>(work: () => Promise<Result>): Promise<Result> {
+  /** Start the timer when the read begins so slow queries share one deadline. */
   function expired(_resolve: (value: never) => void, reject: (reason: Error) => void) {
+    /** Reject the pending read so callers can report an unavailable result. */
     function timeout() {
       reject(new Error('Publication read unavailable'));
     }
@@ -69,11 +74,12 @@ async function boundedRead<Result>(work: () => Promise<Result>): Promise<Result>
   }
 }
 
+/** Check a server’s publication and return an uncertain result if the lookup fails. */
 export async function readPublication(db: Query, silo: string, serverId: string,
   now = new Date()) {
   identifier.parse(serverId);
+  /** Read one snapshot so an older receipt cannot confirm a newer publication. */
   async function read() {
-    // Read all parts in one database snapshot so a receipt cannot cross a newer intent.
     const result = await db.query<Row>(`SELECT 'policy' AS type, policy AS data,
       changed_at AS time, position::text FROM mcp_catalogue WHERE silo = $1 AND server_id = $2
       UNION ALL
@@ -119,7 +125,9 @@ export async function publicationChange(db: Query, silo: string, commandId: stri
   }
 }
 
+/** Find one kind of evidence in the latest records returned by the query. */
 function rowOfType(rows: Row[], type: string) {
+  /** Select the event or policy requested by the publication check. */
   function matches(row: Row) {
     return row.type === type;
   }
@@ -145,6 +153,7 @@ function publicationStatus(rows: Row[], serverId: string, now: Date) {
     return { ...base, status: 'applying', stage: 'preparation', reason: 'not_prepared' };
   }
   const record = gatewayConfigurationSchema.parse(requested.data);
+  /** Require this server and this exact publication command in the saved configuration. */
   function matchesServer(member: Member) {
     return member.entry.serverId === serverId && member.changeRef === intent?.commandId;
   }
@@ -169,6 +178,7 @@ function publicationStatus(rows: Row[], serverId: string, now: Date) {
     observedAt: observation.observedAt };
 }
 
+/** Reject a Gateway observation that predates the request or describes another generation. */
 function currentObservation(observed: Row | undefined, requested: Row, record: Configuration) {
   if (!observed) return null;
   const observation = gatewayObservationSchema.parse(observed.data);
@@ -180,6 +190,7 @@ function currentObservation(observed: Row | undefined, requested: Row, record: C
   return observation;
 }
 
+/** Verify the saved configuration and tool details against the current review. */
 function currentMember(policy: ToolPolicy, record: Configuration, member: Member) {
   const { recordDigest, ...saved } = record;
   const digest = losslessJson(JSON.stringify(saved)).digest;
@@ -190,6 +201,7 @@ function currentMember(policy: ToolPolicy, record: Configuration, member: Member
     isToolReviewCurrent(policy);
 }
 
+/** Require the receipt for this server to match the observed Gateway process and review. */
 function exactReceipt(policy: ToolPolicy, member: Member, observation: Observation) {
   const receipt = policy.configurationObservation;
   return receipt !== undefined && receipt.serverId === policy.serverId &&
@@ -201,6 +213,7 @@ function exactReceipt(policy: ToolPolicy, member: Member, observation: Observati
     receipt.observedAt === observation.observedAt;
 }
 
+/** Distinguish an update still in progress from one whose delivery window has elapsed. */
 function pending(evidence: { generation: number }, stage: string, requestedAt: string, now: Date) {
   // Report uncertainty after the delivery window, without claiming that delivery failed.
   if (now.getTime() - Date.parse(requestedAt) >= 30_000) {
