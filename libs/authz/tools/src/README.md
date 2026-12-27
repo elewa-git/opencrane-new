@@ -10,6 +10,8 @@ Decide whether intervening events affect a previous approval.
 
 [Tool positions](mcp-position.ts) checks a known range of admissions or
 compares the saved position with the latest one.
+[Approved positions](mcp-position.types.ts) keep the silo and stream name
+with the last event considered at approval.
 
 ## How it connects
 
