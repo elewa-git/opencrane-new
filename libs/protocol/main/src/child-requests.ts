@@ -1,3 +1,4 @@
+/** @file Check messages for starting, following and retrying a side conversation. */
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
@@ -5,11 +6,14 @@ import {
   childStartFailedDataSchema,
 } from '@opencrane/events-conversations-children/request';
 
+/** Ask for a review of one source message, assistant, audience and spending allowance. */
 export const childReviewInputSchema = z.strictObject({
   requestId: chatIdSchema, sourceMessageId: chatIdSchema, assistantId: chatIdSchema,
   participantIds: z.array(chatIdSchema).min(1).max(97),
   allowanceBoundCents: childRequestedDataSchema.shape.allowanceBoundCents.default(1000),
 });
+
+/** Return the original references and signed review when confirming the start. */
 export const childStartInputSchema = z.strictObject({
   requestId: chatIdSchema, sourceMessageId: chatIdSchema, review: z.string().max(128_000),
 });
@@ -35,6 +39,7 @@ export const ChildRequestState = {
   Queued: 'queued',
 } as const;
 
+/** Keep hidden starts anonymous and identify the failure a member can retry. */
 export const childRequestStatusSchema = z.union([
   z.strictObject({ state: z.literal(ChildRequestState.Unconfirmed) }),
   z.strictObject({ state: z.literal(ChildRequestState.Failed), requestId: chatIdSchema,
@@ -44,6 +49,7 @@ export const childRequestStatusSchema = z.union([
     childConversationId: chatIdSchema.optional() }),
 ]);
 
+/** Retry a saved failure without replacing the approved choices. */
 export const childRetryInputSchema = z.strictObject({
   retryId: chatIdSchema, failureEventId: chatIdSchema,
 });
