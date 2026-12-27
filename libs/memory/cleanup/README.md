@@ -73,7 +73,7 @@ The dispatcher calls recovery after it has read the checkpoint and before
 it starts the workers.
 
 ```ts
-import { recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
+import { recoverMemoryCleanup } from '@opencrane/memory-cleanup/cleanup-recovery';
 import type { HandlerRuntime } from '@opencrane/handlers-queue';
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
