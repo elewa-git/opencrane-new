@@ -95,7 +95,8 @@ async function readComputerState(store: EventStore, silo: string, subject: strin
 
 /** Check readiness and ownership before returning a desktop connection target. */
 export async function currentComputer({ store, silo }: ViewAccessOptions, assistantId: string,
-  deadline: number) {
+  deadline: number)
+{
   const subject = `computer-${assistantId}`;
   const lifecycle = await readComputerState(store, silo, subject, deadline);
   const latest = lifecycle.latest?.event;

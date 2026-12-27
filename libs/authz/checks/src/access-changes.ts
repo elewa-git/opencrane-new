@@ -23,7 +23,8 @@ export function isAuthorityChanged(error: unknown) {
 }
 
 /** Distinguish membership and participation changes from ordinary chat activity. */
-export function changesChatAccess(subject: string, type: string) {
+export function changesChatAccess(subject: string, type: string)
+{
   if (subject.startsWith('conversation-')) {
     return ['conversation.created', 'participant.added', 'participant.removed'].includes(type);
   }
@@ -35,7 +36,8 @@ export function changesChatAccess(subject: string, type: string) {
 
 /** Ignore an event only when it cannot change access for this decision. */
 export function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
-  grantees: Set<string>) {
+  grantees: Set<string>)
+{
   const fields = data(event);
   // Keep another admitted call from changing this call's tool access.
   if (event.subject.startsWith('mcp-') && event.type === ToolAdmissionEventType.DispatchAdmitted) {

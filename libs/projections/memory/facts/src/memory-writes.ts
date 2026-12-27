@@ -13,7 +13,8 @@ import type { MemoryWrite, SavedMemoryWrite } from './models/memory-write.model.
 import { indexTerms } from './memory-search.ts';
 
 /** List the column values for a record. Older records leave these columns empty. */
-function metadata(current: MemoryWrite | null): unknown[] {
+function metadata(current: MemoryWrite | null): unknown[]
+{
   if (current === null) {
     return [null, null, null, null, null, null, '[]'];
   }
@@ -50,7 +51,8 @@ function savedLinkCount(previous: PreviousFact | undefined, added: number) {
 
 /** Keep one current fact and the links from every revision, including repeated writes. */
 export async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventSchema.parse>,
-  text: string | null, status: string, position: number): Promise<void> {
+  text: string | null, status: string, position: number): Promise<void>
+{
   const data = event.data;
   const current = 'schemaVersion' in data ? data : null;
   const fact = [event.silo, data.scopeId, data.memoryId];
@@ -109,7 +111,8 @@ async function writeChange(
 }
 
 /** Erase the saved text, search words and encrypted copy of every listed memory. */
-export async function hideMemoryFacts(db: Query, silo: string, scopeId: string, hidden: string[]) {
+export async function hideMemoryFacts(db: Query, silo: string, scopeId: string, hidden: string[])
+{
   if (hidden.length === 0) {
     return;
   }

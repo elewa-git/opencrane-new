@@ -13,14 +13,17 @@ import type { JoinResult } from './models/join-result.model.ts';
 export type Invitation = z.infer<typeof memberInvitedDataSchema>;
 
 /** Match the original account and join details before returning a saved result. */
-export function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
+export function retry(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined
+{
   const previous = events.find(({ event }) => event.commandId === input.commandId
     && event.principal?.kind === 'human' && event.principal.id === context.sub);
-  if (!previous) return undefined;
+  if (!previous)
+    return undefined;
   const invitation = events.slice(0, events.indexOf(previous)).findLast(({ event }) => event.type === 'member.invited');
   const bound = memberInvitedDataSchema.safeParse(invitation?.event.data);
   const data = memberJoinedDataSchema.safeParse(previous.event.data);
-  if (!bound.success) return { status: 'refused', reason: 'wrong_identity' };
+  if (!bound.success)
+    return { status: 'refused', reason: 'wrong_identity' };
   const identity = bound.data.invitedIdentity ?? (data.success ? data.data.identity : undefined);
   if (identity?.issuer !== context.issuer || identity.sub !== context.sub) {
     return { status: 'refused', reason: 'wrong_identity' };
@@ -33,21 +36,28 @@ export function retry(events: StoredEvent[], input: JoinInput, context: JoinCont
 }
 
 /** Check the latest invitation, sign-in and expiry before accepting. */
-export function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, now: Date): Invitation | JoinResult {
+export function pending(events: StoredEvent[], input: JoinInput, context: JoinContext, now: Date): Invitation | JoinResult
+{
   const latest = events.at(-1);
   const invitation = events.findLast(({ event }) => event.type === 'member.invited');
-  if (!invitation) return { status: 'refused', reason: 'unknown_invitation' };
+  if (!invitation)
+    return { status: 'refused', reason: 'unknown_invitation' };
   const data = memberInvitedDataSchema.parse(invitation.event.data);
-  if (data.invitationId !== input.invitationId) return { status: 'refused', reason: 'unknown_invitation' };
-  if (!data.expiresAt) return { status: 'refused', reason: 'unbound_invitation' };
+  if (data.invitationId !== input.invitationId)
+    return { status: 'refused', reason: 'unknown_invitation' };
+  if (!data.expiresAt)
+    return { status: 'refused', reason: 'unbound_invitation' };
   if (data.invitedIdentity && (data.invitedIdentity.issuer !== context.issuer
     || data.invitedIdentity.sub !== context.sub)) {
     return { status: 'refused', reason: 'wrong_identity' };
   }
   const identityRefusal = checkEmailAndSignIn(context, data.email, now);
-  if (identityRefusal) return identityRefusal;
-  if (latest !== invitation) return { status: 'refused', reason: 'invitation_not_pending' };
-  if (Date.parse(data.expiresAt) <= now.getTime()) return { status: 'refused', reason: 'expired_invitation' };
+  if (identityRefusal)
+    return identityRefusal;
+  if (latest !== invitation)
+    return { status: 'refused', reason: 'invitation_not_pending' };
+  if (Date.parse(data.expiresAt) <= now.getTime())
+    return { status: 'refused', reason: 'expired_invitation' };
   const admission = admissionRefusal(events, data);
   if (admission) {
     return admission;
@@ -94,16 +104,20 @@ function isRemoval(row: StoredEvent): boolean {
 }
 
 /** Reject a different identity or a removed account before checking a retry. */
-export function validateHistory(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined {
+export function validateHistory(events: StoredEvent[], input: JoinInput, context: JoinContext): JoinResult | undefined
+{
   if (hasDifferentIdentity(events, context)) {
     return { status: 'refused', reason: 'wrong_identity' };
   }
-  if (events.some(({ event }) => event.silo !== context.silo)) return { status: 'refused', reason: 'wrong_silo' };
-  if (events.some(({ event }) => {
+  if (events.some(({ event }) => event.silo !== context.silo))
+    return { status: 'refused', reason: 'wrong_silo' };
+  if (events.some(({ event }) =>
+  {
     const data: unknown = event.data;
     return event.subject !== `member-${input.memberId}` || typeof data !== 'object' || data === null
       || !('memberId' in data) || data.memberId !== input.memberId;
-  })) return { status: 'refused', reason: 'invalid_history' };
+  }))
+    return { status: 'refused', reason: 'invalid_history' };
   // Keep a removed admission closed, including repeats of its saved join.
   if (events.some(isRemoval)) {
     return { status: 'refused', reason: 'access_removed' };

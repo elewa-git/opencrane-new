@@ -36,7 +36,8 @@ function sourceStatus(providerReady: boolean, assistantReady: boolean,
 
 /** Gather the sources and check current rights before disclosing the results. */
 export async function loadSources(store: EventStore, binding: Binding, memberId: string,
-  providerId: string, db: Query) {
+  providerId: string, db: Query)
+{
   const prepared = await Promise.allSettled([
     inventory(store, binding.silo),
     checkedHistory(store, binding.silo, 'assistant-*', performance.now() + 10_000),
@@ -46,7 +47,8 @@ export async function loadSources(store: EventStore, binding: Binding, memberId:
   // Check current rights after loading so a late reply cannot reveal dependencies.
   await readActiveMember(store, binding, memberId, 'admin');
   const creation = prepared[3];
-  if (creation?.status !== 'fulfilled') throw new Error('Provider unavailable');
+  if (creation?.status !== 'fulfilled')
+    throw new Error('Provider unavailable');
   await providerPermission(binding, memberId, creation.value);
   const providerRead = prepared[0];
   const assistantRead = prepared[1];
@@ -54,17 +56,21 @@ export async function loadSources(store: EventStore, binding: Binding, memberId:
   const current = providerRead?.status === 'fulfilled' ? providerRead.value : undefined;
   const assistants = assistantRead?.status === 'fulfilled' ? assistantRead.value : [];
   let routine: RoutinePresence | undefined;
-  if (routineRead?.status === 'fulfilled') routine = routineRead.value;
+  if (routineRead?.status === 'fulfilled')
+    routine = routineRead.value;
   const { source, blockers } = sourceStatus(Boolean(current),
     assistantRead?.status === 'fulfilled', routine);
-  if (!current) throw new Error('Provider dependencies unavailable');
-  if (!current.providers.has(providerId)) throw new ProviderRefused();
+  if (!current)
+    throw new Error('Provider dependencies unavailable');
+  if (!current.providers.has(providerId))
+    throw new ProviderRefused();
   return { current, assistants, routine, source, blockers };
 }
 
 /** Read one page of routines whose dependencies still need review. */
 export async function readUnresolvedRoutines(db: Query, silo: string, after: number,
-  routine: RoutinePresence) {
+  routine: RoutinePresence)
+{
   const result = await db.query<{ routine_id: string; name: string | null;
     position: string }>(`SELECT routine_id,
       state #>> '{definition,definition,name}' AS name, position FROM routines
@@ -72,7 +78,8 @@ export async function readUnresolvedRoutines(db: Query, silo: string, after: num
   [silo, after], { deadline: performance.now() + 10_000 });
   const page = result.rows.slice(0, 50);
   /** Select the routine details needed for the review page. */
-  function routineRow(row: (typeof page)[number]) {
+  function routineRow(row: (typeof page)[number])
+  {
     return { routineId: row.routine_id, name: row.name,
       position: Number(row.position) };
   }

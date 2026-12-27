@@ -62,12 +62,14 @@ export const configuration: SummaryKind<Configuration> = {
 };
 
 /** Copy the configuration facts used to validate the active choices. */
-export function takeConfiguration(summary: Configuration, sequence: number) {
+export function takeConfiguration(summary: Configuration, sequence: number)
+{
   return { ...structuredClone(summary), sequence };
 }
 
 /** Check that active bindings can still use their selected provider and model. */
-export function validChoices(current: Configuration, silo: string, providerId: string) {
+export function validChoices(current: Configuration, silo: string, providerId: string)
+{
   const fallback = current.choices.get(JSON.stringify(['silo_default', silo]));
   if (!fallback || fallback.state !== 'active' || fallback.providerId !== providerId ||
     fallback.automatic) {
@@ -79,7 +81,8 @@ export function validChoices(current: Configuration, silo: string, providerId: s
     }
     const connection = current.providers.get(choice.providerId);
     /** Match a model that the connection still supports. */
-    function supported(model: (typeof models)[number]) {
+    function supported(model: (typeof models)[number])
+    {
       return model.id === choice.model && !model.retired;
     }
     if (!connection || connection.retired || connection.provider !== 'openai' ||
@@ -94,7 +97,8 @@ export function validChoices(current: Configuration, silo: string, providerId: s
 
 /** Require the reviewed provider and spending positions. */
 export function requirePositions(current: Configuration & { sequence: number },
-  input: ProviderSwitchOnCommand, providerId: string) {
+  input: ProviderSwitchOnCommand, providerId: string)
+{
   if (current.sequence !== input.expectedProviderSequence ||
     current.drainSequence !== input.expectedDrainSequence ||
     current.providers.get(providerId)?.revision !== input.expectedRevision) {

@@ -18,7 +18,8 @@ import { SelectionConflict } from './selection-refusals.ts';
 
 /** Require the saved account to match every part of the selection. */
 export function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
-  selection: Extract<Selection, { action: 'select' }>) {
+  selection: Extract<Selection, { action: 'select' }>)
+{
   const saved = profile.data;
   return profile.status === profileStatus.saved_unverified && profile.sequence === selection.profileRevision &&
     saved?.userId === selection.userId && saved.serverId === selection.serverId &&
@@ -27,14 +28,16 @@ export function profileMatchesSelection(profile: ReturnType<typeof foldConnectio
 }
 
 /** Report a saved choice without the account's details. */
-function receipt(row: StoredEvent) {
+function receipt(row: StoredEvent)
+{
   const selected = connectionSelectedDataSchema.parse(row.event.data);
   const status = selected.action === 'select' ? 'selected' as const : 'cleared' as const;
   return { status, sequence: row.sequence, changeRef: row.event.commandId };
 }
 
 /** Return the first receipt for a repeated request. Refuse the reference for a new choice. */
-export function sameReceipt(row: StoredEvent, attempted: EventEnvelope) {
+export function sameReceipt(row: StoredEvent, attempted: EventEnvelope)
+{
   const parsed = connectionSelectedDataSchema.safeParse(row.event.data);
   if (!parsed.success || !validSelectionIdentity(row, parsed.data) ||
       row.event.id !== attempted.id || row.event.silo !== attempted.silo ||
@@ -48,7 +51,8 @@ export function sameReceipt(row: StoredEvent, attempted: EventEnvelope) {
 /** Refuse a choice based on an old page, a replaced connection or an unusable account. */
 export function requireCurrentSelection(selection: Selection, rows: StoredEvent[],
   checked: { connectionId: string | null; available: boolean;
-    oauth: { profileRevision: number } | null }) {
+    oauth: { profileRevision: number } | null })
+{
   let connectionId = checked.connectionId;
   if (selection.action === 'clear') {
     // Clear the saved binding even while a replacement installation has no discovery result.
@@ -65,13 +69,16 @@ export function requireCurrentSelection(selection: Selection, rows: StoredEvent[
 
 /** Keep the member's list of allowed assistants when they switch keys without changing it. */
 export function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEvent[],
-  original: StoredEvent | undefined) {
-  if (command.action !== 'select' || command.ownerKind === 'company') return {};
+  original: StoredEvent | undefined)
+{
+  if (command.action !== 'select' || command.ownerKind === 'company')
+    return {};
   if (command.allowedAssistantIds !== undefined) {
     return { allowedAssistantIds: command.allowedAssistantIds };
   }
   // Keep consent when choosing another key. A retry keeps its original event's fields.
   let choice: Selection | null = foldConnectionSelection(rows).selected;
-  if (original) choice = connectionSelectedDataSchema.parse(original.event.data);
+  if (original)
+    choice = connectionSelectedDataSchema.parse(original.event.data);
   return savedAssistantConsent(choice);
 }

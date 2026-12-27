@@ -47,7 +47,8 @@ export async function prepareMemoryActivity(store: EventStore, binding: Binding,
   const recorded = z.object({ requesterId: identifier, conversationId: identifier,
     threadId: identifier, executionMode: z.string().optional() }).parse(start.event.data);
   if (recorded.requesterId !== claims.requester || recorded.conversationId !== claims.conversation ||
-      recorded.threadId !== claims.thread) throw new Error('Memory turn refused');
+      recorded.threadId !== claims.thread)
+    throw new Error('Memory turn refused');
   // Refuse legacy starts without an explicit restricted mode. Creation defaults grant nothing here.
   const executionMode = savedExecutionModeSchema.parse(recorded.executionMode);
   const configuration = sessionConfiguration({ conversation: {},
@@ -57,10 +58,12 @@ export async function prepareMemoryActivity(store: EventStore, binding: Binding,
     throw new Error('Memory execution mode refused');
   }
   /** Recognise a closed conversation or the end of this turn. */
-  function ended(row: (typeof activity.conversation)[number]) {
+  function ended(row: (typeof activity.conversation)[number])
+  {
     return row.event.type === 'conversation.closed' || closesDecisionTurn(row.event, claims.turn);
   }
-  if (activity.conversation.some(ended)) throw new Error('Memory turn ended');
+  if (activity.conversation.some(ended))
+    throw new Error('Memory turn ended');
   return activity;
 }
 

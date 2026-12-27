@@ -8,7 +8,8 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
  * Show the latest decision alongside the provider’s reports so an unresolved disagreement stays
  * visible.
  */
-export function effectStatus(r: BudgetState['reservations'][number], rows: StoredEvent[]) {
+export function effectStatus(r: BudgetState['reservations'][number], rows: StoredEvent[])
+{
   const permitId = r.id;
   const observed = rows.filter(row => row.event.type === 'effect.observed').map(row => ({
     eventId: row.event.id, ...effectObservedDataSchema.parse(row.event.data),

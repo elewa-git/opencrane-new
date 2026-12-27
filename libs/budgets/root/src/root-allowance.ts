@@ -25,7 +25,8 @@ import type { Root } from './models/root.model.ts';
 const allowanceInput = budgetRootAllowanceSetDataSchema.omit({ rootId: true });
 type RefusalReason = z.infer<typeof budgetRootStoppedDataSchema>['reason'];
 /** Report that a run may not spend more, either because of its own limit or a wider stop. */
-export class RootBudgetRefused extends Error {
+export class RootBudgetRefused extends Error
+{
   /** Say why the run was refused, in the words saved on its stop event. */
   readonly reason: RefusalReason;
   /** Show how much of the run's limit was left when it was refused. */
@@ -34,7 +35,8 @@ export class RootBudgetRefused extends Error {
    * Carry the reason and remaining allowance so callers can distinguish an exhausted run from a
    * wider spending stop.
    */
-  constructor(reason: RefusalReason, availableCents: number) {
+  constructor(reason: RefusalReason, availableCents: number)
+  {
     super('Root budget refused');
     this.reason = reason;
     this.availableCents = availableCents;
@@ -111,7 +113,8 @@ export async function setRootAllowance(state: BudgetState, silo: string, now: Da
   return findRoot(state, rootId);
 }
 /** Refuse the next paid call once earlier usage has consumed the run’s allowance. */
-export function requireAllowance(state: BudgetState, root: Root) {
+export function requireAllowance(state: BudgetState, root: Root)
+{
   if (rootTotals(state, root.rootId).availableCents === 0) {
     throw new RootBudgetRefused('allowance_exhausted', 0);
   }

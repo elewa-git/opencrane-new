@@ -23,7 +23,8 @@ export const conversations: Projection = {
   name: 'conversations',
   applyReplies,
   /** Refuse tables that need a rebuild, then create any that are missing. */
-  async create(db) {
+  async create(db)
+  {
     await requireLegacyReplay(db);
     await requireActivityReplay(db);
     await requireDecisionIndexReplay(db);
@@ -31,14 +32,16 @@ export const conversations: Projection = {
     await refuseMissingParticipation(db);
   },
   /** Remove every chat table so that a rebuild can start again. */
-  async drop(db) {
+  async drop(db)
+  {
     const tables = 'conversation_participants, conversations, conversation_feed, ' +
       'conversation_legacy_participation, conversation_list_state, ' +
       'decision_conversation_events, decision_conversation_coverage';
     await db.query(`DROP TABLE IF EXISTS ${tables}`);
   },
   /** Save the event and index it for permission decisions in the same transaction. */
-  async apply(db, event, position) {
+  async apply(db, event, position)
+  {
     // Keep validation errors ahead of reference conflicts. The runner commits both together.
     await applyConversationEvent(db, event, position);
     await indexDecisionConversationEvent(db, event, position);

@@ -24,13 +24,16 @@ import type { Fresh, Read } from './models/egress-check.model.ts';
 const teamMember = z.object({ memberId: z.string() });
 
 /** Show that access was taken away. An open connection then closes as revoked, not as an outage. */
-export class Revoked extends Error {}
+export class Revoked extends Error
+{}
 
 /** Show that the organisation's website rules changed or do not allow this address. */
-export class MissingRule extends Revoked {}
+export class MissingRule extends Revoked
+{}
 
 /** Distinguish a missing permission receipt from an unavailable permission service. */
-export async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
+export async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, eventId: string)
+{
   const result = await auth.checkApplied(eventId);
   // Record a service outage separately from a confirmed missing receipt.
   if (result.status === 'unavailable') {
@@ -63,7 +66,8 @@ export async function checkTeam(binding: Binding, requester: string, assistant: 
 
 /** Confirm the requester still belongs to the organisation. */
 export async function checkMember(actor: BudgetActor, binding: Binding, claims: EgressCapability,
-  fresh: Fresh, read: Read) {
+  fresh: Fresh, read: Read)
+{
   const auth = memberAuthorisation(binding);
   const members = await read(`member-${claims.requester}`, fresh.deadline);
   let member = false;
@@ -74,11 +78,13 @@ export async function checkMember(actor: BudgetActor, binding: Binding, claims: 
       await requireApplied(auth, row.event.id);
     }
   }
-  if (!member) throw new Revoked('Egress refused');
+  if (!member)
+    throw new Revoked('Egress refused');
 }
 
 /** Check the destination against the organisation's current rules. */
-export async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh) {
+export async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh)
+{
   fresh.include(egressPolicySubject(actor.silo));
   const policy = await readEgressDomains(actor.store, actor.silo, fresh.deadline);
   if (policy.sequence !== claims.siloPosition) {

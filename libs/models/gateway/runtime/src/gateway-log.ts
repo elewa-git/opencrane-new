@@ -104,7 +104,8 @@ function nativeUsage(line: string, id: string) {
 }
 
 /** Keep private request data out of gateway startup errors. */
-export function safeGatewayStderr(line: string) {
+export function safeGatewayStderr(line: string)
+{
   const trimmed = line.trim();
   // Expose only known startup failures. Other diagnostics can contain private request data.
   if (/\baddress (?:already )?in use\b/iu.test(trimmed)) {

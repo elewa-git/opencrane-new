@@ -21,7 +21,8 @@ import { field } from './member-event-field.ts';
  * confirmation changes nothing yet.
  */
 export async function applyOwnership(tables: MemberTables, db: Query,
-  event: EventEnvelope, position: number) {
+  event: EventEnvelope, position: number)
+{
   const confirmation = event.type === 'member.ownership_confirmed';
   requireOwnershipSubject(event, confirmation);
   const current = await db.query<{ owners: string[] }>(
@@ -43,7 +44,8 @@ export async function applyOwnership(tables: MemberTables, db: Query,
       role = 'owner';
     } else if (event.type === 'ownership.transferred') {
       const transfer = ownershipTransferredSchema.parse(event.data);
-      if (transfer.awaitingConfirmation) return;
+      if (transfer.awaitingConfirmation)
+        return;
       if (!owners.includes(transfer.transferredBy)) {
         throw new Error('Owner required');
       }
@@ -81,7 +83,8 @@ export async function applyOwnership(tables: MemberTables, db: Query,
  * recorded without effect.
  */
 export async function refuseOwnerEdit(tables: MemberTables, db: Query,
-  event: EventEnvelope, id: string) {
+  event: EventEnvelope, id: string)
+{
   const ownership = await db.query<{ owners: string[] }>(
     `SELECT owners FROM ${tables.ownership} WHERE silo = $1`, [event.silo]);
   const owners = ownership.rows[0]?.owners;

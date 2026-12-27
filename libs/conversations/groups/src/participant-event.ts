@@ -27,7 +27,8 @@ function participantData(input: Input, memberId: string, conversationId: string,
 }
 
 /** Reject an ID reused for a different chat, person or change. */
-export function verifyRetry(row: StoredEvent, event: EventEnvelope) {
+export function verifyRetry(row: StoredEvent, event: EventEnvelope)
+{
   const previous = row.event;
   const fields = z.record(z.string(), z.unknown()).parse(previous.data);
   const wanted = z.record(z.string(), z.unknown()).parse(event.data);
@@ -37,13 +38,15 @@ export function verifyRetry(row: StoredEvent, event: EventEnvelope) {
     throw new ChatConflict('Participant command id reused');
   }
   for (const key of Object.keys(wanted)) {
-    if (fields[key] !== wanted[key]) throw new ChatConflict('Participant command id reused');
+    if (fields[key] !== wanted[key])
+      throw new ChatConflict('Participant command id reused');
   }
 }
 
 /** Bind the participant change to the member who submitted it. */
 export function participantEvent(options: ChatOptions, memberId: string, conversationId: string,
-  input: Input, sharedChild: boolean) {
+  input: Input, sharedChild: boolean)
+{
   const subject = `participation-${conversationId}`;
   const data = participantData(input, memberId, conversationId, sharedChild);
   const type = input.action === 'add' ? 'participant.added' : 'participant.removed';

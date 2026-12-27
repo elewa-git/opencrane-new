@@ -18,7 +18,8 @@ import type { EventSource } from '@opencrane/projections/models/event-source';
 import { rows } from './table-rows.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
-async function removeMcpReplay(tx: Query): Promise<void> {
+async function removeMcpReplay(tx: Query): Promise<void>
+{
   await replayMcpCatalogue.drop(tx);
   await tx.query("DELETE FROM projection_events WHERE projection = $1", [
     replayMcpCatalogue.name,
@@ -32,7 +33,8 @@ async function removeMcpReplay(tx: Query): Promise<void> {
 }
 
 /** Say whether the rebuilt tables match the live ones. */
-async function sameMcpState(db: Query): Promise<boolean> {
+async function sameMcpState(db: Query): Promise<boolean>
+{
   const comparisons = await Promise.all([
     Promise.all([
       rows(db, "mcp_publication_records", "silo, position"),
@@ -53,10 +55,12 @@ async function sameMcpState(db: Query): Promise<boolean> {
 }
 
 /** Replace the live rows and position together. Try three times when readers hold the tables. */
-async function switchMcpTables(db: Db, changed: boolean): Promise<void> {
+async function switchMcpTables(db: Db, changed: boolean): Promise<void>
+{
   for (let attempt = 1; ; attempt++) {
     try {
-      await db.transaction(async (tx) => {
+      await db.transaction(async (tx) =>
+      {
         await tx.query("SET LOCAL lock_timeout = '250ms'");
         await tx.query(`LOCK TABLE mcp_catalogue, mcp_tool_modes, mcp_publication_records,
           ${replayMcpCatalogueTables.publications},
@@ -86,7 +90,8 @@ async function switchMcpTables(db: Db, changed: boolean): Promise<void> {
       });
       return;
     } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3) throw error;
+      if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3)
+        throw error;
       await delay(50 * attempt);
     }
   }
@@ -98,11 +103,13 @@ export async function rebuildMcpCatalogueProjection(
   source: EventSource,
   logger: Logger,
   { verify = false }: { verify?: boolean } = {},
-) {
+)
+{
   if (!db.lock) {
     throw new Error("Online MCP catalogue rebuild requires projection locking");
   }
-  return db.lock(mcpCatalogue.name, async (locked) => {
+  return db.lock(mcpCatalogue.name, async (locked) =>
+  {
     const current = new ProjectionRunner(locked, source, logger);
     const rebuilt = new ProjectionRunner(locked, source, logger);
     await current.initialise(mcpCatalogue);

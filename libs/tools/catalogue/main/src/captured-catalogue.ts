@@ -7,7 +7,8 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import type { Catalogue } from './models/catalogue-watch.model.ts';
 
 /** Compare both tool definitions and the declared revision contract. */
-export function catalogueChanged(catalogue: Catalogue, previous: Catalogue) {
+export function catalogueChanged(catalogue: Catalogue, previous: Catalogue)
+{
   const currentContract = revisionContract(catalogue.discoverResult);
   const savedContract = revisionContract(previous.discoverResult);
   // Save withdrawn or changed dispatch promises even when every tool is identical.
@@ -16,7 +17,8 @@ export function catalogueChanged(catalogue: Catalogue, previous: Catalogue) {
 
 /** Reject evidence that has already expired. */
 export function requireCaptureCurrent(catalogue: Catalogue, serverId: string,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>) {
+  policy: Awaited<ReturnType<typeof readToolPolicy>>)
+{
   checkedCapture(catalogue, serverId, policy);
   if (!policy.catalogue || catalogueChanged(catalogue, policy.catalogue)) {
     throw new Error('Catalogue changed before capture was saved');
@@ -25,7 +27,8 @@ export function requireCaptureCurrent(catalogue: Catalogue, serverId: string,
 
 /** Validate each catalogue before using its review information. */
 export function checkedCapture(captured: Catalogue, serverId: string,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>) {
+  policy: Awaited<ReturnType<typeof readToolPolicy>>)
+{
   if (Buffer.byteLength(JSON.stringify(captured)) > 900 * 1024) {
     throw new Error('Catalogue inventory limit');
   }

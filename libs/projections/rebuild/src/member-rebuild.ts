@@ -14,7 +14,8 @@ import type { EventSource } from '@opencrane/projections/models/event-source';
 import { rows } from './table-rows.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
-async function removeReplay(tx: Query): Promise<void> {
+async function removeReplay(tx: Query): Promise<void>
+{
   await replayMembers.drop(tx);
   await tx.query("DELETE FROM projection_events WHERE projection = $1", [
     replayMembers.name,
@@ -28,7 +29,8 @@ async function removeReplay(tx: Query): Promise<void> {
 }
 
 /** Say whether the rebuilt tables match the live ones. */
-async function sameState(db: Query): Promise<boolean> {
+async function sameState(db: Query): Promise<boolean>
+{
   const comparisons = await Promise.all([
     Promise.all([
       rows(db, "members", "silo, member_id"),
@@ -57,10 +59,12 @@ async function sameState(db: Query): Promise<boolean> {
 }
 
 /** Replace the live rows and position together. Try three times when readers hold the tables. */
-async function switchTables(db: Db, changed: boolean): Promise<void> {
+async function switchTables(db: Db, changed: boolean): Promise<void>
+{
   for (let attempt = 1; ; attempt++) {
     try {
-      await db.transaction(async (tx) => {
+      await db.transaction(async (tx) =>
+      {
         await tx.query("SET LOCAL lock_timeout = '250ms'");
         // Identity readers take these live tables in this order.
         await tx.query(`LOCK TABLE member_identities, members, member_changes,
@@ -92,7 +96,8 @@ async function switchTables(db: Db, changed: boolean): Promise<void> {
       });
       return;
     } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3) throw error;
+      if (!(error instanceof Error && "code" in error && error.code === "55P03") || attempt === 3)
+        throw error;
       await delay(50 * attempt);
     }
   }
@@ -104,11 +109,13 @@ export async function rebuildMemberProjection(
   source: EventSource,
   logger: Logger,
   { verify = false }: { verify?: boolean } = {},
-) {
+)
+{
   if (!db.lock) {
     throw new Error("Online members rebuild requires projection locking");
   }
-  return db.lock(members.name, async (locked) => {
+  return db.lock(members.name, async (locked) =>
+  {
     const current = new ProjectionRunner(locked, source, logger);
     const rebuilt = new ProjectionRunner(locked, source, logger);
     await current.initialise(members);

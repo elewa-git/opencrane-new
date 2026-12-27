@@ -17,21 +17,26 @@ export const incompleteHistoryMessage = 'EVENTS stream is incomplete';
 const replayIdleMs = 1_000;
 
 /** Report that the source went quiet before the range was complete. Callers may retry this. */
-export class EventReadTimeoutError extends Error {
+export class EventReadTimeoutError extends Error
+{
   /** Keep the reason for the timeout as the cause. */
-  constructor(cause: unknown) {
+  constructor(cause: unknown)
+  {
     super('EVENTS stream read timed out with an incomplete result', { cause });
     this.name = 'EventReadTimeoutError';
   }
 }
 
 /** Interrupt a read that has waited too long for its next event. */
-function readTimeout(signal: AbortSignal) {
+function readTimeout(signal: AbortSignal)
+{
   return new Promise<never>(
     /** Turn the time limit into an error that the read can race against. */
-    function rejectOnTimeout(_resolve, reject) {
+    function rejectOnTimeout(_resolve, reject)
+    {
     /** Fail the read when its time limit passes. */
-    function expired() {
+    function expired()
+    {
       reject(new EventReadTimeoutError(signal.reason));
     }
     signal.addEventListener('abort', expired, { once: true });
@@ -147,9 +152,11 @@ export async function* readEvents(
 /** Check the requested replay limit against the position the source can reach. */
 export async function readProjectionHead(
   source: EventSource, toSequence?: number, signal?: AbortSignal, recover?: RecoverProjectionRead,
-) {
+)
+{
   /** Cancel a pending head read with its caller before recovery can try again. */
-  function readHead() {
+  function readHead()
+  {
     return source.head(undefined, undefined, undefined, signal);
   }
   const sourceHead = await acquireRead('head', readHead, recover);

@@ -13,16 +13,19 @@ import type { Query } from '@opencrane/projections/db';
 import type { ConversationActivity } from './models/conversation-activity.model.ts';
 
 /** Refuse to create a chat twice or to change who is in a direct chat. */
-export async function validateMode(db: Query, event: EventEnvelope, conversationId: string) {
+export async function validateMode(db: Query, event: EventEnvelope, conversationId: string)
+{
   const result = await db.query<{ data: unknown }>(
     `SELECT data FROM conversation_feed
       WHERE silo = $1 AND conversation_id = $2 AND type = 'conversation.created'`,
     [event.silo, conversationId]);
   const original = result.rows[0];
-  if (!original) return;
+  if (!original)
+    return;
   const created = conversationCreatedDataSchema.parse(original.data);
   if (created.mode !== 'direct') {
-    if (event.type === 'conversation.created') throw new Error('Conversation mode is immutable');
+    if (event.type === 'conversation.created')
+      throw new Error('Conversation mode is immutable');
     return;
   }
   if (!['message.posted', 'conversation.closed'].includes(event.type)) {
@@ -35,7 +38,8 @@ export async function validateMode(db: Query, event: EventEnvelope, conversation
  * leaves a chat that this installation does not have.
  */
 export async function foldConversation(db: Query, event: EventEnvelope,
-  conversationId: string, position: number) {
+  conversationId: string, position: number)
+{
   if (event.type === 'conversation.created') {
     const created = conversationCreatedDataSchema.parse(event.data);
     let groupId: string | undefined;
@@ -62,10 +66,12 @@ export async function foldConversation(db: Query, event: EventEnvelope,
   const conversation = state.rows[0];
   // Refuse participant events without creation in this silo, including foreign ids.
   if (event.type.startsWith('participant.')) {
-    if (!conversation) throw new Error('Missing conversation in silo');
+    if (!conversation)
+      throw new Error('Missing conversation in silo');
     await foldParticipant(db, event, conversationId, position);
   }
-  if (!conversation) return;
+  if (!conversation)
+    return;
   foldActivity(conversation, event, position);
   if (conversation.latest_activity === String(position)) {
     await db.query(`UPDATE conversation_participants SET latest_activity = $3
@@ -123,23 +129,27 @@ async function startParticipant(db: Query, event: EventEnvelope,
  * full.
  */
 async function foldParticipant(db: Query, event: EventEnvelope,
-  conversationId: string, position: number) {
+  conversationId: string, position: number)
+{
   if (typeof event.data !== 'object' || event.data === null) {
     throw new Error('Invalid participant data');
   }
   const participantId: unknown = Reflect.get(event.data, 'participantId');
-  if (typeof participantId !== 'string') throw new Error('Invalid participant id');
+  if (typeof participantId !== 'string')
+    throw new Error('Invalid participant id');
   const current = await db.query<{ participant_id: string }>(
     `SELECT participant_id FROM conversation_participants
       WHERE silo = $1 AND conversation_id = $2 AND end_position IS NULL`,
     [event.silo, conversationId]);
   /** Check whether the person is already in the chat. */
-  function matchesParticipant(row: { participant_id: string }) {
+  function matchesParticipant(row: { participant_id: string })
+  {
     return row.participant_id === participantId;
   }
   const active = current.rows.some(matchesParticipant);
   if (event.type === 'participant.added' && !active) {
-    if (current.rows.length >= 97) throw new Error('Conversation participant limit');
+    if (current.rows.length >= 97)
+      throw new Error('Conversation participant limit');
     await startParticipant(db, event, conversationId, participantId, position);
   }
   if (event.type === 'participant.removed' && active) {

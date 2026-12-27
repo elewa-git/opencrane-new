@@ -82,7 +82,8 @@ function privatePlanTurn(turn: DecisionIdentity['turnToken'], request: ModelAdmi
 
 /** Keep the authorised request and the creator's identity fixed until the offline send. */
 function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
-  request: ModelAdmissionRequest, plan: PersonalReplyPlan) {
+  request: ModelAdmissionRequest, plan: PersonalReplyPlan)
+{
   const { fresh, conversation, turn } = request;
   const { requesterId, assistantId, conversationId, turnId, contextDigest } = call;
   requireActiveConversationTurn(conversation, turnId);
@@ -91,7 +92,8 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
   const body = structuredClone(plan.body);
 
   /** Save a decision and ask the budget actor to enforce Stop without a paid reservation. */
-  async function admit(bodyDigest: string) {
+  async function admit(bodyDigest: string)
+  {
     const callId = await personalStepId(actor, call, body.input, fresh.deadline);
     const requestId = randomUUID();
     const modelCall = { ...call, requestId, model: chatGptPlan };
@@ -102,24 +104,28 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
     const command = { event, expectedSequence: 0, historyChecked: true as const,
       deadline: fresh.deadline, checkAccess: fresh };
     const saved = await actor.store.append(command);
-    if (saved.status !== 'appended') throw new Error('Decision audit unavailable');
+    if (saved.status !== 'appended')
+      throw new Error('Decision audit unavailable');
     const dispatch = { callId, decisionId: event.id, bodyDigest, modelCall, ...root };
     await actor.admitDispatch(dispatch, fresh, admittedAt);
     return recordRequestedTools(actor, requestId, event.id, saved.sequence);
   }
 
   /** Check current membership before keeping a replacement for a possibly single-use token. */
-  function confirmRotation() {
+  function confirmRotation()
+  {
     return activeMember(actor.store, binding, requesterId, { requiredRole: 'member' });
   }
 
   /** Use the same clock that set the original deadline, even after Memory confirmation. */
-  function isExpired() {
+  function isExpired()
+  {
     return actor.store.clock.now() >= fresh.deadline;
   }
 
   /** Only the models process supplies the store with a simulated provider. */
-  return function reply(grants: ChatGptGrants) {
+  return function reply(grants: ChatGptGrants)
+  {
     const dispatch = { admit, confirmRotation, isExpired, conversationId, turnId,
       reference: plan.reference };
     return grants.reply(actor.silo, requesterId, body, fresh, dispatch);

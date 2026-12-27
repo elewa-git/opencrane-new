@@ -4,7 +4,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ChatSummary } from './chat-summary.types.ts';
 
 /** Estimate the storage cost of a saved command or report position. */
-export function eventPositionSize(row: StoredEvent) {
+export function eventPositionSize(row: StoredEvent)
+{
   const type = row.event.type;
   const compactBytes = 64 + row.event.id.length * 2;
   if (type === 'conversation.created' || type === 'message.posted' ||
@@ -16,7 +17,8 @@ export function eventPositionSize(row: StoredEvent) {
 }
 
 /** Estimate the space used by a conversation for the shared summary limit. */
-export function chatSize(summary: ChatSummary) {
+export function chatSize(summary: ChatSummary)
+{
   // Count compact replay positions separately so many reply chunks can stay warm.
   return summary.messages.size * 256 + summary.closedTurnIds.size * 128 +
     summary.cleanupEndedTurnIds.size * 128 + summary.reports.size * 256 +

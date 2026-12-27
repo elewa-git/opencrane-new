@@ -30,7 +30,8 @@ import {
 import { isDestinationRule } from './audit-filters.ts';
 
 /** Check each event family and omit private command previews before indexing. */
-export function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
+export function auditData(event: EventEnvelope): Record<string, unknown> | undefined
+{
   const dataSchema = z.record(z.string(), z.unknown());
   if (event.type === 'agent.command_ran') {
     const data = dataSchema.parse(event.data);
@@ -117,13 +118,15 @@ function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord
 
 /** Choose a safe reference when a history entry needs to conceal its internal event id. */
 export function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
-  anchor: boolean): string | null {
+  anchor: boolean): string | null
+{
   if (event.type === DelegationEventType.Completed)
     return delegationPublicId(event.id);
   if (event.type === 'memory.maintenance_recorded' && anchor) {
     return String(data['publicReference']);
   }
-  if (routineIsAnchor(event.type) && anchor) return routineReference(event.id);
+  if (routineIsAnchor(event.type) && anchor)
+    return routineReference(event.id);
   return null;
 }
 
@@ -219,7 +222,8 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
 }
 
 /** Select the fields an administrator may see, leaving private contents out of the row. */
-export function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord {
+export function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord
+{
   let reason: AuditRecord['reason'];
   if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
     reason = Object.entries(auditReasons).find(([code]) => code === d['reason'])?.[1] ??

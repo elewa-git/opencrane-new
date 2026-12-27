@@ -10,7 +10,8 @@ import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 import type { Input } from './refresh-request.ts';
 
 /** Require the current verified account before checking the service. */
-export function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input) {
+export function refreshGeneration(state: ReturnType<typeof foldConnection>, input: Input)
+{
   const saved = state.data;
   const activation = saved?.activation;
   const original = state.refreshAttempt;
@@ -28,7 +29,8 @@ export function refreshGeneration(state: ReturnType<typeof foldConnection>, inpu
 
 /** Match the published service and its saved sign-in settings. */
 export function refreshServer(rows: StoredEvent[], configuration: z.infer<typeof oauthConfigurationSchema>,
-  input: Input, siloId: string) {
+  input: Input, siloId: string)
+{
   const server = connectionServer(rows, input.connectionId);
   const policy = toolPolicyFromRows(rows);
   if (!server.available || configuration.serverId !== input.serverId ||

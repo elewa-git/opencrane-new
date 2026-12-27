@@ -9,11 +9,13 @@ import { data } from '@opencrane/events-envelope/fields';
 import type { Request, Run } from './models/approval-evidence.model.ts';
 
 /** Reject the evidence with one message, so a caller cannot learn which check failed. */
-export function refuse(): never {
+export function refuse(): never
+{
   throw new Error('Routine approval evidence refused');
 }
 /** Reject a missing or invalid event, or one saved for another silo or stream. */
-export function requireRow(row: StoredEvent | undefined, silo: string, subject: string) {
+export function requireRow(row: StoredEvent | undefined, silo: string, subject: string)
+{
   if (!row || !parseEventByType(row.event).success ||
       row.event.silo !== silo || row.event.subject !== subject) {
     return refuse();
@@ -24,7 +26,8 @@ export function requireRow(row: StoredEvent | undefined, silo: string, subject: 
  * Recognise a decision made on the server by the routine's owner. Nobody else can approve or
  * reject for them.
  */
-export function ownerDecision(row: StoredEvent, ownerId: string, decision: 'approved' | 'rejected') {
+export function ownerDecision(row: StoredEvent, ownerId: string, decision: 'approved' | 'rejected')
+{
   const event = row.event;
   if (event.type !== 'approval.decided' || event.source !== 'opencrane-server' ||
       event.principal?.kind !== 'human' || event.principal.id !== ownerId) {
@@ -34,7 +37,8 @@ export function ownerDecision(row: StoredEvent, ownerId: string, decision: 'appr
   return saved.decision === decision && saved.decidedBy === ownerId;
 }
 /** Work out whether the request expired or was rejected. Any other final event is refused. */
-export function terminalReason(row: StoredEvent, ownerId: string, expiresAt: string) {
+export function terminalReason(row: StoredEvent, ownerId: string, expiresAt: string)
+{
   const event = row.event;
   const at = Date.parse(event.time);
   const expiry = Date.parse(expiresAt);
@@ -49,7 +53,8 @@ export function terminalReason(row: StoredEvent, ownerId: string, expiresAt: str
   return refuse();
 }
 /** Accept only an event of this type that the Models service recorded itself. */
-export function requireModelsSource(row: StoredEvent, type: string) {
+export function requireModelsSource(row: StoredEvent, type: string)
+{
   const event = row.event;
   if (event.type !== type || event.source !== 'models' ||
       event.principal?.kind !== 'system' || event.principal.id !== 'models') {
@@ -57,7 +62,8 @@ export function requireModelsSource(row: StoredEvent, type: string) {
   }
 }
 /** Require one conversation, created for this run by its owner through the server. */
-export function requireCreation(row: StoredEvent, run: Run, count: number) {
+export function requireCreation(row: StoredEvent, run: Run, count: number)
+{
   const expectedId = `routine-session-create-${run.occurrenceId}`;
   const event = row.event;
   if (count !== 1 || event.source !== 'opencrane-server' || event.id !== expectedId ||
@@ -71,7 +77,8 @@ export function requireCreation(row: StoredEvent, run: Run, count: number) {
 /**
  * Require an active run that still matches the routine's saved settings and has not been stopped.
  */
-export function requireRun(state: RoutineState | undefined) {
+export function requireRun(state: RoutineState | undefined)
+{
   const run = state?.activeRun;
   if (!state || !run || !state.definition || state.status !== 'active' || state.stopRequested ||
       state.definition.definitionRevision !== run.definitionRevision ||
@@ -85,7 +92,8 @@ export function requireRun(state: RoutineState | undefined) {
 
 /** Match the tool request to the people and turn of this run, and check its approval deadline. */
 export function requireRequest(requested: StoredEvent, terminal: StoredEvent, run: Run,
-  request: Request) {
+  request: Request)
+{
   requireModelsSource(requested, 'tool.approval_requested');
   const ended = data(terminal.event);
   // Allow the request timestamp to follow the start of the hold, as the Ask writer does.

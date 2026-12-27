@@ -31,20 +31,24 @@ function requireUnfailed(loaded: Loaded) {
 
 /** Check the assistant, paying group and each person’s access to the original message. */
 export async function check(options: Options, memberId: string, loaded: Loaded,
-  audience: string[], writing = true) {
+  audience: string[], writing = true)
+{
   const { input, source } = loaded;
   const subjects = [`member-${memberId}`, `participation-${input.conversationId}`];
   for (const participantId of audience) subjects.push(`member-${participantId}`);
   let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
-  if (writing) fresh = await authorityFence(options.store, performance.now(), subjects);
+  if (writing)
+    fresh = await authorityFence(options.store, performance.now(), subjects);
   const deadline = fresh?.deadline ?? performance.now() + 2000;
   const assistantEvent = await creationEvent(options.store, options.silo,
     `assistant-${input.assistantId}`, 'assistant.created', deadline);
   const assistant = assistantSchema.safeParse(assistantEvent.data);
-  if (!assistant.success) refused();
+  if (!assistant.success)
+    refused();
   const configuration = sessionConfiguration({ conversation: input, assistantKind: assistant.data.kind,
     assistantPayingGroupId: assistant.data.payingGroupId, memoryEnabled: false });
-  if (!configuration.payerMatchesAssistant) refused();
+  if (!configuration.payerMatchesAssistant)
+    refused();
   if (fresh) {
     await sharedAssistantAuthority(options, memberId, input.assistantId, input.payingGroupId, fresh);
   } else {
@@ -58,7 +62,8 @@ export async function check(options: Options, memberId: string, loaded: Loaded,
       relation: 'post' as const, deadline };
     const access = await chatAccess(options, request);
     if (access.mode !== 'group' || !access.joinEventId ||
-        access.joinPosition >= source.sequence) refused();
+        access.joinPosition >= source.sequence)
+      refused();
     initialJoins.push({ participantId, parentJoinEventId: access.joinEventId,
       parentJoinPosition: access.joinPosition });
   }

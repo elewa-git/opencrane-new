@@ -35,11 +35,13 @@ const previewBudget: SummaryKind<BudgetConfiguration> = {
 };
 
 /** Read the payer and limits that determine whether replacements are usable. */
-export async function readBudgetStatus(store: EventStore, silo: string): Promise<BudgetStatus> {
+export async function readBudgetStatus(store: EventStore, silo: string): Promise<BudgetStatus>
+{
   const subject = `budget-${silo}`;
   const deadline = performance.now() + 10_000;
   /** Copy only the budget settings needed for this review. */
-  function take(summary: BudgetConfiguration) {
+  function take(summary: BudgetConfiguration)
+  {
     const configured = Boolean(summary.defaultPayer) &&
       summary.dailyCents > 0 && summary.monthlyCents > 0;
     return { configured, defaultPayer: summary.defaultPayer,
@@ -49,7 +51,8 @@ export async function readBudgetStatus(store: EventStore, silo: string): Promise
 }
 
 /** Detect changes to the reviewed payer or spending limits. */
-export function sameBudget(left: BudgetStatus, right: BudgetStatus) {
+export function sameBudget(left: BudgetStatus, right: BudgetStatus)
+{
   return left.defaultPayer === right.defaultPayer &&
     left.dailyCents === right.dailyCents && left.monthlyCents === right.monthlyCents;
 }

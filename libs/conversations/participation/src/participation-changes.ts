@@ -22,7 +22,8 @@ function emptyChanges(): Changes {
 }
 
 /** Keep the earliest join after the latest removal and track the last change. */
-export function addChange(changes: Changes, row: StoredEvent) {
+export function addChange(changes: Changes, row: StoredEvent)
+{
   const event = row.event;
   if (event.type === 'conversation.closed') {
     conversationEventId(event);
@@ -51,7 +52,8 @@ function changeCount(changes: Changes) {
 }
 
 /** Let callers change their copy without affecting the saved summary. */
-export function copyChanges(changes: Changes) {
+export function copyChanges(changes: Changes)
+{
   return new Map(changes);
 }
 

@@ -34,7 +34,8 @@ const authorityCheckMs = 2_000;
 const initialMemoryReadCheckMs = 5_000;
 
 /** Keep the earlier caller deadline when applying the limit for this operation. */
-export function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
+export function authorityDeadline(start: AuthorityStart, callerDeadline: number)
+{
   if (typeof start === 'number') {
     return Math.min(start + authorityCheckMs, callerDeadline);
   }

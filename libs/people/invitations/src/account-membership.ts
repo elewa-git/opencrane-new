@@ -20,7 +20,8 @@ export function sameAccount(identity: MemberAccount, account: MemberAccount) {
 }
 
 /** Check whether one membership history belongs to this account or contains a conflict. */
-export function admission(rows: StoredEvent[], account: MemberAccount, now: Date) {
+export function admission(rows: StoredEvent[], account: MemberAccount, now: Date)
+{
   let bound = false;
   let conflicting = false;
   let role: string | undefined;
@@ -56,6 +57,7 @@ export function admission(rows: StoredEvent[], account: MemberAccount, now: Date
 }
 
 /** Return the last recorded position, using zero before the first event. */
-export function memberSequence(rows: StoredEvent[]) {
+export function memberSequence(rows: StoredEvent[])
+{
   return rows.at(-1)?.sequence ?? 0;
 }

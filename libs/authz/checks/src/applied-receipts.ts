@@ -4,7 +4,8 @@ import type { memberAuthorisation } from '@opencrane/authz/members';
 import { AuthorityRefused } from './permission-refusals.ts';
 
 /** Check each batch and give a confirmed missing receipt priority over a service error. */
-export async function requireReceipts(receipts: string[], checkApplied: (id: string) => Promise<boolean>) {
+export async function requireReceipts(receipts: string[], checkApplied: (id: string) => Promise<boolean>)
+{
   const results: PromiseSettledResult<boolean>[] = [];
   for (let offset = 0; offset < receipts.length; offset += 16) {
     const batch = receipts.slice(offset, offset + 16);
@@ -26,10 +27,13 @@ export async function requireReceipts(receipts: string[], checkApplied: (id: str
 
 /** Reuse the supplied receipt check when one is available. */
 export function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
-  applied: ((eventId: string) => Promise<boolean>) | undefined) {
-  if (applied) return applied;
+  applied: ((eventId: string) => Promise<boolean>) | undefined)
+{
+  if (applied)
+    return applied;
   /** Keep the cause when the permission service cannot check a receipt. */
-  async function readReceipt(eventId: string) {
+  async function readReceipt(eventId: string)
+  {
     const result = await auth.checkApplied(eventId);
     // Keep a failed service check separate from a confirmed missing receipt.
     if (result.status === 'unavailable') {

@@ -20,7 +20,8 @@ const missing = z.object({ code: z.literal('ENOENT') });
 
 // Keep one bounded JSONL record per relay. This file is evidence, never permission to connect.
 /** Read the retained close record within the file size limit. */
-export async function readEvidence(file: string): Promise<unknown> {
+export async function readEvidence(file: string): Promise<unknown>
+{
   let handle;
   try {
     handle = await open(file, 'r');
@@ -43,7 +44,8 @@ export async function readEvidence(file: string): Promise<unknown> {
 }
 
 /** Keep a copy of the observation until the event store can confirm the save. */
-export async function saveEvidence(file: string, directory: string, event: EventEnvelope) {
+export async function saveEvidence(file: string, directory: string, event: EventEnvelope)
+{
   const bytes = `${JSON.stringify(event)}\n`;
   if (Buffer.byteLength(bytes) > 4096) {
     throw new Error('egress_receipt_refused');
@@ -79,7 +81,8 @@ export async function saveEvidence(file: string, directory: string, event: Event
 
 /** Refuse evidence recorded for a different installation, permit or destination. */
 export function checkedEvidence(raw: unknown, silo: string, binding: Binding,
-  destinationDigest: string) {
+  destinationDigest: string)
+{
   const observationId = egressObservationId(silo, binding.permitId);
   const parsed = parseEventByType(raw);
   if (!parsed.success) {

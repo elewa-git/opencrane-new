@@ -29,7 +29,8 @@ export function memoryPolicyReader(store: EventStore, silo: string,
 {
   let rememberPolicy: Awaited<ReturnType<typeof memoryToolPolicy>> | undefined;
   /** Refuse an expired policy when confirming a write. */
-  async function read(deadline: number) {
+  async function read(deadline: number)
+  {
     if (rememberPolicy) {
       if (!isToolPolicyAvailable(rememberPolicy.policy)) {
         throw new Error('MCP context unavailable');

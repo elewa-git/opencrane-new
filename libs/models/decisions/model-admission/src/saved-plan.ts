@@ -39,7 +39,8 @@ function planReference(row: StoredEvent)
 
 /** Never allow a second confirmation or a missing message to change a recorded payer. */
 export function savedPlanReference(request: Pick<ModelAdmissionRequest, 'conversation' | 'turn'>,
-  call: Pick<ModelCall, 'requesterId'>, plan?: ChatGptPlanConfirmation) {
+  call: Pick<ModelCall, 'requesterId'>, plan?: ChatGptPlanConfirmation)
+{
   const message = queuedMessage(request.conversation, request.turn);
   const reference = planReference(request.turn);
   const queued = message && planReference(message);

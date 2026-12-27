@@ -34,9 +34,11 @@ export function stageId(options: Options, input: Input, stage: string) {
 }
 
 /** Read the parent history and identify the message before checking access. */
-export async function load(options: Options, memberId: string, value: ChildRequestInput) {
+export async function load(options: Options, memberId: string, value: ChildRequestInput)
+{
   const parsed = inputSchema.safeParse(value);
-  if (!parsed.success) refused();
+  if (!parsed.success)
+    refused();
   const input = parsed.data;
   const rows = await chatHistory(options.store, options.silo, input.conversationId);
   const intentId = stageId(options, input, 'child-intent');
@@ -45,10 +47,14 @@ export async function load(options: Options, memberId: string, value: ChildReque
   let sequence = 0;
   let closed = false;
   for (const row of rows) {
-    if (row.event.type === 'conversation.closed') closed = true;
-    if (row.event.subject === `conversation-${input.conversationId}`) sequence = row.sequence;
-    if (row.event.id === input.sourceMessageId) source = row;
-    if (row.event.id === intentId) intent = row;
+    if (row.event.type === 'conversation.closed')
+      closed = true;
+    if (row.event.subject === `conversation-${input.conversationId}`)
+      sequence = row.sequence;
+    if (row.event.id === input.sourceMessageId)
+      source = row;
+    if (row.event.id === intentId)
+      intent = row;
     if (row.event.type === 'conversation.child_requested') {
       const previous = childRequestedDataSchema.parse(row.event.data);
       if (previous.requestId === input.requestId && previous.sourceMessageId !== input.sourceMessageId) {

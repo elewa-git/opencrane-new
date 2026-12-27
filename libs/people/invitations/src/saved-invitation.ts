@@ -14,7 +14,8 @@ export type Input = z.infer<typeof invitationCommandSchema>;
 export class InvitationConflict extends Error {}
 
 /** Return the original invitation and expiry when a request is repeated. */
-export function receipt(row: StoredEvent) {
+export function receipt(row: StoredEvent)
+{
   const data = memberInvitedDataSchema.parse(row.event.data);
   return {
     status: 'appended' as const,
@@ -27,9 +28,11 @@ export function receipt(row: StoredEvent) {
 }
 
 /** Distinguish a retry from a different invitation using the same command ID. */
-export function previous(rows: StoredEvent[], input: Input, actor: string) {
+export function previous(rows: StoredEvent[], input: Input, actor: string)
+{
   /** Identify a saved change for this command. */
-  function matches(row: StoredEvent) {
+  function matches(row: StoredEvent)
+  {
     return row.event.commandId === input.commandId;
   }
   const index = rows.findIndex(matches);
@@ -51,7 +54,8 @@ export function previous(rows: StoredEvent[], input: Input, actor: string) {
 }
 
 /** Allow a renewal only for the same pending email invitation. */
-export function checkHistory(rows: StoredEvent[], input: Input) {
+export function checkHistory(rows: StoredEvent[], input: Input)
+{
   for (const row of rows) {
     if (row.event.type === 'member.removed') {
       throw new InvitationConflict('access_removed');

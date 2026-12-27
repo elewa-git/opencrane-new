@@ -16,14 +16,18 @@ import { ChildRequestChanged, refused } from './child-request-refusals.ts';
 import { stageId, type Loaded } from './child-request-source.ts';
 
 /** Match the request to the choices saved for this source message. */
-export function savedIntent(options: Options, memberId: string, loaded: Loaded) {
-  if (!loaded.intent) refused();
+export function savedIntent(options: Options, memberId: string, loaded: Loaded)
+{
+  if (!loaded.intent)
+    refused();
   const parsed = childRequestedEventSchema.safeParse(loaded.intent.event);
-  if (!parsed.success) refused();
+  if (!parsed.success)
+    refused();
   const data = parsed.data.data;
   const { input, source } = loaded;
   /** Identify the person named in the original join. */
-  function participantId(join: ChildRequest['initialJoins'][number]) {
+  function participantId(join: ChildRequest['initialJoins'][number])
+  {
     return join.participantId;
   }
   const people = data.initialJoins.map(participantId);
@@ -34,22 +38,26 @@ export function savedIntent(options: Options, memberId: string, loaded: Loaded) 
       data.allowanceBoundCents !== input.allowanceBoundCents ||
       data.childConversationId !== stageId(options, input, 'child') ||
       data.firstInputId !== stageId(options, input, 'child-input') ||
-      !isDeepStrictEqual(people, audience)) throw new ChildRequestChanged('Child request changed');
+      !isDeepStrictEqual(people, audience))
+    throw new ChildRequestChanged('Child request changed');
   return { row: loaded.intent, data };
 }
 
 /** Reject an earlier event that belongs to a different request or author. */
-export function verifySaved(row: StoredEvent, expected: StoredEvent['event']) {
+export function verifySaved(row: StoredEvent, expected: StoredEvent['event'])
+{
   const saved = row.event;
   if (saved.id !== expected.id || saved.commandId !== expected.commandId ||
       saved.silo !== expected.silo || saved.subject !== expected.subject ||
       saved.type !== expected.type || saved.source !== expected.source || saved.report ||
       !isDeepStrictEqual(saved.principal, expected.principal) ||
-      !isDeepStrictEqual(saved.data, expected.data)) throw new ChildRequestChanged('Child request changed');
+      !isDeepStrictEqual(saved.data, expected.data))
+    throw new ChildRequestChanged('Child request changed');
 }
 
 /** Link the side chat to the exact parent message and request. */
-export function childCreation(intent: ReturnType<typeof savedIntent>) {
+export function childCreation(intent: ReturnType<typeof savedIntent>)
+{
   const data = intent.data;
   const candidate = { conversationId: data.childConversationId,
     mode: 'agent_session', contextKind: 'shared_child', createdBy: data.createdBy,
@@ -62,7 +70,8 @@ export function childCreation(intent: ReturnType<typeof savedIntent>) {
 
 /** Check the saved creator and original audience before reusing this chat. */
 export function verifyCreation(options: Options, memberId: string, loaded: Loaded,
-  intent: ReturnType<typeof savedIntent>, previous: StoredEvent) {
+  intent: ReturnType<typeof savedIntent>, previous: StoredEvent)
+{
   const id = stageId(options, loaded.input, 'child-created');
   const expected = serverEvent({ ...previous.event, id, commandId: id, silo: options.silo,
     subject: `conversation-${intent.data.childConversationId}`, type: 'conversation.created',

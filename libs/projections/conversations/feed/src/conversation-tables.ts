@@ -9,7 +9,8 @@ import { createConversationListState } from '@opencrane/projections-conversation
 import { createDecisionConversationIndex } from '@opencrane/projections-conversations-decisions';
 
 /** Stop when existing chats have no index for permission decisions. */
-export async function requireDecisionIndexReplay(db: Query) {
+export async function requireDecisionIndexReplay(db: Query)
+{
   const result = await db.query<{ present: string | null; coverage: string | null; feed: string | null; sequence: string }>(`
     SELECT to_regclass('decision_conversation_events')::text AS present,
       to_regclass('decision_conversation_coverage')::text AS coverage,
@@ -23,11 +24,13 @@ export async function requireDecisionIndexReplay(db: Query) {
 }
 
 /** Stop when existing tables lack the close or activity columns. */
-export async function requireActivityReplay(db: Query): Promise<void> {
+export async function requireActivityReplay(db: Query): Promise<void>
+{
   const result = await db.query<{ name: string | null }>(
     "SELECT to_regclass('conversations')::text AS name");
   const table = result.rows[0];
-  if (!table?.name) return;
+  if (!table?.name)
+    return;
   const columns = await db.query<{ attname: string }>(`SELECT attname FROM pg_attribute
     WHERE attrelid = 'conversations'::regclass AND NOT attisdropped
       AND attname IN ('closed_event_id', 'closed_position', 'closed_by', 'closed_at')`);
@@ -41,12 +44,14 @@ export async function requireActivityReplay(db: Query): Promise<void> {
 }
 
 /** Stop when older join and leave events have not been given their own table. */
-export async function requireLegacyReplay(db: Query) {
+export async function requireLegacyReplay(db: Query)
+{
   const result = await db.query<{ feed: string | null; legacy: string | null }>(
     `SELECT to_regclass('conversation_feed')::text AS feed,
       to_regclass('conversation_legacy_participation')::text AS legacy`);
   const tables = result.rows[0];
-  if (!tables?.feed || tables.legacy) return;
+  if (!tables?.feed || tables.legacy)
+    return;
   const saved = await db.query<{ position: string }>(
     `SELECT position FROM conversation_feed
       WHERE type IN ('participant.added', 'participant.removed') LIMIT 1`);
@@ -57,7 +62,8 @@ export async function requireLegacyReplay(db: Query) {
 }
 
 /** Create the chat tables and indexes that are missing. */
-export async function createConversationTables(db: Query): Promise<void> {
+export async function createConversationTables(db: Query): Promise<void>
+{
   await createDecisionConversationIndex(db);
   await db.query(`CREATE TABLE IF NOT EXISTS conversation_feed (
     silo TEXT NOT NULL, conversation_id TEXT NOT NULL, position BIGINT NOT NULL,
@@ -81,7 +87,8 @@ export async function createConversationTables(db: Query): Promise<void> {
 }
 
 /** Stop when saved chats have no matching chat or participant rows. */
-export async function refuseMissingParticipation(db: Query): Promise<void> {
+export async function refuseMissingParticipation(db: Query): Promise<void>
+{
   const result = await db.query<{ has_creations: boolean; has_conversations: boolean;
     has_participants: boolean }>(`SELECT
       EXISTS (SELECT 1 FROM conversation_feed WHERE type = 'conversation.created') AS has_creations,

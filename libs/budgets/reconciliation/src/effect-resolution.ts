@@ -23,13 +23,16 @@ const resolutionReceiptSchema = z.object({
 
 /** Return a saved resolution only when one trusted record identifies the change. */
 export function savedResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string,
-  changeRef: string) {
+  changeRef: string)
+{
   /** Find the record for this command before checking its operator and outcome. */
-  function matchesChange(row: StoredEvent) {
+  function matchesChange(row: StoredEvent)
+  {
     return row.event.commandId === changeRef;
   }
   const matches = rows.filter(matchesChange);
-  if (!matches.length) return undefined;
+  if (!matches.length)
+    return undefined;
   // Refuse ambiguous or untrusted records instead of confirming another caller's result.
   const saved = matches[0]!;
   const event = saved.event;
@@ -49,32 +52,40 @@ export function savedResolutionReceipt(rows: StoredEvent[], silo: string, permit
 }
 
 /** Identify the original resolution without relying on an amount that may recur. */
-export function originalResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string) {
+export function originalResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string)
+{
   /** Select resolution records from the evidence for this permit. */
-  function isResolution(row: StoredEvent) {
+  function isResolution(row: StoredEvent)
+  {
     return row.event.type === 'effect.resolved';
   }
   const resolutions = rows.filter(isResolution);
-  if (resolutions.length === 0) return null;
+  if (resolutions.length === 0)
+    return null;
   // Require one saved resolution; a later equal amount cannot identify the original operator.
-  if (resolutions.length !== 1) throw new Error('Invalid resolution receipt');
+  if (resolutions.length !== 1)
+    throw new Error('Invalid resolution receipt');
   const changeRef = id.parse(resolutions[0]!.event.commandId);
   return savedResolutionReceipt(rows, silo, permitId, changeRef);
 }
 
 /** Require the evidence to support either a zero release or the exact charge. */
-export function sufficient(payload: z.infer<typeof effectResolvedDataSchema>) {
+export function sufficient(payload: z.infer<typeof effectResolvedDataSchema>)
+{
   return payload.outcome === 'released'
     ? payload.settledCents === 0 && payload.evidence.every(e => e.kind === 'dispatch_record')
     : payload.evidence.every(e => e.kind === 'provider_receipt' && e.amountCents === payload.settledCents);
 }
 
 /** Check the original number text before parsing a proposed resolution. */
-export function resolutionInput(raw: unknown): unknown {
-  if (typeof raw !== 'string') return raw;
+export function resolutionInput(raw: unknown): unknown
+{
+  if (typeof raw !== 'string')
+    return raw;
   try {
     const value = losslessJson(raw);
-    if (!integerNumbers(value)) throw new Error('Integer required');
+    if (!integerNumbers(value))
+      throw new Error('Integer required');
     return JSON.parse(value.canonical) as unknown;
   } catch { throw new Error('Invalid resolution JSON'); }
 }

@@ -71,13 +71,15 @@ export const budget: SummaryKind<Budget> = {
 };
 
 /** Refuse switch-on while a charge could still arrive. */
-export function requireSettledSpending(openSpending: boolean) {
+export function requireSettledSpending(openSpending: boolean)
+{
   if (openSpending) {
     throw new ProviderRefused();
   }
 }
 
 /** Select the saved switch-on marker for a status read. */
-export function takeMarker(summary: Budget) {
+export function takeMarker(summary: Budget)
+{
   return structuredClone(summary.marker);
 }

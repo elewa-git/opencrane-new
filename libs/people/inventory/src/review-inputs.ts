@@ -9,14 +9,16 @@ import type { GroupOptions } from '@opencrane/people-groups/options';
 const grantCategories = new Set(['team', 'assistant', 'grant']);
 
 /** Check each indexed reference against the event stream before reviewing access. */
-export async function recordedInputs(options: GroupOptions, memberId: string, deadline: number) {
+export async function recordedInputs(options: GroupOptions, memberId: string, deadline: number)
+{
   const exclusions = { excludeRoutines: true };
   const indexedPositions = await inventoryCategoryPositions(options.db, options.silo, exclusions);
   const categoryPositions: Record<string, number> = {};
   let current = indexedPositions.backfilled;
   let grantInputsCurrent = indexedPositions.backfilled;
   for (const category of inventoryCategories) {
-    if (category === 'routine') continue;
+    if (category === 'routine')
+      continue;
     const subject = `${category}-*`;
     const position = await options.store.head(subject, deadline);
     categoryPositions[subject] = position;
@@ -40,7 +42,8 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
       fromSequence = position;
     }
     for await (const row of options.store.readStream(subject, fromSequence, deadline)) {
-      if (row.sequence > position) break;
+      if (row.sequence > position)
+        break;
       if (row.event.silo !== options.silo || rows.length >= 10_000) {
         throw new Error('Inventory cannot be read completely');
       }
@@ -48,7 +51,8 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
     }
   }
   /** Apply changes from different streams in saved order. */
-  function eventOrder(first: StoredEvent, second: StoredEvent) {
+  function eventOrder(first: StoredEvent, second: StoredEvent)
+  {
     return first.sequence - second.sequence;
   }
   rows.sort(eventOrder);
@@ -57,7 +61,8 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
 }
 
 /** Identify why the index could not support a complete review. */
-export function unavailableIndexSections(inputs: { current: boolean; withinLimits: boolean }) {
+export function unavailableIndexSections(inputs: { current: boolean; withinLimits: boolean })
+{
   const unavailable = new Set<string>();
   if (!inputs.current) {
     unavailable.add('inventory_index');
@@ -70,7 +75,8 @@ export function unavailableIndexSections(inputs: { current: boolean; withinLimit
 
 /** Verify grant positions separately from unrelated parts of the review. */
 export async function completeGrantInputs(options: GroupOptions,
-  inputs: Awaited<ReturnType<typeof recordedInputs>>, unavailable: Set<string>, deadline: number) {
+  inputs: Awaited<ReturnType<typeof recordedInputs>>, unavailable: Set<string>, deadline: number)
+{
   if (!inputs.grantInputsCurrent || !inputs.withinLimits) {
     return false;
   }

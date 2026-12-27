@@ -8,17 +8,20 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 /** Build a public feed entry only for events whose contents may appear in chat. */
-export function conversationFeedEntry(event: EventEnvelope) {
+export function conversationFeedEntry(event: EventEnvelope)
+{
   // Keep private memory evidence and audit records away from public chat replies.
   const auditTypes = ['agent.memory_context_recorded', 'agent.private_exited',
     'agent.native_request_refused', FileEventType.PublicationStarted,
     'conversation.child_requested', 'conversation.child_start_failed',
     'conversation.child_retry_requested', 'conversation.child_activated'];
-  if (auditTypes.includes(event.type)) return;
+  if (auditTypes.includes(event.type))
+    return;
   if (event.type === 'decision.recorded') {
     const decision = decisionRecordedDataSchema.parse(event.data);
     const conversationId = decision.conversationId;
-    if (!conversationId) return;
+    if (!conversationId)
+      return;
     if (decision.route === 'mcp') {
       const data = { turnId: decision.turnId, callId: decision.callId, outcome: decision.outcome,
         reason: decision.reason, requestId: decision.requestId,
@@ -36,9 +39,11 @@ export function conversationFeedEntry(event: EventEnvelope) {
     return { conversationId: data.conversationId, data };
   }
   const stream = getEventDefinition(event.type)?.stream;
-  if (stream !== 'conversation' && stream !== 'participation') return;
+  if (stream !== 'conversation' && stream !== 'participation')
+    return;
   const parsed = parseEventByType(event);
-  if (!parsed.success) throw new Error('Invalid conversation event');
+  if (!parsed.success)
+    throw new Error('Invalid conversation event');
   const conversationId = conversationEventId(parsed.event);
   const data = parsed.event.data;
   return { conversationId, data };

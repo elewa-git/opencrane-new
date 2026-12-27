@@ -11,7 +11,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 
 /** Check a maintenance event before the transaction and return the update that saves it. */
-export function prepareMaintenance(envelope: EventEnvelope) {
+export function prepareMaintenance(envelope: EventEnvelope)
+{
   const parsed = parseEventByType(envelope);
   if (!parsed.success) {
     throw new Error('Invalid saved maintenance event');
@@ -21,7 +22,8 @@ export function prepareMaintenance(envelope: EventEnvelope) {
     ? memoryMaintenanceBoundDataSchema.parse(envelope.data)
     : memoryMaintenanceRecordedDataSchema.parse(envelope.data);
   /** Replace the scope’s maintenance settings, or add one run and any review it completed. */
-  async function applyMaintenance(db: Query, _event: EventEnvelope, position: number) {
+  async function applyMaintenance(db: Query, _event: EventEnvelope, position: number)
+  {
     const values = [envelope.silo, data.scopeId, JSON.stringify(data), position, envelope.time];
     if (binding) {
       await db.query(`INSERT INTO memory_maintenance_bindings

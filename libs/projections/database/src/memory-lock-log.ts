@@ -8,7 +8,8 @@ const memoryLockLogger = createLogger('memory-database');
 type MemoryLockStage = 'connection' | 'configure_wait' | 'advisory_lock' | 'configure_work';
 
 /** Log how long a step took, for Memory commands only. */
-export function logMemoryLockStep(name: string, stage: MemoryLockStage, started: number) {
+export function logMemoryLockStep(name: string, stage: MemoryLockStage, started: number)
+{
   if (!name.startsWith('memory-command:')) {
     return;
   }

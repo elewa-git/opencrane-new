@@ -17,7 +17,8 @@ import { blockTool } from './tool-discovery.ts';
 import type { Catalogue } from './models/tool-catalogue.model.ts';
 
 /** Apply only the choices supported by this review and the saved tool definitions. */
-export function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope): ToolPolicy {
+export function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope): ToolPolicy
+{
   const review = mcpServerReviewedDataSchema.parse(event.data);
   const tools = reviewedToolChoices(state, review, Date.parse(event.time));
   const principalMatchesReviewer = event.principal?.kind === PrincipalKind.Human &&
@@ -94,7 +95,8 @@ export function reviewedToolChoices(state: ToolPolicy,
 }
 
 /** Retain publication only if every saved choice is at least as restrictive. */
-export function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']): boolean {
+export function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']): boolean
+{
   const restrictions = {
     [ToolMode.Allow]: 0,
     [ToolMode.Ask]: 1,
@@ -102,7 +104,8 @@ export function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']):
   };
   for (const tool of tools) {
     /** Find the earlier mode for the same tool before keeping publication active. */
-    function matchesName(previous: ToolPolicy['tools'][number]) {
+    function matchesName(previous: ToolPolicy['tools'][number])
+    {
       return previous.name === tool.name;
     }
     const previous = state.tools.find(matchesName);
@@ -114,7 +117,8 @@ export function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']):
 }
 
 /** Match a review to its account, revision and complete unexpired catalogue. */
-export function matchesReview(state: ToolPolicy, review: Review, now: number): boolean {
+export function matchesReview(state: ToolPolicy, review: Review, now: number): boolean
+{
   return state.checkedAt !== null && state.expiresAt !== null &&
     Date.parse(state.checkedAt) <= now && Date.parse(state.expiresAt) > now &&
     review.catalogueDigest === state.catalogue?.schemaDigest &&

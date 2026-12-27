@@ -9,7 +9,8 @@ import type { Catalogue } from './models/catalogue-watch.model.ts';
 
 /** Update the watch only after the saved evidence is available. */
 export function refreshWatchState(state: ReturnType<typeof newWatch>,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>, catalogue: Catalogue) {
+  policy: Awaited<ReturnType<typeof readToolPolicy>>, catalogue: Catalogue)
+{
   // Bound local freshness by the saved dates, including when another command won the append.
   state.expiresAt = Date.parse(policy.expiresAt ?? '1970-01-01T00:00:00.000Z');
   state.checkedAt = Date.parse(policy.checkedAt ?? '1970-01-01T00:00:00.000Z');
@@ -26,18 +27,21 @@ export function refreshWatchState(state: ReturnType<typeof newWatch>,
 
 /** Record a gap in coverage before renewing an expired catalogue. */
 export function expiryNeedsFailure(state: ReturnType<typeof newWatch>,
-  invalidated: boolean, changed: boolean) {
+  invalidated: boolean, changed: boolean)
+{
   return !invalidated && !changed && state.expiresAt <= Date.now();
 }
 
 /** Prevent calls while review evidence is missing or out of date. */
-export function holdWatch(state: ReturnType<typeof newWatch>) {
+export function holdWatch(state: ReturnType<typeof newWatch>)
+{
   state.held = true;
   state.holdCount += 1;
 }
 
 /** Keep new servers unavailable until the first successful check. */
-export function newWatch() {
+export function newWatch()
+{
   return { monitored: true, held: true, holdCount: 0, driftHeld: false, driftSequence: 0,
     checkedAt: 0, expiresAt: 0, nextCheck: 0, failures: 0,
     active: undefined as Promise<void> | undefined,
@@ -45,7 +49,8 @@ export function newWatch() {
 }
 
 /** Schedule renewal ahead of expiry without starting a busy loop. */
-export function refreshAt(state: ReturnType<typeof newWatch>) {
+export function refreshAt(state: ReturnType<typeof newWatch>)
+{
   const ttlMs = state.expiresAt - state.checkedAt;
   if (ttlMs <= 0) {
     return Date.now() + 1000;

@@ -26,8 +26,10 @@ export function memorySearchTerms(text: string): string[] {
 }
 
 /** Index words for prefix matching and keep complete identifiers for exact matching. */
-export function indexTerms(text: string | null) {
-  if (text === null) return { words: null, identifiers: null };
+export function indexTerms(text: string | null)
+{
+  if (text === null)
+    return { words: null, identifiers: null };
   const terms = memorySearchTerms(text);
   const words: string[] = [];
   const identifiers: string[] = [];
@@ -35,7 +37,8 @@ export function indexTerms(text: string | null) {
     const parts = term.split('-');
     words.push(...parts);
     // PostgreSQL cannot store a lexeme over 2046 bytes. A query is much shorter.
-    if (parts.length > 1 && Buffer.byteLength(term) <= 2046) identifiers.push(term);
+    if (parts.length > 1 && Buffer.byteLength(term) <= 2046)
+      identifiers.push(term);
   }
   return { words: words.join(' '), identifiers };
 }

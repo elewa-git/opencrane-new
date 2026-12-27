@@ -2,7 +2,8 @@
 import type { Query } from '@opencrane/projections/db';
 
 /** Set up searchable facts, revision links and the record of saved changes. */
-export async function create(db: Query): Promise<void> {
+export async function create(db: Query): Promise<void>
+{
   await db.query(`CREATE TABLE IF NOT EXISTS memory_maintenance_runs (
     silo TEXT NOT NULL, scope_id TEXT NOT NULL, event_id TEXT NOT NULL, data JSONB NOT NULL,
     position BIGINT NOT NULL, saved_at TEXT,
@@ -54,7 +55,8 @@ export async function create(db: Query): Promise<void> {
 }
 
 /** Remove every Memory table so that a rebuild can start again. */
-export async function drop(db: Query): Promise<void> {
+export async function drop(db: Query): Promise<void>
+{
   await db.query(`DROP TABLE IF EXISTS memory_maintenance_reviews, memory_maintenance_runs,
     memory_maintenance_bindings,
     memory_dependencies, memory_changes, memory_facts`);

@@ -12,7 +12,8 @@ import type { Projection } from './models/projection.model.ts';
 /** Save one event unless it was already applied. Throw when an earlier event is missing. */
 export async function applyPreparedEvent(
   tx: Query, projection: Projection, stored: StoredEvent, applyEvent: Projection['apply'],
-): Promise<number> {
+): Promise<number>
+{
   const checkpoint = await tx.query<{ sequence: string | number }>(
     "SELECT sequence FROM projection_checkpoints WHERE name = $1", [projection.name],
   );
@@ -41,7 +42,8 @@ export async function applyPreparedEvent(
 }
 
 /** Group only adjacent reply pieces. Never wait for an event beyond the captured history. */
-export async function* replyBatches(events: AsyncIterable<StoredEvent>) {
+export async function* replyBatches(events: AsyncIterable<StoredEvent>)
+{
   let batch: StoredEvent[] = [];
   let bytes = 0;
   for await (const stored of events) {
@@ -69,7 +71,8 @@ export async function* replyBatches(events: AsyncIterable<StoredEvent>) {
  * position, or throw when an event is missing.
  */
 export async function applyReplyBatch(tx: Query, projection: Projection,
-  batch: StoredEvent[], apply: Projection['apply'][]): Promise<number> {
+  batch: StoredEvent[], apply: Projection['apply'][]): Promise<number>
+{
   const checkpoint = await tx.query<{ sequence: string | number }>(
     'SELECT sequence FROM projection_checkpoints WHERE name = $1', [projection.name]);
   let sequence = Number(checkpoint.rows[0]?.sequence);

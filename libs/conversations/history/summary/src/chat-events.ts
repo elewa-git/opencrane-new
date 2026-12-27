@@ -21,7 +21,8 @@ const savedMessage = z.object(messageFields);
 const closedTurn = z.object({ turnId: z.string() });
 
 /** Start with no saved positions so the first read processes the complete conversation. */
-export function emptyChat(): ChatSummary {
+export function emptyChat(): ChatSummary
+{
   return { contentSequence: 0, eventPositions: new Map<string, number>(), eventPositionBytes: 0, stopRows: [],
     created: undefined, conversationClosed: false,
     messages: new Map<string, Message>(), closedTurnIds: new Set(), cleanupEndedTurnIds: new Set(),
@@ -29,7 +30,8 @@ export function emptyChat(): ChatSummary {
 }
 
 /** Keep the facts needed for commands and turn admission as each chat event arrives. */
-export function addChat(summary: ChatSummary, row: StoredEvent) {
+export function addChat(summary: ChatSummary, row: StoredEvent)
+{
   const event = row.event;
   addCommandFacts(summary, row);
   if (event.type === 'agent.memory_context_recorded') {
@@ -49,7 +51,8 @@ export function addChat(summary: ChatSummary, row: StoredEvent) {
   addConversationFacts(summary, row);
   recordClosedTurn(summary, row, closedTurnId);
   closeMemoryContexts(summary, closedTurnId);
-  if (event.report) addReport(summary, event.report, row.sequence);
+  if (event.report)
+    addReport(summary, event.report, row.sequence);
 }
 
 /** Remember the first position of each event ID and the events needed to stop a turn. */

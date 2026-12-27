@@ -46,7 +46,8 @@ function isStatusAuthority(row: StoredEvent) {
 }
 /** Confirm the permission and the events on which it depends. */
 export async function checkReceipts(binding: Binding, memberId: string, facts: StoredEvent[],
-  relation: 'admin' | 'member') {
+  relation: 'admin' | 'member')
+{
   const auth = memberAuthorisation(binding);
   const permission = await auth.check(memberId, relation);
   if (permission.status === 'unavailable') {

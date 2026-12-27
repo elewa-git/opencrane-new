@@ -57,7 +57,8 @@ function matchesAccessLoss(root: Root, event: EventEnvelope) {
     (event.type === 'participant.removed' && fields['participantId'] === root.requesterId);
 }
 /** Require the kind of evidence appropriate to the requested stop. */
-export function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence) {
+export function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence)
+{
   const event = source.event;
   switch (reason) {
     case 'requester_stop': return matchesRequesterStop(root, event);

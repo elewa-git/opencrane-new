@@ -17,7 +17,8 @@ import type { Entry } from './models/audit-entry.model.ts';
  * cannot change the reported outcome.
  */
 export function explain(anchor: Entry, entries: Entry[], signals: Entry[],
-  hasMoreEvidence: boolean): AuditRow {
+  hasMoreEvidence: boolean): AuditRow
+{
   const records = [anchor, ...entries].map(entry => auditResponseSchema.shape.rows.element
     .shape.records.element.parse(entry.metadata)).sort((left, right) => left.position - right.position);
   const summaryEntries = new Map<string, Entry>();

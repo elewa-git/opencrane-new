@@ -22,7 +22,8 @@ import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 import type { Catalogue } from './models/tool-catalogue.model.ts';
 
 /** Reject hosted tool definitions unless the Models worker recorded them. */
-export function requireHostedCaptureSource(event: EventEnvelope, data: EventPayload) {
+export function requireHostedCaptureSource(event: EventEnvelope, data: EventPayload)
+{
   if (event.type !== ToolDiscoveryEventType.Discovered &&
       event.type !== ToolDiscoveryEventType.ToolsChanged) {
     return;
@@ -38,7 +39,8 @@ export function requireHostedCaptureSource(event: EventEnvelope, data: EventPayl
 }
 
 /** Bind a fresh workload to the policy and close publication until a new review. */
-export function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy {
+export function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy
+{
   if (!isModelsWorker(event)) {
     throw new Error('Hosted start requires the models worker');
   }
@@ -55,7 +57,8 @@ export function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequen
 }
 
 /** Require the admitted workload, reject duplicate tools and block undated discoveries. */
-export function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: Catalogue) {
+export function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: Catalogue)
+{
   if (catalogue.hostedRun && !next.hostedRun) {
     throw new Error('Hosted catalogue has no saved start');
   }
@@ -120,12 +123,14 @@ export function applyCheck(
 }
 
 /** Clear a tool’s reviewed status when the review no longer applies. */
-export function blockTool(tool: ToolPolicy['tools'][number]): ToolPolicy['tools'][number] {
+export function blockTool(tool: ToolPolicy['tools'][number]): ToolPolicy['tools'][number]
+{
   return { ...tool, reviewed: false, mode: ToolMode.Block };
 }
 
 /** Suspend the changed catalogue and keep only choices that still match. */
-export function applyChange(next: ToolPolicy, state: ToolPolicy, data: EventPayload) {
+export function applyChange(next: ToolPolicy, state: ToolPolicy, data: EventPayload)
+{
   if (data['catalogue'] === undefined) {
     const tools = state.tools.map(blockTool);
     return { ...next, previousCatalogue: state.catalogue, catalogue: null,
@@ -142,9 +147,11 @@ export function applyChange(next: ToolPolicy, state: ToolPolicy, data: EventPayl
     return changed;
   }
   /** Block the tool if the account, declaration or review digest changed. */
-  function retainUnchangedChoice(tool: ToolPolicy['tools'][number]) {
+  function retainUnchangedChoice(tool: ToolPolicy['tools'][number])
+  {
     /** Find the same named revision in the previous and current declarations. */
-    function matchesRevision(previous: { name: string; revision: string }) {
+    function matchesRevision(previous: { name: string; revision: string })
+    {
       return previous.name === tool.name && previous.revision === tool.revision;
     }
     const previous = state.tools.find(matchesRevision);

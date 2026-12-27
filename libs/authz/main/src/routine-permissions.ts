@@ -27,7 +27,8 @@ async function retiredOwner(store: History | undefined, event: EventEnvelope, ro
  * before Routines had versions leave only a receipt.
  */
 export async function applyRoutine(client: TupleClient, event: EventEnvelope, receipt: Tuple,
-  store?: History) {
+  store?: History)
+{
   const identity = routineRecordIdentitySchema.parse(event.data);
   if (event.subject !== `routine-${identity.routineId}`) {
     throw new Error('Routine subject mismatch');
@@ -56,17 +57,21 @@ export async function applyRoutine(client: TupleClient, event: EventEnvelope, re
     desired.push({ user: silo, object: target, relation: 'active_silo' });
   }
   /** Select a relationship that still has to be added. */
-  function missing(tuple: Tuple) {
+  function missing(tuple: Tuple)
+  {
     /** Recognise a relationship that OpenFGA already has. */
-    function matches(existing: Tuple) {
+    function matches(existing: Tuple)
+    {
       return existing.relation === tuple.relation && existing.user === tuple.user;
     }
     return !current.some(matches);
   }
   /** Select a relationship that no longer applies. */
-  function unwanted(tuple: Tuple) {
+  function unwanted(tuple: Tuple)
+  {
     /** Recognise a relationship that still applies. */
-    function matches(expected: Tuple) {
+    function matches(expected: Tuple)
+    {
       return expected.relation === tuple.relation && expected.user === tuple.user;
     }
     return !desired.some(matches);

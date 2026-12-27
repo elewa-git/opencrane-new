@@ -22,6 +22,7 @@ export class ChildRequestRace extends ChildRequestChanged {}
 export class ChildRequestFailed extends ChatConflict {}
 
 /** Decline the request without revealing which parent record was missing. */
-export function refused(): never {
+export function refused(): never
+{
   throw new ChildRequestRefused('Child request unavailable');
 }

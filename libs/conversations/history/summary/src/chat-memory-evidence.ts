@@ -11,14 +11,17 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-conte
 import type { ChatSummary } from './chat-summary.types.ts';
 
 /** Keep command reads available when a Memory reader must fail. */
-export function retainMemoryContext(summary: ChatSummary, row: StoredEvent) {
-  if (summary.memoryFailure !== undefined) return;
+export function retainMemoryContext(summary: ChatSummary, row: StoredEvent)
+{
+  if (summary.memoryFailure !== undefined)
+    return;
   try {
     addMemoryContext(summary, row);
   } catch (error) {
     // Keep chat commands available, but preserve the refusal for every memory reader.
     summary.memoryFailure = 'Memory evidence unavailable';
-    if (error instanceof Error) summary.memoryFailure = error.message;
+    if (error instanceof Error)
+      summary.memoryFailure = error.message;
   }
 }
 
@@ -40,7 +43,8 @@ function addMemoryContext(summary: ChatSummary, row: StoredEvent) {
 }
 
 /** End the matching Memory context as soon as the turn ends. */
-export function closeMemoryContexts(summary: ChatSummary, turnId: string | undefined) {
+export function closeMemoryContexts(summary: ChatSummary, turnId: string | undefined)
+{
   if (turnId !== undefined) {
     const context = summary.memoryContexts.get(turnId);
     if (context) {
@@ -51,7 +55,8 @@ export function closeMemoryContexts(summary: ChatSummary, turnId: string | undef
 }
 
 /** Return a private copy that reflects conversation closure even after a late recall. */
-export function memoryContextFacts(summary: ChatSummary, turnId: string) {
+export function memoryContextFacts(summary: ChatSummary, turnId: string)
+{
   const context = structuredClone(summary.memoryContexts.get(turnId));
   if (context && summary.conversationClosed) {
     // Keep closure separate from evidence: a recall append can finish after the

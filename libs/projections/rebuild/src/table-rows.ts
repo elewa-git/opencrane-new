@@ -4,6 +4,7 @@ import type { Query } from "@opencrane/projections/db";
 /**
  * Return every row. Pass only fixed table and column names, because they become part of the SQL.
  */
-export async function rows(db: Query, table: string, order: string) {
+export async function rows(db: Query, table: string, order: string)
+{
   return (await db.query(`SELECT * FROM ${table} ORDER BY ${order}`)).rows;
 }

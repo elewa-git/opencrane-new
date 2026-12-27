@@ -11,7 +11,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Survey, SavedStep } from './models/survey.model.ts';
 
 /** Clear the answers for a new attempt. Keep a welcome that the member already finished. */
-export function restartSurvey(survey: Survey, event: EventEnvelope) {
+export function restartSurvey(survey: Survey, event: EventEnvelope)
+{
   const data = surveyGenerationDataSchema.parse(event.data);
   if (data.generation !== survey.generation + 1) {
     throw new Error('Invalid survey generation');
@@ -19,7 +20,8 @@ export function restartSurvey(survey: Survey, event: EventEnvelope) {
   survey.generation = data.generation;
   survey.steps = [];
   survey.nextStep = 1;
-  if (survey.welcome?.status !== 'completed') delete survey.welcome;
+  if (survey.welcome?.status !== 'completed')
+    delete survey.welcome;
   delete survey.currentRevision;
   delete survey.currentRevisionId;
 }
@@ -32,7 +34,8 @@ export function surveyCanBeSkipped(skipped: boolean | undefined, completed: bool
 }
 
 /** Record that the member skipped the current survey. */
-export function skipSurvey(survey: Survey, generation: number) {
+export function skipSurvey(survey: Survey, generation: number)
+{
   if (generation !== survey.generation ||
       !surveyCanBeSkipped(survey.skipped, survey.welcome?.status === 'completed')) {
     throw new Error('Invalid survey skip');
@@ -41,7 +44,8 @@ export function skipSurvey(survey: Survey, generation: number) {
 }
 
 /** Record approval only for the revision the member can currently see. */
-export function approvePersona(survey: Survey, event: EventEnvelope) {
+export function approvePersona(survey: Survey, event: EventEnvelope)
+{
   const approved = personaApprovedDataSchema.parse(event.data);
   if (approved.generation !== survey.generation ||
       approved.revision !== survey.currentRevision ||
@@ -54,7 +58,8 @@ export function approvePersona(survey: Survey, event: EventEnvelope) {
 }
 
 /** Save one answer and remove any later ones. The member must then review a new persona. */
-export function saveStep(survey: Survey, event: EventEnvelope, position: number, commandId: string) {
+export function saveStep(survey: Survey, event: EventEnvelope, position: number, commandId: string)
+{
   const data = surveyStepSavedDataSchema.parse(event.data);
   if (data.generation !== survey.generation || data.step > survey.steps.length + 1) {
     throw new Error('Invalid survey progress');
@@ -68,5 +73,6 @@ export function saveStep(survey: Survey, event: EventEnvelope, position: number,
   survey.nextStep = data.step === 4 ? null : data.step + 1;
   delete survey.currentRevision;
   delete survey.currentRevisionId;
-  if (survey.welcome?.status !== 'completed') delete survey.welcome;
+  if (survey.welcome?.status !== 'completed')
+    delete survey.welcome;
 }

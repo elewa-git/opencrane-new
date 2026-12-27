@@ -50,7 +50,8 @@ export const commandSchema = z.discriminatedUnion('action', [
 export type BindingInput = z.infer<typeof commandSchema> & BindingIdentity;
 
 /** Validate the fields of a saved binding before comparing choices. */
-export function parseBinding(row: StoredEvent): BindingPayload {
+export function parseBinding(row: StoredEvent): BindingPayload
+{
   if (row.event.type !== 'provider.model_binding_set') {
     throw new ProviderConflict();
   }
@@ -74,7 +75,8 @@ function sameBinding(left: BindingPayload, right: BindingPayload): boolean {
 
 /** Confirm that the saved event matches the requested change. */
 export function reconcileBinding(saved: StoredEvent, silo: string, commandId: string,
-  recorded: BindingPayload, payload: BindingPayload) {
+  recorded: BindingPayload, payload: BindingPayload)
+{
   const event = saved.event;
   if (event.silo !== silo || event.subject !== `provider-${payload.providerId}` ||
     event.commandId !== commandId || event.principal?.kind !== 'human' ||
@@ -86,7 +88,8 @@ export function reconcileBinding(saved: StoredEvent, silo: string, commandId: st
 
 /** Keep the previous model when pausing a binding. */
 export function bindingPayload(input: BindingInput, providerId: string, memberId: string,
-  previous: BindingPayload | undefined, hasSourceRevision: boolean) {
+  previous: BindingPayload | undefined, hasSourceRevision: boolean)
+{
   const model = input.action === 'pause' ? previous?.model : input.model;
   const payload = {
     providerId, revision: input.expectedRevision, changedBy: memberId,

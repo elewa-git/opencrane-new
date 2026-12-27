@@ -44,7 +44,8 @@ function addLegacy(summary: Legacy, row: StoredEvent) {
 }
 
 /** Detect unfinished turns that still rely on the previous route. */
-export function hasLegacy(summary: Legacy) {
+export function hasLegacy(summary: Legacy)
+{
   for (const turns of summary.values()) {
     for (const active of turns.values()) {
       if (active) {

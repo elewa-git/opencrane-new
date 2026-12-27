@@ -31,7 +31,8 @@ export interface RoutineState {
   readonly executionAvailable: false;
 }
 /** Apply a complete definition without reviving a retired routine or changing its owner. */
-function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: boolean) {
+function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: boolean)
+{
   const definition = schemas.routineDefinitionEventSchema.parse(event.data);
   if (state.status === 'retired' ||
       (state.status === 'legacy-needs-migration' && hasHistory &&
@@ -45,7 +46,8 @@ function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: b
   return { ...state, definition, status: definition.status };
 }
 /** Open a run only when it matches the active saved definition. */
-function saveRun(state: RoutineState, event: EventEnvelope): RoutineState {
+function saveRun(state: RoutineState, event: EventEnvelope): RoutineState
+{
   const run = schemas.routineDueSchema.parse(event.data);
   if (state.lastRun?.occurrenceId === run.occurrenceId) {
     return state;
@@ -69,7 +71,8 @@ function saveRun(state: RoutineState, event: EventEnvelope): RoutineState {
   return { ...state, activeRun: run, activation: null, stopRequested: false };
 }
 /** Close the open run and keep its first finish. */
-function finishRun(state: RoutineState, event: EventEnvelope): RoutineState {
+function finishRun(state: RoutineState, event: EventEnvelope): RoutineState
+{
   const finished = schemas.routineFinishedSchema.parse(event.data);
   if (state.lastRun?.occurrenceId === finished.occurrenceId) {
     return state;
@@ -78,7 +81,8 @@ function finishRun(state: RoutineState, event: EventEnvelope): RoutineState {
   return { ...state, activeRun: null, activation: null, lastRun: finished };
 }
 /** Apply a pause, resume or retirement to a defined routine. */
-function saveControl(state: RoutineState, event: EventEnvelope): RoutineState {
+function saveControl(state: RoutineState, event: EventEnvelope): RoutineState
+{
   if (!state.definition || state.status === 'retired') {
     return state;
   }
@@ -98,7 +102,8 @@ function saveControl(state: RoutineState, event: EventEnvelope): RoutineState {
 function requireActiveRun(state: RoutineState, binding: {
   occurrenceId: string; rootId: string; conversationId: string; messageId: string; turnId: string;
   definitionRevision: number; scheduleRevision: number; controlRevision: number;
-}) {
+})
+{
   const run = state.activeRun;
   if (!run || run.occurrenceId !== binding.occurrenceId || run.rootId !== binding.rootId ||
       run.conversationId !== binding.conversationId || run.messageId !== binding.messageId ||
@@ -109,7 +114,8 @@ function requireActiveRun(state: RoutineState, binding: {
   }
 }
 /** Apply admissions, stops, reassignment and schedule progress. */
-function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState {
+function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState
+{
   if (event.type === 'routine.run_activation_admitted') {
     const activation = schemas.routineActivationSchema.parse(event.data);
     requireActiveRun(state, activation);
@@ -151,7 +157,8 @@ function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState 
 }
 /** Refuse an event from another routine or installation. */
 function requireRoutineStream(previous: RoutineState | undefined,
-  event: EventEnvelope, routineId: string) {
+  event: EventEnvelope, routineId: string)
+{
   if (event.subject !== `routine-${routineId}` ||
       (previous && (previous.silo !== event.silo || previous.routineId !== routineId))) {
     throw new Error('Routine history belongs to another stream');
@@ -159,7 +166,8 @@ function requireRoutineStream(previous: RoutineState | undefined,
 }
 /** Send each event to the rule for its type. */
 function applyModernEvent(state: RoutineState, event: EventEnvelope,
-  hasHistory: boolean): RoutineState {
+  hasHistory: boolean): RoutineState
+{
   switch (event.type) {
     case 'routine.created':
     case 'routine.updated':
@@ -178,7 +186,8 @@ function applyModernEvent(state: RoutineState, event: EventEnvelope,
 }
 /** Rebuild routine facts without I/O, clock reads, permissions or execution. */
 export function foldRoutine(previous: RoutineState | undefined,
-  input: EventEnvelope): RoutineState {
+  input: EventEnvelope): RoutineState
+{
   const checked = parseEventByType(input);
   if (!checked.success || !input.type.startsWith('routine.')) {
     throw new Error('Invalid routine event');

@@ -5,19 +5,22 @@ import type { providerRoutinePresence } from '@opencrane/projections-routines/pr
 /** Keep the checked routine position and generation with its result. */
 export async function routineSummary(
   check: PromiseSettledResult<Awaited<ReturnType<typeof providerRoutinePresence>>>, deadline: number,
-) {
+)
+{
   if (check.status === 'rejected') {
     return { status: 'unavailable' as const, version: [] };
   }
   const presence = check.value;
   const version = [presence.position, presence.generation];
-  if (!await presence.checkCurrent(deadline)) return { status: 'unavailable' as const, version };
+  if (!await presence.checkCurrent(deadline))
+    return { status: 'unavailable' as const, version };
   return { status: presence.status, version };
 }
 
 /** Distinguish a confirmed absence of routines from an incomplete check. */
 export function routineAbsence(status: 'absent' | 'unsupported' | 'unavailable', unavailable: Set<string>,
-  absenceChecked: boolean) {
+  absenceChecked: boolean)
+{
   if (status === 'unsupported') {
     unavailable.add('routine');
     return { status: 'unsupported_history' as const, message: 'Not available yet' };
@@ -32,9 +35,11 @@ export function routineAbsence(status: 'absent' | 'unsupported' | 'unavailable',
 
 /** Do not infer absence from unsupported records or an incomplete review. */
 export function versionAbsence(rows: StoredEvent[], category: string, unavailable: Set<string>,
-  absenceChecked: boolean) {
+  absenceChecked: boolean)
+{
   for (const row of rows) {
-    if (!row.event.type.startsWith(`${category}.`)) continue;
+    if (!row.event.type.startsWith(`${category}.`))
+      continue;
     unavailable.add(category);
     return { status: 'unsupported_history' as const, message: 'Not available yet' };
   }

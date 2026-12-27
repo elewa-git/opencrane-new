@@ -4,12 +4,14 @@ import type { RoutineState } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 /** Recognise a pause or retirement that prevents a routine from continuing. */
-export function isLifecycleProhibition(event: EventEnvelope) {
+export function isLifecycleProhibition(event: EventEnvelope)
+{
   return event.type === 'routine.paused' || event.type === 'routine.retired';
 }
 
 /** Identify the run that was active before a pause or retirement. */
-export function lifecycleRun(state: RoutineState | undefined, event: EventEnvelope) {
+export function lifecycleRun(state: RoutineState | undefined, event: EventEnvelope)
+{
   const control = routineControlSchema.parse(event.data);
   const saved = state?.definition;
   const run = state?.activeRun;
@@ -34,7 +36,8 @@ function sameFrozenDefinition(state: RoutineState) {
     saved.scheduleRevision === run.scheduleRevision && saved.controlRevision === run.controlRevision;
 }
 /** Tie an access pause to the run already claimed at that position. */
-export function accessPauseRun(state: RoutineState | undefined, position: number, claimPosition: number) {
+export function accessPauseRun(state: RoutineState | undefined, position: number, claimPosition: number)
+{
   if (!state?.activeRun || !state.definition || state.status === 'retired' || claimPosition < 1 ||
       position <= claimPosition || position <= (state.activation?.admission.position ?? 0) ||
       !sameFrozenDefinition(state)) {

@@ -21,7 +21,8 @@ export async function applyIdentity(
   event: EventEnvelope,
   data: unknown,
   id: string,
-): Promise<void> {
+): Promise<void>
+{
   if (event.type === 'silo.owner_bootstrapped') {
     const owner = siloOwnerBootstrappedDataSchema.parse(data);
     if (event.principal?.kind !== 'human' || event.principal.id !== owner.identity.sub) {

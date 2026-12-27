@@ -6,7 +6,8 @@ import type { Binding, Policy } from './models/approval-request.model.ts';
 
 /** Check every argument and bind the approval id before a retry can create another card. */
 export function prepareApproval(silo: string, bound: Binding,
-  policy: Policy) {
+  policy: Policy)
+{
   const args = policy.args.value;
   const review = policy.review;
   if (!review || !(args instanceof Map) || !policy.revision) {
@@ -17,7 +18,8 @@ export function prepareApproval(silo: string, bound: Binding,
     throw new Error('Unreviewed arguments');
   }
   for (const field of args.keys()) {
-    if (!reviewedFields.has(field)) throw new Error('Unreviewed arguments');
+    if (!reviewedFields.has(field))
+      throw new Error('Unreviewed arguments');
   }
   const missingFields: string[] = [];
   for (const field of review.fields) {

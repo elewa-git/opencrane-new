@@ -52,7 +52,8 @@ function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
  */
 export function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
   policy: ReturnType<typeof toolPolicyFromRows>, endpointDigest: string | undefined,
-  purpose: 'personal' | 'company') {
+  purpose: 'personal' | 'company')
+{
   if (configuration.serverId !== policy.serverId || configuration.connectionId !== policy.connectionId ||
       configuration.endpointDigest !== endpointDigest ||
       !oauthPolicyCurrent(policy, configuration.policyRevision, purpose)) {

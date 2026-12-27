@@ -33,7 +33,8 @@ function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
 }
 
 /** Give the grant handler just the answer it needs. */
-export function completedMemoryOnboarding(state: MemoryOnboarding) {
+export function completedMemoryOnboarding(state: MemoryOnboarding)
+{
   return state.completed;
 }
 
