@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
-import type { ScanVerdict } from './scan.types.ts';
+import type { ScannerSettings, ScanVerdict, UploadBinding } from './scan.types.ts';
 import { FileUnavailable } from '@opencrane/files/refusals';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
@@ -31,16 +31,6 @@ const resultSchema = z.strictObject({
 /** Carry only a complete reply that passed the scanner's strict wire schema. */
 type ScanReply = z.infer<typeof resultSchema>;
 
-interface ScannerSettings {
-  url: string | undefined;
-  caFile: string | undefined;
-  privateKeyPath: string | undefined;
-  issuer: string | undefined;
-  manifestDigest?: string | undefined;
-  approvedManifestFile?: string | undefined;
-  silo: string;
-}
-interface UploadBinding { silo: string; fileId: string }
 
 /** Stop the upload when a required scanner check fails. */
 function requireScan(condition: boolean | string | undefined): asserts condition {

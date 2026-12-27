@@ -17,7 +17,8 @@ If access has changed, discard the reply. Only the conditional append in
 
 ## Scanner
 
-Import `scanFile` from `@opencrane/files-scanning`.
+Import `scanFile` from `@opencrane/files-scanning`. Use `ScannerSettings` and
+`UploadBinding` from `@opencrane/files-scanning/types` to supply its arguments.
 [scanFile(settings, bytes, binding)](src/scanner.ts) needs an HTTPS URL ending
 in `/scan/upload`, a CA file, a private key path, an issuer and a silo. Supply
 one manifest digest or a file containing one or two approved digests. The

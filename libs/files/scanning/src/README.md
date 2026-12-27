@@ -9,7 +9,7 @@ Refuse mismatched replies. Recheck the approved list and expiry before accepting
 ## Main files
 
 [scanner.ts](scanner.ts) checks the HTTPS result and returns a function that rechecks it.
-[scan.types.ts](scan.types.ts) derives the result type from the event contract.
+[scan.types.ts](scan.types.ts) describes trusted settings, upload identity and the verdict.
 
 ## How it connects
 
