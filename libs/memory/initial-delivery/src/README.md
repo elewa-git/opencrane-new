@@ -12,6 +12,7 @@ a fact. Check again before returning the preview.
 
 - [access.ts](access.ts) confirms membership and remembers the permissions
   checked for this load.
+- [delivery-policy.ts](delivery-policy.ts) identifies the grants to check at each handover.
 - [delivery.ts](delivery.ts) records the selected revisions. It checks
   the keys, turn and access again before handing over the text once.
 - [initial.types.ts](initial.types.ts) ties permission checks and saved revisions to one turn.

@@ -32,6 +32,14 @@ Before `consume()` hands the block to Server, check current grants, the
 recorded turn and the selected revisions. Clear the text before calling
 the consumer. A lost reply cannot cause a second handover.
 
+## Delivery checks
+
+[Delivery policy](src/delivery-policy.ts) lists the permission streams checked
+before saving a preparation or a load and releasing the selected text.
+Use the [Memory event values](../../events/memory/context/src/values.ts) to record
+the action and delivery. The [read contract](../../protocol/memory/reads/src/read-values.ts)
+supplies the collection and fact categories for preview. A receipt does not dispatch a turn.
+
 ## Tests
 
 Use the [Server test services](../../../apps/server/README.robot.md#test-dependencies)
