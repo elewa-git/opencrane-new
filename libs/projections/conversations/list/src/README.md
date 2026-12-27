@@ -14,6 +14,8 @@ order. Its second query uses the conversation generation to detect a rebuild.
 [Page order](order.ts) compares visible positions after Server checks access
 and tells Server when a full scan might have missed another result.
 
+[Sort keys](order.types.ts) give the welcome row the same two positions as each visible chat.
+
 ## How it connects
 
 [Main](../../../main/src/conversations.ts) updates the tables.
