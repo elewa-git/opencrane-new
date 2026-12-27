@@ -9,7 +9,8 @@ waiting for outstanding messages and the Computer’s final reply.
 
 ## Main files
 
-[Writer leases](writer-lease.ts) handle grants, renewals and returns. Its
+[Commands](commands.ts) checks the identifying fields and expiry dates.
+[Writer leases](writer-lease.ts) handle grants, renewals and returns. The
 `WriterSlot` checks the current session and stops input when it loses permission.
 
 ## How it connects
