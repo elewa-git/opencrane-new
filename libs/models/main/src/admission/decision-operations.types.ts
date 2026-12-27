@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
 
+import type { Binding } from '@opencrane/authz/client';
 import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 
 /** Verify the computer pass with the issuer and keys of this installation. */
@@ -14,6 +15,17 @@ export interface DecisionIssuer
   jwks: JSONWebKeySet;
   /** Accept only passes from this installation. */
   issuer: string;
+}
+
+/** Verify a signed spending choice against the current member and the original writer. */
+export interface BudgetCommandAuthority
+{
+  /** Use only this installation's issuer and public verification keys. */
+  identity: DecisionIssuer;
+  /** Check membership and administrator access within this silo. */
+  binding: Binding;
+  /** Check the original writer session without extending the caller's access deadline. */
+  requireLease: (deadline: number) => Promise<void>;
 }
 
 /** Keep a private listener's trusted issuer with the silo it serves. */
