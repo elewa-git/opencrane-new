@@ -28,7 +28,7 @@ import {
   nativeDelegationTask,
 } from '@opencrane/events-computers/delegation';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { chatTask } from '@opencrane/models/routing';
+import { chatTask } from '@opencrane/models-routing';
 import {
   TurnExecutionMode,
   TurnStatus,

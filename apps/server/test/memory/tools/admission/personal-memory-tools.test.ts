@@ -12,7 +12,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { losslessJson } from '@opencrane/events-json';
-import { privateCallers } from '@opencrane/models/private-callers';
+import { privateCallers } from '@opencrane/computers-private-callers';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';

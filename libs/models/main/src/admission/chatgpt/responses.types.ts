@@ -4,8 +4,8 @@ import type { z } from 'zod';
 
 import type { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
-import type { AnswerField } from '../response-values.ts';
-import type { LocalCall, ModelRequest } from '../model-request.types.ts';
+import type { AnswerField } from '@opencrane/models-requests/values';
+import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';
 import type { manageUsageUrl } from './provider.ts';
 import type { ChatGptRenewal } from './renewal.ts';
 

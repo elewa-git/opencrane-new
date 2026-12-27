@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { privateCallers } from '@opencrane/models/private-callers';
+import { privateCallers } from '@opencrane/computers-private-callers';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { privateCatalogue, privateToolOffer }
   from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';

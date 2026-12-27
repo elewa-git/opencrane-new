@@ -125,7 +125,7 @@ to `createChatGptGrantsFromFile`. Without it, `reply(silo, memberId, request, fr
 returns `unavailable` before renewal. The provider handles a bearer token inside models
 and must honour the request's 15-second abort signal. There is no default network sender.
 
-[The request checks](../admission/model-request.ts) require streaming and supported local tools.
+[The request checks](../../../requests/src/model-request.ts) require streaming and supported local tools.
 The personal JSON body sets `store` to `false` and omits `max_output_tokens`. The original
 request keeps its output bound for organisation spending checks. Reject a personal body
 over 1 MiB before renewal. After renewal, check the caller again before joining the member’s
@@ -139,10 +139,10 @@ for a reply. Only the stand-in receives the authenticated POST to `/v1/responses
 
 Use `@opencrane/models/chatgpt-responses` for the
 [provider type](../admission/chatgpt/responses.types.ts).
-[Request validation](../admission/model-request.ts) checks each function parameter
+[Request validation](../../../requests/src/model-request.ts) checks each function parameter
 as JSON even when supplied directly. Keep the full item until its completion
 event, then check the status, tool kind and allowed fields. The reader and
-[stand-in](stand-in.ts) use the same [event names](../admission/response-values.ts).
+[stand-in](stand-in.ts) use the same [event names](../../../requests/src/response-values.ts).
 
 [The reply reader](../admission/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It joins text deltas and accepts completed function and custom calls

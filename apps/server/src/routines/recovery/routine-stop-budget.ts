@@ -10,7 +10,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import { chatTask } from '@opencrane/models/routing';
+import { chatTask } from '@opencrane/models-routing';
 import { nativeTurnCompleted } from '@opencrane/events-conversations-turns/fields';
 
 import { finishRoutine } from './routine-finish.ts';

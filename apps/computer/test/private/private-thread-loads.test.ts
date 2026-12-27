@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { checkPrivateTurnTools, buildPrivateTurnMemoryTools }
   from '@opencrane/tools-offers/turn-tools';
-import { privateCallers } from '@opencrane/models/private-callers';
+import { privateCallers } from '@opencrane/computers-private-callers';
 import { MemoryExample, privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { Method, type ProxyMethod } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';

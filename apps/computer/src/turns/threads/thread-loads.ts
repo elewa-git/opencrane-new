@@ -5,7 +5,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 import { computerSessionConfiguration, type computerSessionInstructions } from '../../codex/codex-config.ts';
 import { CodexPolicy, CodexRequest, CodexSandbox } from '../../codex/notifications/requests.ts';
 import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';

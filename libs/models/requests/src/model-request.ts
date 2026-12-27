@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { models } from '@opencrane/models-pricing';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { chatOutputLimit } from '../selection/routing.ts';
+import { chatOutputLimit } from '@opencrane/models-routing';
 import { AnswerField } from './response-values.ts';
 
 /** Match a model's local tool call to a tool offered on this request. */

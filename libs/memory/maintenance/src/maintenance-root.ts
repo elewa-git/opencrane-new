@@ -28,7 +28,7 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { decisionProvider } from '@opencrane/models/decision-provider';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { RootBudgetRefused } from '@opencrane/models/root-budget';
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';

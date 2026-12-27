@@ -18,9 +18,11 @@ assert helper.samefile(protection / 'runner-protection.node')
 assert not Path('/app/libs/events/src/digest.ts').exists()
 assert not Path('/app/node_modules/@opencrane/events-json').exists()
 assert not Path('/app/libs/events/src/memory-text.ts').exists()
-assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
+assert not Path('/app/node_modules/@opencrane/models').exists()
 # Check the individual files reached through the exact workspace links Node follows.
 for package, module in [
+    ('models-routing', 'routing.ts'),
+    ('computers-private-callers', 'private-callers.ts'),
     ('events-agents', 'kinds.ts'),
     ('events-computers-control', 'stop-proof.ts'),
     ('events-conversations-reports', 'native.ts'),

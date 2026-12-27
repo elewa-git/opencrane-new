@@ -4,7 +4,7 @@ import { chatGptPlanOfferIdSchema } from '@opencrane/protocol-models-chatgpt/pla
 import type { ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan/types';
 import { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { modelForTask } from '../../selection/routing.ts';
+import { modelForTask } from '@opencrane/models-routing';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { credentialStore } from '@opencrane/secrets/chatgpt';
 import { reportFailure, requireFresh } from './diagnostics.ts';

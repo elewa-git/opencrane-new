@@ -4,7 +4,7 @@ import { it } from 'vitest';
 
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
-import { chatGptRequestBody, requestSchema } from '../src/admission/model-request.ts';
+import { chatGptRequestBody, requestSchema } from '@opencrane/models-requests';
 import codexFollowUp from './fixtures/codex-0.159.2-follow-up.json' with { type: 'json' };
 
 const exampleCall = 'custom_tool_call';

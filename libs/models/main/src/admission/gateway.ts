@@ -7,7 +7,7 @@ import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatc
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
-import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
+import { personalResponsesPath, responsesPath } from '@opencrane/models-routing';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
 import { appendFile, type FileHandle, open, readFile, writeFile } from 'node:fs/promises';

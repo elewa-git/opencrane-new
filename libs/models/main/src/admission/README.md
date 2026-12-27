@@ -44,7 +44,7 @@ Check permission again before making the connection and while it stays open.
 - [Signed commands](../../../decision-request/src/signed-value.validator.ts) keep the original fields until the
   budget or provider service has checked the signature.
 - [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
-- [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.
+- [private-callers.ts](../../../../computers/private-callers/src/private-callers.ts) keeps a private turn tied to its computer thread.
 - [Grant lists](access-projection.ts) show where each permission came from and
   whether the tables include the latest changes.
 - [Grant errors](access-change-errors.ts) distinguish a conflict from an uncertain change.
@@ -62,9 +62,9 @@ Check permission again before making the connection and while it stays open.
   where it records usage. [gateway.ts](gateway.ts) verifies the binary before
   [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
   The last read rejects a truncated report so the writer can flag a failed shutdown.
-- [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
-  [Request types](model-request.types.ts) describe those checked values.
-- [response-values.ts](response-values.ts) names the provider's answer fields and
+- [model-request.ts](../../../requests/src/model-request.ts) checks the model, output limit and tool requests.
+  [Request types](../../../requests/src/model-request.types.ts) describe those checked values.
+- [response-values.ts](../../../requests/src/response-values.ts) names the provider's answer fields and
   the events the personal plan reader and simulated provider share.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.

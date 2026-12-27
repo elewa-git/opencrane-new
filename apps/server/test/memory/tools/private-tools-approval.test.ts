@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished } from 'vitest';
-import { privateCallers } from '@opencrane/models/private-callers';
+import { privateCallers } from '@opencrane/computers-private-callers';
 import { privateCatalogue } from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { buildPrivateTurnRecallTools, buildPrivateTurnRememberTools, checkPrivateTurnTools }
   from '@opencrane/tools-offers/turn-tools';

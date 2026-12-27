@@ -23,7 +23,7 @@ import type {
   Computer, Descendant, NativeReservation, NativeTurn, SignedTurn,
 } from './native-call.types.ts';
 import type { BudgetActor } from './budgets/actor.ts';
-import { requestSchema } from './admission/model-request.ts';
+import { requestSchema } from '@opencrane/models-requests';
 import { grantModelCall } from './call-retry.ts';
 
 const claimsRefusedMessage = 'Descendant claim refused';

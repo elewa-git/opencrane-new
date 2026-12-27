@@ -76,7 +76,8 @@ run docker run --rm --network none \
 run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
   -v "$PWD/../../libs/isolation/protection/src:/expected/protection:ro" \
-  -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
+  -v "$PWD/../../libs/models/routing/src/routing.ts:/expected/models-routing/routing.ts:ro" \
+  -v "$PWD/../../libs/computers/private-callers/src/private-callers.ts:/expected/computers-private-callers/private-callers.ts:ro" \
   -v "$PWD/../../libs/events/agents/main/src/kinds.ts:/expected/events-agents/kinds.ts:ro" \
   -v "$PWD/../../libs/events/computers/control/src/stop-proof.ts:/expected/events-computers-control/stop-proof.ts:ro" \
   -v "$PWD/../../libs/events/conversations/turns/src/fields.ts:/expected/events-conversations-turns/fields.ts:ro" \

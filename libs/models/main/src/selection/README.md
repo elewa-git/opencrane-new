@@ -18,7 +18,7 @@ settings. Preserve a saved pause when the installation repeats its setup.
 ## Main files
 
 - [Pricing](../../../pricing/README.md) keeps the model list, prices and token charges in one place.
-- [routing.ts](routing.ts) supplies the built-in model and request limits for a task.
+- [routing.ts](../../../routing/src/routing.ts) supplies the built-in model and request limits for a task.
 - [Providers](providers/README.md) explains how an admin picks a model or reviews a replacement.
 
 ## How it connects
@@ -48,7 +48,7 @@ flowchart TD
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/models/main/test/routing.test.ts` from the repository
+Run `nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts` from the repository
 root. The test checks the task choices without contacting a provider.
 Run `nice -n 10 npx vitest run libs/models/pricing/test/pricing.test.ts` to check
 the two price tiers, cached input and charges for writing to the cache.

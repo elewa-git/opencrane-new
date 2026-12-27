@@ -964,7 +964,7 @@ libs/models/main/src/
 
 | Starting point in `libs/models/src` | Proposed owner |
 | --- | --- |
-| `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
+| `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models-routing` export used by the computer image. |
 | `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Approver handles runtime permission checks. Models keeps personal plan choices. |
 | `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models supplies pricing. Budgets replays limits, reservations and final charges in integer euro cents. Accounting updates the spending tables. Projections supplies the indexes and compares batches. |
 | `ownership*.ts` | People owns ownership and changes to grants. |

@@ -6,7 +6,7 @@ import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events-json';
-import type { privateCallers } from '@opencrane/models/private-callers';
+import type { privateCallers } from '@opencrane/computers-private-callers';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
   memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
@@ -18,7 +18,7 @@ import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/mod
 import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
 import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { chatTask } from '@opencrane/models/routing';
+import { chatTask } from '@opencrane/models-routing';
 import { PersonalConnectionReason } from '@opencrane/protocol-tools-personal';
 import type { ToolSubject, TurnToolServerState } from './turn-tools.types.ts';
 import { personalRecallQualified } from './recall-qualification.ts';

@@ -54,7 +54,7 @@ This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/admission/main/src/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
-imports the [routing rules](src/selection/routing.ts) from `@opencrane/models/routing`.
+imports the [routing rules](../routing/src/routing.ts) from `@opencrane/models-routing`.
 Use the [package exports](package.json) to load only the module you need. A caller
 that calculates a route does not need to load the budget writer or the gateway.
 The welcome flow in `libs/agents` uses the same identity
@@ -159,14 +159,14 @@ set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
 
 ```sh
 nice -n 10 npm run typecheck -w libs/models/main
-nice -n 10 npx vitest run libs/models/main/test/routing.test.ts libs/models/main/test/model-request.test.ts
+nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts libs/models/main/test/model-request.test.ts
 nice -n 10 npx vitest run libs/models/main/test/reconcile.test.ts
 ```
 
 To look up the model for a chat message without starting a paid call, use
 
 ```ts
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 
 const model = modelForTask('chat_turn');
 ```

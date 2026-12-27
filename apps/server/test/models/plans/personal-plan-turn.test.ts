@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createChatGptGrantsFromFile } from '@opencrane/models/chatgpt-link';
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';

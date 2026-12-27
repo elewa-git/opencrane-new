@@ -177,7 +177,7 @@ exact time limits, zero reservations, zero reserved and spent cents, and no prov
 
 `privateCallers` is the unchanged registry formerly in `apps/computer/src`.
 The computer proxy and disabled server recall assembly use this one implementation.
-The computer imports the `@opencrane/models/private-callers` entry point. Its image
+The computer imports the `@opencrane/computers-private-callers` entry point. Its image
 copies that file and the package metadata; it does not load the main entry point
 or install the library's server dependencies. The registry uses only `node:crypto`.
 Registration records the conversation, turn, computer generation, input generation

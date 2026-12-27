@@ -13,9 +13,9 @@ import type { Credential } from '@opencrane/secrets/chatgpt-schema';
 import { readResponse, readResponseText } from '@opencrane/secrets/connection-custody-response';
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
 
-import { chatGptRequestBody, localCall, requestSchema, ToolKind } from '../model-request.ts';
-import type { LocalCall, ModelRequest } from '../model-request.types.ts';
-import { AnswerField, ResponseEvent } from '../response-values.ts';
+import { chatGptRequestBody, localCall, requestSchema, ToolKind } from '@opencrane/models-requests';
+import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';
+import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
 import { reportFailure, requireFresh } from './diagnostics.ts';
 import { createPlanOffers, planReference } from './plan.ts';
 import { manageUsageUrl, responsesEndpoint } from './provider.ts';

@@ -2,7 +2,7 @@
 
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { CodexPolicy, CodexSandbox } from '../../codex/notifications/requests.ts';
 import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';

@@ -103,19 +103,19 @@ tables in PostgreSQL from those events.
 
 ## How to run or test it
 
-Run from the repository root. The [routing tests](main/test/routing.test.ts)
+Run from the repository root. The [routing tests](routing/test/routing.test.ts)
 check model choices and rejection of unknown tasks without a provider account.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/models
-nice -n 10 npx vitest run libs/models/main/test/routing.test.ts
+nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts
 ```
 
 Look up the model for a summary. This only reads the routing rules and
 incurs no charge.
 
 ```ts
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 
 const summaryModel = modelForTask('summary');
 ```

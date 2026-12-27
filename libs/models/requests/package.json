@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/models-requests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate the model request before a turn starts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./values": "./src/response-values.ts",
+    ".": "./src/model-request.ts",
+    "./types": "./src/model-request.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

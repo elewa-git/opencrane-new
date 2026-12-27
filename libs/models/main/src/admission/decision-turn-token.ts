@@ -5,7 +5,7 @@ import { providerTurnBindingSchema } from '@opencrane/events-models-providers/tu
 
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import type { CheckedDecisionCredentials } from '../decision-context.types.ts';
-import { responsesPath } from '../selection/routing.ts';
+import { responsesPath } from '@opencrane/models-routing';
 import type { ChatGptGrants } from './chatgpt/link.types.ts';
 import type { ChatGptPlanConfirmation } from './chatgpt/plan.ts';
 

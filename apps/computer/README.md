@@ -31,7 +31,8 @@ flowchart LR
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
   computer -.-> protocol["libs/protocol/json<br/>message validation"]
   computer -.-> isolation["libs/isolation<br/>process protection"]
-  computer -.-> models["libs/models<br/>private caller checks"]
+  computer -.-> callers["libs/computers/private-callers<br/>private caller checks"]
+  computer -.-> routing["libs/models/routing<br/>model routing"]
 ```
 
 ### Business logic

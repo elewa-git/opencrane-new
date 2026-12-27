@@ -1,3 +1,4 @@
+/** @file Limit each private Computer credential to its original turn and thread until expiry. */
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 

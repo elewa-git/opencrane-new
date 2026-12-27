@@ -17,7 +17,7 @@ import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
-import { chatTask } from '@opencrane/models/routing';
+import { chatTask } from '@opencrane/models-routing';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import {
   RoutineEventType,

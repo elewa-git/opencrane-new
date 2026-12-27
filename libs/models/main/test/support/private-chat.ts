@@ -22,7 +22,7 @@ import type { DecisionConversationRead } from '../../src/admission/decision-conv
 import { legacyTurnSchema } from '../../src/admission/decision-turn-token.ts';
 import { decisionChatSummary } from '../../src/admission/decision-summary.ts';
 import { gatewayConfig } from '../../src/admission/gateway.ts';
-import { modelForTask, modelGatewayRequest } from '../../src/selection/routing.ts';
+import { modelForTask, modelGatewayRequest } from '@opencrane/models-routing';
 import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';

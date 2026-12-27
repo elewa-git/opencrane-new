@@ -4,8 +4,8 @@ import { chmodSync, writeFileSync } from 'node:fs';
 import { createServer, request, type IncomingMessage, type Server, type ServerResponse }
   from 'node:http';
 
-import { privateCallers } from '@opencrane/models/private-callers';
-import { modelGatewayRequest, responsesPath } from '@opencrane/models/routing';
+import { privateCallers } from '@opencrane/computers-private-callers';
+import { modelGatewayRequest, responsesPath } from '@opencrane/models-routing';
 
 import { body, json } from '../codex/http.ts';
 import { jsonObject } from '../json/message.ts';

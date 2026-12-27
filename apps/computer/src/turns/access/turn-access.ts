@@ -1,7 +1,7 @@
 /** @file Install and renew a turn's gateway access without transferring it to a later turn. */
 
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
-import { modelForTask } from '@opencrane/models/routing';
+import { modelForTask } from '@opencrane/models-routing';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { carriesMemoryTools } from '../active/active-turns.ts';
 import type { Grant } from '../active/runner.types.ts';

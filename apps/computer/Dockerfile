@@ -101,10 +101,12 @@ RUN mkdir -p /scripts/node_modules/@opencrane && \
     ln -s /app/node_modules/zod /scripts/node_modules/zod
 COPY --from=project LICENSE /app/LICENSE
 # Copy shared routing and caller checks without adding server dependencies to the image.
-COPY --from=project libs/models/main/package.json /app/libs/models/package.json
-COPY --from=project LICENSE /app/libs/models/LICENSE
-COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
-COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
+COPY --from=project libs/models/routing/package.json /app/libs/models-routing/package.json
+COPY --from=project LICENSE /app/libs/models-routing/LICENSE
+COPY --from=project libs/models/routing/src/routing.ts /app/libs/models-routing/src/routing.ts
+COPY --from=project libs/computers/private-callers/package.json /app/libs/computers-private-callers/package.json
+COPY --from=project LICENSE /app/libs/computers-private-callers/LICENSE
+COPY --from=project libs/computers/private-callers/src/private-callers.ts /app/libs/computers-private-callers/src/private-callers.ts
 # Share only the entry points for assistant kinds, turns, tool modes and approval messages.
 COPY --from=project libs/events/agents/main/package.json /app/libs/events-agents/package.json
 COPY --from=project libs/events/computers/control/package.json /app/libs/events-computers-control/package.json
@@ -158,7 +160,9 @@ COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
 COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
-RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
+RUN mkdir -p /app/node_modules/@opencrane && \
+    ln -s ../../libs/models-routing /app/node_modules/@opencrane/models-routing && \
+    ln -s ../../libs/computers-private-callers /app/node_modules/@opencrane/computers-private-callers && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation-protection && \
     ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
     ln -s ../../libs/events-computers-control /app/node_modules/@opencrane/events-computers-control && \

@@ -9,7 +9,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, type ProviderState } from '@opencrane/projections-models-providers';
 import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
-import { modelForTask } from '../../selection/routing.ts';
+import { modelForTask } from '@opencrane/models-routing';
 import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets.types';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { readEventFields } from '@opencrane/events-envelope/fields';

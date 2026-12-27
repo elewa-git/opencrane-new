@@ -11,7 +11,7 @@ import { freePort } from '@opencrane/event-store/testing';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { chatOutputLimit } from '@opencrane/models/routing';
+import { chatOutputLimit } from '@opencrane/models-routing';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { memoryCall, wireVersion } from '../../../../../tests/fixtures/computer/src/memory/mcp.ts';

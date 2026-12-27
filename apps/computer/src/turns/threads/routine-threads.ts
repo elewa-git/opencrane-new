@@ -1,7 +1,7 @@
 /** @file Prepare one-use private threads for unattended routine turns. */
 
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import { chatTask, modelForTask } from '@opencrane/models/routing';
+import { chatTask, modelForTask } from '@opencrane/models-routing';
 import { RoutineFrame } from '../../bridge/frames.ts';
 import { CodexPolicy, CodexRequest, CodexSandbox } from '../../codex/notifications/requests.ts';
 import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';

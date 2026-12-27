@@ -32,7 +32,7 @@ import { data as eventData } from '@opencrane/events-envelope/fields';
 
 import { checkGatewayRequest, checkReservation } from './provider-permission.ts';
 import type { BudgetActor } from '../../budgets/actor.ts';
-import { AnswerField } from '../response-values.ts';
+import { AnswerField } from '@opencrane/models-requests/values';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import {
   appendProvider, providerAuthority, providerHistory, providerReceipt,

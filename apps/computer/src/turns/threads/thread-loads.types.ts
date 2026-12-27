@@ -1,6 +1,6 @@
 /** @file Describe how a Computer connects an admitted turn to the right private thread. */
 
-import type { privateCallers } from '@opencrane/models/private-callers';
+import type { privateCallers } from '@opencrane/computers-private-callers';
 import type { CodexRpc } from '../../codex/notifications/requests.types.ts';
 import type { computerSessionInstructions } from '../../codex/codex-config.ts';
 import type { Turn } from '../input/turn-frame.types.ts';

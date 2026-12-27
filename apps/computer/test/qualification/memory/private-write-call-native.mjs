@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
-import { privateCallers } from '@opencrane/models/private-callers';
+import { privateCallers } from '@opencrane/computers-private-callers';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { approvalHolds } from '../../../src/turns/approval-holds.ts';
 import { mcpProxy } from '../../../src/gateway/mcp-proxy.ts';

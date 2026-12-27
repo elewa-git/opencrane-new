@@ -12,7 +12,7 @@ import {
   type ChatGptCommand, type ChatGptResult,
 } from '@opencrane/protocol-models-chatgpt';
 
-import { chatTask, modelForTask } from '../../selection/routing.ts';
+import { chatTask, modelForTask } from '@opencrane/models-routing';
 import { personalPlanPath } from './personal-plan-path.ts';
 import type { ChatGptPlanCommand, ChatGptPlanConfirmation } from './plan.ts';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';

@@ -6,9 +6,9 @@ import type { ServerResponse } from 'node:http';
 import { AuthorityRefused } from '@opencrane/authz/checks/authority';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
-import { AnswerField, ResponseEvent } from '../admission/response-values.ts';
+import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
 import type { modelAdmission } from '../decision-context.ts';
-import type { LocalCall } from '../admission/model-request.types.ts';
+import type { LocalCall } from '@opencrane/models-requests/types';
 import type { ChatGptGrants } from '../admission/chatgpt/link.types.ts';
 
 const payer = 'chatgpt';

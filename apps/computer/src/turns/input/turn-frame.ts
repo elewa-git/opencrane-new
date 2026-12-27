@@ -6,7 +6,7 @@ import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import { chatTask, modelForTask } from '@opencrane/models/routing';
+import { chatTask, modelForTask } from '@opencrane/models-routing';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';

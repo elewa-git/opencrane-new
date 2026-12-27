@@ -26,8 +26,8 @@ import { AuthorityRefused, authorityHistoryReader, currentAuthority,
   type authorityFence } from '@opencrane/authz/checks/authority';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
-import { chatTask, modelForTask } from './selection/routing.ts';
-import { requestSchema } from './admission/model-request.ts';
+import { chatTask, modelForTask } from '@opencrane/models-routing';
+import { requestSchema } from '@opencrane/models-requests';
 import { activeMember } from '@opencrane/people/member-authority';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';

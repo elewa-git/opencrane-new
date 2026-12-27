@@ -34,7 +34,7 @@ import {
   toolPublicationCommandSchema,
   toolReviewCommandSchema,
 } from '@opencrane/tools-review/policy';
-import { taskRouting } from '@opencrane/models/routing';
+import { taskRouting } from '@opencrane/models-routing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
