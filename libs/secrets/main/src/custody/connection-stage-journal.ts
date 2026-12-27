@@ -1,10 +1,12 @@
+/** @file Record which private operations have already started or been confirmed. */
+
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { z } from 'zod';
+import { missingFile } from '@opencrane/secrets-files/missing';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 
-const missingFile = z.object({ code: z.literal('ENOENT') });
 const identitySchema = z.object({ reference: z.string(), uid: z.string(),
   resourceVersion: z.string() }).strict();
 type Identity = z.infer<typeof identitySchema>;

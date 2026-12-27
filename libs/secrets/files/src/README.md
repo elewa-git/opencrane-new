@@ -10,6 +10,7 @@ remove temporary files even when a competing writer already finished.
 ## Main files
 
 [Provider files](provider-secrets.ts) supplies save, read and removal operations.
+[Missing files](missing.ts) recognises the Node error code for an absent path.
 
 ## How it connects
 

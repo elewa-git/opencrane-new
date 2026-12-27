@@ -28,6 +28,7 @@ flowchart LR
 - Refuse a reference that cannot safely name a provider file.
 - Write a private temporary file before linking it to the requested name.
 - Keep the first complete copy, even when the caller loses the reply.
+- Recognise a missing file so the caller can decide whether absence is allowed.
 - Allow the caller to repeat a removal after the file has gone.
 
 ## Processes it handles

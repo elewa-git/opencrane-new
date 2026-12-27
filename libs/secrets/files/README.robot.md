@@ -10,6 +10,12 @@ Link the completed file to its final name. If the destination already exists,
 preserve it without comparing the stored key. The caller supplies a directory
 on a filesystem that supports hard links.
 
+## Missing paths
+
+Use `missingFile` from `@opencrane/secrets-files/missing` when the absence of a
+file has a specific meaning. Only `ENOENT` matches. A permission failure or a
+damaged record cannot stand in for an absent record.
+
 ## Ownership and removal
 
 Callers choose the directory and reference. A successful save can also mean
