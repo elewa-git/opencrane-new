@@ -31,8 +31,8 @@ The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 routes requests from ingress directly to Admin API once the gateway can check
 the administrator's permission. The listener has no connection to Approver.
 
-The [socket tests](test/permission-setter.test.ts) also run a listener that requires
-Agent Gateway to confirm website changes. Its check stays inside a test installation.
+The [socket tests](test/permission-setter.test.ts) connect the [website client](src/permission-setter/website-client.ts)
+to a private Agent Gateway. Both services check the other's certificate.
 The installed routes still use their existing membership checks.
 
 ## What it is responsible for

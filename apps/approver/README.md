@@ -47,7 +47,8 @@ listing. No address, cursor or credential is required.
 
 [Website approval](src/permissions/README.md) checks the saved role and current
 permission of an administrator. Only tests connect this operation to Gateway.
-It opens no socket and cannot save a website policy.
+The [test listener](src/permissions/website-listener.ts) accepts only Gateway
+and cannot save a website policy.
 
 ## What it is responsible for
 

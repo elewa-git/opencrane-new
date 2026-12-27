@@ -14,6 +14,9 @@ single use, loss of access, expiry and failed startup.
 and refusal of untrusted amounts before a request leaves the Gateway.
 [Personal verification](credentials/README.md) checks the private listener with real service certificates.
 
+[Website listener tests](permissions/README.md) check that a partial configuration
+cannot open a socket or contact another installation.
+
 [Private HTTP](private-http.test.ts) checks that shutdown waits for a saved night to finish.
 A failed handler must send an empty error reply or interrupt a partial response.
 The test also runs each command on the private port with just four functions.

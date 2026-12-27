@@ -2,11 +2,10 @@
 import { onTestFinished } from 'vitest';
 
 import type { Binding } from '@opencrane/authz/client';
+import { configuredWebsiteClient } from '@opencrane/computers-website-permissions/configuration';
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { websiteAddress } from '@opencrane/computers-website-permissions/settings';
-import {
-  websiteClient, websiteHandler,
-} from '@opencrane/computers-website-permissions/transport';
+import { websiteHandler } from '@opencrane/computers-website-permissions/transport';
 import type {
   WebsiteEndpoint, WebsiteIdentity,
 } from '@opencrane/computers-website-permissions/transport.types';
@@ -15,8 +14,10 @@ import type {
   CheckWebsitePermission,
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
+import { startWebsiteGateway } from '../../../apps/agent-gateway/src/permissions/website-listener.ts';
 import { websitePermission } from '../../../apps/agent-gateway/src/permissions/websites.ts';
 import { startPrivateHttps } from '../../../apps/agent-gateway/src/private-http.ts';
+import { startWebsiteApprover } from '../../../apps/approver/src/permissions/website-listener.ts';
 import { websiteApproval } from '../../../apps/approver/src/permissions/websites.ts';
 import { temporaryWebsiteCredentials } from '../key-check-certificates.ts';
 
@@ -40,17 +41,8 @@ export async function websiteEndpoint(
   return { url: address.origin, close: listener.close };
 }
 
-/** Connect Admin, Gateway and Approver over two separately authenticated loopback connections. */
-export async function testWebsiteServices(store: EventStore, binding: Binding)
-{
-  const approve = websiteApproval(store, binding);
-  return websiteChannels(binding.silo, approve);
-}
-
-/** Allow a transport test to delay or substitute a decision without changing a live service. */
-export async function websiteChannels(
-  silo: string, approve: CheckWebsitePermission, namespace?: string,
-)
+/** Supply only the expected public peer to each participant and keep every key with its owner. */
+async function websiteRoles(namespace?: string)
 {
   const { submission, approval } = await temporaryWebsiteCredentials(namespace);
   const admin = { local: submission.client, peer: submission.listener.cert };
@@ -59,12 +51,47 @@ export async function websiteChannels(
   const review = { local: approval.listener, peer: approval.client.cert };
 
   const location = namespace === undefined ? {} : { namespace };
+  const pod = namespace === undefined ? {} : { namespace, address: '127.0.0.1' };
+  const listener = { ...pod, identity: receive, port: 0 };
+  const terminal = { ...pod, identity: review, port: 0 };
+  const entry = { ...location, identity: admin };
+  const referral = { ...location, identity: refer };
+  return { listener, terminal, entry, referral };
+}
+
+/** Register each test socket for independent shutdown, even when a later startup fails. */
+async function connectGateway(
+  silo: string, roles: Awaited<ReturnType<typeof websiteRoles>>, port: number,
+)
+{
+  const referral = { ...roles.referral, port };
+  const gateway = await startWebsiteGateway(silo, roles.listener, referral);
+  onTestFinished(gateway.close);
+  const admin = { ...roles.entry, port: gateway.port };
+  return { admin, gateway };
+}
+
+/** Exercise both app listeners with the silo's actual policy and permission checks. */
+export async function testWebsiteServices(store: EventStore, binding: Binding, namespace?: string)
+{
+  const roles = await websiteRoles(namespace);
+  const approver = await startWebsiteApprover(store, binding, roles.terminal);
+  onTestFinished(approver.close);
+  const services = await connectGateway(binding.silo, roles, approver.port);
+  return { ...services, approver };
+}
+
+/** Delay or substitute the final decision while keeping Gateway's actual listener and client. */
+export async function websiteChannels(
+  silo: string, approve: CheckWebsitePermission, namespace?: string,
+)
+{
+  const roles = await websiteRoles(namespace);
+  const location = namespace === undefined ? {} : { namespace };
   const destination = { service: WebsiteService.Approver, ...location };
-  const entry = { service: WebsiteService.Gateway, ...location };
-  const approver = await websiteEndpoint(review, approve, destination);
-  const forward = websiteClient(approver.url, refer, destination);
-  const operation = websitePermission(silo, forward);
-  const gateway = await websiteEndpoint(receive, operation, entry);
-  const check = websiteClient(gateway.url, admin, entry);
-  return { check, gateway, approver };
+  const approver = await websiteEndpoint(roles.terminal.identity, approve, destination);
+  const port = Number(new URL(approver.url).port);
+  const { admin } = await connectGateway(silo, roles, port);
+  const check = configuredWebsiteClient(admin, WebsiteService.Gateway);
+  return { check };
 }

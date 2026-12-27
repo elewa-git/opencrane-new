@@ -18,6 +18,8 @@ connects the operation to Gateway. The personal key listener accepts no website 
 
 [catalogue.ts](catalogue.ts) binds reads to the installed silo.
 [websites.ts](websites.ts) handles one cancellable website request.
+[website-listener.ts](website-listener.ts) accepts only the expected
+Gateway certificate, on a port separate from the personal key service.
 
 ## How it connects
 

@@ -2,7 +2,7 @@
 
 import { rejects } from 'node:assert/strict';
 
-import { assert, it, onTestFinished } from 'vitest';
+import { afterEach, assert, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
@@ -10,6 +10,7 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
+import type { WebsiteConnection } from '@opencrane/computers-website-permissions/transport.types';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people/group-options';
@@ -22,11 +23,15 @@ import type {
   CheckWebsitePermission, WebsitePermissionReply, WebsitePermissionRequest,
 } from '@opencrane/protocol-computers-destinations/approval.types';
 
+import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import {
   testWebsitePermission, testWebsiteServices, websiteChannels,
 } from '../../../infra/dev-stack/test/website-permission.ts';
 import { startAdminApi, startCheckedAdminApi } from '../src/permission-setter/listener.ts';
+import { startWebsiteAdminApi } from '../src/permission-setter/website-client.ts';
 import { launchAdmin } from './process.ts';
+
+afterEach(vi.restoreAllMocks);
 
 const organisation = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(organisation);
@@ -430,14 +435,24 @@ async function staleWebsiteAnswer()
 it('checks both authority positions and cancels an unanswered website request at the deadline',
   staleWebsiteAnswer, fixtureDeadlineMs);
 
+/** Open the checked Admin API using only its own Gateway client identity. */
+async function websiteAdmin(permissions: GroupOptions, gateway: WebsiteConnection)
+{
+  const settings = { auth: config, permissions, readOnly: false, port: 0 };
+  const listener = await startWebsiteAdminApi(settings, gateway);
+  const close = listener.close.bind(listener);
+  onTestFinished(close);
+  return listener.url;
+}
+
 /** Both private peers must still be reachable when a caller confirms a previous change. */
 async function authenticatedWebsiteChange()
 {
   const { permissions } = await services();
   const { store, binding } = permissions;
   const peers = await testWebsiteServices(store, binding);
-  const first = await checkedListener(permissions, peers.check);
-  const second = await checkedListener(permissions, peers.check);
+  const first = await websiteAdmin(permissions, peers.admin);
+  const second = await websiteAdmin(permissions, peers.admin);
   const saved = await savedDomains(await write(first));
   assert.deepEqual(saved.domains, ['example.com']);
   const replay = await savedDomains(await write(second));
@@ -452,6 +467,26 @@ async function authenticatedWebsiteChange()
 
 it('saves through two authenticated website connections and refuses replay if either closes',
   authenticatedWebsiteChange, fixtureDeadlineMs);
+
+/** Resolve only the private Services in this installation when checking a website update. */
+async function checkInstalledWebsites()
+{
+  const { permissions } = await services();
+  const { store, binding } = permissions;
+  const namespace = 'admin-7';
+  const peers = await testWebsiteServices(store, binding, namespace);
+  const invalid = { ...peers.admin, port: 0 };
+  await rejects(websiteAdmin(permissions, invalid));
+  const first = await websiteAdmin(permissions, peers.admin);
+  const queries = localService();
+  const saved = await savedDomains(await write(first));
+  const servicesUsed = ['agent-gateway.admin-7.svc', 'approver.admin-7.svc'];
+  assert.deepEqual(queries, servicesUsed);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+}
+
+it('checks a website update using only the two private Service names',
+  checkInstalledWebsites, fixtureDeadlineMs);
 
 /** A stalled approval must stop at the original write deadline and release both HTTPS sockets. */
 async function cancelledWebsiteRequest()

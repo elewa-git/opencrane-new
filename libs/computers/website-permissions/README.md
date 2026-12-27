@@ -10,8 +10,9 @@ Keep the list and browser credentials inside Admin API.
 This [Computers](../README.md) package carries a reference to a website change.
 [Destinations](../destinations/README.md) asks for a decision and checks current
 access again before saving. The [test setup](../../../infra/dev-stack/test/website-permission.ts)
-starts a private HTTPS listener for each service. No installed route uses this
-transport yet.
+starts the [Gateway](../../../apps/agent-gateway/src/permissions/website-listener.ts)
+and [Approver](../../../apps/approver/src/permissions/website-listener.ts) HTTPS
+listeners. No installed route uses this transport yet.
 
 ```mermaid
 flowchart LR
@@ -45,17 +46,17 @@ nice -n 10 npm run typecheck -w @opencrane/computers-website-permissions
 nice -n 10 npx vitest run --maxWorkers=1 apps/admin-api/test
 ```
 
-Use the private listener address and the client identity for this connection.
+Use the private listener port and the client identity for this connection.
 For a private Service, supply the installation namespace as well. The
 [certificate checks](../../secrets/certificates/README.md) run before opening
 a connection.
 
 ```ts
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
-import { websiteClient } from '@opencrane/computers-website-permissions/transport';
+import { configuredWebsiteClient } from '@opencrane/computers-website-permissions/configuration';
 
-const target = { service: WebsiteService.Gateway };
-const check = websiteClient(listener.url, identity, target);
+const settings = { identity, port: listener.port };
+const check = configuredWebsiteClient(settings, WebsiteService.Gateway);
 const answer = await check(change, signal);
 ```
 

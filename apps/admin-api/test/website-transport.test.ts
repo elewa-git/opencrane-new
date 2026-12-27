@@ -6,6 +6,9 @@ import { request } from 'node:https';
 
 import { afterEach, assert, it, vi } from 'vitest';
 
+import {
+  configuredWebsiteClient, configuredWebsiteListener,
+} from '@opencrane/computers-website-permissions/configuration';
 import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import { websiteClient } from '@opencrane/computers-website-permissions/transport';
 import type {
@@ -340,3 +343,22 @@ async function enforceExactPins()
 
 it('pins both website peers even when the same issuer signs another valid role certificate',
   enforceExactPins, fixtureDeadlineMs);
+
+/** A receiver must reject a port that cannot appear explicitly in its client's HTTPS origin. */
+async function rejectImplicitPort()
+{
+  const { submission } = await temporaryWebsiteCredentials();
+  const { observe } = observedRefusal();
+  const admin = { local: submission.client, peer: submission.listener.cert };
+  const gateway = { local: submission.listener, peer: submission.client.cert };
+  const implicitPort = 443;
+  const send = { port: implicitPort, identity: admin };
+  const receive = { port: implicitPort, identity: gateway };
+  const client = configuredWebsiteClient.bind(null, send, WebsiteService.Gateway);
+  const listener = configuredWebsiteListener.bind(null, receive, WebsiteService.Gateway, observe);
+  assert.throws(client);
+  assert.throws(listener);
+}
+
+it('requires an explicit private website service port at both ends',
+  rejectImplicitPort, fixtureDeadlineMs);

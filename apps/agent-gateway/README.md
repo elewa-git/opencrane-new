@@ -34,7 +34,7 @@ flowchart LR
 
 The [website permission tests](src/permissions/README.md) connect Admin API to a
 read-only Approver operation. Gateway checks the silo and the reply to that
-specific request. No new socket accepts this traffic.
+specific request. Only the test installation starts this separate HTTPS listener.
 
 ## What it is responsible for
 

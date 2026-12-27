@@ -11,6 +11,7 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/authz-settings": "0.1.0",
+    "@opencrane/computers-website-permissions": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",

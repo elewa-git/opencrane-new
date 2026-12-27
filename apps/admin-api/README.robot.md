@@ -50,6 +50,11 @@ returns 403. An invalid reply, outage or expiry returns 503. None can trigger a
 local retry. The executable continues to call `startAdminApi`. No other setting
 changes its behaviour.
 
+[startWebsiteAdminApi](src/permission-setter/website-client.ts) requires Admin API's
+own identity, the expected Gateway certificate and a non-zero port. The
+optional installation namespace selects `agent-gateway.<namespace>.svc`.
+Check these settings before opening the listener. Only the tests supply them.
+
 The [HTTPS fixture](../../libs/computers/website-permissions/README.md) uses
 one authority for Admin API and Gateway, and another for Gateway and Approver.
 Each connection must present the pinned role certificate. The original write

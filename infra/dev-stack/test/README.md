@@ -21,7 +21,7 @@ Keep the checks for what the user sees in the tests next to each journey.
   [resolve the exact Service name](service-name.ts) on loopback and still verify the certificate.
 
 - [Website permissions](website-permission.ts) connect the Gateway and Approver
-  checks for the Admin API tests. They can also run both operations behind
+  checks for the Admin API tests. They run the apps' own
   [private HTTPS listeners](../../../libs/computers/website-permissions/README.md)
   with a separate disposable authority for each connection. The [test resolver](service-name.ts)
   sends the two exact Service names to loopback while preserving the TLS host check.

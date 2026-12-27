@@ -12,6 +12,8 @@ check when the caller leaves.
 
 [roles.ts](roles.ts) names each service and the certificate roles it accepts.
 [settings.ts](settings.ts) checks the issuer, role, address and key before any request.
+[configuration.ts](configuration.ts) checks the installation and listener settings.
+The app opens the socket. Closing the listener cancels pending checks.
 [transport.ts](transport.ts) offers a client and a request handler.
 [transport.types.ts](transport.types.ts) describes each service's own key
 and certificate and the public certificate of its peer.

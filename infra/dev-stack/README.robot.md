@@ -120,7 +120,9 @@ accepts no installation directory and deletes both pairs from disk before the
 test opens its loopback ports. The [four service roles](../../libs/computers/website-permissions/src/roles.ts)
 use separate private keys. A supplied namespace gives each listener one private
 Service name without a loopback alternative. Neither test issuer belongs to a
-packaged service.
+packaged service. The fixture starts the dedicated Gateway and Approver
+listeners. Admin API receives only the Gateway client settings. The installed
+launchers do not use this path.
 
 `alternativeWebsiteLeaves` signs replacement leaves, an incorrect role,
 two purposes and extra addresses under one disposable authority. Use those

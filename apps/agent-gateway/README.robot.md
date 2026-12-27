@@ -12,8 +12,15 @@ the read. The exact built-in Memory registration renews locally.
 
 ## Website permission tests
 
-[Website checks](src/permissions/websites.ts) use only the injected Approver
-operation in the [disposable installation](../../infra/dev-stack/test/website-permission.ts).
+The [disposable installation](../../infra/dev-stack/test/website-permission.ts)
+starts a [private website listener](src/permissions/website-listener.ts).
+Verify the incoming Admin API connection and outgoing Approver connection
+before opening a socket. Require separate private keys and issuing authorities.
+With a namespace, bind to one Pod IP and contact only
+`approver.<namespace>.svc`. Omit both settings for a local test.
+The installed Gateway starts no website listener.
+
+[Website checks](src/permissions/websites.ts) require an Approver operation.
 Check the silo before forwarding a copy of the validated request. Reject a
 mismatched answer or a cancelled check. Never forward the website list,
 browser session or a caller-selected address. The signed command listener

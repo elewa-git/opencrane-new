@@ -11,6 +11,12 @@ or new listener handles this operation.
 
 ## Website permission tests
 
+[startWebsiteApprover](src/permissions/website-listener.ts) accepts only the
+pinned Gateway client for this website check. It needs the store and permission
+binding for this installation. Supply one Pod IP and namespace, or use a
+loopback certificate with neither setting. Close this listener before
+closing the shared connections. The installed Approver never starts it.
+
 [Website approval](src/permissions/websites.ts) accepts a request for the
 installation's silo only. Read membership and ownership from the event store
 and check the live admin relation and applied membership facts. Return both

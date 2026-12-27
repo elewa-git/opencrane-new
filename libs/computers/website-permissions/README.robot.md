@@ -35,13 +35,25 @@ No paths, URL parameters, redirects or fallback addresses are allowed.
 
 ## Before opening a socket
 
-Pass the target service to `websiteClient` and `websiteHandler`. The
+Use [configuredWebsiteClient or configuredWebsiteListener](src/configuration.ts)
+with the service role, credentials and port. Only a listener may use port
+zero to select a free port. HTTPS removes port 443 from an origin, so
+both ends require a different port. A namespace requires a single listener IP.
+Omit both for a loopback test. The caller never supplies a URL.
+Gateway checks for different certificate authorities and private keys
+on its two connections before accepting traffic.
+
+Both paths give the target service to `websiteClient` or `websiteHandler`. The
 [identity checks](src/settings.ts) require two distinct leaf keys and current
 certificates, each with the expected subject and exactly one TLS purpose.
 Check both signatures against the local authority and match the private key
 to the local role. Reject additional certificates and do not open a listener
-when a check fails. The application supplies the socket and uses the returned
-`handle` and `tls` options together.
+when a check fails. Each application creates its own HTTPS server from
+`options` and `receive`. Call `boundWebsiteListener` immediately after
+asking the server to listen. Require a client certificate, accept one
+request per socket and close uncompleted TLS handshakes during shutdown.
+The 15-second handshake and upload limits do not extend the original
+write deadline.
 
 ## Requests
 

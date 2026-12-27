@@ -4,8 +4,8 @@ Check one proposed change to the websites that assistants may visit.
 
 ## What it is responsible for
 
-[Website checks](websites.ts) use only the injected Approver
-operation in the [disposable installation](../../../../infra/dev-stack/test/website-permission.ts).
+Only the [test installation](../../../../infra/dev-stack/test/website-permission.ts)
+connects the website listener to Admin API and Approver.
 Check the silo before forwarding a copy of the validated request. Reject a
 mismatched answer or a cancelled check. Never forward the website list,
 browser session or a caller-selected address. The signed command listener
@@ -14,6 +14,8 @@ and personal key service have no route for this check.
 ## Main files
 
 [websites.ts](websites.ts) handles one cancellable request.
+[website-listener.ts](website-listener.ts) requires different certificates
+and issuing authorities to receive a request and to ask Approver for a check.
 
 ## How it connects
 
