@@ -12,6 +12,11 @@ This checks the record format. Callers still need the current permissions.
 Use `MemoryContextRecord` from `@opencrane/events-memory-context/types`
 for the data inside an already checked event.
 
+Use `MemoryContextEventType`, `MemoryContextAction`, `MemoryDelivery`
+and `MemoryContextReason` from `@opencrane/events-memory-context/values`
+to select the event, action, delivery and reason. Keep the
+[independent examples](test/README.md) separate from these definitions.
+
 ## Private turn records
 
 `agent.memory_context_recorded` is a Server event on the conversation stream.

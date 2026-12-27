@@ -85,6 +85,32 @@ function memoryWriters()
 
 test('keeps Memory receipts with the moved writers and out of history', memoryWriters);
 
+/** Allow only the registered turn writer using the actual Memory context event name. */
+function checkTurnRecordWriters()
+{
+  const writer = 'libs/conversations/main/src/turns/record.ts';
+  const source = "'@opencrane/events-memory-context/values'";
+  const names = 'import { MemoryContextEventType as Turn } from ' + source + ';';
+  const append = 'serverEvent({ type: Turn.Recorded, data });';
+  const shadowed = 'function issue(Turn) { ' + append + ' }';
+  const owningCode = [names, append, shadowed].join('\n');
+  const unrelated = "import { MemoryContextEventType as Turn } from '@opencrane/tools';";
+  const unrelatedCode = [unrelated, append].join('\n');
+  const otherCode = [names, append].join('\n');
+  write(writer, owningCode);
+  write(toolsFile, otherCode);
+  write(otherFile, unrelatedCode);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).not.toContain(writer + ':2');
+  expect(result.stderr).toContain(writer + ':3 (unknown event type)');
+  expect(result.stderr).toContain(toolsFile + ':2 (Conversations)');
+  expect(result.stderr).toContain(otherFile + ':2 (unknown event type)');
+  expect(result.stderr).toContain('agent.memory_context_recorded');
+}
+
+test('checks ownership and shadowed names for recorded Memory turns', checkTurnRecordWriters);
+
 /** A spending report cannot issue a charge just because it understands the event. */
 function refuseSpendingReaders()
 {

@@ -11,6 +11,7 @@ The caller checks the sequence of events and current permission.
 
 [Memory context](memory-context.ts) checks the data and envelope. It also
 defines an example for the event registry and a reader for saved JSON.
+[Stored choices](values.ts) names the event, actions, deliveries and reasons.
 [The record type](memory-context.types.ts) comes from the same data validator.
 
 ## How it connects

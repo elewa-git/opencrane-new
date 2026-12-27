@@ -61,6 +61,7 @@ function turnId(encoded: string)
 
 ## Where to read more
 
+- [Wire examples](test/README.md) check valid actions and reject mismatched fields.
 - [Source guide](src/README.md) lists the validator and reader.
 - [Implementation guide](README.robot.md) gives the limits and permitted actions.
 - [Memory](../../../memory/README.md) checks access before sending text.
