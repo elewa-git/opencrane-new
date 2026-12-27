@@ -1,6 +1,7 @@
 /** @file Check saved group membership before showing choices or starting a group conversation. */
 
 import { z } from 'zod';
+
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import type { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import {
@@ -10,14 +11,16 @@ import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { maximumInitialParticipants } from '@opencrane/events-conversations-membership/groups';
 import {
   readStreamSummary,
   WrongSiloError,
   type SummaryKind,
 } from '@opencrane/event-store/stream-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
+
+import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
 import { ChatConflict } from '../turns/messages/commands.ts';
 
 /** Refuse a group that cannot be added in a single permission update. */
@@ -28,11 +31,33 @@ export class GroupSnapshotTooLarge extends ChatConflict
 /** Ask for another review if the membership or its saved position changes before creation. */
 export const groupChangedMessage = 'Group changed; review its members again';
 
-const querySchema = z.object({
-  q: z.string().trim().max(100).default(''),
+const firstGroup = '';
+const tooManyPeople =
+  `Select colleagues instead; the group has more than ${maximumInitialParticipants} people`;
+const allNames = '';
+const searchLimit = 100;
+const smallestPage = 1;
+const largestPage = 50;
+const defaultPageSize = 20;
+
+const nameSearch = z.string();
+const trimmedName = nameSearch.trim();
+const boundedName = trimmedName.max(searchLimit);
+const pageSize = z.coerce.number();
+const wholeSize = pageSize.int();
+const positiveSize = wholeSize.min(smallestPage);
+const boundedSize = positiveSize.max(largestPage);
+
+const queryFields = z.object({
+  q: boundedName.default(allNames),
   after: chatIdSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-}).strict();
+  limit: boundedSize.default(defaultPageSize),
+});
+
+/** Validate search, continuation and page size before looking up the member’s groups. */
+export const groupListQuery = queryFields.strict();
+
+type GroupListQuery = z.infer<typeof groupListQuery>;
 type GroupCreation = Extract<ChatCommand, { participantIds: string[] }>;
 type GroupReview = Pick<GroupCreation, 'groupId' | 'groupSnapshotPosition' | 'participantIds'>;
 type GroupChoice = Pick<Awaited<ReturnType<typeof groupFacts>>, 'groupId' | 'name'>;
@@ -154,33 +179,41 @@ export async function savedMemberGroups(options: ParticipationOptions, memberId:
 }
 
 /** List the member's group choices for creating a chat. */
-export async function chatGroups(options: ParticipationOptions, memberId: string, query: unknown) {
-  const input = querySchema.parse(query);
+export async function chatGroups(
+  options: ParticipationOptions, memberId: string, input: GroupListQuery,
+)
+{
   const candidates = await options.db.query<{ group_id: string }>(
     `SELECT g.group_id FROM groups g JOIN group_members m
       ON m.silo = g.silo AND m.group_id = g.group_id
       WHERE g.silo = $1 AND m.member_id = $2 AND g.group_id > $3
       AND ($4 = '' OR strpos(lower(g.name), lower($4)) > 0)
       ORDER BY g.group_id LIMIT $5`,
-    [options.silo, memberId, input.after ?? '', input.q, input.limit + 1]);
+    [options.silo, memberId, input.after ?? firstGroup, input.q, input.limit + 1]);
   const page = candidates.rows.slice(0, input.limit);
   const rows: GroupChoice[] = [];
   for (const candidate of page) {
     try {
       const facts = await groupFacts(options, candidate.group_id);
       await ownGroup(options, memberId, facts);
-      rows.push({ groupId: facts.groupId, name: facts.name });
+      const choice = { groupId: facts.groupId, name: facts.name };
+      rows.push(choice);
     } catch (error) {
-      if (!isChatRefused(error)) throw error;
+      if (!isChatRefused(error))
+        throw error;
     }
   }
   let next: string | null = null;
-  if (candidates.rows.length > input.limit) next = page.at(-1)?.group_id ?? null;
+  if (candidates.rows.length > input.limit)
+    next = page.at(-1)?.group_id ?? null;
   return { rows, next };
 }
 
 /** List active members with the saved position the requester reviews. */
-export async function chatGroupSnapshot(options: ParticipationOptions, memberId: string, groupId: string) {
+export async function chatGroupSnapshot(
+  options: ParticipationOptions, memberId: string, groupId: string,
+)
+{
   const facts = await groupFacts(options, groupId);
   await ownGroup(options, memberId, facts);
   const candidates = await options.db.query<GroupMember>(
@@ -188,18 +221,21 @@ export async function chatGroupSnapshot(options: ParticipationOptions, memberId:
       WHERE silo = $1 AND member_id = ANY($2::text[]) ORDER BY member_id`,
     [options.silo, [...facts.joins.keys()]]);
   const names = new Map<string, string | null>();
-  for (const candidate of candidates.rows) names.set(candidate.memberId, candidate.displayName);
+  for (const candidate of candidates.rows)
+    names.set(candidate.memberId, candidate.displayName);
   const members: GroupMember[] = [];
   const ids = [...facts.joins.keys()].sort();
   for (const memberId of ids) {
     try {
       await activeChatMember(options, memberId);
-      members.push({ memberId, displayName: names.get(memberId) ?? null });
+      const member = { memberId, displayName: names.get(memberId) ?? null };
+      members.push(member);
     } catch (error) {
-      if (!isChatRefused(error)) throw error;
+      if (!isChatRefused(error))
+        throw error;
     }
-    if (members.length > 97) {
-      throw new GroupSnapshotTooLarge('Select colleagues instead; the group has more than 97 people');
+    if (members.length > maximumInitialParticipants) {
+      throw new GroupSnapshotTooLarge(tooManyPeople);
     }
   }
   return { groupId, name: facts.name, position: facts.position, members };

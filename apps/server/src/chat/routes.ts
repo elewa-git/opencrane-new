@@ -30,6 +30,7 @@ import {
   chatGroups,
   chatGroupSnapshot,
   groupChangedMessage,
+  groupListQuery,
   reviewedGroup,
   GroupSnapshotTooLarge,
 } from '@opencrane/conversations/groups';
@@ -286,7 +287,8 @@ async function read(
     return colleagues(options, memberId, request.query);
   }
   if (request.routeOptions.url === ChatRoute.Groups) {
-    return chatGroups(options, memberId, request.query);
+    const filters = groupListQuery.parse(request.query);
+    return chatGroups(options, memberId, filters);
   }
   if (request.routeOptions.url === ChatRoute.Group) {
     const groupParameters = z.object({ groupId: idSchema });

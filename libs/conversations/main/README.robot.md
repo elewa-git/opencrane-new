@@ -106,6 +106,9 @@ join position and check it again after a membership change.
 
 Use [`@opencrane/conversations/groups`](src/participation/groups.ts) for group
 lists, reviewed membership and the saved snapshot sent with a new chat.
+After checking the member, Server parses the request with `groupListQuery`
+before calling `chatGroups`. Accept only a trimmed search up to 100 characters,
+an optional `after` ID and a page size from 1 to 50. The default page size is 20.
 
 [Group checks](src/participation/groups.ts) use the latest saved join in each
 team. Account returns no list while its projection is behind. Chat requires
