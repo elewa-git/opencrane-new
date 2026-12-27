@@ -12,10 +12,10 @@ import { startPrivateHttps } from '../../../apps/agent-gateway/src/private-http.
 import { websiteApproval } from '../../../apps/approver/src/permissions/websites.ts';
 import {
   websiteClient, websiteHandler, websiteTlsVersion,
-} from '../../../tests/fixtures/website-permissions/src/transport.ts';
+} from '@opencrane/computers-website-permissions/transport';
 import type {
   WebsiteIdentity,
-} from '../../../tests/fixtures/website-permissions/src/transport.types.ts';
+} from '@opencrane/computers-website-permissions/transport.types';
 import { temporaryWebsiteCredentials } from '../key-check-certificates.ts';
 
 /** Give each test listener its own Gateway and Approver with access to the shared policy history. */

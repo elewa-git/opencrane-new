@@ -133,6 +133,7 @@
                 "@opencrane/computers-destinations",
                 "@opencrane/computers-lifecycle",
                 "@opencrane/computers-viewing",
+                "@opencrane/computers-website-permissions",
                 "@opencrane/conversations",
                 "@opencrane/conversations-commands",
                 "@opencrane/conversations-context",

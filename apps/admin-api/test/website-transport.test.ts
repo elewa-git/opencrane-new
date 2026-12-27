@@ -13,10 +13,10 @@ import { temporaryWebsiteCredentials } from '../../../infra/dev-stack/key-check-
 import {
   websiteChannels, websiteEndpoint,
 } from '../../../infra/dev-stack/test/website-permission.ts';
-import { websiteClient } from '../../../tests/fixtures/website-permissions/src/transport.ts';
+import { websiteClient } from '@opencrane/computers-website-permissions/transport';
 import type {
   WebsiteCredentials,
-} from '../../../tests/fixtures/website-permissions/src/transport.types.ts';
+} from '@opencrane/computers-website-permissions/transport.types';
 
 const operationName = 'egress.domains_set';
 const installation = 'example';

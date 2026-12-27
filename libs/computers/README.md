@@ -24,6 +24,7 @@ Server owns the connection to the browser. Temporary control stays switched off.
 | Package | When to use it |
 | --- | --- |
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
+| [Website permissions](website-permissions/README.md) | Ask over private HTTPS whether the member can save a website change. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
 | [Viewing](viewing/README.md) | Check desktop access, capture pictures and verify that a computer has paused. |
 
@@ -35,6 +36,7 @@ flowchart LR
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
   viewing -.-> store
+  destinations -->|request approval in tests| website["libs/computers/website-permissions<br/>private permission request"]
   destinations -.-> store
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes and web policy"]
   destinations -.-> isolation

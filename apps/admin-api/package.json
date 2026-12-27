@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
+    "@opencrane/computers-website-permissions": "0.1.0",
     "zod": "4.6.6"
   }
 }

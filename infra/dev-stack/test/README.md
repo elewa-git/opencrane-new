@@ -22,7 +22,7 @@ Keep the checks for what the user sees in the tests next to each journey.
 
 - [Website permissions](website-permission.ts) connect the Gateway and Approver
   checks for the Admin API tests. They can also run both operations behind
-  [private HTTPS listeners](../../../tests/fixtures/website-permissions/README.md)
+  [private HTTPS listeners](../../../libs/computers/website-permissions/README.md)
   with a separate disposable authority for each connection.
 - [Budget commands](budget-command.ts) provide a temporary signer and distinct
   private certificates for a real Gateway and a single leased writer.

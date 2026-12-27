@@ -18,9 +18,9 @@ and certificate and the public certificate of its peer.
 
 The [test setup](../../../../infra/dev-stack/test/website-permission.ts)
 runs these checks with the Gateway and Approver operations. The
-[website contract](../../../../libs/protocol/computers/destinations/README.md)
+[website contract](../../../protocol/computers/destinations/README.md)
 defines what each peer may send.
 
 ## How to run or test it
 
-Follow the [fixture checks](../README.md#how-to-run-or-test-it).
+Follow the [package checks](../README.md#how-to-run-or-test-it).
