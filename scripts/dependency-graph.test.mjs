@@ -162,6 +162,9 @@ function toolPackages()
   library('tools/credentials/registration', '@opencrane/tools-credentials-registration', registration);
   write('libs/tools/credentials/registration/src/identity.ts', 'export type Value = string;');
   write('libs/tools/credentials/registration/src/server.ts', 'export type Value = string;');
+  const release = { './decision': './src/decision.ts' };
+  library('tools/credentials/release', '@opencrane/tools-credentials-release', release);
+  write('libs/tools/credentials/release/src/decision.ts', 'export type Value = string;');
   const selection = { './personal': './src/personal.ts', './oauth': './src/oauth.ts' };
   library('tools/credentials/selection', '@opencrane/tools-credentials-selection', selection);
   write('libs/tools/credentials/selection/src/personal.ts', 'export type Value = string;');
@@ -199,6 +202,9 @@ function allowsToolChecks()
   const identity = "import '@opencrane/tools-credentials-registration/identity';";
   write('libs/models/main/src/server.ts', profileServer);
   write('libs/models/main/src/verify.ts', identity);
+  write('libs/tools/credentials/release/src/decision.ts', profileServer + readHistory);
+  const checkRelease = "import '@opencrane/tools-credentials-release/decision';";
+  write('libs/models/main/src/credentials.ts', checkRelease);
   write('libs/tools/accounts/src/server.ts', profileServer);
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
   write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
@@ -236,6 +242,11 @@ test.each([
   ['tools/credentials/registration', 'models', 'library-order-tools-credentials-registration'],
   ['tools/credentials/registration', 'tools-accounts', 'library-order-tools-credentials-registration'],
   ['tools/credentials/registration', 'tools-dispatch', 'library-order-tools-credentials-registration'],
+  ['tools/credentials/registration', 'tools-credentials-release/decision',
+    'library-order-tools-credentials-registration'],
+  ['tools/credentials/release', 'models', 'library-order-tools-credentials-release'],
+  ['tools/credentials/release', 'tools-dispatch', 'library-order-tools-credentials-release'],
+  ['tools/credentials/release', 'tools-accounts', 'library-order-tools-credentials-release'],
   ['tools/credentials/selection', 'models', 'library-order-tools-credentials-selection'],
   ['tools/credentials/selection', 'tools-accounts', 'library-order-tools-credentials-selection'],
   ['tools/credentials/selection', 'tools-dispatch', 'library-order-tools-credentials-selection'],
