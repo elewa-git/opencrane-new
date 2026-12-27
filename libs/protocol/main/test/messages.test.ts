@@ -8,6 +8,12 @@ const sample = {
   validate: 'validateEvent',
   result: 'eventValidationResult',
   invalid: 'not-a-real-type',
+  subscribe: 'subscribe',
+  member: 'member',
+  joined: 'joined',
+  ready: 'ready',
+  resync: 'resync',
+  refused: 'refused',
 } as const;
 
 function acceptsSocketReplies()
@@ -40,29 +46,29 @@ it('accepts greetings, errors and event results from Server', acceptsSocketRepli
 it('rejects a reply with an unrecognised message type', rejectsUnrecognisedReply);
 it('accepts a greeting and event request from clients but refuses an error', checksSocketRequests);
 
-const request = { type: 'subscribe', topic: 'members', since: 42 };
+const request = { type: sample.subscribe, topic: 'members', since: 42 };
 const response = { topic: 'members', version: 1, position: 42, generation: 3 };
 const member = {
   memberId: 'alice',
   email: 'alice@example.test',
   displayName: 'Alice',
-  role: 'member',
-  status: 'joined',
+  role: sample.member,
+  status: sample.joined,
 };
 
 function acceptsMemberMessages()
 {
   const parsed = clientMessageSchema.parse(request);
-  assert.equal(parsed.type, 'subscribe');
+  assert.equal(parsed.type, sample.subscribe);
 
-  for (const type of ['ready', 'resync', 'refused'])
+  for (const type of [sample.ready, sample.resync, sample.refused])
   {
     const update = { type, ...response };
     const result = serverMessageSchema.safeParse(update);
     assert.isTrue(result.success);
   }
 
-  const joined = { type: 'member', ...response, member };
+  const joined = { type: sample.member, ...response, member };
   const reply = serverMessageSchema.safeParse(joined);
   assert.isTrue(reply.success);
 }
@@ -77,7 +83,7 @@ function refusesInvalidPosition(position: number | string | null)
   const incoming = clientMessageSchema.safeParse(subscription);
   assert.isFalse(incoming.success);
 
-  const ready = { type: 'ready', ...response, position, generation: 0 };
+  const ready = { type: sample.ready, ...response, position, generation: 0 };
   const outgoing = realtimeMessageSchema.safeParse(ready);
   assert.isFalse(outgoing.success);
 }
@@ -89,15 +95,15 @@ function refusesInvalidMessages()
   const scoped = clientMessageSchema.safeParse(otherSilo);
   assert.isFalse(scoped.success);
 
-  const otherTopic = { type: 'subscribe', topic: 'other', since: 0 };
+  const otherTopic = { type: sample.subscribe, topic: 'other', since: 0 };
   const unsupported = clientMessageSchema.safeParse(otherTopic);
   assert.isFalse(unsupported.success);
 
-  const noPosition = { type: 'ready', topic: 'members', version: 1, generation: 0 };
+  const noPosition = { type: sample.ready, topic: 'members', version: 1, generation: 0 };
   const incomplete = realtimeMessageSchema.safeParse(noPosition);
   assert.isFalse(incomplete.success);
 
-  const versionTwo = { type: 'ready', topic: 'members', version: 2, position: 0, generation: 0 };
+  const versionTwo = { type: sample.ready, topic: 'members', version: 2, position: 0, generation: 0 };
   const newer = realtimeMessageSchema.safeParse(versionTwo);
   assert.isFalse(newer.success);
 }
