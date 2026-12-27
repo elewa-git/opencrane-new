@@ -10,6 +10,7 @@ import * as memberAuthority from '@opencrane/people/member-authority';
 import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
+import type { ScanInput, ScanRecord } from '../../../../tests/fixtures/credentials/src/maintenance/scan.types.ts';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import {
   companyConnectionRefreshedDataSchema, connectionRefreshedDataSchema,
@@ -2160,11 +2161,11 @@ async function refusesIneffectiveSavedRevocation() {
 it('retains material when a saved revoke did not target the current revision',
   refusesIneffectiveSavedRevocation);
 
-function runningScan(test: Awaited<ReturnType<typeof candidateFixture>>, intervalMs?: number) {
+function runningScan(test: ScanInput, intervalMs?: number) {
   const stop = new AbortController();
-  const records: { counts: unknown; message: unknown }[] = [];
+  const records: ScanRecord[] = [];
   let pageCompleted = Promise.withResolvers<void>();
-  function info(counts: unknown, message?: unknown) {
+  function info(counts: ScanRecord['counts'], message: string) {
     records.push({ counts, message });
     pageCompleted.resolve();
     pageCompleted = Promise.withResolvers<void>();
