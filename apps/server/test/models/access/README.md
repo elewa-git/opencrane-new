@@ -11,7 +11,9 @@ Check what owners can read, how they enable providers and what happens during re
 - [model-access.test.ts](model-access.test.ts)
 - [model-access.types.ts](model-access.types.ts)
 - [provider-startup.test.ts](provider-startup.test.ts)
-- [provider-switch-on.test.ts](provider-switch-on.test.ts)
+- [Switch-on checks](provider-switch-on.test.ts) keep managed calls off until
+  earlier holds are resolved. They compare receipts and charges after a lost
+  reply, repeated delivery and a restart.
 - [provider-visual-contract.test.ts](provider-visual-contract.test.ts)
 
 ## How it connects
