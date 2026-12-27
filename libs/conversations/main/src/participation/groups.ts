@@ -1,3 +1,5 @@
+/** @file Check saved group membership before showing choices or starting a group conversation. */
+
 import { z } from 'zod';
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import type { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
@@ -18,7 +20,13 @@ import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { ChatConflict } from '../turns/messages/commands.ts';
 
-export class GroupSnapshotTooLarge extends ChatConflict {}
+/** Refuse a group that cannot be added in a single permission update. */
+export class GroupSnapshotTooLarge extends ChatConflict
+{
+}
+
+/** Ask for another review if the membership or its saved position changes before creation. */
+export const groupChangedMessage = 'Group changed; review its members again';
 
 const querySchema = z.object({
   q: z.string().trim().max(100).default(''),
@@ -199,18 +207,21 @@ export async function chatGroupSnapshot(options: ParticipationOptions, memberId:
 
 /** Reject a changed group or participant list before creating the chat. */
 export async function reviewedGroup(options: ParticipationOptions, memberId: string,
-  input: GroupReview) {
-  if (!input.groupId) return;
+  input: GroupReview)
+{
+  if (!input.groupId)
+    return;
   const snapshot = await chatGroupSnapshot(options, memberId, input.groupId);
   /** Use the saved member ID even if the display name changed. */
-  function memberIdFor(member: GroupMember) {
+  function memberIdFor(member: GroupMember)
+  {
     return member.memberId;
   }
   const ids = snapshot.members.map(memberIdFor);
   const reviewedIds = [...input.participantIds].sort();
   if (snapshot.position !== input.groupSnapshotPosition ||
       JSON.stringify(ids) !== JSON.stringify(reviewedIds)) {
-    throw new ChatConflict('Group changed; review its members again');
+    throw new ChatConflict(groupChangedMessage);
   }
   return snapshot;
 }

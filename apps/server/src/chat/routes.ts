@@ -29,6 +29,7 @@ import { personalContext } from '@opencrane/conversations/context';
 import {
   chatGroups,
   chatGroupSnapshot,
+  groupChangedMessage,
   reviewedGroup,
   GroupSnapshotTooLarge,
 } from '@opencrane/conversations/groups';
@@ -390,7 +391,7 @@ async function groupCreationAuthority(options: ChatOptions,
   const subject = `team-${snapshot.groupId}`;
   fresh.include(subject);
   if (await options.store.head(subject, fresh.deadline) !== snapshot.position) {
-    throw new ChatConflict('Group changed; review its members again');
+    throw new ChatConflict(groupChangedMessage);
   }
 }
 
@@ -401,7 +402,7 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean)
     await fresh();
   } catch (error) {
     if (reviewedSnapshot && isAuthorityChanged(error)) {
-      throw new ChatConflict('Group changed; review its members again');
+      throw new ChatConflict(groupChangedMessage);
     }
     throw error;
   }

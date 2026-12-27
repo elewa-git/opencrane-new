@@ -111,6 +111,8 @@ lists, reviewed membership and the saved snapshot sent with a new chat.
 team. Account returns no list while its projection is behind. Chat requires
 applied permissions and refuses a snapshot above 97 active members. Before
 creating a chat, check both the reviewed position and the participant IDs.
+Both this check and the final [Server check](../../../apps/server/src/chat/routes.ts)
+use `groupChangedMessage` for a stale review.
 Desktop control checks the saved join within the caller's deadline.
 
 Run the Account and group tests from the repository root with NATS and PostgreSQL.
