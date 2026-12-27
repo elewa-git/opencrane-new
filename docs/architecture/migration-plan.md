@@ -35,9 +35,9 @@ commands for each rule and the evidence that still needs a reviewer.
 1. Inventory every workspace, application folder and export. Count implementation,
    declarations, templates, styles and tests. Count a library recursively across
    its package and an app one folder at a time. Keep required guides, package
-   metadata and build configuration separate. Show each group above five and
-   stop new violations. Split libraries by responsibility or take them to review.
-   Split app folders. Existing findings remain open until resolved.
+   metadata and build configuration separate. Show each app folder above
+   five and stop new violations. Split library files by responsibility, without a limit
+   on how many a package holds. Split app folders. Existing findings remain open until resolved.
 2. Import from the file an operation belongs to through an explicit package export.
    Remove barrels, including type forwarding. Only apps launch live services.
    Keep test servers under shared fixtures. Verify the dependency graph in Git.

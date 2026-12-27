@@ -36,7 +36,7 @@ function selected(path)
   return source.test(path) && !/\/(?:vite|vitest|eslint|postcss|tailwind)\.config\./u.test(path);
 }
 
-/** Count a library once, including files under a further subfolder. */
+/** Name the app folder or library that owns a file. Fail when a library has no manifest. */
 function group(path, tree)
 {
   let parent = dirname(path);
@@ -330,7 +330,8 @@ export function inspectArchitecture(tree)
       continue;
     }
     const folder = group(path, tree);
-    groups.set(folder, (groups.get(folder) ?? 0) + 1);
+    if (path.startsWith('apps/'))
+      groups.set(folder, (groups.get(folder) ?? 0) + 1);
     if (runtime.test(path) && !tests.test(path))
       files.push(path);
   }
@@ -347,17 +348,12 @@ export function inspectArchitecture(tree)
   {
     if (count <= fileLimit)
       continue;
-    const rule = path.startsWith('apps/') ? 'app-folder' : 'library-review';
-    findings.push({ rule, path, count });
+    findings.push({ rule: 'app-folder', path, count });
   }
   return findings;
 }
 
-const reviewPath = /^(?:apps|libs|tests\/(?:events|integration))\//u;
-const sizeActions = new Map([
-  ['app-folder', 'Split folder'],
-  ['library-review', 'Review library'],
-]);
+const reviewPath = /^apps\//u;
 
 /** Put the largest groups first. Keep equal file counts in stable path order. */
 function bySize(left, right)
@@ -373,7 +369,7 @@ export function sizeReview(current, blocked)
   const groups = [];
   for (const issue of current)
   {
-    if (sizeActions.has(issue.rule) && reviewPath.test(issue.path) &&
+    if (issue.rule === 'app-folder' && reviewPath.test(issue.path) &&
         !issue.path.split('/').includes('..'))
       groups.push(issue);
   }
@@ -383,22 +379,21 @@ export function sizeReview(current, blocked)
   const blockingPaths = new Set();
   for (const issue of blocked)
   {
-    if (sizeActions.has(issue.rule))
+    if (issue.rule === 'app-folder')
       blockingPaths.add(issue.path);
   }
 
   groups.sort(bySize);
   const rows = [
-    '', '<details>', '<summary>Oversized app folders and libraries</summary>', '',
+    '', '<details>', '<summary>Oversized app folders</summary>', '',
     '| Path | Files | Action | Finding |', '| --- | ---: | --- | --- |',
   ];
   for (const group of groups)
   {
-    const action = sizeActions.get(group.rule);
     const status = blockingPaths.has(group.path) ? 'Blocking' : 'Existing';
     // A path can contain a backtick, a table separator or even a newline.
     const path = encodeURI(group.path);
-    rows.push('| `' + path + '` | ' + group.count + ' | ' + action + ' | ' + status + ' |');
+    rows.push('| `' + path + '` | ' + group.count + ' | Split folder | ' + status + ' |');
   }
   rows.push('', '</details>');
   return rows.join('\n') + '\n\n';

@@ -181,8 +181,9 @@ any agent skill that prefers short code.
 - Keep the cause when you catch an error: log it through the structured
   logger, then return the safe message.
 - Import from the owning module through an explicit package export. No barrels.
-  Reserve `main` for real domain-wide code. Review a library above five files.
-  Keep each app folder to five files. Put service entry points under apps and
+  Reserve `main` for real domain-wide code. A library can hold as many files as its one
+  purpose needs. Split a file that mixes data shapes, rules and storage. Put each data shape
+  in `src/models`, for example `provider-state.model.ts`. Keep each app folder to five files. Put service entry points under apps and
   shared test servers under tests/fixtures.
 - One app never imports another app's source, and product source never imports
   from `scripts/`. Move shared code to a library.

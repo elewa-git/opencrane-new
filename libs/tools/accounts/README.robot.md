@@ -620,7 +620,7 @@ position and append conditionally.
 tests import only their synthetic setup via `@opencrane/tools-accounts-oauth-renewal/testing`.
 This entry excludes raw token readers and production code cannot import it.
 
-The package exceeds five files. The renewal worker stays beside revocation because
+The renewal worker stays beside revocation because
 both check a recovered reply against its original claim. Moving only renewal would
 make the packages depend on one another. The tests share setup and the compiler
 checks both the renewal cases and their fixtures. Check the

@@ -743,9 +743,9 @@ flowchart LR
   schedule["events/routines/schedule<br/>calendar dates"] --> records
 ```
 
-No library exceeds the five-file review threshold. Count tests alongside production files when
-adding to one. A new package needs its own purpose and callers. Keep files together when they
-only make sense as one step, even if that means asking for a review.
+A library has no file limit. A new package needs its own purpose and callers, while a large file
+can be split inside its package. Data shapes go in `src/models`, away from the rules that change
+them and the code that saves them.
 
 ## Backend migration
 

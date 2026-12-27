@@ -209,10 +209,13 @@ source, tests where needed and its own guides. List individual implementation an
 package exports. Import the operation from the module that owns it. Do not use
 barrels in any package. Create `main` only when it owns domain-wide behaviour.
 
-Keep a library to five files before review. Keep each app folder to five files.
+A library has no limit on files (owner decision, 27 December 2026). Create a package for a separate
+purpose, never to lower a file count. Inside a package, give each file one job. Put data shapes in
+`src/models`, one per file, such as `provider-fact.model.ts` and `provider-state.model.ts`. Keep the
+rules that act on them apart from the code that reads or saves tables. The size limits on files and
+functions still apply. Keep each app folder to five files.
 Use the [quality checks](../architecture/migration-plan.md#repository-quality-checks)
-to find groups that need attention. A move to a deeper library folder does
-not reduce its total.
+to find app folders that need attention.
 
 The domain README introduces the problem, the people involved and the boundaries
 with other domains. Link to each package and say when to use it. In each package

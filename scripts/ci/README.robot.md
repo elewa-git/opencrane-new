@@ -33,7 +33,7 @@ worker; image fixtures use two workers so native agents retain CPU time too.
 
 `run-tests.mjs` calls `npm test`, preserving its pretest tool downloads.
 The root configuration includes registry tests in `tests/events/*/test` on the ordinary
-shards. Keep these packages within five files including any helpers. Import public Events
+shards. Import public Events
 contracts directly. The dependency check rejects imports from apps and other domains.
 Before fixture tests, it builds apps/web in development mode to warm Angular's
 compiler cache, which apps/web enables in CI as well as locally.
@@ -344,11 +344,10 @@ another commit. An invalid explicit revision fails the comparison.
 
 `npm run lint:architecture` reads tracked and new files under apps and libs.
 The previous inventory comes from Git blobs read in one batch. Both inventories
-use the same rules. A sixth file or growth above five fails the check. Library
-counts cover nested code, tests, types, styles and templates in one workspace.
-Each app folder has its own count. Guides, data, manifests and build settings
-do not contribute. A library over five goes to review. Split an app folder by
-responsibility. Removing files elsewhere gives neither group more room.
+use the same rules. Each app folder has its own count. A sixth file or growth above
+five fails the check. Guides, data, manifests and build settings do not contribute.
+Split an app folder by responsibility. Removing files elsewhere gives it no more room.
+Libraries have no file limit, so split a large file inside its own package.
 
 The `runtime-dependency` check compares literal OpenCrane imports against
 `dependencies` in the app or nearest library manifest. Include side-effect imports,

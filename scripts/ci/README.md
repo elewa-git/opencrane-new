@@ -50,7 +50,7 @@ flowchart TD
 
 ## What it is responsible for
 
-- List libraries, registry test packages and app folders above five files, largest first. Run
+- List app folders above five files, largest first. Run
   `nice -n 10 npm run lint:architecture` to see which ones grew.
   Check that every OpenCrane package loaded by a service or library appears in
   its runtime dependencies. Find re-exports and service listeners in libraries.
