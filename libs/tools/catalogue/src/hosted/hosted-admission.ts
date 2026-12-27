@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import { isModelsWorker } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   HostedImageEventType,
@@ -74,8 +75,7 @@ function eligibleRequest(state: Admission,
 /** Require the original system identity and the exact silo and server. */
 function modelsResult(event: EventEnvelope, silo: string, serverId: string) {
   return event.type === HostedImageEventType.Checked && event.silo === silo &&
-    event.subject === `mcp-${serverId}` && event.source === 'models' &&
-    event.principal?.kind === 'system' && event.principal.id === 'models';
+    event.subject === `mcp-${serverId}` && isModelsWorker(event);
 }
 /** Keep results and claims tied to a single image and platform. */
 function matches(state: Admission, result: ImageScanClaimInput) {

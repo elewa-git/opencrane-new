@@ -1,6 +1,7 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
 import { OAuthEventType } from '@opencrane/events-connections/oauth';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import { isModelsWorker, PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { isMemoryInstallationReview } from '@opencrane/projections-memory-installation/review';
@@ -19,6 +20,7 @@ import {
 import { mcpServerReviewedDataSchema, ToolReviewEventType }
   from '@opencrane/events-tools-catalogue/review';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { GatewayEventType, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -149,16 +151,14 @@ function requireHostedCaptureSource(event: EventEnvelope, data: EventPayload) {
     return;
   }
   const catalogue = mcpServerDiscoveredDataSchema.parse(raw);
-  if (catalogue.hostedRun && (event.source !== 'models' ||
-      event.principal?.kind !== 'system' || event.principal.id !== 'models')) {
+  if (catalogue.hostedRun && !isModelsWorker(event)) {
     throw new Error('Hosted capture requires the models worker');
   }
 }
 
 /** Bind a fresh workload to the policy and close publication until a new review. */
 function applyHostedStart(state: ToolPolicy, event: EventEnvelope, sequence: number): ToolPolicy {
-  if (event.source !== 'models' || event.principal?.kind !== 'system' ||
-      event.principal.id !== 'models') {
+  if (!isModelsWorker(event)) {
     throw new Error('Hosted start requires the models worker');
   }
   const start = mcpHostedStartObservedSchema.parse(event.data);
@@ -231,7 +231,7 @@ function applyRejection(state: ToolPolicy, data: EventPayload): ToolPolicy {
 function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope): ToolPolicy {
   const review = mcpServerReviewedDataSchema.parse(event.data);
   const tools = reviewedToolChoices(state, review, Date.parse(event.time));
-  const principalMatchesReviewer = event.principal?.kind === 'human' &&
+  const principalMatchesReviewer = event.principal?.kind === PrincipalKind.Human &&
     event.principal.id === review.reviewedBy;
   if (!tools && principalMatchesReviewer) {
     const blocked = blockedLegacyReview(state, review, Date.parse(event.time));
@@ -275,7 +275,7 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
 /** Ask for review when a hosted server has installation settings or uses credentials at startup. */
 function requiresStartupReview(data: EventPayload) {
   const contract = hostedCredentialContractSchema.safeParse(data['credentialContract']);
-  return data['kind'] === 'hosted' && (data['installation'] !== undefined ||
+  return data['kind'] === ToolServerSource.Hosted && (data['installation'] !== undefined ||
     (contract.success && contract.data.credentialMode !== CredentialMode.PerCall));
 }
 

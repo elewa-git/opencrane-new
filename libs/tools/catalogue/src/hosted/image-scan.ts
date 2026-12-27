@@ -6,7 +6,7 @@ import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { isModelsWorker } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
@@ -30,8 +30,7 @@ type ImageScanClaim = z.infer<typeof hostedImageScanClaimedSchema>;
 function scanClaimMatches(event: EventEnvelope, silo: string, claim: ImageScanClaim)
 {
   if (event.type !== HostedImageEventType.ScanClaimed || event.silo !== silo ||
-      event.subject !== `mcp-${claim.serverId}` || event.source !== EventSource.Models ||
-      event.principal?.kind !== PrincipalKind.System || event.principal.id !== EventSource.Models)
+      event.subject !== `mcp-${claim.serverId}` || !isModelsWorker(event))
     return false;
   const parsed = hostedImageScanClaimedSchema.safeParse(event.data);
   return parsed.success && same(parsed.data, claim);

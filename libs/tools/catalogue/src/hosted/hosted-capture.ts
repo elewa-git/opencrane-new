@@ -3,6 +3,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import { isModelsWorker } from '@opencrane/events-envelope';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import {
   ToolDiscoveryEventType,
@@ -69,8 +70,7 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
   if (!saved) {
     return;
   }
-  if (saved.event.source !== 'models' || saved.event.principal?.kind !== 'system' ||
-      saved.event.principal.id !== 'models') {
+  if (!isModelsWorker(saved.event)) {
     throw new Error('Hosted catalogue source unavailable');
   }
   const data = z.record(z.string(), z.unknown()).parse(saved.event.data);
@@ -151,8 +151,6 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
   const data = { serverId, ...run, admissionExpiresAt };
   const event = envelope(silo, `mcp-${serverId}`,
     ToolDiscoveryEventType.HostedStartObserved, data, startId);
-  event.source = 'models';
-  event.principal = { kind: 'system', id: 'models' };
   try {
     const result = await store.append({ event, expectedSequence: policy.sequence });
     if (result.status === 'appended') {
@@ -197,8 +195,6 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
       newSchemaDigest: catalogue.schemaDigest, catalogue };
   }
   const event = envelope(silo, `mcp-${serverId}`, type, data, captureId);
-  event.source = 'models';
-  event.principal = { kind: 'system', id: 'models' };
   try {
     const result = await store.append({ event, expectedSequence: startSequence });
     if (result.status === 'appended') {
