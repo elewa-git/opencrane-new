@@ -1,6 +1,17 @@
 /** @file Bind the local rehearsal network before starting Server or any private service. */
 import { readFile } from 'node:fs/promises';
 
+/** Choose which part of the claimed stack to start with the guarded local network. */
+export const StageBRole = {
+  /** Run the public API on the host. */
+  Server: 'server',
+  /** Run the private listeners in the isolated rehearsal container. */
+  Models: 'models',
+} as const;
+
+/** Refuse an absent claim even if the host selected a valid secondary slot. */
+export const missingStageBClaim = '';
+
 const networkUnavailable = 'Required network injection unavailable';
 
 /** Refuse a missing or ambiguous call before it can reach a real provider. */
@@ -23,7 +34,9 @@ function requireVerificationClient(server: string)
   requireOnce(server,
     'const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;');
   requireOnce(server,
-    'settings.personalKeys = {\n      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,\n    };');
+    `settings.personalKeys = {
+      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,
+    };`);
 }
 
 /** Route all remote checks through the local fixture and refuse ambiguous settings. */
@@ -46,8 +59,10 @@ export function stageBLaunchSources(server: string, models: string, gateway: str
     'const dispatchOptions = { acknowledged, routes:',
     'const dispatchOptions = { remoteNetwork: stageBNetwork, acknowledged, routes:');
   const gatewaySource = replaceOnce(gateway,
-    'const refreshOptions = { db: database, custody, store: actor.store, binding, loadConfiguration };',
-    'const refreshOptions = { db: database, custody, network: stageBNetwork, store: actor.store, binding, loadConfiguration };');
+    'const refreshOptions = { db: database, custody, ' +
+      'store: actor.store, binding, loadConfiguration };',
+    'const refreshOptions = { db: database, custody, network: stageBNetwork, ' +
+      'store: actor.store, binding, loadConfiguration };');
   return { server: serverSource, models: modelsSource, gateway: gatewaySource };
 }
 
@@ -80,7 +95,7 @@ export function stageBComposeOverride(root: string, directory: string, id: strin
   const models = {
     image: 'opencrane-stage-b-local:tls',
     build: { context: root, dockerfile: 'infra/dev-stack/Dockerfile.stage-b' },
-    command: ['node', '--experimental-strip-types', 'infra/dev-stack/stage-b-entry.ts', 'models'],
+    command: ['node', '--experimental-strip-types', 'infra/dev-stack/stage-b-entry.ts', StageBRole.Models],
     environment: { STAGE_B_CLAIMED_ID: id,
       ...(oauth ? { MCP_OAUTH_CONFIGURATION_FILE: `${directory}/models/oauth.json` } : {}) },
     volumes,

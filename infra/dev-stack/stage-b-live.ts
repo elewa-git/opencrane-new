@@ -8,12 +8,20 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { DemoCredentials } from '../../tests/fixtures/demo-mcp/src/demo.types.ts';
 
 import { requireStageBStack } from './stage-b-guard.ts';
-import { readStageBLaunch, stageBComposeOverride } from './stage-b-launch.ts';
+import {
+  missingStageBClaim, readStageBLaunch, stageBComposeOverride, StageBRole,
+} from './stage-b-launch.ts';
 import { recordDemoCalls } from './record-demo-calls.ts';
+
+/** Match the Linux process states that make the claimed server unavailable. */
+const ProcessState = {
+  /** The child exited and its parent has yet to collect it. */
+  Zombie: 'Z',
+} as const;
 
 const root = new URL('../../', import.meta.url).pathname.slice(0, -1);
 const id = process.env['DEV_STACK_ID'];
-const directory = await requireStageBStack(id, process.env['STAGE_B_CLAIMED_ID'] ?? '',
+const directory = await requireStageBStack(id, process.env['STAGE_B_CLAIMED_ID'] ?? missingStageBClaim,
   homedir(), root);
 await readStageBLaunch();
 const { readEnv } = await import('./config.ts');
@@ -25,8 +33,9 @@ const oauthRedirect = process.env['LOCAL_OAUTH_REDIRECT_URI'];
 let credentials: DemoCredentials | undefined;
 if (accountsFile) {
   const { demoAccountsSchema } = await import('../../tests/fixtures/demo-mcp/src/credential-tools.ts');
-  const raw: unknown = JSON.parse(await readFile(accountsFile, 'utf8'));
-  credentials = { accounts: demoAccountsSchema.parse(raw) };
+  const contents = await readFile(accountsFile, 'utf8');
+  const accounts = demoAccountsSchema.parse(JSON.parse(contents));
+  credentials = { accounts };
 }
 if (oauthRedirect && !credentials) {
   const { localOAuthCredentials } = await import('./test/oauth-demo.ts');
@@ -58,13 +67,19 @@ try {
   await demo.close();
   throw new Error('Local TLS image build failed');
 }
-const [pidText, started] = (await readFile(`${directory}/server.pid`, 'utf8')).split(' ');
+const record = await readFile(`${directory}/server.pid`, 'utf8');
+const [pidText, started] = record.split(' ');
 const pid = Number(pidText);
-async function fingerprint(processId: number) {
+
+/** Use the Linux start time to reject a reused process identifier. */
+async function fingerprint(processId: number)
+{
   try {
     const stat = await readFile(`/proc/${processId}/stat`, 'utf8');
-    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-    if (fields[0] === 'Z') {
+    const processNameEnd = stat.lastIndexOf(')');
+    const details = stat.slice(processNameEnd + 2);
+    const fields = details.split(' ');
+    if (fields[0] === ProcessState.Zombie) {
       return undefined;
     }
     return fields[19];
@@ -92,21 +107,31 @@ for (let attempt = 0; await fingerprint(pid) === started; attempt++) {
   await delay(100);
 }
 const log = await open(`${directory}/stage-b-server.log`, 'a', 0o600);
-const child = spawn(process.execPath, ['--experimental-strip-types', entry, 'server'],
+const child = spawn(process.execPath, ['--experimental-strip-types', entry, StageBRole.Server],
   { cwd: root, env, detached: true, stdio: ['ignore', log.fd, log.fd] });
 assert(child.pid, 'Rehearsal server did not start');
 await log.close();
 await writeFile(`${directory}/server.pid`, `${child.pid} ${await fingerprint(child.pid)}`);
-async function close() {
+
+/** Stop the replacement Server and both local fixtures when the rehearsal ends. */
+async function close()
+{
   child.kill('SIGTERM');
   await demo.close();
   await closeOAuth?.();
 }
-function failed() {
+
+/** Make a shutdown failure visible to the caller of the rehearsal command. */
+function failed()
+{
   process.exitCode = 1;
 }
-function stop() {
-  void close().catch(failed);
+
+/** Start cleanup once when the host sends a stop signal. */
+function stop()
+{
+  const shutdown = close();
+  void shutdown.catch(failed);
 }
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);
