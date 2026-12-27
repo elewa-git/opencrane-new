@@ -9,6 +9,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { losslessJson } from '@opencrane/events-json';
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { toolReviewDigest, catalogueDigest } from '@opencrane/events-tools-revisions';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
@@ -20,6 +22,9 @@ import {
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { fixture, keyring } from './custody.ts';
 import { nextCandidate, events, consentBinding, storage } from './runtime.ts';
+
+type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
+type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 
 /** Describe a reviewed personal connection using independent wire examples. */
 const ConsentWire = {
@@ -83,8 +88,8 @@ export function oauthFixture(withTools = false, serverId: string = ConsentWire.D
     issuer: 'https://identity.example.test/', consentEndpoint: 'https://identity.example.test/consent',
     redirectUri: 'https://app.example.test/api/my/tools/oauth/callback', clientId: 'fixture',
     protocolScopes: ['openid'], toolScopes: { 'data.read': ['read'], 'data.write': ['write'] } };
-  const tools = [];
-  const choices = [];
+  const tools: NonNullable<Catalogue['tools']> = [];
+  const choices: Review['tools'] = [];
   if (withTools) {
     for (const name of [ConsentWire.ReadTool, 'data.write']) {
       const definition = JSON.stringify({ name, inputSchema: { type: ConsentWire.Object } });
@@ -93,7 +98,7 @@ export function oauthFixture(withTools = false, serverId: string = ConsentWire.D
       const tool = { name, revision: losslessJson(definition).digest, definition,
         reviewed: false, costCents: 0, review };
       tools.push(tool);
-      const mode: string = name === ConsentWire.ReadTool ? ConsentWire.Ask : ConsentWire.Block;
+      const mode = name === ConsentWire.ReadTool ? ConsentWire.Ask : ConsentWire.Block;
       choices.push({ name, revision: tool.revision, reviewDigest: toolReviewDigest(tool), mode });
     }
   }
