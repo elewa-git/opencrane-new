@@ -24,7 +24,7 @@ flowchart LR
   writer["Budget listener"] -.-> reply
   reply -.-> limits["Budget events and contracts"]
   reply -.-> stops["Budget replay and append results"]
-  reply -.-> names["Certificate names"]
+  reply -.-> names["Certificate names and roles"]
 ```
 
 ## What it is responsible for
@@ -42,7 +42,7 @@ The [connection checks](src/command-transport.ts) require both peers to prove
 their identity. Spending changes, usage and settlement each have a dedicated issuer.
 Server still signs the spending change. A certificate on its own cannot authorise a change.
 For a private Service, [Certificates](../../secrets/certificates/README.md)
-builds the exact name from the installation namespace. Only disposable
+checks the role and builds the exact name from the installation namespace. Only disposable
 fixtures configure this separate connection.
 
 When a reply is lost, the writer can return the original event alongside

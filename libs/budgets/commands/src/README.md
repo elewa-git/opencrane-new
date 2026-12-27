@@ -14,6 +14,8 @@ current spending summary still describes the original amount.
 returned to an administrator. [Transport](command-transport.ts) checks
 each [private identity](command-transport.types.ts) against its role and issuer.
 Spending changes, usage and settlement require separate issuers.
+[Shared checks](../../../secrets/certificates/src/peers.ts) confirm the
+role and the permitted use of each leaf certificate.
 For a private Service it uses [Certificates](../../../secrets/certificates/src/service-name.ts)
 to bind the writer to a single name in the installation namespace.
 

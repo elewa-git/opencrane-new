@@ -7,6 +7,8 @@ described in `@opencrane/budgets-commands/transport.types`. Trust only the
 installation’s budget authority (`CN=opencrane-budget-command`). Each role
 gets one current certificate, its own private key and one public issuer.
 Require TLS 1.3 with client and server authentication.
+[Certificate checks](../../secrets/certificates/src/peers.ts) require the
+subject and sole permitted use for the role supplied by Budget.
 
 - `CN=opencrane-budget-gateway` must have client use only. The listener
   refuses an unverified peer or a resumed session.

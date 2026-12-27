@@ -13,6 +13,8 @@ Use the supplied authority and leave private key storage to the installer.
 each signing step. [issue.types.ts](issue.types.ts) describes the caller's
 launcher and per-certificate settings. [Service names](service-name.ts)
 check the service and namespace before building a certificate address.
+[Peer checks](peers.ts) require one valid certificate with the role and
+purpose chosen by the caller.
 
 ## How it connects
 

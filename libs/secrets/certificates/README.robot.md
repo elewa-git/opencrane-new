@@ -17,6 +17,15 @@ public refusal text. Accept only single DNS labels of one to 63 characters.
 Use lower-case ASCII letters, digits and internal hyphens. The result is
 `<service>.<namespace>.svc`. Both peers use this exact name.
 
+## Role certificates
+
+Import [certificate and correctPeer](src/peers.ts) from
+`@opencrane/secrets-certificates/peers`. Require a single PEM certificate
+with the expected subject and current validity dates. Check the leaf for
+one permitted purpose, either client or listener authentication.
+Each service must still choose its allowed roles, check its issuing authority,
+match its private key and verify the listener's address.
+
 ## Files and failures
 
 [The issuer](src/issue.ts) resolves the directory before passing paths to

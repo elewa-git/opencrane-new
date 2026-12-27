@@ -3,6 +3,9 @@
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { checkServerIdentity, type PeerCertificate, type TLSSocket } from 'node:tls';
 
+import {
+  certificate, clientAuthentication, correctPeer, serverAuthentication,
+} from '@opencrane/secrets-certificates/peers';
 import { privateServiceName } from '@opencrane/secrets-certificates/service-name';
 
 import type { BudgetCommandCredentials } from './command-transport.types.ts';
@@ -50,8 +53,6 @@ const writerService = 'budget';
 const dnsName = 'DNS:';
 const tlsVersion = 'TLSv1.3';
 const invalidIdentity = 'Budget command identity refused';
-const clientAuthentication = '1.3.6.1.5.5.7.3.2';
-const serverAuthentication = '1.3.6.1.5.5.7.3.1';
 const purpose = {
   [BudgetCommandIdentity.Gateway]: clientAuthentication,
   [BudgetCommandIdentity.Writer]: serverAuthentication,
@@ -78,24 +79,6 @@ function writerIdentity(leaf: X509Certificate, address: string)
   if (address === budgetCommandHost)
     return leaf.checkIP(address) !== undefined;
   return leaf.subjectAltName === dnsName + address;
-}
-
-/** Refuse expired credentials and additional trust roots or leaves in either PEM file. */
-function certificate(bytes: Buffer, subject: string, refusal: string)
-{
-  const result = new X509Certificate(bytes);
-  const now = Date.now();
-  if (result.subject !== subject || result.toString() !== bytes.toString() ||
-      now < result.validFromDate.getTime() || now >= result.validToDate.getTime())
-    throw new Error(refusal);
-  return result;
-}
-
-/** Require a non-issuer certificate restricted to exactly the intended TLS use. */
-function correctPeer(leaf: X509Certificate, role: string, expectedUsage: string)
-{
-  return !leaf.ca && leaf.subject === role &&
-    leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === expectedUsage;
 }
 
 /** Require both the correct private key and an independently issued role before any I/O. */

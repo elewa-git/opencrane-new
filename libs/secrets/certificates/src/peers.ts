@@ -1,0 +1,26 @@
+/** @file Check the validity and permitted use of one service certificate. */
+import { X509Certificate } from 'node:crypto';
+
+/** Require a certificate issued only to the caller of a private service. */
+export const clientAuthentication = '1.3.6.1.5.5.7.3.2';
+
+/** Require a certificate issued only to the listener of a private service. */
+export const serverAuthentication = '1.3.6.1.5.5.7.3.1';
+
+/** Refuse expired credentials and additional trust roots or leaves in either PEM file. */
+export function certificate(bytes: Buffer, subject: string, refusal: string)
+{
+  const result = new X509Certificate(bytes);
+  const now = Date.now();
+  if (result.subject !== subject || result.toString() !== bytes.toString() ||
+      now < result.validFromDate.getTime() || now >= result.validToDate.getTime())
+    throw new Error(refusal);
+  return result;
+}
+
+/** Require a non-issuer certificate restricted to exactly the intended TLS use. */
+export function correctPeer(leaf: X509Certificate, role: string, expectedUsage: string)
+{
+  return !leaf.ca && leaf.subject === role &&
+    leaf.keyUsage?.length === 1 && leaf.keyUsage[0] === expectedUsage;
+}
