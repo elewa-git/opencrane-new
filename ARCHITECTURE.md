@@ -546,12 +546,20 @@ The [exchange tests](apps/approver/test/approval-exchange.test.ts) and
 dispatch permits still share a process with the budget writer. The separate
 Pods need live qualification.
 
-For ordinary agent requests, the [private launcher](infra/dev-stack/private-gateway.ts)
-asks [Agent Gateway](apps/agent-gateway/src/credentials/personal-dispatch.ts) to
-open the credential reader and set up OAuth renewal. Server owns member settings
-and records the saved connection. Gateway receives the profile lock and event
-store for renewal. The launcher keeps general database queries and the budget
-writer out of [personal dispatch startup](apps/agent-gateway/README.robot.md#personal-dispatch-startup).
+Server owns member settings and records the saved connection. When it
+[prepares a turn](apps/server/src/chat/credentials/turn-credentials.ts),
+the [account reader](libs/tools/offers/src/turn-tool-readers.ts) can ask
+the [OAuth worker](libs/tools/accounts/src/oauth/oauth-refresh-worker.ts)
+to renew an expired account with the identity provider. The signed selection
+contains the server ID, profile ID and selection revision. It carries no key.
+
+For an agent's MCP call, the [private launcher](infra/dev-stack/private-gateway.ts)
+asks [Agent Gateway](apps/agent-gateway/src/credentials/personal-dispatch.ts)
+to open the credential reader and set up renewal. Both startup paths give
+[renewal](libs/tools/accounts/README.robot.md#personal-renewal) the profile lock,
+the original clock, two event reads and a conditional append. The launcher keeps
+the budget writer, database queries and stream administration out of
+[personal dispatch startup](apps/agent-gateway/README.robot.md#personal-dispatch-startup).
 
 The [credential broker](libs/models/main/src/credential-broker.ts)
 checks release and passes the remaining access time to the
