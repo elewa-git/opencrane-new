@@ -16,6 +16,7 @@ const originalEnvironment = { ...process.env };
 const read = vi.fn<ReadRetainedCall>();
 read.mockResolvedValue(undefined);
 let serverOptions: BuildServerOptions | undefined;
+const listen = vi.fn<(address: { host: string; port: number }) => Promise<string>>();
 const initialiseOwnership = vi.fn<typeof seedOwnership>();
 const reportFailure = vi.fn<(
   fields: { err: output<typeof serviceLogCause>; operation: string }, message: string,
@@ -181,7 +182,6 @@ function serverModule()
   function buildProductionServer(_config: AuthConfig, options: BuildServerOptions)
   {
     serverOptions = options;
-    const listen = vi.fn<() => Promise<string>>();
     listen.mockResolvedValue('http://127.0.0.1:1234');
     return { listen, server: {}, log: createLogger() };
   }
@@ -225,6 +225,7 @@ function resetServer()
   serverOptions = undefined;
   initialiseOwnership.mockReset();
   reportFailure.mockReset();
+  listen.mockReset();
   vi.resetModules();
 }
 
@@ -325,3 +326,39 @@ async function omitsSeedSymbol()
 it('keeps the original ownership error for the logger', keepsSeedError);
 it('keeps text reported by the ownership store', keepsSeedText);
 it('omits a private symbol from the ownership log', omitsSeedSymbol);
+
+/** Keep the packaged provider flag independent from the read-only restore flag. */
+async function packagedRestore()
+{
+  process.env = {
+    ...fixtureEnvironment(), PILOT_RESTORE_READ_ONLY: 'true', PACKAGE_PROVIDER_MODE: '1',
+  };
+  delete process.env['HOST'];
+  delete process.env['PORT'];
+  await import('../../../src/main.ts');
+
+  assert.deepEqual(listen.mock.calls, [[{ host: '0.0.0.0', port: 8080 }]]);
+  assert.equal(serverOptions?.readOnly, true);
+  assert.equal(serverOptions?.chat?.readOnly, true);
+  assert.equal(serverOptions?.chat?.managedOnly, true);
+  assert.equal(initialiseOwnership.mock.calls.length, 0);
+}
+
+/** Preserve an explicit listener address and the exact spellings of both installation flags. */
+async function explicitListener()
+{
+  process.env = {
+    ...fixtureEnvironment(), HOST: '127.0.0.1', PORT: '9123',
+    PILOT_RESTORE_READ_ONLY: '1', PACKAGE_PROVIDER_MODE: 'true',
+  };
+  await import('../../../src/main.ts');
+
+  assert.deepEqual(listen.mock.calls, [[{ host: '127.0.0.1', port: 9123 }]]);
+  assert.equal(serverOptions?.readOnly, false);
+  assert.equal(serverOptions?.chat?.readOnly, false);
+  assert.equal(serverOptions?.chat?.managedOnly, false);
+  assert.equal(initialiseOwnership.mock.calls.length, 1);
+}
+
+it('keeps a packaged restore read-only on the default listener', packagedRestore);
+it('respects a configured host and keeps the two flag spellings distinct', explicitListener);

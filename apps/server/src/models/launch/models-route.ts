@@ -5,7 +5,8 @@ import { createChatGptGrantsFromFile } from '@opencrane/models/chatgpt-link';
 import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
 import type { PersonalPlanOptions } from '@opencrane/models/chatgpt-route.types';
 
-const packageProviderEnabled = '1';
+import { usesPackagedProvider } from '../../runtime/provider-mode.ts';
+
 const packageKeyDirectory = '/var/lib/opencrane/chatgpt-secrets/keys';
 
 /** Require dedicated storage in packaged mode. Only an injected provider enables replies. */
@@ -17,7 +18,7 @@ export async function personalPlanOptions(
   const file = environment['CHATGPT_LINK_CONFIG_FILE'];
   if (!file)
     return {};
-  const directory = environment['PACKAGE_PROVIDER_MODE'] === packageProviderEnabled
+  const directory = usesPackagedProvider(environment)
     ? packageKeyDirectory : undefined;
   const grants = await createChatGptGrantsFromFile(file, directory, responses);
   if (!responses)

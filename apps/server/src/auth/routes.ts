@@ -29,6 +29,9 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
 import { z } from 'zod';
 
+/** Keep sign-out available when a restored installation refuses other changes. */
+export const signOutPath = '/auth/logout';
+
 function cookieAttrs(config: AuthConfig): Pick<CookieAttributes, 'httpOnly' | 'secure' | 'path'> {
   return { httpOnly: true, secure: config.cookieSecure, path: '/' };
 }
@@ -187,7 +190,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
     reply.redirect(destination, 302);
   });
 
-  app.post('/auth/logout', async (request, reply) => {
+  app.post(signOutPath, async (request, reply) => {
     if (request.headers.origin !== new URL(config.redirectUri).origin) {
       return reply.code(403).send({ error: 'wrong origin' });
     }

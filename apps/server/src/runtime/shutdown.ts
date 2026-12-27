@@ -39,7 +39,7 @@ async function closeSockets(sockets: WebSocketServer): Promise<void>
 }
 
 /** Check every cleanup result without including private exception details in the exit log. */
-function closeFailed(result: PromiseSettledResult<void>)
+export function closeFailed(result: PromiseSettledResult<void>)
 {
   return result.status === rejected;
 }

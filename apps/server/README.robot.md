@@ -2054,7 +2054,9 @@ pending, the check reports an unfinished welcome without looking for a model.
 Once both the model and welcome are ready, it checks both use grants and spending.
 The [private plan check](src/chat/README.robot.md) can offer a tested plan at
 the organisation limit without enabling a paid send in the composer.
-The server reads the same `PACKAGE_PROVIDER_MODE` as the model service in a package.
+[Server and the private launcher](src/runtime/provider-mode.ts) both check
+`PACKAGE_PROVIDER_MODE`. Only `1` requires managed calls and a dedicated personal grant
+directory. This setting is independent of `PILOT_RESTORE_READ_ONLY`, which uses `true`.
 A failed check returns `unavailable` while saved chats remain readable. This check
 cannot reserve money, test the provider or replace the checks when a turn starts.
 The socket checks a new assistant assignment once on the workspace subscription.

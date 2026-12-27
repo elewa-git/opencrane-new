@@ -20,6 +20,8 @@ a second signal or failed cleanup makes the process exit with an error.
 
 ## Main files
 
+- [Provider mode](provider-mode.ts) lets chat and personal sign-in agree on whether the
+  installation requires managed providers and dedicated storage for grants.
 - [Account settings](account-settings.ts) keep key submission and OAuth sign-in separate.
 - [Request logging](logging.ts) configures the logger used by [Server](../server.ts).
 - [Shutdown](shutdown.ts) listens for signals and drains the HTTP and WebSocket servers.

@@ -11,7 +11,8 @@ Memory destination before starting the services.
 ## Main files
 
 - [Model routes](models-route.ts) select managed calls or a legacy key file.
-  Personal account linking uses its own settings.
+  Personal account linking uses the [same installation setting](../../runtime/provider-mode.ts)
+  as chat to decide when to require its dedicated grant directory.
 - [Memory route](models-memory.ts) checks the destination and generation together.
 - [Personal MCP dispatch](personal-dispatch.ts) gives the broker one credential reader
   and a profile lock from the separate database pool. The provider settings and

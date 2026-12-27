@@ -20,7 +20,8 @@ the latest saved configuration and ignores outdated routes.
 - [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
   failed query on the writer’s original connection. Check the exit status and saved events.
 - [Key location](model-key-location.test.ts) checks how the launcher selects the default
-  path, an explicit path and managed credentials without reading a key.
+  path, an explicit path and managed credentials without reading a key. It checks
+  which installations require a dedicated directory for personal grants.
 - [Provider credentials](models-managed.test.ts) tests the switch from a static key to
   managed calls and checks that diagnostics keep credentials private.
 

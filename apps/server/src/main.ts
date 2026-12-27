@@ -35,7 +35,8 @@ import {
 } from '@opencrane/projections/postgres';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
 import { accountRoutes } from './runtime/account-settings.ts';
-import { installShutdown } from './runtime/shutdown.ts';
+import { usesPackagedProvider } from './runtime/provider-mode.ts';
+import { closeFailed, installShutdown } from './runtime/shutdown.ts';
 import type { RealtimeOptions } from './realtime/realtime.types.ts';
 import { createLogger } from '@opencrane/observability';
 import { startTelemetry } from './telemetry/telemetry.ts';
@@ -52,9 +53,12 @@ await startServerProtection();
 // A no-op unless an exporter is configured. The process owns shutdown.
 startTelemetry({ serviceName: 'opencrane-server' });
 
-const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === 'true';
-const port = Number(process.env['PORT'] ?? 8080);
-const host = process.env['HOST'] ?? '0.0.0.0';
+const restoreReadOnly = 'true';
+const defaultHttpPort = 8080;
+const defaultHttpHost = '0.0.0.0';
+const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === restoreReadOnly;
+const port = Number(process.env['PORT'] ?? defaultHttpPort);
+const host = process.env['HOST'] ?? defaultHttpHost;
 const heartbeatSetting = process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? defaultHeartbeatIntervalMs;
 const heartbeatIntervalMs = Number(heartbeatSetting);
 
@@ -108,7 +112,7 @@ function readDispatcherReady() {
 const chat: ChatOptions | undefined = realtime && events && modelDb ? { silo: realtime.binding.silo, store: events.store,
   db: modelDb.db, feed: realtime.feed, binding: realtime.binding,
   dispatcherReady: readDispatcherReady, readOnly,
-  managedOnly: process.env['PACKAGE_PROVIDER_MODE'] === '1',
+  managedOnly: usesPackagedProvider(process.env),
   ...(memoryDb ? { memoryDb: memoryDb.db } : {}) } : undefined;
 if (chat) await requireLegacyClosesProjected(chat.store, chat.db);
 if (realtime && chat) realtime.chat = chat;
@@ -253,18 +257,30 @@ const closeChildRecovery = chat && !readOnly ? startChildRecovery(chat, createLo
 const address = await app.listen({ port, host });
 const socketTiming = { heartbeatIntervalMs };
 const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime, socketTiming);
-installShutdown(app, sockets, graceMs, async () => {
+
+/** Report a clean event store close only after its connection has drained. */
+function reportEventStoreClosed()
+{
+  app.log.info('event store connection closed');
+}
+
+/** Stop workers before their stores, then report any failed close to the shutdown handler. */
+async function closeResources()
+{
   await closeChildRecovery?.();
   await closeBridges?.();
+  const eventClose = events?.close();
   const results = await Promise.allSettled([
-    events?.close().then(() => app.log.info('event store connection closed')),
+    eventClose?.then(reportEventStoreClosed),
     realtime?.feed.close(),
     catalogue?.close(),
     computers?.close(),
     modelDb?.close(),
     memoryDb?.close(),
   ]);
-  if (results.some((result) => result.status === 'rejected')) throw new Error('Resource cleanup failed');
-});
+  if (results.some(closeFailed))
+    throw new Error('Resource cleanup failed');
+}
+installShutdown(app, sockets, graceMs, closeResources);
 
 app.log.info(`opencrane-server listening on ${address} (ws at ${WEBSOCKET_PATH})`);

@@ -17,7 +17,8 @@ how they handle a browser connection.
 - [Route settings](main-retained-call.test.ts) check that an approval route can ask
   the original Computer whether a call is still waiting. The same startup fixture
   checks that readers receive no credential store and each form gets its own operations.
-  It also checks which ownership failures reach the logger.
+  It also checks the listener defaults, the restore and provider settings, and
+  which ownership failures reach the logger.
 
 ## How it connects
 

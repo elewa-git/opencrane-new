@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 
-import { it } from 'vitest';
+import { it, vi } from 'vitest';
 
-import { modelGatewayRoute } from '../../../src/models/launch/models-route.ts';
+import * as grants from '@opencrane/models/chatgpt-link';
+
+import { modelGatewayRoute, personalPlanOptions } from '../../../src/models/launch/models-route.ts';
 
 /** Check the path without opening or creating any credential file. */
 function preservesDefaultKeyLocation()
@@ -30,3 +32,26 @@ function preservesConfiguredRoute()
 }
 it('keeps explicit and managed provider routes independent from the fallback location',
   preservesConfiguredRoute);
+
+/** Observe the chosen directory before the launcher opens the provider configuration. */
+async function packagedProviderDirectory()
+{
+  const load = vi.spyOn(grants, 'createChatGptGrantsFromFile');
+  const stopped = new Error('Stopped before reading sign-in settings');
+  load.mockRejectedValue(stopped);
+  try
+  {
+    const file = 'fixture';
+    const packaged = { CHATGPT_LINK_CONFIG_FILE: file, PACKAGE_PROVIDER_MODE: '1' };
+    await assert.rejects(personalPlanOptions(packaged), stopped);
+    const other = { CHATGPT_LINK_CONFIG_FILE: file, PACKAGE_PROVIDER_MODE: 'true' };
+    await assert.rejects(personalPlanOptions(other), stopped);
+    const directory = '/var/lib/opencrane/chatgpt-secrets/keys';
+    assert.deepEqual(load.mock.calls, [[file, directory, undefined], [file, undefined, undefined]]);
+  }
+  finally
+  {
+    load.mockRestore();
+  }
+}
+it('requires the dedicated grant directory only in packaged mode', packagedProviderDirectory);

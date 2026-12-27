@@ -46,7 +46,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { shutdownTelemetry } from './telemetry/telemetry.ts';
 import type { ReportFlushFailure } from './telemetry/telemetry.types.ts';
 import type { LogDestination } from '@opencrane/observability/service-logger.types';
-import { registerAuthRoutes } from './auth/routes.ts';
+import { registerAuthRoutes, signOutPath } from './auth/routes.ts';
 import { createServerLogger } from './runtime/logging.ts';
 import { registerMemberRoutes, type MembershipOptions } from './members/routes.ts';
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
@@ -97,6 +97,14 @@ export interface BuildServerOptions {
   processOwnsTelemetry?: boolean;
 }
 
+const healthy = 'ok';
+
+/** Tell the installation that the HTTP listener can serve requests. */
+function health()
+{
+  return { status: healthy };
+}
+
 export function buildServer(authConfig: AuthConfig, options: BuildServerOptions = {}): FastifyInstance {
   // Structured logging via @opencrane/observability: one JSON line per event
   // to stdout, secrets redacted and whole URL queries removed. LOG_LEVEL sets the level
@@ -109,9 +117,7 @@ export function buildServer(authConfig: AuthConfig, options: BuildServerOptions 
 
   configureServerLifecycle(app, options);
 
-  app.get('/healthz', () => {
-    return { status: 'ok' };
-  });
+  app.get('/healthz', health);
 
   registerRoutes(app, authConfig, options);
   return app;
@@ -185,7 +191,7 @@ export function buildProductionServer(config: AuthConfig, options: BuildServerOp
 /** Keep a restored server read-only, including OAuth callbacks, while allowing sign-out. */
 async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply) {
   const path = request.url.split('?')[0];
-  const signOut = path === '/auth/logout';
+  const signOut = path === signOutPath;
   const oauthCallback = request.routeOptions.url === personalOAuthCallbackPath ||
     request.routeOptions.url === chatGptCallbackPath;
   const writeMethod = request.method !== 'GET' && request.method !== 'HEAD';
