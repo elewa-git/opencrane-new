@@ -4,6 +4,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 import { z } from 'zod';
 
+import { DocumentRefusal } from '@opencrane/events-files/names';
 import { inspectFile } from '@opencrane/files-inspection/format';
 import {
   InspectionRefusal, inspectionReason,
@@ -27,5 +28,8 @@ try {
   if (error instanceof InspectionRefusal)
     parent.postMessage(error);
   else
-    parent.postMessage(new InspectionRefusal(inspectionReason(error)));
+  {
+    const reason = error instanceof Error ? inspectionReason(error) : DocumentRefusal.InvalidFile;
+    parent.postMessage(new InspectionRefusal(reason));
+  }
 }

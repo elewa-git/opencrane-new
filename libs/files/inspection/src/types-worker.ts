@@ -1,5 +1,6 @@
 /** @file Check file contents inside the bounded worker that Server supplies. */
 
+import { DocumentRefusal } from '@opencrane/events-files/names';
 import { AttachmentMime } from '@opencrane/events-files/delivery';
 import { inspectRelationships } from './office-relationships.ts';
 import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
@@ -60,7 +61,8 @@ async function office(
     /** Close the archive when any part of the document fails inspection. */
     function refuse(error: unknown) {
       zip.close();
-      reject(new InspectionRefusal(inspectionReason(error)));
+      const reason = error instanceof Error ? inspectionReason(error) : DocumentRefusal.InvalidFile;
+      reject(new InspectionRefusal(reason));
     }
     /** Require the main document before accepting the archive. */
     function finished() {
