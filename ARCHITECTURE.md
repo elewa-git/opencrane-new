@@ -698,6 +698,44 @@ Budget still shares a process and writer with Approver until the
 [deployment split](docs/architecture/migration-plan.md#6-five-service-deployments). See the [event catalogue](docs/architecture/events.md)
 for the evidence each command needs.
 
+## Package boundaries under review
+
+An agent needs permission to use a tool. Approver checks whether the call is allowed.
+Agent Gateway owns the receiver that can spend the permit. Keeping their imports
+separate lets us change how a tool is contacted without giving Approver a way to send
+the request.
+
+The arrows below show source imports. Dotted arrows carry types only.
+
+```mermaid
+flowchart LR
+  approver["apps/approver"] --> handler["models/decisions/handler"]
+  handler -.-> contracts["models/decisions/contracts"]
+  contracts -.-> permit["tools/mcp/dispatch<br/>permit operations"]
+  gateway["apps/agent-gateway"] -.-> contracts
+  gateway --> sender["models/main<br/>MCP sender"]
+  sender --> records["tools/mcp/dispatch<br/>request checks and records"]
+  sender -.-> permit
+  sender --> personal["Private personal dispatch"]
+  personal --> broker["Private credential broker"]
+  broker --> release["Credential release checks"]
+```
+
+The [contract test](tests/integration/models/mcp/test/permit-contract.test.ts) checks
+that the permit methods used by Approver still match Gateway. The
+[workspace graph](docs/architecture/workspaces.md) lists direct dependencies for
+every package. The [service checks](scripts/ci/service-access.mjs) restrict who can
+create a sender.
+
+Three libraries still exceed the five-file review threshold. Count tests alongside
+production files when reviewing them.
+
+| Package | Contents | What keeps the files together |
+| --- | --- | --- |
+| [Models main](libs/models/main/README.md) | Six source files and two tests | Only `./mcp-dispatch` is public. Moving just the sender would require exposing private credential operations. Review the sender and the broker together before moving them to Tools. |
+| [Events main](libs/events/main/README.md) | Five registry files and seven Routines files | The registry still recognises saved routine events. Preserve replay when separating the parked feature. |
+| [Projections main](libs/projections/main/README.md) | Three database and runner files and five Routines files | Rebuilding projections still has to account for saved routines. Scheduling stays off. |
+
 ## Backend migration
 
 The [file map](docs/architecture/backend-moves.csv) covers all 491 TypeScript files,

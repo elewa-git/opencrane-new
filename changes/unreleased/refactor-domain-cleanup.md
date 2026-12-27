@@ -120,3 +120,6 @@
 - Let guides use decision trees, state diagrams and sequences alongside
   architecture diagrams. Check guide presence, links, Mermaid syntax and
   example imports while leaving layout and wording to reviewers.
+- Separate decision checks, spending limits, tool dispatch and credential handling.
+  Keep the tool sender private to Agent Gateway and check its permit contract
+  against Approver. Keep shared test fixtures out of runtime dependencies.
