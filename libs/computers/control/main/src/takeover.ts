@@ -25,9 +25,9 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
-import { affectedTurns, takeComputer } from './computer-control-facts.ts';
-import { controlAccess, refusalAccess } from './control-access.ts';
-import { requestSchema, type ControlRequest } from './control-request-fields.ts';
+import { affectedTurns, takeComputer } from './computer-control-facts.logic.ts';
+import { controlAccess, refusalAccess } from './control-access.procedure-step.ts';
+import { requestSchema } from './control-request.schema.ts';
 import type { ControlWriteCheck, IntentReview } from './control.types.ts';
 import {
   ControlBindingConflict, ControlConflict, ControlUnavailable, RequesterOnly, requesterOnlyMessage,
@@ -35,6 +35,7 @@ import {
 import {
   savedControlRefusal, recordControlRefusal, throwControlRefusal,
 } from './takeover-refusals.ts';
+import type { ControlRequest } from './models/control-request.model.ts';
 
 /** Give the initial chat and Computer reads one deadline before the short write check. */
 const loadControlLimitMs = 10_000;

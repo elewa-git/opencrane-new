@@ -9,11 +9,11 @@ how competing revisions are settled.
 
 - [models](models/README.md) — Describes a saved memory
 - [memory.ts](memory.ts) — Checks each Memory event and passes it to the right update
-- [memory-writes.ts](memory-writes.ts) — Saves facts, their links and the change history
-- [maintenance-records.ts](maintenance-records.ts) — Saves nightly maintenance runs and reviews
-- [memory-search.ts](memory-search.ts) — Splits text into the words that a search can match
+- [memory-writes.infra.ts](memory-writes.infra.ts) — Saves facts, their links and the change history
+- [maintenance-records.infra.ts](maintenance-records.infra.ts) — Saves nightly maintenance runs and reviews
+- [memory-search.logic.ts](memory-search.logic.ts) — Splits text into the words that a search can match
 - [memory-revision.ts](memory-revision.ts) — Decides whether an incoming revision replaces the
   current one
-- [memory-tables.ts](memory-tables.ts) — Creates and removes the tables
+- [memory-tables.infra.ts](memory-tables.infra.ts) — Creates and removes the tables
 
 [Verification](../README.robot.md#verification)

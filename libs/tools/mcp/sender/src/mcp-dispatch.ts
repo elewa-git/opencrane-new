@@ -46,8 +46,8 @@ import {
 import type { Policy } from './models/dispatch-policy.model.ts';
 import {
   requireContract, dispatchBindingDigest, requirePersonalRelease, dispatchLifetimeMs, routeFor,
-} from './dispatch-route.ts';
-import { DispatchStage } from './dispatch-stages.ts';
+} from './dispatch-route.logic.ts';
+import { DispatchStage } from './models/dispatch-stages.model.ts';
 
 /** Bound the number of unused permits retained by one Gateway process. */
 const maximumPendingPermits = 1024;

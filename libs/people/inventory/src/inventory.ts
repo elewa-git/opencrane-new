@@ -11,10 +11,10 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import { retainedContent } from './retained-content.ts';
-import { routineAbsence, routineSummary, versionAbsence } from './feature-absence.ts';
+import { routineAbsence, routineSummary, versionAbsence } from './feature-absence.procedure-step.ts';
 import type { Assistant, GrantFact } from './models/grant-fact.model.ts';
-import { groupFacts, latestGrants } from './recorded-access.ts';
-import { completeGrantInputs, recordedInputs, unavailableIndexSections } from './review-inputs.ts';
+import { groupFacts, latestGrants } from './recorded-access.logic.ts';
+import { completeGrantInputs, recordedInputs, unavailableIndexSections } from './review-inputs.procedure-step.ts';
 
 const supportedGrantResources = new Set([
   'model', 'mcp_server', 'mcp_tool', 'shared_desktop', readFacts, writeFacts,

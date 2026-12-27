@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { event } from '@opencrane/nats-broker-fixture';
-import { requireEgressTurn, requireSavedEgressTurn } from '../src/egress-turn.ts';
+import { requireEgressTurn, requireSavedEgressTurn } from '../src/egress-turn.logic.ts';
 
 const start = event('start', 'computer-assistant', 'computer.turn_started');
 const chat = { task: 'chat_turn' };

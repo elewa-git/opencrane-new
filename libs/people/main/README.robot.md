@@ -1,7 +1,7 @@
 # Membership contracts
 
 Import `MemberAccount` and `sameAccount` from
-[`@opencrane/people-invitations/account-membership`](../invitations/src/account-membership.ts).
+[`@opencrane/people-invitations/account-membership`](../invitations/src/account-membership.logic.ts).
 Look up a signed-in identity through
 [`@opencrane/people-invitations/admission`](../invitations/src/admission.ts). Read the current role
 and permission receipts through [`@opencrane/people-access/member-authority`](../access/src/member-authority.ts).

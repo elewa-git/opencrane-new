@@ -7,11 +7,11 @@
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import { childStartState } from './child-failure.ts';
-import { checkedChildInput } from './child-first-input.ts';
-import { ChildRequestChanged, ChildRequestClosed } from './child-request-refusals.ts';
+import { checkedChildInput } from './child-first-input.procedure-step.ts';
+import { ChildRequestChanged, ChildRequestClosed } from './child-request-refusals.logic.ts';
 import { save } from './child-requests.ts';
-import { stageId } from './child-request-source.ts';
-import { verifySaved } from './saved-child-request.ts';
+import { stageId } from './child-request-source.procedure-step.ts';
+import { verifySaved } from './saved-child-request.logic.ts';
 
 import type { ChildRequestInput, ChildRequestOptions as Options, ChildWrite }
   from './child-requests.types.ts';

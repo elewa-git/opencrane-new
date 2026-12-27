@@ -7,11 +7,11 @@ This guide lists the public entries, identity rules and limits of the package. S
 | Import | Source | Access |
 | --- | --- | --- |
 | `@opencrane/isolation-workloads-kubernetes` | [src/kubernetes.ts](src/kubernetes.ts) | Public |
-| `@opencrane/isolation-workloads-kubernetes/ownership` | [src/computer-ownership.ts](src/computer-ownership.ts) | Public |
-| `@opencrane/isolation-workloads-kubernetes/readiness` | [src/computer-readiness.ts](src/computer-readiness.ts) | Public |
+| `@opencrane/isolation-workloads-kubernetes/ownership` | [src/computer-ownership.logic.ts](src/computer-ownership.logic.ts) | Public |
+| `@opencrane/isolation-workloads-kubernetes/readiness` | [src/computer-readiness.logic.ts](src/computer-readiness.logic.ts) | Public |
 | `@opencrane/isolation-workloads-kubernetes/mcp` | [src/mcp-kubernetes.ts](src/mcp-kubernetes.ts) | Public |
 | `@opencrane/isolation-workloads-kubernetes/types` | [src/kubernetes.types.ts](src/kubernetes.types.ts) | Public (type-only) |
-| None | [src/computer-template.ts](src/computer-template.ts) | Private |
+| None | [src/computer-template.logic.ts](src/computer-template.logic.ts) | Private |
 | None | [src/kubernetes-field.ts](src/kubernetes-field.ts) | Private |
 | None | [src/kubernetes-values.ts](src/kubernetes-values.ts) | Private |
 

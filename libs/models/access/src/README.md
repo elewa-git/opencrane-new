@@ -13,7 +13,7 @@ are kept.
 - [access-projection.ts](access-projection.ts) — Describe saved grants and how far the access
   tables have progressed
 - [grants.ts](grants.ts) — Apply automatic grants and migrate existing ones during upgrade
-- [memory-onboarding.ts](memory-onboarding.ts) — Find out whether a member may have personal
+- [memory-onboarding.logic.ts](memory-onboarding.logic.ts) — Find out whether a member may have personal
   Memory yet
 
 [Verification](../README.robot.md#verification)

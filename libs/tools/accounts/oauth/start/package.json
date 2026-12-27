@@ -10,8 +10,8 @@
     ".": "./src/oauth-start.ts",
     "./failure": "./src/oauth-failure.ts",
     "./callback": "./src/oauth-callback.ts",
-    "./request": "./src/oauth-request.ts",
-    "./setup": "./src/oauth-setup.ts"
+    "./request": "./src/oauth-request.schema.ts",
+    "./setup": "./src/oauth-setup.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

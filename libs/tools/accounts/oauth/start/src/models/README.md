@@ -8,5 +8,6 @@ This folder describes a prepared sign-in attempt. It contains no rules.
 
 - [oauth-preparation.model.ts](oauth-preparation.model.ts) — References to the stored private
   values, or an unknown result
+- [oauth-input.model.ts](oauth-input.model.ts) — A checked sign-in request and its session
 
 [Verification](../../README.robot.md#verification)

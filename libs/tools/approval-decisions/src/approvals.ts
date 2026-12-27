@@ -23,9 +23,9 @@ import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
 import { approvalPolicyChange } from '@opencrane/tools-approval-withdrawal/cancellation';
 import { approvalRecord } from '@opencrane/tools-approval-record';
 import type { Binding, Policy, Request, FreshAuthority } from './models/approval-request.model.ts';
-import { prepareApproval } from './approval-review.ts';
+import { prepareApproval } from './approval-review.logic.ts';
 import type { ApprovalReadOptions } from './models/approval-read.model.ts';
-import { states, choices } from './approval-choices.ts';
+import { states, choices } from './models/approval-choices.model.ts';
 
 /** Reuse the same request so a retry cannot reopen an ended approval. */
 async function askApproval(store: EventStore, silo: string, bound: Binding,

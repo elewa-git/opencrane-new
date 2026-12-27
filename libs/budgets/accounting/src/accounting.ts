@@ -23,7 +23,7 @@ import {
   currentEffectBudget, effectEvidence, effectSubjectPrefix, reportedCharge,
   updateCurrentEffectEvidence,
 } from './current-effects.ts';
-import { effectSchema } from './spending-row-schemas.ts';
+import { effectSchema } from './spending-row.schema.ts';
 
 type Reservation = BudgetState['reservations'][number];
 

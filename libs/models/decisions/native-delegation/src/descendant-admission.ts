@@ -37,8 +37,8 @@ import {
   admissions,
   descendantAdmission,
   invalidDescendantMessage,
-} from './descendant-history.ts';
-import { requireParentAndLimits, requireRoot, requireRootActivity } from './descendant-rules.ts';
+} from './descendant-history.logic.ts';
+import { requireParentAndLimits, requireRoot, requireRootActivity } from './descendant.logic.ts';
 
 const admissionUnavailableMessage = 'Descendant admission unavailable';
 const descendantClosedMessage = 'Descendant is closed';

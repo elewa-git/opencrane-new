@@ -13,7 +13,7 @@ import { WrongSiloError } from '@opencrane/event-store-reads-summary';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 
 import type { ViewAccessOptions } from './options.ts';
-import { currentComputer } from './viewed-computer.ts';
+import { currentComputer } from './viewed-computer.infra.ts';
 
 /** Name the check that failed, so Server can tell a permission outage from a slow reply. */
 export type ViewCheckBoundary = 'event_store' | 'authorisation' | 'deadline';

@@ -6,7 +6,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';
 import { readConversation, readConversationWindow } from '../src/conversations.ts';
-import { conversations } from '../src/conversation-projection.ts';
+import { conversations } from '../src/conversation-projection.infra.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { EventSource } from '@opencrane/projections/models/event-source';
 import { pgliteDb } from '@opencrane/projections-database/pglite';

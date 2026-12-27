@@ -8,7 +8,8 @@ import type { AppendCommand } from '@opencrane/event-store/models/append-command
 import { event, lostReplyStore } from '@opencrane/nats-broker-fixture';
 import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';

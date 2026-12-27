@@ -8,7 +8,7 @@
 | --- | --- |
 | `@opencrane/conversations-groups` | [src/groups.ts](src/groups.ts) |
 | `@opencrane/conversations-groups/participants` | [src/participants.ts](src/participants.ts) |
-| `@opencrane/conversations-groups/participant-list` | [src/participant-list.ts](src/participant-list.ts) |
+| `@opencrane/conversations-groups/participant-list` | [src/participant-list.procedure.ts](src/participant-list.procedure.ts) |
 
 ## Contract
 

@@ -11,10 +11,10 @@
     "./join": "./src/join.ts",
     "./access": "./src/invitation-access.ts",
     "./refusals": "./src/refusals.ts",
-    "./account-membership": "./src/account-membership.ts",
-    "./join-request": "./src/join-request.ts",
+    "./account-membership": "./src/account-membership.logic.ts",
+    "./join-request": "./src/join-request.schema.ts",
     "./models/join-result": "./src/models/join-result.model.ts",
-    "./saved-invitation": "./src/saved-invitation.ts"
+    "./saved-invitation": "./src/saved-invitation.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

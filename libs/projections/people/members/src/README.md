@@ -9,13 +9,11 @@ inventory files to see how a person's past work is found.
 
 - [models](models/README.md) — Names the tables behind the member list
 - [members.ts](members.ts) — Applies member events and keeps the current list
-- [member-identity.ts](member-identity.ts) — Links members to their sign-in accounts
-- [member-ownership.ts](member-ownership.ts) — Applies ownership changes and keeps at least one
+- [member-identity.infra.ts](member-identity.infra.ts) — Links members to their sign-in accounts
+- [member-ownership.infra.ts](member-ownership.infra.ts) — Applies ownership changes and keeps at least one
   owner
-- [member-event-field.ts](member-event-field.ts) — Reads a required field from a member event
-- [inventory-categories.ts](inventory-categories.ts) — Names the kinds of history a departure review
-  covers
-- [inventory-index.ts](inventory-index.ts) — Records which histories mention each person, team or
+- [member-event-field.logic.ts](member-event-field.logic.ts) — Reads a required field from a member event
+- [inventory-index.infra.ts](inventory-index.infra.ts) — Records which histories mention each person, team or
   assistant
 - [inventory-inputs.ts](inventory-inputs.ts) — Finds those histories for a departure review
 

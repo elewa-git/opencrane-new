@@ -4,7 +4,7 @@ import type {
   TakeoverPreparation, takeoverRequestedDataSchema, takeoverEndReasonSchema,
 } from '@opencrane/events-computers-control/control';
 
-import type { ComputerControlPhase, ControlPhase } from '../control-phase.ts';
+import type { ComputerControlPhase, ControlPhase } from './control-phase.model.ts';
 
 type PreparationReason = typeof TakeoverPreparation[keyof typeof TakeoverPreparation];
 

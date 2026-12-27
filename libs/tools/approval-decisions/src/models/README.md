@@ -10,5 +10,7 @@ This folder describes a request for approval and how callers read it. It contain
   requester to approve it
 - [approval-read.model.ts](approval-read.model.ts) — How a caller asks for one approval or a
   list of cards
+- [approval-choices.model.ts](approval-choices.model.ts) — Name the approval states and the choices a
+  member can make
 
 [Verification](../../README.robot.md#verification)

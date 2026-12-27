@@ -14,10 +14,11 @@ import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections/db';
-import { type Invitation, pending, retry, validateHistory } from './invitation-acceptance.ts';
-import type { JoinInput } from './join-request.ts';
+import { pending, retry, validateHistory } from './invitation-acceptance.logic.ts';
+import type { JoinInput } from './models/join-input.model.ts';
 import type { JoinContext } from './models/join-context.model.ts';
 import type { JoinResult } from './models/join-result.model.ts';
+import type { Invitation } from './models/invitation.model.ts';
 
 /** Name the event store operations needed to accept an invitation. */
 export type JoinStore = Pick<EventStore, 'readStream' | 'append' | 'head' | 'clock'>;

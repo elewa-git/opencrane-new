@@ -9,7 +9,7 @@
     ".": "./src/publications.ts",
     "./checks": "./src/publication.validators.ts",
     "./origin": "./src/origin.ts",
-    "./refusal": "./src/publication-refusal.ts"
+    "./refusal": "./src/publication-refusal.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

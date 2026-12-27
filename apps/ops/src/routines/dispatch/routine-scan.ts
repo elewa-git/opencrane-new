@@ -5,7 +5,7 @@ import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineRecordIdentitySchema } from '@opencrane/events-routines-records';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events-routines-schedule';
 import { routineCandidatePage } from '@opencrane/projections-routines';

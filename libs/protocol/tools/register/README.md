@@ -17,7 +17,7 @@ any reason for refusing it.
 The catalogue builds the rows, Server checks the administrator's current permission before
 returning them, and Web checks the reply before display.
 
-The [catalogue projection](../../../projections/tools/register/src/register-entries.ts) builds
+The [catalogue projection](../../../projections/tools/register/src/register-entries.logic.ts) builds
 rows from recorded events. [Server](../../../../apps/server/src/integrations/README.md)
 checks the administrator’s current permission before returning them.
 The [Web store](../../../../apps/web/state/tools/register/README.md) checks the reply

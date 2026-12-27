@@ -7,7 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/projections-tools-register` | [src/mcp-catalogue.ts](src/mcp-catalogue.ts) |
-| `@opencrane/projections-tools-register/entries` | [src/register-entries.ts](src/register-entries.ts) |
+| `@opencrane/projections-tools-register/entries` | [src/register-entries.logic.ts](src/register-entries.logic.ts) |
 | `@opencrane/projections-tools-register/publication` | [src/publication-status.ts](src/publication-status.ts) |
 
 ## Contract

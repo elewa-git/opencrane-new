@@ -1,6 +1,7 @@
 /** @file Keep the routine and occurrence tables in step with saved events. */
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { routineRecordIdentitySchema, routineMissedSchema } from '@opencrane/events-routines-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

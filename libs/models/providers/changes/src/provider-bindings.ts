@@ -27,16 +27,14 @@ import {
 } from '@opencrane/models-providers-registry';
 import type { BindingIdentity, Choice } from './models/provider-choice.model.ts';
 import {
-  type BindingInput,
-  bindingPayload,
-  commandSchema,
-  parseBinding,
-  reconcileBinding,
-} from './binding-request.ts';
+  bindingPayload, parseBinding, reconcileBinding,
+} from './binding-request.logic.ts';
+import { commandSchema } from './binding-command.schema.ts';
+import type { BindingInput } from './models/binding-input.model.ts';
 
 const automaticDefaultCommandId = 'system:seed-provider-default';
 /** Hold every provider and model choice at one point in history. */
-export type Inventory = Awaited<ReturnType<typeof inventory>>;
+type Inventory = Awaited<ReturnType<typeof inventory>>;
 
 /** Identify a choice by who depends on it and which task it serves. */
 export function choiceKey(choice: BindingIdentity) {

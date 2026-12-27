@@ -219,7 +219,7 @@ function call(context, node)
 function publicContracts(context)
 {
   const source = context.source;
-  if (/\.(?:types|d)\.[cm]?tsx?$/u.test(source.fileName))
+  if (/\.(?:types|model|d)\.[cm]?tsx?$/u.test(source.fileName))
     return;
   const names = new Set();
   for (const statement of source.statements)

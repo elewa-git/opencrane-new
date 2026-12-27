@@ -21,9 +21,10 @@ import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { lostMemoryAccess } from './access-loss.ts';
 import type { Options, Request } from './models/withdrawal.model.ts';
 import {
-  canWithdraw, sameTurnHistory, type Withdrawal, withdrawalCause, withdrawalFor,
-} from './withdrawal-evidence.ts';
-import { requestSchema } from './withdrawal-request.ts';
+  canWithdraw, sameTurnHistory, withdrawalCause, withdrawalFor,
+} from './withdrawal-evidence.logic.ts';
+import { requestSchema } from './withdrawal-request.schema.ts';
+import type { Withdrawal } from './models/withdrawal-record.model.ts';
 
 /** Tell the caller whether to clear a reply, keep watching or check saved history again. */
 export const WithdrawalReceipt = {

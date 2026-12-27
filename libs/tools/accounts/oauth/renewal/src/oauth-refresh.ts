@@ -31,9 +31,9 @@ import type { RenewalSession } from '@opencrane/tools-accounts-oauth-context/typ
 import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 import type { LiveClaim, ClaimCandidate } from './models/refresh-claim.model.ts';
-import { refreshInput } from './refresh-request.ts';
-import type { Input, Session } from './refresh-request.ts';
-import { refreshGeneration, refreshServer } from './refresh-conditions.ts';
+import { refreshInput } from './refresh-request.schema.ts';
+import type { Input, Session } from './models/refresh-input.model.ts';
+import { refreshGeneration, refreshServer } from './refresh-conditions.logic.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'hasRefreshMaterial'>;
 type StartReceipt = Awaited<ReturnType<typeof startPersonalOAuthRefresh>>;

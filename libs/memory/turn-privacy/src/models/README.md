@@ -8,5 +8,6 @@ These types describe a request to withdraw facts from a turn. They contain no ru
 
 - [withdrawal.model.ts](withdrawal.model.ts) — The turn to check and the services used to check
   it
+- [withdrawal-record.model.ts](withdrawal-record.model.ts) — The checked turn, reason and receipt of a withdrawal
 
 [Tests](../../README.robot.md#tests)

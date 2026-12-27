@@ -12,8 +12,8 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import type { Options, WatchEvent } from './models/catalogue-watch.model.ts';
 import {
   newWatch, holdWatch, refreshAt, expiryNeedsFailure, refreshWatchState,
-} from './watch-state.ts';
-import { checkedCapture, catalogueChanged, requireCaptureCurrent } from './captured-catalogue.ts';
+} from './watch-state.logic.ts';
+import { checkedCapture, catalogueChanged, requireCaptureCurrent } from './captured-catalogue.logic.ts';
 
 /** Leave private network and failure details out of a saved inspection. */
 const catalogueUnavailable = 'catalogue_watch_unavailable';

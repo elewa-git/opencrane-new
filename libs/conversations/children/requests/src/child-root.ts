@@ -16,7 +16,7 @@ import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
 import { checkedChildActivation } from './child-activation.ts';
-import { ChildRequestChanged } from './child-request-refusals.ts';
+import { ChildRequestChanged } from './child-request-refusals.logic.ts';
 
 import type {
   ChildBudget, ChildRequestInput, ChildRequestOptions as Options,

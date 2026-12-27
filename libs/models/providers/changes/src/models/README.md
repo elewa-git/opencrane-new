@@ -14,5 +14,6 @@ These files describe the facts read before a provider change. They contain no ru
   review could read
 - [switch-on.model.ts](switch-on.model.ts) — The settings, turns and spending checked before
   switch-on
+- [binding-input.model.ts](binding-input.model.ts) — A checked model choice and what it applies to
 
 [Verification](../../README.robot.md#verification)

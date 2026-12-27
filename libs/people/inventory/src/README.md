@@ -9,9 +9,9 @@ review.
 
 - [inventory.ts](inventory.ts) — Collect a member's access and responsibilities for review
 - [models](models/README.md) — Describe the records compared during a review
-- [review-inputs.ts](review-inputs.ts) — Read the records and say whether they are complete
-- [recorded-access.ts](recorded-access.ts) — Find the memberships and grants that still apply
-- [feature-absence.ts](feature-absence.ts) — Tell confirmed absence from an incomplete check
+- [review-inputs.procedure-step.ts](review-inputs.procedure-step.ts) — Read the records and say whether they are complete
+- [recorded-access.logic.ts](recorded-access.logic.ts) — Find the memberships and grants that still apply
+- [feature-absence.procedure-step.ts](feature-absence.procedure-step.ts) — Tell confirmed absence from an incomplete check
 - [membership-progress.ts](membership-progress.ts) — Load receipts showing membership change
   progress
 - [read-counts.ts](read-counts.ts) — Report confirmed directory and invitation totals

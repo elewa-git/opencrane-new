@@ -12,10 +12,10 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-read
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections/db';
-import { ParticipationRefused } from './participation-refusals.ts';
-import { readerIdentity } from './reader-identity.ts';
+import { ParticipationRefused } from './participation-refusals.logic.ts';
+import { readerIdentity } from './reader-identity.schema.ts';
 import type { Change, Changes } from './models/participation-change.model.ts';
-import { addChange, participationChanges } from './participation-changes.ts';
+import { addChange, participationChanges } from './participation-changes.infra.ts';
 
 /** Confirm the conversation identity before using its initial list of participants. */
 async function participationCreation(store: Pick<EventStore, 'readStream' | 'clock'>,

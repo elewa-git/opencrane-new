@@ -23,10 +23,11 @@ relationships from saved events when needed.
 - [`members.ts`](members.ts) applies member relationships and checks access in the bound silo.
 - [`routines.ts`](routines.ts) checks saved routine facts before permissions. Its result
   never authorises execution.
-- [`routine-permissions.ts`](routine-permissions.ts) writes a routine's owner to OpenFGA.
-- [`routine-history.ts`](routine-history.ts) replays saved routine events in order.
+- [`routine-permissions.infra.ts`](routine-permissions.infra.ts) writes a routine's owner to OpenFGA.
+- [`routine-history.logic.ts`](routine-history.logic.ts) replays saved routine events in order.
 - [`rebuild.ts`](rebuild.ts) reconstructs the permission data. Stop access checks and the
   OpenFGA worker before using the binding it returns.
+- [models](models/README.md) — Describe the data these files pass around
 
 ## How it connects
 

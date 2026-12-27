@@ -16,7 +16,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import type { Preparation } from './models/oauth-preparation.model.ts';
-import { reviewedOAuthScopes } from './oauth-setup.ts';
+import { reviewedOAuthScopes } from './oauth-setup.logic.ts';
 
 const id = recordIdSchema;
 const contextSchema = z.strictObject({

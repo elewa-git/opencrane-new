@@ -7,8 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./request": "./src/takeover.ts",
-    "./status": "./src/control-status.ts",
-    "./writer": "./src/requester-writer.ts",
+    "./status": "./src/control-status.procedure.ts",
+    "./writer": "./src/requester-writer.procedure.ts",
     "./errors": "./src/takeover-errors.ts",
     "./access": "./src/takeover-desktop-access.ts"
   },

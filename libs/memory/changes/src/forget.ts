@@ -39,8 +39,8 @@ import {
 
 import { commandHistoryMs } from './commands.types.ts';
 import type { ChangeAudience, ChangeHistory, ForgetAttempt } from './commands.types.ts';
-import { changeReceipt } from './change-receipt.ts';
-import { requireTarget } from './forget-target.ts';
+import { changeReceipt } from './change-receipt.logic.ts';
+import { requireTarget } from './forget-target.procedure-step.ts';
 
 const forgetLockMs = 1_000;
 

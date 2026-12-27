@@ -19,7 +19,7 @@ a desktop. Recheck access before Server publishes a screenshot.
 
 - [models](models/README.md) describes the saved events kept about each computer.
 - [view-access.ts](view-access.ts) checks the conversation and the viewer's membership.
-- [viewed-computer.ts](viewed-computer.ts) checks that the computer is ready and matches its
+- [viewed-computer.infra.ts](viewed-computer.infra.ts) checks that the computer is ready and matches its
   latest claim.
 - [view-lease.ts](view-lease.ts) pauses delivery when the last access check expires
   and reports when it expired.

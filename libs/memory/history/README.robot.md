@@ -20,7 +20,7 @@ to avoid returning facts across a rebuild.
 
 ## Search and paging
 
-[page-request.ts](src/page-request.ts) normalises the query to NFC and uses
+[page-request.schema.ts](src/page-request.schema.ts) normalises the query to NFC and uses
 `memorySearchTerms` from [Projections](../../projections/main/README.md).
 The query limit is 256 UTF-8 bytes and eight terms after splitting hyphens.
 A search orders by exact match, pinned status, text rank and memory ID.

@@ -34,8 +34,8 @@ import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { disabledDispatch, initialMemoryStepMs } from './delivery-policy.ts';
 import type { InitialConsumer, InitialSelection } from './initial.types.ts';
 import { turnMemoryPreview } from './preview.ts';
-import { appendInitialRecord } from './record-delivery.ts';
-import { confirmInitialRelease } from './release-checks.ts';
+import { appendInitialRecord } from './record-delivery.procedure-step.ts';
+import { confirmInitialRelease } from './release-checks.procedure-step.ts';
 
 const serverId = 'server';
 const context = z.string();

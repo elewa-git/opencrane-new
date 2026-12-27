@@ -10,7 +10,7 @@ import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { chatModelPolicy, decisionProvider } from '@opencrane/models-providers-policy';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 import type { ActivityReadOptions, TurnActivityRequest } from './models/turn-activity.model.ts';
-import { changesDecisionActivity } from './activity-changes.ts';
+import { changesDecisionActivity } from './activity-changes.logic.ts';
 
 /** Accept a plain deadline from callers that need no other option. */
 export function activityReadOptions(value: number | ActivityReadOptions): ActivityReadOptions {

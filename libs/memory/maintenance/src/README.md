@@ -29,10 +29,10 @@ recovers a missing receipt if the allowance was already saved.
 [Admission options](maintenance-root.types.ts) describe the supplied budget writer and checks.
 [Access checks](maintenance-root.ts) confirm the member, assistant, payer,
 computer and provider before asking Models to set the spending limit.
-[Grant checks](nightly-grants.ts) confirm that the member and assistant may both do the work.
-[Route checks](nightly-route.ts) choose the computer, model and correction policy.
-[Saved records](nightly-records.ts) are checked before either uses them.
-[Refusals](maintenance-refusal.ts) give the reason kept on the nightly receipt.
+[Grant checks](nightly-grants.procedure-step.ts) confirm that the member and assistant may both do the work.
+[Route checks](nightly-route.procedure-step.ts) choose the computer, model and correction policy.
+[Saved records](nightly-records.schema.ts) are checked before either uses them.
+[Refusals](maintenance-refusal.logic.ts) give the reason kept on the nightly receipt.
 [Models](models/README.md) describe the settings, the planned review and its grants.
 
 ## How it connects

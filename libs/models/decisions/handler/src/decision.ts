@@ -20,12 +20,13 @@ import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import { refuseCallRetry } from '@opencrane/models-decisions-retries';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { internalRoutes } from './decision-internal.ts';
-import { type PendingRequest, Stage, beginRequest, decisionServices } from './pending-request.ts';
-import { verifyTurn } from './turn-verification.ts';
-import { prepareCall } from './call-preparation.ts';
-import { memoryDecision } from './memory-decision.ts';
-import { toolDecision } from './tool-decision.ts';
-import { modelDecision } from './model-decision.ts';
+import { Stage, beginRequest, decisionServices } from './pending-request.infra.ts';
+import { verifyTurn } from './turn-verification.procedure-step.ts';
+import { prepareCall } from './call-preparation.procedure-step.ts';
+import { memoryDecision } from './memory-decision.procedure-step.ts';
+import { toolDecision } from './tool-decision.procedure-step.ts';
+import { modelDecision } from './model-decision.procedure-step.ts';
+import type { PendingRequest } from './models/pending-request.model.ts';
 
 const budgetExhausted = 'budget_exhausted';
 

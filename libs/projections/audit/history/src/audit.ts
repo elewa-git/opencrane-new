@@ -23,9 +23,9 @@ import {
   isDestinationRule,
   prefixCondition,
 } from './audit-filters.ts';
-import { auditData, publicAuditId, metadata } from './audit-record.ts';
+import { auditData, publicAuditId, metadata } from './audit-record.logic.ts';
 import type { Entry } from './models/audit-entry.model.ts';
-import { explain } from './audit-summary.ts';
+import { explain } from './audit-summary.logic.ts';
 
 /** Rebuild searchable history and its supporting records by replaying saved events. */
 export const auditTrail: Projection = {

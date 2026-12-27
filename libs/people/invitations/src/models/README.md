@@ -10,5 +10,8 @@ These files describe accounts and the result of accepting an invitation. They co
 - [join-context.model.ts](join-context.model.ts) — The checked sign-in of the person joining
 - [join-result.model.ts](join-result.model.ts) — Whether the person joined, was refused or should
   try again
+- [invitation.model.ts](invitation.model.ts) — The details saved with an invitation
+- [join-input.model.ts](join-input.model.ts) — A checked request to join
+- [invitation-input.model.ts](invitation-input.model.ts) — A checked request to invite someone
 
 [Verification](../../README.robot.md#verification)

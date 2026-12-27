@@ -2,8 +2,8 @@
 import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 import type { Query } from '@opencrane/projections/db';
 
-import { categoryNames, inventoryLink, inventoryCategories } from './inventory-categories.ts';
-import type { InventoryCategory } from './inventory-categories.ts';
+import { categoryNames, inventoryLink, inventoryCategories } from './models/inventory-categories.model.ts';
+import type { InventoryCategory } from './models/inventory-categories.model.ts';
 
 /** Refuse a review that covers more histories of one kind than this. */
 const maximumSubjectsPerCategory = 100;

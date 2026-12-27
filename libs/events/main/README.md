@@ -48,7 +48,7 @@ It does not save events or decide who may act.
 
 [Events](../README.md) defines the records shared across OpenCrane.
 In the [Record domain](../../../docs/architecture/areas.md#record), this
-package checks data in memory. [Event Store](../../event-store/main/src/append-checks.ts)
+package checks data in memory. [Event Store](../../event-store/main/src/append-checks.logic.ts)
 uses those checks when it saves and reads changes.
 
 Choose the [reader for the record](README.robot.md#choose-the-event-reader) you handle.

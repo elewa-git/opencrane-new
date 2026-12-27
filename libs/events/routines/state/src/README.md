@@ -9,5 +9,6 @@ changes nothing else.
 ## Main files
 
 - [routine-fold.ts](routine-fold.ts) — Apply a saved change to the routine and its open run
+- [models](models/README.md) — Describe the data these files pass around
 
 [Technical guide](../README.robot.md)

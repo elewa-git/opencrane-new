@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/providers.ts",
     "./rebuild": "./src/provider-rebuild.ts",
-    "./state": "./src/provider-state.ts",
+    "./state": "./src/provider-state.logic.ts",
     "./models/provider-state": "./src/models/provider-state.model.ts"
   },
   "scripts": {

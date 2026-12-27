@@ -19,8 +19,8 @@ import {
   readDescendantAgreement,
   requireSavedAdmission,
 } from './descendant-admission.ts';
-import { admissions } from './descendant-history.ts';
-import { requireParent, requireRoot, requireRootActivity } from './descendant-rules.ts';
+import { admissions } from './descendant-history.logic.ts';
+import { requireParent, requireRoot, requireRootActivity } from './descendant.logic.ts';
 import { decisionActivity } from '@opencrane/models-decisions-activity';
 import type {
   Computer, Descendant, NativeReservation, NativeTurn, SignedTurn,

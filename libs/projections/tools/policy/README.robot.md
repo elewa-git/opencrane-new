@@ -7,7 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/projections-tools-policy` | [src/tool-policy.ts](src/tool-policy.ts) |
-| `@opencrane/projections-tools-policy/review` | [src/tool-review.ts](src/tool-review.ts) |
+| `@opencrane/projections-tools-policy/review` | [src/tool-review.logic.ts](src/tool-review.logic.ts) |
 
 ## Contract
 

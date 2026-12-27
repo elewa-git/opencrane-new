@@ -9,11 +9,11 @@ import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { Query } from "@opencrane/projections/db";
 import type { Projection } from "@opencrane/projections/models/projection";
 
-import { applyInventoryInput, createInventoryInputs } from './inventory-index.ts';
+import { applyInventoryInput, createInventoryInputs } from './inventory-index.infra.ts';
 import type { MemberTables } from './models/member-tables.model.ts';
-import { applyOwnership, refuseOwnerEdit } from './member-ownership.ts';
-import { field } from './member-event-field.ts';
-import { applyIdentity } from './member-identity.ts';
+import { applyOwnership, refuseOwnerEdit } from './member-ownership.infra.ts';
+import { field } from './member-event-field.logic.ts';
+import { applyIdentity } from './member-identity.infra.ts';
 
 /** Name the tables that people’s requests read. */
 const live = {

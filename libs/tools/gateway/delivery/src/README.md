@@ -14,7 +14,7 @@ confirmed receipt.
 - [gateway-renderer.ts](gateway-renderer.ts) — Turn a saved catalogue into checked gateway
   routes
 - [models](models/README.md) — Describes a tool list handed to the gateway
-- [control-route.ts](control-route.ts) — Add the private route that proves which list the
+- [control-route.logic.ts](control-route.logic.ts) — Add the private route that proves which list the
   gateway loaded
 
 [Verification](../README.robot.md#verification)

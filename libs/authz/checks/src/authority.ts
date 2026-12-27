@@ -15,12 +15,13 @@ import {
   authorityTeams, grantReceiptGrantees, matchesGrantKind,
 } from '@opencrane/authz-grants/grant-recipients';
 import { confirmCatalogueRenewal } from '@opencrane/authz-grants/catalogue-renewal';
-import { changesChatAccess, outputReportTypes, unrelatedDecisionEvent } from './access-changes.ts';
-import { receiptReader, requireReceipts } from './applied-receipts.ts';
-import { type AuthorityStart, authorityDeadline } from './authority-deadline.ts';
+import { changesChatAccess, outputReportTypes, unrelatedDecisionEvent } from './access-changes.logic.ts';
+import { receiptReader, requireReceipts } from './applied-receipts.infra.ts';
+import { authorityDeadline } from './authority-deadline.logic.ts';
 import type { AuthorityPermissions } from './models/authority-permissions.model.ts';
 import type { DecisionAuthoritySnapshot } from './models/decision-authority-snapshot.model.ts';
-import { AuthorityRefused, requirePermissions } from './permission-refusals.ts';
+import { AuthorityRefused, requirePermissions } from './permission-refusals.logic.ts';
+import type { AuthorityStart } from './models/authority-start.model.ts';
 
 /** Shared by model/MCP decisions; destination checks can use this same resource grant. */
 export async function currentAuthority(store: EventStore, binding: Binding, requester: string, assistant: string,

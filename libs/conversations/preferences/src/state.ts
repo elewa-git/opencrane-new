@@ -28,9 +28,9 @@ import { DirectAction } from '@opencrane/protocol-conversations-list/preferences
 
 import type { PreferenceCommand, PreferenceJoin } from './state.types.ts';
 import { preferenceData } from './preference.validators.ts';
-import { stateFacts } from './saved-preferences.ts';
-import { preferenceEvent, preferenceId, verifyRetry } from './preference-event.ts';
-import { verifyRead } from './read-position.ts';
+import { stateFacts } from './saved-preferences.infra.ts';
+import { preferenceEvent, preferenceId, verifyRetry } from './preference-event.logic.ts';
+import { verifyRead } from './read-position.procedure-step.ts';
 
 const preferenceDeadlineMs = 10_000;
 const maximumAttempts = 3;

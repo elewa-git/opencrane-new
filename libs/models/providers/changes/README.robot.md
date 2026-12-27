@@ -10,7 +10,7 @@
 | `@opencrane/models-providers-changes/change` | [src/provider-change.ts](src/provider-change.ts) |
 | `@opencrane/models-providers-changes/retirement` | [src/provider-retirement-preview.ts](src/provider-retirement-preview.ts) |
 | `@opencrane/models-providers-changes/switch-on` | [src/provider-switch-on.ts](src/provider-switch-on.ts) |
-| `@opencrane/models-providers-changes/provider-dependencies` | [src/provider-dependencies.ts](src/provider-dependencies.ts) |
+| `@opencrane/models-providers-changes/provider-dependencies` | [src/provider-dependencies.procedure-step.ts](src/provider-dependencies.procedure-step.ts) |
 
 ## Contract
 

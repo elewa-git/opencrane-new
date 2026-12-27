@@ -80,7 +80,7 @@ readers use the event contract without loading the NATS connection.
 - [`@opencrane/event-store/models/append-result`](src/models/append-result.model.ts) supplies
   `AppendResult` and its recovery evidence, `AppendOutcome`.
 - [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store. It runs
-  [`validateCommand`](src/append-checks.ts) before each append.
+  [`validateCommand`](src/append-checks.logic.ts) before each append.
 - [`@opencrane/event-store/model-event`](src/model-event.ts) builds an event from the Models writer.
 - [`@opencrane/event-store/event-history`](src/event-history.ts) reads an entire stream
   and is subject to the whole-stream read check.

@@ -20,10 +20,10 @@ import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/models/projection';
 
 import type { Survey } from './models/survey.model.ts';
-import { restartSurvey, skipSurvey, approvePersona, saveStep } from './survey-progress.ts';
+import { restartSurvey, skipSurvey, approvePersona, saveStep } from './survey-progress.logic.ts';
 import {
   startWelcome, recordWelcomeAnswer, completeWelcome, setWelcomeArchive,
-} from './welcome-progress.ts';
+} from './welcome-progress.logic.ts';
 
 /** Create the tables for current progress and for every persona revision. */
 async function create(db: Query): Promise<void> {

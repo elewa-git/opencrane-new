@@ -35,9 +35,9 @@ import {
   checkRules,
   checkTeam,
   requireApplied,
-} from './egress-rules.ts';
+} from './egress-rules.procedure-step.ts';
 import type { Activity, Fresh, Read } from './models/egress-check.model.ts';
-import { activeWork, requireSavedEgressTurn } from './egress-turn.ts';
+import { activeWork, requireSavedEgressTurn } from './egress-turn.logic.ts';
 
 const activeSetting = assistantSettingsChangedDataSchema.pick({ active: true }).strip();
 const admissionIds = budgetCallDispatchAdmittedDataSchema.pick({

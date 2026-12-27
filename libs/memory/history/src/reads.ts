@@ -14,10 +14,10 @@ import { sourceStatuses } from './detail-sources.ts';
 import type {
   DetailRow, FactRow, MemoryPageSettings, PageOptions, PageRow, Snapshot, SnapshotOptions,
 } from './facts.types.ts';
-import { pageCursor, readCursor } from './page-cursor.ts';
+import { pageCursor, readCursor } from './page-cursor.logic.ts';
 import {
   emptySearch, limits, type readInput, searchTerms, text,
-} from './page-request.ts';
+} from './page-request.schema.ts';
 
 const identifier = recordIdSchema;
 const revision = z.coerce.number();

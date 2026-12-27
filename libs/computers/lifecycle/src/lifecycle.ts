@@ -18,7 +18,7 @@ import type { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import type { SandboxState } from '@opencrane/isolation-workloads-kubernetes/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
-import { containsClaim, generation, readyPodUid } from './computer-identity.ts';
+import { containsClaim, generation, readyPodUid } from './computer-identity.logic.ts';
 import type { CredentialSink, Tokens } from './models/computer-credentials.model.ts';
 import type { ExpectedComputer, ResumeControl } from './models/computer-resume.model.ts';
 import type { ComputerState } from './models/computer-state.model.ts';

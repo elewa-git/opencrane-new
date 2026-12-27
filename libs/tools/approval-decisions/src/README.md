@@ -8,10 +8,8 @@ Start here to follow a request from its first card to a decision, expiry or canc
 
 - [approvals.ts](approvals.ts) — Create requests, record decisions and track permit use
 - [models](models/README.md) — Describes a request for approval and how callers read it
-- [approval-review.ts](approval-review.ts) — Prepare the review a member reads and check it
+- [approval-review.logic.ts](approval-review.logic.ts) — Prepare the review a member reads and check it
   when it is shown again
-- [approval-cards.ts](approval-cards.ts) — Build the approval cards for a conversation
-- [approval-choices.ts](approval-choices.ts) — Name the approval states and the choices a
-  member can make
+- [approval-cards.procedure.ts](approval-cards.procedure.ts) — Build the approval cards for a conversation
 
 [Verification](../README.robot.md#verification)

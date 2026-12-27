@@ -4,18 +4,16 @@
  * OpenFGA alone is not enough here. A check also requires the saved Routine, the member's saved
  * role and receipts for the events behind both. The answer never allows a Routine to run.
  */
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { routineRecordIdentitySchema } from '@opencrane/events-routines-records';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { objectId, type TupleClient, type Binding } from './client.ts';
-import { field, foldRoutineHistory } from './routine-history.ts';
+import { field, foldRoutineHistory } from './routine-history.logic.ts';
+import type { History } from './models/routine-events.model.ts';
 
 type RoutineRelation = 'read_metadata' | 'manage';
-/** Need only stream reads, so a rebuild can supply its own history. */
-export type History = Pick<EventStore, 'readStream'>;
 const permissionEvents = ['routine.created', 'routine.reassigned', 'routine.retired'];
 
 /**

@@ -7,8 +7,8 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/tools-approval-decisions` | [src/approvals.ts](src/approvals.ts) |
-| `@opencrane/tools-approval-decisions/cards` | [src/approval-cards.ts](src/approval-cards.ts) |
-| `@opencrane/tools-approval-decisions/review` | [src/approval-review.ts](src/approval-review.ts) |
+| `@opencrane/tools-approval-decisions/cards` | [src/approval-cards.procedure.ts](src/approval-cards.procedure.ts) |
+| `@opencrane/tools-approval-decisions/review` | [src/approval-review.logic.ts](src/approval-review.logic.ts) |
 
 ## Contract
 

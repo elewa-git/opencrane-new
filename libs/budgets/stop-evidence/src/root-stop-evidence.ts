@@ -11,7 +11,7 @@ import {
   routineControlSchema,
   routineStopSchema,
 } from '@opencrane/events-routines-records';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events-envelope/fields';
@@ -19,8 +19,8 @@ import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import type { Root, RootStopReason, StopEvidence } from './models/root-stop.model.ts';
-import { accessPauseRun, isLifecycleProhibition, lifecycleRun } from './routine-run-rules.ts';
-import { matchesReason } from './stop-reason-rules.ts';
+import { accessPauseRun, isLifecycleProhibition, lifecycleRun } from './routine-run.logic.ts';
+import { matchesReason } from './stop-reason.logic.ts';
 
 /** Load a stop within the deadline and withhold private event details on failure. */
 export async function readRootStopEvidence(store: EventStore, subject: string, position: number,

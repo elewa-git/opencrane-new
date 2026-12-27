@@ -8,7 +8,7 @@
 | --- | --- |
 | `@opencrane/projections-people-members` | [src/members.ts](src/members.ts) |
 | `@opencrane/projections-people-members/inventory` | [src/inventory-inputs.ts](src/inventory-inputs.ts) |
-| `@opencrane/projections-people-members/inventory-categories` | [src/inventory-categories.ts](src/inventory-categories.ts) |
+| `@opencrane/projections-people-members/inventory-categories` | [src/models/inventory-categories.model.ts](src/models/inventory-categories.model.ts) |
 
 ## Contract
 

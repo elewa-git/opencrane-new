@@ -32,10 +32,10 @@ import {
   unavailable,
   usageErrorCode,
   usageRefusal,
-} from './usage-refusal.ts';
-import { privateReply } from './completed-reply.ts';
-import { checkCallIds } from './offered-calls.ts';
-import { planResults } from './plan-results.ts';
+} from './usage-refusal.infra.ts';
+import { privateReply } from './completed-reply.infra.ts';
+import { checkCallIds } from './offered-calls.logic.ts';
+import { planResults } from './plan-results.logic.ts';
 
 const replyTimeoutMs = 15_000;
 

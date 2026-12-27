@@ -17,7 +17,7 @@ reply before Web displays its explanation.
 Web uses the checked status for account, group and approval notices, and the integration
 register uses it before replacing its last successful list.
 
-The [catalogue projection](../../projections/tools/register/src/register-entries.ts) names the
+The [catalogue projection](../../projections/tools/register/src/register-entries.logic.ts) names the
 status shown beside an integration. [Web](../../../apps/web/src/app/core/presentation.types.ts)
 also uses these names for account, group and approval notices.
 This [Protocol](../README.md) package runs in memory wherever a reply is checked.

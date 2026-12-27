@@ -8,7 +8,7 @@ import { members } from "@opencrane/projections-people-members";
 import { pgDb } from "@opencrane/projections-database/postgres";
 import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from "@opencrane/projections/models/event-source";
-import { rebuildMemberProjection } from "../src/member-rebuild.ts";
+import { rebuildMemberProjection } from "../src/member-rebuild.procedure.ts";
 import { database } from "@opencrane/projections-database/testing";
 
 it.skipIf(!process.env["PG_TEST_URL"])(

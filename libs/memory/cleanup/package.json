@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./memory-cleanup": "./src/memory-cleanup.ts",
-    "./cleanup-recovery": "./src/cleanup-recovery.ts"
+    "./cleanup-recovery": "./src/cleanup-recovery.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

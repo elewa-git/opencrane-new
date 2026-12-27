@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
-import type { requestSchema } from '../withdrawal-request.ts';
+import type { requestSchema } from '../withdrawal-request.schema.ts';
 
 /** Identify the turn that holds the facts and, for a changed fact, the event that changed it. */
 export type Request = z.infer<typeof requestSchema>;

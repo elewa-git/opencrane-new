@@ -27,10 +27,10 @@ import type {
   PreviewSource,
   RoutinePresence,
 } from './models/retirement-source.model.ts';
-import { type assistantOwners, retirementRows } from './retirement-dependants.ts';
+import { type assistantOwners, retirementRows } from './retirement-dependants.logic.ts';
 import type { BudgetStatus } from './models/retirement-budget.model.ts';
-import { loadSources, readUnresolvedRoutines } from './retirement-sources.ts';
-import { readBudgetStatus, sameBudget } from './retirement-budget.ts';
+import { loadSources, readUnresolvedRoutines } from './retirement-sources.procedure-step.ts';
+import { readBudgetStatus, sameBudget } from './retirement-budget.infra.ts';
 
 const sequence = z.int().nonnegative();
 type WorkLimit = { remaining: number; deadline: number; incomplete: boolean };

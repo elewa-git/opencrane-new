@@ -26,7 +26,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events-envelope/fields';
-import { completedMemoryOnboarding, memoryOnboarding } from './memory-onboarding.ts';
+import { completedMemoryOnboarding, memoryOnboarding } from './memory-onboarding.logic.ts';
 
 /** Give model access to the member who joined or the assistant that was created. */
 function defaultGrantee(trigger: EventEnvelope) {

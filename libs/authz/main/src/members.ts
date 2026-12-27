@@ -23,7 +23,7 @@ import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { registerHandler } from "@opencrane/handlers/registration";
 
 import { checkRoutine, loadRoutineAccess } from './routines.ts';
-import { applyRoutine } from './routine-permissions.ts';
+import { applyRoutine } from './routine-permissions.infra.ts';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from '@opencrane/authz-backfill';
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";

@@ -5,20 +5,20 @@
  * permission service, so a slow update there cannot keep a removed person in the chat.
  */
 import { inheritedChildSubjects, requireInheritedChildAccess } from './child-access.ts';
-import { legacyParticipation } from './legacy-participation.ts';
+import { legacyParticipation } from './legacy-participation.infra.ts';
 import { participation } from './participation.ts';
-import { ParticipationApplying } from './participation-refusals.ts';
+import { ParticipationApplying } from './participation-refusals.logic.ts';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversationAccessFence } from '@opencrane/authz-checks/authority';
 import { readPrivateSession } from '@opencrane/conversations-sessions-access/private';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
-import { ChatRefused } from './chat-refusals.ts';
+import { ChatRefused } from './chat-refusals.logic.ts';
 import type { AccessRequest } from './models/access-request.model.ts';
 import {
   requireSavedChatMember,
   currentChatMemberReader,
   activeChatMember,
-} from './active-chat-member.ts';
+} from './active-chat-member.procedure-step.ts';
 
 // Keep the access check separate from the time allowed for reading chat content.
 /** Require current membership and permission to read or post in the requested conversation. */

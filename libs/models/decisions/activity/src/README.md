@@ -10,8 +10,8 @@ later events.
 - [models](models/README.md) — Describes the turn to read and the limits on reading it
 - [decision-activity.ts](decision-activity.ts) — Read a turn and confirm that nothing ended it
   while access was checked
-- [activity-changes.ts](activity-changes.ts) — Decide which later events end a decision in
+- [activity-changes.logic.ts](activity-changes.logic.ts) — Decide which later events end a decision in
   progress
-- [queued-message.ts](queued-message.ts) — Find the message that asked for a turn
+- [queued-message.logic.ts](queued-message.logic.ts) — Find the message that asked for a turn
 
 [Verification](../README.robot.md#verification)

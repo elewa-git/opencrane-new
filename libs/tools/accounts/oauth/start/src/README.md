@@ -16,8 +16,8 @@ request, then inspect attempt preparation, callback claiming and failure wrappin
 - [oauth-start.ts](oauth-start.ts) — Validate trusted sessions, check member and profile
   authority and publish personal OAuth start events
 - [models](models/README.md) — Describes a prepared sign-in attempt
-- [oauth-request.ts](oauth-request.ts) — Check the session and account details that each
+- [oauth-request.schema.ts](oauth-request.schema.ts) — Check the session and account details that each
   sign-in step receives
-- [oauth-setup.ts](oauth-setup.ts) — Check the server's sign-in settings against its review
+- [oauth-setup.logic.ts](oauth-setup.logic.ts) — Check the server's sign-in settings against its review
 
 [Verification](../README.robot.md#verification)

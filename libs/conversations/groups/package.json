@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/groups.ts",
     "./participants": "./src/participants.ts",
-    "./participant-list": "./src/participant-list.ts"
+    "./participant-list": "./src/participant-list.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

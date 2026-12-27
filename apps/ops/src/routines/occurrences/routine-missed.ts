@@ -8,7 +8,8 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }

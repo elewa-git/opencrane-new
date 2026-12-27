@@ -8,7 +8,7 @@ import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { data } from '@opencrane/events-envelope/fields';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { RoutineEventType } from '@opencrane/events-routines-records';
 
 import { foldRoutineHistory } from '@opencrane/authz/routine-history';

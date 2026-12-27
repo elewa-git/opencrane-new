@@ -8,9 +8,9 @@
 | --- | --- |
 | `@opencrane/authz-checks/authority` | [src/authority.ts](src/authority.ts) |
 | `@opencrane/authz-checks/member-state-types` | [src/member-state-types.ts](src/member-state-types.ts) |
-| `@opencrane/authz-checks/access-changes` | [src/access-changes.ts](src/access-changes.ts) |
-| `@opencrane/authz-checks/permission-refusals` | [src/permission-refusals.ts](src/permission-refusals.ts) |
-| `@opencrane/authz-checks/authority-deadline` | [src/authority-deadline.ts](src/authority-deadline.ts) |
+| `@opencrane/authz-checks/access-changes` | [src/access-changes.logic.ts](src/access-changes.logic.ts) |
+| `@opencrane/authz-checks/permission-refusals` | [src/permission-refusals.logic.ts](src/permission-refusals.logic.ts) |
+| `@opencrane/authz-checks/models/authority-start` | [src/models/authority-start.model.ts](src/models/authority-start.model.ts) |
 | `@opencrane/authz-checks/models/authority-permissions` | [src/models/authority-permissions.model.ts](src/models/authority-permissions.model.ts) |
 
 ## Contract

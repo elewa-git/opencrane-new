@@ -37,10 +37,10 @@ import type {
 } from './connection-selection.types.ts';
 import {
   profileMatchesSelection, sameReceipt, requireCurrentSelection, preservedConsent,
-} from './saved-selection.ts';
-import { savedGrant, savedTeamMembership } from './saved-tool-grants.ts';
-import { SelectionConflict, SelectionInputInvalid } from './selection-refusals.ts';
-import { ConnectionSelectionStatus, accountStatus } from './selection-status.ts';
+} from './saved-selection.logic.ts';
+import { savedGrant, savedTeamMembership } from './saved-tool-grants.logic.ts';
+import { SelectionConflict, SelectionInputInvalid } from './selection-refusals.logic.ts';
+import { ConnectionSelectionStatus, accountStatus } from './selection-status.logic.ts';
 
 /**
  * Work out whether a chosen account could be used and which streams that answer depends on.

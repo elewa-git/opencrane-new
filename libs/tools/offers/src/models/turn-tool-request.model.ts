@@ -1,6 +1,6 @@
 /** @file Describe what is needed to choose the tools for one turn. */
 import type { ToolSubject, TurnToolServerState } from '../turn-tools.types.ts';
-import type { consentRequired } from '../account-consent.ts';
+import type { consentRequired } from './account-consent.model.ts';
 
 /** Check account and permission facts shared by normal chat and private Memory turns. */
 export interface TurnToolAccess {

@@ -23,9 +23,9 @@ and give the upload handler a fixed reason if a file fails inspection.
 - [inspection-refusal.ts](inspection-refusal.ts) checks the code carried in an error.
 - [models](models/README.md) describes the limits shared by a document and the files inside
   it.
-- [office-parts.ts](office-parts.ts) checks each part of a modern Office archive.
-- [legacy-office.ts](legacy-office.ts) checks the older Word, Excel and PowerPoint formats.
-- [text-formats.ts](text-formats.ts) checks plain text and SVG uploads.
+- [office-parts.procedure-step.ts](office-parts.procedure-step.ts) checks each part of a modern Office archive.
+- [legacy-office.logic.ts](legacy-office.logic.ts) checks the older Word, Excel and PowerPoint formats.
+- [text-formats.logic.ts](text-formats.logic.ts) checks plain text and SVG uploads.
 
 ## How it connects
 

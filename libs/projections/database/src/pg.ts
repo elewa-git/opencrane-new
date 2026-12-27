@@ -7,7 +7,7 @@ import { projectionLockKey, QueryDeadlineExceeded, type Db } from "@opencrane/pr
 import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register/entries';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 
-import { logMemoryLockStep } from './memory-lock-log.ts';
+import { logMemoryLockStep } from './memory-lock-log.infra.ts';
 
 /** Run a projection’s work on the one connection that holds its lock. */
 function clientDb(client: PoolClient): Db {

@@ -19,8 +19,8 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 import {
   originalResolutionReceipt, resolutionCommandSchema, resolutionInput, savedResolutionReceipt,
   sufficient,
-} from './effect-resolution.ts';
-import { effectStatus } from './effect-status.ts';
+} from './effect-resolution.logic.ts';
+import { effectStatus } from './effect-status.logic.ts';
 
 const id = recordIdSchema;
 

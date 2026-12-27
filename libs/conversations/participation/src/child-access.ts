@@ -7,10 +7,10 @@
 import { parseEventByType } from '@opencrane/events/parse';
 import { z } from 'zod';
 
-import { legacyParticipation } from './legacy-participation.ts';
+import { legacyParticipation } from './legacy-participation.infra.ts';
 import { participation } from './participation.ts';
-import { chatMembership } from './chat-membership.ts';
-import { ParticipationRefused } from './participation-refusals.ts';
+import { chatMembership } from './chat-membership.infra.ts';
+import { ParticipationRefused } from './participation-refusals.logic.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';
 

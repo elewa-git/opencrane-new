@@ -24,8 +24,8 @@ import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
 
 import {
   applyCheck, applyHostedStart, requireHostedCaptureSource, applyCapture, applyChange,
-} from './tool-discovery.ts';
-import { applyReview, keepsPublication } from './tool-review.ts';
+} from './tool-discovery.logic.ts';
+import { applyReview, keepsPublication } from './tool-review.logic.ts';
 
 /** List the events that move the saved position without changing the policy. */
 const sequenceOnlyEvents = new Set<string>([

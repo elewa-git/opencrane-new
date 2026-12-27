@@ -11,5 +11,7 @@ This folder describes what is needed to offer tools for a turn. It contains no r
   and its caller
 - [turn-tool-request.model.ts](turn-tool-request.model.ts) — The member, assistant and checks
   used to choose tools
+- [account-consent.model.ts](account-consent.model.ts) names the reason shown when the account owner has
+  not allowed the assistant.
 
 [Tool offer contract](../../README.robot.md#tool-offers)

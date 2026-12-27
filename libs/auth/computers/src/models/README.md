@@ -10,5 +10,6 @@ These files describe what is remembered about a Computer. They contain no rules.
   of the takeover is confirmed
 - [computer-summary.model.ts](computer-summary.model.ts) — The turns, threads and claims of one
   Computer
+- [control-phase.model.ts](control-phase.model.ts) — Name the stages of a takeover
 
 [Verification](../../README.robot.md#verification)

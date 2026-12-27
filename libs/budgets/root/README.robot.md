@@ -8,7 +8,7 @@
 | --- | --- |
 | `@opencrane/budgets-root/refusal` | [src/budget-refusal.ts](src/budget-refusal.ts) |
 | `@opencrane/budgets-root` | [src/root-budget.ts](src/root-budget.ts) |
-| `@opencrane/budgets-root/allowance` | [src/root-allowance.ts](src/root-allowance.ts) |
+| `@opencrane/budgets-root/allowance` | [src/root-allowance.procedure.ts](src/root-allowance.procedure.ts) |
 | `@opencrane/budgets-root/models/call-retry` | [src/models/call-retry.model.ts](src/models/call-retry.model.ts) |
 
 ## Contract

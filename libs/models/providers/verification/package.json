@@ -11,8 +11,8 @@
     "./routes.types": "./src/provider-routes.types.ts",
     ".": "./src/provider-verification.ts",
     "./types": "./src/provider-verification.types.ts",
-    "./provider-check-request": "./src/provider-check-request.ts",
-    "./provider-check-admission": "./src/provider-check-admission.ts"
+    "./provider-check-request": "./src/provider-check-request.procedure.ts",
+    "./provider-check-admission": "./src/provider-check-admission.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

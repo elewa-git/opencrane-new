@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/personal-settings.ts",
-    "./survey-progress": "./src/survey-progress.ts"
+    "./survey-progress": "./src/survey-progress.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

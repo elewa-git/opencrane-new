@@ -9,11 +9,11 @@ get signed and answers publish.
 
 - [publications.ts](publications.ts) — Checks access, lets the member review an answer and shares
   it with the parent
-- [publication-result.ts](publication-result.ts) — Checks that the chosen answer still stands
-- [review-signature.ts](review-signature.ts) — Signs a review and checks it when the member
+- [publication-result.logic.ts](publication-result.logic.ts) — Checks that the chosen answer still stands
+- [review-signature.logic.ts](review-signature.logic.ts) — Signs a review and checks it when the member
   confirms
-- [saved-publication.ts](saved-publication.ts) — Recognises an answer that has already been shared
-- [publication-refusal.ts](publication-refusal.ts) — Reports a review that can no longer be used
+- [saved-publication.logic.ts](saved-publication.logic.ts) — Recognises an answer that has already been shared
+- [publication-refusal.logic.ts](publication-refusal.logic.ts) — Reports a review that can no longer be used
 - [origin.ts](origin.ts) — Links a side conversation to its parent when the member may see both
 - [publication.types.ts](publication.types.ts) — Describes a review, the loaded histories and one
   attempt to publish

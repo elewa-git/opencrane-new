@@ -16,7 +16,7 @@ approval identifier. The notice cannot approve a call.
 `approvalReviewSchema` checks the action, tool, target, data, destination,
 account and consequence. Each field accepts up to 8,000 characters.
 Only the target can be empty. The writer checks for missing arguments.
-[Models](../../../tools/approval-decisions/src/approval-cards.ts) verifies the review digest
+[Models](../../../tools/approval-decisions/src/approval-cards.procedure.ts) verifies the review digest
 before returning the card.
 
 `approvalCardsSchema` checks the list. A missing permit history or cancellation

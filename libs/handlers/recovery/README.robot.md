@@ -11,7 +11,7 @@ owns the optional status reporter and the logger.
 ## Read boundary
 
 `isEventInputUnavailable` recognises an `EventReadTimeoutError` from
-[Projections](../../projections/main/src/event-range.ts) or an unavailable
+[Projections](../../projections/main/src/event-range.infra.ts) or an unavailable
 [NATS connection](../../event-store/nats/connection/src/nats-connection.ts).
 An object that only copies the error name does not qualify. A dispatcher
 has its own check for pull and acknowledgement failures. Its subscription

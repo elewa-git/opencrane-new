@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/state.ts",
-    "./list-preference": "./src/list-preference.ts"
+    "./list-preference": "./src/list-preference.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

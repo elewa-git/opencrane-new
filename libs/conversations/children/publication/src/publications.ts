@@ -22,10 +22,10 @@ import { chatHistory } from '@opencrane/conversations-writes';
 import { participationClosed } from '@opencrane/conversations-participation';
 import { PublicationFailure, type Binding, type Loaded, type PublicationAttempt,
   type PublishInput, type ReviewInput } from './publication.types.ts';
-import { PublicationConflict } from './publication-refusal.ts';
-import { sign, verify } from './review-signature.ts';
-import { find, result, currentResult } from './publication-result.ts';
-import { verifySaved } from './saved-publication.ts';
+import { PublicationConflict } from './publication-refusal.logic.ts';
+import { sign, verify } from './review-signature.logic.ts';
+import { find, result, currentResult } from './publication-result.logic.ts';
+import { verifySaved } from './saved-publication.logic.ts';
 
 /** Check live participation promptly, after reading both histories. */
 const accessLimitMs = 2_000;

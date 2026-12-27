@@ -17,9 +17,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
 import { memoryIdentity } from '@opencrane/projections-memory-key-custody';
 
-import { hideMemoryFacts, writeMemory } from './memory-writes.ts';
-import { prepareMaintenance } from './maintenance-records.ts';
-import { create, drop } from './memory-tables.ts';
+import { hideMemoryFacts, writeMemory } from './memory-writes.infra.ts';
+import { prepareMaintenance } from './maintenance-records.infra.ts';
+import { create, drop } from './memory-tables.infra.ts';
 
 /** Save nothing for an event that does not change facts, but still advance the position. */
 function ignored(): Promise<void> {

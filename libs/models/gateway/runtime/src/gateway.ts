@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { GatewayUsageReporter, UsageCursor } from './gateway.types.ts';
-import { observation } from './gateway-log.ts';
+import { observation } from './gateway-log.logic.ts';
 
 /** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: GatewayUsageReporter, line: string)

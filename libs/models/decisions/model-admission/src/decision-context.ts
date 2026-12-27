@@ -14,7 +14,7 @@ import { groupMembership } from '@opencrane/people-access/paying-group';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
-import type { DecisionIdentity } from './decision-identity.ts';
+import type { DecisionIdentity } from './decision-identity.schema.ts';
 import type { DecisionContextAccess } from './models/decision-access.model.ts';
 
 const optionalText = z.string().optional().catch(undefined);

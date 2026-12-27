@@ -21,7 +21,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   mcpOAuthConfigurationDataSchema, OAuthConfigurationStatus, OAuthEventType,
 } from '@opencrane/events-connections/oauth';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 import { companySelectionFacts } from '@opencrane/tools-credentials-company/selection';
 import { foldCompanyConnection } from '@opencrane/tools-credentials-company/bearer';

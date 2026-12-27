@@ -12,7 +12,7 @@ import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/typ
 
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { mcpCatalogue } from '../src/mcp-catalogue.ts';
-import { mapMcpCatalogueRows } from '../src/register-entries.ts';
+import { mapMcpCatalogueRows } from '../src/register-entries.logic.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildMcpCatalogueProjection } from '@opencrane/projections-rebuild/tool-register';
 import { applyPublicationRecord } from '../src/publication-status.ts';

@@ -8,10 +8,10 @@
   "exports": {
     "./authority": "./src/authority.ts",
     "./member-state-types": "./src/member-state-types.ts",
-    "./access-changes": "./src/access-changes.ts",
-    "./permission-refusals": "./src/permission-refusals.ts",
-    "./authority-deadline": "./src/authority-deadline.ts",
-    "./models/authority-permissions": "./src/models/authority-permissions.model.ts"
+    "./access-changes": "./src/access-changes.logic.ts",
+    "./permission-refusals": "./src/permission-refusals.logic.ts",
+    "./models/authority-permissions": "./src/models/authority-permissions.model.ts",
+    "./models/authority-start": "./src/models/authority-start.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -19,7 +19,7 @@ import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-iden
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
-import { prepareMemoryActivity } from './memory-activity.ts';
+import { prepareMemoryActivity } from './memory-activity.procedure-step.ts';
 
 /** Collect history and matching access receipts before the turn's final permission check. */
 export async function prepareMemoryReads(store: EventStore, binding: Binding,

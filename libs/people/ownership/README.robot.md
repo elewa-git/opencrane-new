@@ -9,8 +9,8 @@
 | `@opencrane/people-ownership` | [src/commands.ts](src/commands.ts) |
 | `@opencrane/people-ownership/confirmation` | [src/ownership-confirmation.ts](src/ownership-confirmation.ts) |
 | `@opencrane/people-ownership/state` | [src/ownership.ts](src/ownership.ts) |
-| `@opencrane/people-ownership/access` | [src/ownership-access.ts](src/ownership-access.ts) |
-| `@opencrane/people-ownership/request` | [src/ownership-request.ts](src/ownership-request.ts) |
+| `@opencrane/people-ownership/access` | [src/ownership-access.procedure-step.ts](src/ownership-access.procedure-step.ts) |
+| `@opencrane/people-ownership/request` | [src/ownership-request.schema.ts](src/ownership-request.schema.ts) |
 
 ## Contract
 

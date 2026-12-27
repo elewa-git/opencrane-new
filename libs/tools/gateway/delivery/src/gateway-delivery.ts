@@ -23,7 +23,7 @@ import type { Db } from '@opencrane/projections/db';
 import { GatewayDeliveryMode, type GatewayDeliveryOptions } from './gateway-delivery.types.ts';
 import { prepareGatewayRoutes } from './gateway-renderer.ts';
 import type { Delivery, Configuration } from './models/gateway-delivery.model.ts';
-import { controlFile, controlSuccess } from './control-route.ts';
+import { controlFile, controlSuccess } from './control-route.logic.ts';
 
 const deliveryUnavailable = 'Gateway delivery unavailable';
 const lockTimeoutMs = 1_000;

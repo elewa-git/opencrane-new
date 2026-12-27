@@ -13,10 +13,10 @@ read the reply handling.
   callers
 - [responses.ts](responses.ts) — Send one request on a personal plan and return its checked
   reply
-- [completed-reply.ts](completed-reply.ts) — Keep a streamed reply private until it is complete
-- [offered-calls.ts](offered-calls.ts) — Refuse tools that were not offered to the model
-- [usage-refusal.ts](usage-refusal.ts) — Explain why OpenAI refused a request
-- [plan-results.ts](plan-results.ts) — Remember whether each member's plan has answered
+- [completed-reply.infra.ts](completed-reply.infra.ts) — Keep a streamed reply private until it is complete
+- [offered-calls.logic.ts](offered-calls.logic.ts) — Refuse tools that were not offered to the model
+- [usage-refusal.infra.ts](usage-refusal.infra.ts) — Explain why OpenAI refused a request
+- [plan-results.logic.ts](plan-results.logic.ts) — Remember whether each member's plan has answered
 - [responses.types.ts](responses.types.ts) — Define the approval, deadline and receipt details
   for a personal reply
 

@@ -19,14 +19,14 @@ import { ChatConflict } from '@opencrane/conversations-writes';
 import { readChatCommandFacts } from '@opencrane/conversations-history-summary';
 import { chatParticipantCommandSchema } from '@opencrane/protocol-chat-participants';
 import type { Input, Commands } from './models/participant-command.model.ts';
-import { commandsKind } from './saved-participant-commands.ts';
+import { commandsKind } from './saved-participant-commands.logic.ts';
 import {
   requireParticipantConversation,
   requireHistoryReview,
   requireParticipantAction,
   validateEdit,
-} from './participant-rules.ts';
-import { verifyRetry, participantEvent } from './participant-event.ts';
+} from './participant-rules.procedure-step.ts';
+import { verifyRetry, participantEvent } from './participant-event.logic.ts';
 
 /** Ask for another review when membership changes during the write check. */
 async function confirmParticipantAccess(fresh: Awaited<ReturnType<typeof conversationAccessFence>>) {

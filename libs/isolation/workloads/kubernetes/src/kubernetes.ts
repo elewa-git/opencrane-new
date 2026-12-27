@@ -5,9 +5,9 @@ import type { IssuedToken } from '@opencrane/auth-tokens';
 
 import {
   assertComputerLabels, assertHomeOwnership, computerPod, resourceOfKind,
-} from './computer-ownership.ts';
-import { isFullySuspended, reportsReady } from './computer-readiness.ts';
-import { checkedComputerTemplate, computerClaim } from './computer-template.ts';
+} from './computer-ownership.logic.ts';
+import { isFullySuspended, reportsReady } from './computer-readiness.logic.ts';
+import { checkedComputerTemplate, computerClaim } from './computer-template.logic.ts';
 import {
   isResource, kubernetesField, readResource, resourceItems,
 } from './kubernetes-field.ts';

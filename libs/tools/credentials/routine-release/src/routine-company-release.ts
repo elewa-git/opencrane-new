@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import {
   approvalDecidedDataSchema,

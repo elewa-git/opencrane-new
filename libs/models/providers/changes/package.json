@@ -10,7 +10,7 @@
     "./retirement": "./src/provider-retirement-preview.ts",
     "./switch-on": "./src/provider-switch-on.ts",
     "./change": "./src/provider-change.ts",
-    "./provider-dependencies": "./src/provider-dependencies.ts"
+    "./provider-dependencies": "./src/provider-dependencies.procedure-step.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

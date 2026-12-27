@@ -5,7 +5,7 @@ import { createLogger } from '@opencrane/observability';
 import { applyToolPolicy, emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { mcpCatalogue } from '../src/mcp-catalogue.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { mapMcpCatalogueRows } from '../src/register-entries.ts';
+import { mapMcpCatalogueRows } from '../src/register-entries.logic.ts';
 import { database } from '@opencrane/projections-database/testing';
 
 const registrations = [

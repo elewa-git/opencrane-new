@@ -8,7 +8,7 @@
   "exports": {
     "./summary": "./src/computer-summary.ts",
     "./credentials": "./src/credentials.ts",
-    "./control-phase": "./src/control-phase.ts",
+    "./control-phase": "./src/models/control-phase.model.ts",
     "./models/computer-control": "./src/models/computer-control.model.ts",
     "./models/computer-summary": "./src/models/computer-summary.model.ts"
   },

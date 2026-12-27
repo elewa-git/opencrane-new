@@ -5,7 +5,7 @@ For people, read [README.md](README.md) first.
 ## Lifecycle
 
 Import [computer operations](src/lifecycle.ts) from `@opencrane/computers-lifecycle`.
-Import `watchComputers` from [`@opencrane/computers-lifecycle/watch`](src/computer-watch.ts).
+Import `watchComputers` from [`@opencrane/computers-lifecycle/watch`](src/computer-watch.procedure.ts).
 The [`CredentialSink`](src/models/computer-credentials.model.ts) and
 [`ComputerWatchOptions`](src/models/computer-watch-options.model.ts) types describe what the
 worker supplies. `suspendComputer` takes a `ComputerState` from

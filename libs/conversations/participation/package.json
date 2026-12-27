@@ -10,13 +10,13 @@
     "./access": "./src/access.ts",
     "./member-session": "./src/member-session.ts",
     "./children": "./src/child-access.ts",
-    "./refusals": "./src/participation-refusals.ts",
-    "./changes": "./src/participation-changes.ts",
-    "./legacy": "./src/legacy-participation.ts",
-    "./membership": "./src/chat-membership.ts",
-    "./chat-refusals": "./src/chat-refusals.ts",
-    "./active-member": "./src/active-chat-member.ts",
-    "./subscription": "./src/subscription-access.ts"
+    "./refusals": "./src/participation-refusals.logic.ts",
+    "./changes": "./src/participation-changes.infra.ts",
+    "./legacy": "./src/legacy-participation.infra.ts",
+    "./membership": "./src/chat-membership.infra.ts",
+    "./chat-refusals": "./src/chat-refusals.logic.ts",
+    "./active-member": "./src/active-chat-member.procedure-step.ts",
+    "./subscription": "./src/subscription-access.procedure-step.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

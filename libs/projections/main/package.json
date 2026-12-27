@@ -7,7 +7,7 @@
   "exports": {
     "./db": "./src/db.ts",
     "./runner": "./src/runner.ts",
-    "./event-range": "./src/event-range.ts",
+    "./event-range": "./src/event-range.infra.ts",
     "./models/projection": "./src/models/projection.model.ts",
     "./models/event-source": "./src/models/event-source.model.ts"
   },

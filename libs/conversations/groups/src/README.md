@@ -10,13 +10,13 @@ begins.
 - [groups.ts](groups.ts) — Reads saved groups and confirms reviewed membership
 - [participants.ts](participants.ts) — Adds, removes or releases a participant after the member
   reviews the list
-- [participant-list.ts](participant-list.ts) — Shows who is in a conversation and what the viewer
+- [participant-list.procedure.ts](participant-list.procedure.ts) — Shows who is in a conversation and what the viewer
   may do
-- [participant-rules.ts](participant-rules.ts) — Decides who may make a change and which changes
+- [participant-rules.procedure-step.ts](participant-rules.procedure-step.ts) — Decides who may make a change and which changes
   are allowed
-- [participant-event.ts](participant-event.ts) — Builds the saved change and recognises it on a
+- [participant-event.logic.ts](participant-event.logic.ts) — Builds the saved change and recognises it on a
   retry
-- [saved-participant-commands.ts](saved-participant-commands.ts) — Finds earlier requests by their
+- [saved-participant-commands.logic.ts](saved-participant-commands.logic.ts) — Finds earlier requests by their
   ID
 - [models](models/README.md) — Describes a participant change and the access behind it
 

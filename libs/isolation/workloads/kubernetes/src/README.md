@@ -9,9 +9,9 @@ This folder contains the clients that check assistant computers and personal too
 ## Main files
 
 - [kubernetes.ts](kubernetes.ts) contains the computer client. It is the package root.
-- [computer-ownership.ts](computer-ownership.ts) checks that a Sandbox, its Pod and its home volume belong to the expected computer. It is the `/ownership` entry.
-- [computer-readiness.ts](computer-readiness.ts) tells whether a computer is ready or has fully stopped. It is the `/readiness` entry.
-- [computer-template.ts](computer-template.ts) builds a new claim and the updated Pod template for a paused computer. It is private to this package.
+- [computer-ownership.logic.ts](computer-ownership.logic.ts) checks that a Sandbox, its Pod and its home volume belong to the expected computer. It is the `/ownership` entry.
+- [computer-readiness.logic.ts](computer-readiness.logic.ts) tells whether a computer is ready or has fully stopped. It is the `/readiness` entry.
+- [computer-template.logic.ts](computer-template.logic.ts) builds a new claim and the updated Pod template for a paused computer. It is private to this package.
 - [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits until its workload and Pod have gone. It is the `/mcp` entry.
 - [kubernetes.types.ts](kubernetes.types.ts) holds the public type-only definitions (`OperatingMode`, `QueryResult`, `InputProcess`, `RunKubectl`, `SandboxState`, `KubernetesValue` and `KubernetesResource`) for computer state, `kubectl` command runners and retained Kubernetes JSON values. It is the `@opencrane/isolation-workloads-kubernetes/types` entry, where type-only public imports now live.
 - [kubernetes-field.ts](kubernetes-field.ts) parses checked JSON from cluster replies, rejects non-object single-resource replies, keeps list entries in order even when malformed, retains all original fields when writing a resource back and reads nested fields, owner references and readiness conditions. It is private to this package.

@@ -51,7 +51,7 @@ import {
   checkRevision,
   requestProviderVerification,
   requestedData,
-} from './provider-check-request.ts';
+} from './provider-check-request.procedure.ts';
 
 type ProviderAnswer = z.infer<typeof providerResponseSchema>;
 

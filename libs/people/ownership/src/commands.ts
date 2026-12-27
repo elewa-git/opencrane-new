@@ -14,8 +14,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership,
   ownershipSubject } from './ownership.ts';
 import { history } from '@opencrane/event-store/event-history';
-import { OwnershipRefused, checkReceipts, ownershipAccess } from './ownership-access.ts';
-import { OwnershipConflict, commandSchema, type Command } from './ownership-request.ts';
+import { OwnershipRefused, checkReceipts, ownershipAccess } from './ownership-access.procedure-step.ts';
+import { OwnershipConflict, commandSchema } from './ownership-request.schema.ts';
+import type { Command } from './models/ownership-command.model.ts';
 
 /** Choose which ownership change to record for this request. */
 function commandType(input: Command) {

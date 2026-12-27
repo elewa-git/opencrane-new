@@ -14,7 +14,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
 
-import { checkedEvidence, readEvidence, saveEvidence } from './egress-evidence.ts';
+import { checkedEvidence, readEvidence, saveEvidence } from './egress-evidence.infra.ts';
 import type { Binding, Status } from './models/egress-receipt.model.ts';
 
 /** Prepare one observation for a relay and check any copy left by a restart. */

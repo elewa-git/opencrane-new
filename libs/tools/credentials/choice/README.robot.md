@@ -8,8 +8,8 @@
 | --- | --- |
 | `@opencrane/tools-credentials-choice` | [src/connection-selection.ts](src/connection-selection.ts) |
 | `@opencrane/tools-credentials-choice/types` | [src/connection-selection.types.ts](src/connection-selection.types.ts) |
-| `@opencrane/tools-credentials-choice/refusals` | [src/selection-refusals.ts](src/selection-refusals.ts) |
-| `@opencrane/tools-credentials-choice/status` | [src/selection-status.ts](src/selection-status.ts) |
+| `@opencrane/tools-credentials-choice/refusals` | [src/selection-refusals.logic.ts](src/selection-refusals.logic.ts) |
+| `@opencrane/tools-credentials-choice/status` | [src/selection-status.logic.ts](src/selection-status.logic.ts) |
 
 ## Contract
 

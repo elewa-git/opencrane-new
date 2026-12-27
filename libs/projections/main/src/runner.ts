@@ -6,8 +6,8 @@ import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from "./db.ts";
 import type { EventSource, RecoverProjectionRead } from './models/event-source.model.ts';
 import type { Projection } from './models/projection.model.ts';
-import { applyPreparedEvent, applyReplyBatch, replyBatches } from './event-batches.ts';
-import { readProjectionHead, readEvents } from './event-range.ts';
+import { applyPreparedEvent, applyReplyBatch, replyBatches } from './event-batches.infra.ts';
+import { readProjectionHead, readEvents } from './event-range.infra.ts';
 
 /** One active runner per projection. Handlers must only write through the supplied transaction. */
 export class ProjectionRunner {

@@ -14,8 +14,8 @@ import {
 import type {
   ComputerSummary, ThreadSummary, TurnSummary,
 } from './models/computer-summary.model.ts';
-import { addComputerControl } from './takeover-history.ts';
-import { addClose, addStart } from './turn-history.ts';
+import { addComputerControl } from './takeover-history.logic.ts';
+import { addClose, addStart } from './turn-history.logic.ts';
 
 const defaultReadMs = 10_000;
 

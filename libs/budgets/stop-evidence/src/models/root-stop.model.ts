@@ -1,6 +1,6 @@
 /** @file Describe why a run must stop spending and the saved event that proves it. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 /** Describe the run being stopped, including the people and assistant it was opened for. */

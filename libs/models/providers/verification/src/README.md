@@ -7,10 +7,10 @@ single attempt and its recorded outcome.
 
 ## Main files
 
-- [provider-check-request.ts](provider-check-request.ts) — Save an administrator's request
+- [provider-check-request.procedure.ts](provider-check-request.procedure.ts) — Save an administrator's request
   before anything is sent
 - [provider-verification.ts](provider-verification.ts) — Run the check once and settle its cost
-- [provider-check-admission.ts](provider-check-admission.ts) — Release the provider key for one
+- [provider-check-admission.procedure.ts](provider-check-admission.procedure.ts) — Release the provider key for one
   saved check
 - [provider-permission.ts](provider-permission.ts) — Check the signed permission, gateway
   request and budget permit

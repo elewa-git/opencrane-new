@@ -13,9 +13,9 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
 import type { ChatFacts, ChatSummary } from './chat-summary.types.ts';
-import { emptyChat, addChat } from './chat-events.ts';
-import { memoryContextFacts } from './chat-memory-evidence.ts';
-import { chatSize } from './chat-summary-size.ts';
+import { emptyChat, addChat } from './chat-events.logic.ts';
+import { memoryContextFacts } from './chat-memory-evidence.logic.ts';
+import { chatSize } from './chat-summary-size.logic.ts';
 
 /** Keep summaries of recent conversations within a shared 32 MiB limit. */
 const chat: SummaryKind<ChatSummary> = {

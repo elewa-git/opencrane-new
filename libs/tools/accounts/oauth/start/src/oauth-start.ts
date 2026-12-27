@@ -24,8 +24,8 @@ import { connectionServer } from '@opencrane/tools-credentials-registration/serv
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
-import { sessionSchema, inputSchema } from './oauth-request.ts';
-import type { Session, Input } from './oauth-request.ts';
+import { sessionSchema, inputSchema } from './oauth-request.schema.ts';
+import type { Session, Input } from './models/oauth-input.model.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt' | 'readAttempt'>;
 

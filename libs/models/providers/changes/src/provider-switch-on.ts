@@ -17,15 +17,15 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from '@opencrane/models-providers-registry';
-import { budget, requireSettledSpending, takeMarker } from './switch-on-spending.ts';
+import { budget, requireSettledSpending, takeMarker } from './switch-on-spending.logic.ts';
 import {
   configuration,
   requirePositions,
   takeConfiguration,
   validChoices,
-} from './switch-on-configuration.ts';
+} from './switch-on-configuration.logic.ts';
 import type { Budget } from './models/switch-on.model.ts';
-import { hasLegacy, legacy } from './switch-on-legacy-turns.ts';
+import { hasLegacy, legacy } from './switch-on-legacy-turns.logic.ts';
 
 /** Look up the recorded result of a switch-on request. */
 export async function providerSwitchOnChange(store: EventStore, silo: string,

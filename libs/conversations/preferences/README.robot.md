@@ -2,7 +2,7 @@
 
 Import `stateCommand` and `stateChange` from
 [`@opencrane/conversations-preferences`](src/state.ts), and `listPreference` from
-[`@opencrane/conversations-preferences/list-preference`](src/list-preference.ts).
+[`@opencrane/conversations-preferences/list-preference`](src/list-preference.logic.ts).
 
 ## Reading a choice
 

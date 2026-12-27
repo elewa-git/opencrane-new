@@ -8,5 +8,7 @@ This folder describes the approved call. It contains no rules.
 
 - [dispatch-policy.model.ts](dispatch-policy.model.ts) — The tool, account and review that
   were approved
+- [dispatch-stages.model.ts](dispatch-stages.model.ts) — Name the steps, so operators can see where a call
+  stopped
 
 [Technical guide](../../README.robot.md)

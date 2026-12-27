@@ -8,9 +8,9 @@
 | --- | --- |
 | `@opencrane/models-gateway-runtime` | [src/gateway.ts](src/gateway.ts) |
 | `@opencrane/models-gateway-runtime/types` | [src/gateway.types.ts](src/gateway.types.ts) |
-| `@opencrane/models-gateway-runtime/gateway-config` | [src/gateway-config.ts](src/gateway-config.ts) |
-| `@opencrane/models-gateway-runtime/gateway-process` | [src/gateway-process.ts](src/gateway-process.ts) |
-| `@opencrane/models-gateway-runtime/gateway-log` | [src/gateway-log.ts](src/gateway-log.ts) |
+| `@opencrane/models-gateway-runtime/gateway-config` | [src/gateway-config.logic.ts](src/gateway-config.logic.ts) |
+| `@opencrane/models-gateway-runtime/gateway-process` | [src/gateway-process.infra.ts](src/gateway-process.infra.ts) |
+| `@opencrane/models-gateway-runtime/gateway-log` | [src/gateway-log.logic.ts](src/gateway-log.logic.ts) |
 
 ## Contract
 

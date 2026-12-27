@@ -9,8 +9,8 @@
     ".": "./src/commands.ts",
     "./confirmation": "./src/ownership-confirmation.ts",
     "./state": "./src/ownership.ts",
-    "./access": "./src/ownership-access.ts",
-    "./request": "./src/ownership-request.ts"
+    "./access": "./src/ownership-access.procedure-step.ts",
+    "./request": "./src/ownership-request.schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -4,7 +4,7 @@ import type { Scope } from '@opencrane/memory/access/types';
 import type { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import type { memoryRights } from '@opencrane/models-decisions-memory/context';
 
-import type { candidateSchema } from '../preview-schemas.ts';
+import type { candidateSchema } from '../preview.schema.ts';
 
 /** Identify the turn, its people and its computer, as established from saved events. */
 export type Claims = Parameters<typeof memoryRights>[2];

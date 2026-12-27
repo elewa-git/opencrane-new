@@ -7,7 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/tool-policy.ts",
-    "./review": "./src/tool-review.ts"
+    "./review": "./src/tool-review.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

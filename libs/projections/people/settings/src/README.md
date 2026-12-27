@@ -9,7 +9,7 @@ progress is read back.
 
 - [models](models/README.md) — Describes the survey and welcome progress of a member
 - [personal-settings.ts](personal-settings.ts) — Applies each event and saves or reads the progress
-- [survey-progress.ts](survey-progress.ts) — Checks survey answers, restarts, skips and approvals
-- [welcome-progress.ts](welcome-progress.ts) — Checks each step of the welcome
+- [survey-progress.logic.ts](survey-progress.logic.ts) — Checks survey answers, restarts, skips and approvals
+- [welcome-progress.logic.ts](welcome-progress.logic.ts) — Checks each step of the welcome
 
 [Verification](../README.robot.md#verification)

@@ -32,10 +32,10 @@ import {
   wireSubject,
   type StoredEvent,
 } from "./contract.ts";
-import { validateCommand } from "./append-checks.ts";
+import { validateCommand } from "./append-checks.logic.ts";
 import type { AppendCommand } from "./models/append-command.model.ts";
 import type { AppendResult } from "./models/append-result.model.ts";
-import { readSubject, conversationReadSubject } from './read-subjects.ts';
+import { readSubject, conversationReadSubject } from './read-subjects.logic.ts';
 
 const streamName = "EVENTS";
 const requestMs = 250;

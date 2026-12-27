@@ -11,10 +11,10 @@
 | `@opencrane/people-invitations` | [src/invitations.ts](src/invitations.ts) |
 | `@opencrane/people-invitations/join` | [src/join.ts](src/join.ts) |
 | `@opencrane/people-invitations/refusals` | [src/refusals.ts](src/refusals.ts) |
-| `@opencrane/people-invitations/account-membership` | [src/account-membership.ts](src/account-membership.ts) |
-| `@opencrane/people-invitations/join-request` | [src/join-request.ts](src/join-request.ts) |
+| `@opencrane/people-invitations/account-membership` | [src/account-membership.logic.ts](src/account-membership.logic.ts) |
+| `@opencrane/people-invitations/join-request` | [src/join-request.schema.ts](src/join-request.schema.ts) |
 | `@opencrane/people-invitations/models/join-result` | [src/models/join-result.model.ts](src/models/join-result.model.ts) |
-| `@opencrane/people-invitations/saved-invitation` | [src/saved-invitation.ts](src/saved-invitation.ts) |
+| `@opencrane/people-invitations/saved-invitation` | [src/saved-invitation.logic.ts](src/saved-invitation.logic.ts) |
 
 ## Contract
 

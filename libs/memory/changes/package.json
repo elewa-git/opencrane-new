@@ -10,8 +10,8 @@
     "./correct": "./src/correct.ts",
     "./commands": "./src/commands.ts",
     "./recovery": "./src/recovery.ts",
-    "./agent-change-receipt": "./src/agent-change-receipt.ts",
-    "./command-status": "./src/command-status.ts"
+    "./agent-change-receipt": "./src/agent-change-receipt.procedure.ts",
+    "./command-status": "./src/command-status.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

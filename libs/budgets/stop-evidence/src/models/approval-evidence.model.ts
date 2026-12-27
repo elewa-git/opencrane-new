@@ -1,6 +1,6 @@
 /** @file Name the saved records that link an approval to the routine run it stopped. */
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 
 /** Point to the saved approval event that a routine stop gives as its cause. */
 export type Cause = {

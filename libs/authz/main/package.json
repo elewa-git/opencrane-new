@@ -8,7 +8,7 @@
     "./members": "./src/members.ts",
     "./rebuild": "./src/rebuild.ts",
     "./routines": "./src/routines.ts",
-    "./routine-history": "./src/routine-history.ts"
+    "./routine-history": "./src/routine-history.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

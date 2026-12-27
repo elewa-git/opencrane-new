@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store/event-history';
 import type { Query } from '@opencrane/projections/db';
 import {
   type MemberAccount, admission, fields, memberSequence, sameAccount,
-} from './account-membership.ts';
+} from './account-membership.logic.ts';
 import type { ActiveIdentity, IdentityResult } from './models/active-identity.model.ts';
 
 /** Find older account bindings without accepting an incomplete or mixed-silo result. */

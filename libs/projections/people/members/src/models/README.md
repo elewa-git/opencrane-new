@@ -8,5 +8,7 @@ This file describes the tables behind the member list. It contains no rules.
 
 - [member-tables.model.ts](member-tables.model.ts) — The tables used by the live list or by a
   rebuild
+- [inventory-categories.model.ts](inventory-categories.model.ts) — Names the kinds of history a departure review
+  covers
 
 [Verification](../../README.robot.md#verification)

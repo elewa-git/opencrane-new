@@ -9,10 +9,10 @@ apply.
 
 - [models](models/README.md) — Describes the request and the history read for it
 - [memory-context.ts](memory-context.ts) — Check turn, ownership and grants for Memory use
-- [memory-activity.ts](memory-activity.ts) — Check that the request comes from a turn that is
+- [memory-activity.procedure-step.ts](memory-activity.procedure-step.ts) — Check that the request comes from a turn that is
   still running
-- [memory-policy.ts](memory-policy.ts) — Read what the reviewed tool catalogue allows
-- [memory-saved-grants.ts](memory-saved-grants.ts) — Match a saved grant to a member, assistant
+- [memory-policy.procedure-step.ts](memory-policy.procedure-step.ts) — Read what the reviewed tool catalogue allows
+- [memory-saved-grants.logic.ts](memory-saved-grants.logic.ts) — Match a saved grant to a member, assistant
   or group
 - [loaded-memory.ts](loaded-memory.ts) — Recheck facts already loaded into a conversation
 - [memory-preparation.ts](memory-preparation.ts) — Collect history and receipts before the final

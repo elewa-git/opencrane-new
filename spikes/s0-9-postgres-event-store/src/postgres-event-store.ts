@@ -5,7 +5,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   matchesConversationRead, sameCommand, wireSubject, type StoredEvent,
 } from '../../../libs/event-store/main/src/contract.ts';
-import { validateCommand } from '../../../libs/event-store/main/src/append-checks.ts';
+import { validateCommand } from '../../../libs/event-store/main/src/append-checks.logic.ts';
 import type { AppendCommand } from '../../../libs/event-store/main/src/models/append-command.model.ts';
 import type { AppendResult } from '../../../libs/event-store/main/src/models/append-result.model.ts';
 import {

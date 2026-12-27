@@ -21,7 +21,7 @@ import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
 import { checkPersonalOAuthStart } from './oauth-start.ts';
-import { inputSchema, sessionSchema } from './oauth-request.ts';
+import { inputSchema, sessionSchema } from './oauth-request.schema.ts';
 
 const liveClaims = new WeakMap<object, LiveClaim>();
 type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };

@@ -16,8 +16,8 @@ covers the recorded price in cents and the information the reviewer saw.
 
 The [tool events](../README.md) include a [catalogue](../catalogue/README.md)
 that the browser can read. This package runs in Node. The
-[event store](../../../event-store/main/src/append-checks.ts) checks a discovered
-list before saving it. The [policy reader](../../../projections/tools/policy/src/tool-review.ts)
+[event store](../../../event-store/main/src/append-checks.logic.ts) checks a discovered
+list before saving it. The [policy reader](../../../projections/tools/policy/src/tool-review.logic.ts)
 compares saved revisions and reviews before retaining a choice.
 
 ```mermaid

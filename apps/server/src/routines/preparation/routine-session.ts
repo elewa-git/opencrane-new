@@ -11,7 +11,7 @@ import type { AppendCommand } from '@opencrane/event-store/models/append-command
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { currentAuthority, ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import { history } from '@opencrane/event-store/event-history';

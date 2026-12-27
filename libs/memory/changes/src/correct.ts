@@ -39,9 +39,9 @@ import { commandHistoryMs, commandLockMs, custodyUnavailable } from './commands.
 import type {
   ChangeAttempt, ChangeHistory, CorrectionHistory, JournalEntry, VersionedFact,
 } from './commands.types.ts';
-import { changeReceipt } from './change-receipt.ts';
-import { correctionEvent, originalReceipt } from './correction-record.ts';
-import { correctionTarget, targetValue } from './correction-target.ts';
+import { changeReceipt } from './change-receipt.logic.ts';
+import { correctionEvent, originalReceipt } from './correction-record.logic.ts';
+import { correctionTarget, targetValue } from './correction-target.procedure-step.ts';
 
 /** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string)

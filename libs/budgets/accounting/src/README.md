@@ -19,8 +19,8 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 ## Main files
 
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
-- [spending-pages.ts](spending-pages.ts) reads bounded pages of calls, reports and current charges.
-- [spending-row-schemas.ts](spending-row-schemas.ts) checks page requests and saved rows.
+- [spending-pages.infra.ts](spending-pages.infra.ts) reads bounded pages of calls, reports and current charges.
+- [spending-row.schema.ts](spending-row.schema.ts) checks page requests and saved rows.
 - [Accounting contracts](accounting.types.ts) define the required projection version,
   the shared read deadline and the rows expected from each transaction.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.

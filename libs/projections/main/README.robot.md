@@ -7,7 +7,7 @@ This main package owns the event runner, the shared database operation types and
 | Import | Source |
 | --- | --- |
 | `@opencrane/projections/runner` | [src/runner.ts](src/runner.ts) |
-| `@opencrane/projections/event-range` | [src/event-range.ts](src/event-range.ts) |
+| `@opencrane/projections/event-range` | [src/event-range.infra.ts](src/event-range.infra.ts) |
 | `@opencrane/projections/db` | [src/db.ts](src/db.ts) |
 | `@opencrane/projections/models/projection` | [src/models/projection.model.ts](src/models/projection.model.ts) |
 | `@opencrane/projections/models/event-source` | [src/models/event-source.model.ts](src/models/event-source.model.ts) |
@@ -29,7 +29,7 @@ grants when replacing their contents.
 
 ## Memory installation reviews
 
-[Tool review](../tools/policy/src/tool-review.ts) calls the
+[Tool review](../tools/policy/src/tool-review.logic.ts) calls the
 [installation review](../memory/installation/README.robot.md) for the bundled
 Memory catalogue. Keep the earlier Recall-only catalogue readable during replay.
 

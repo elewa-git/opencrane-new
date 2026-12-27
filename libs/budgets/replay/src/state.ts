@@ -16,8 +16,8 @@ import { budgetEventPrefix, BudgetEventType } from '@opencrane/events-fields/bud
 import { stateSchema } from './snapshot.ts';
 import type { BudgetState } from './state.types.ts';
 import { receiptUnits, settledUnits } from './totals.ts';
-import { applyCeiling, applyStopConfiguration } from './limit-changes.ts';
-import { applyExhaustion } from './recorded-stops.ts';
+import { applyCeiling, applyStopConfiguration } from './limit-changes.logic.ts';
+import { applyExhaustion } from './recorded-stops.logic.ts';
 
 /** Reject a model request when the original hold can no longer cover it. */
 export class ModelRequestRefused extends Error

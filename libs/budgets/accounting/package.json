@@ -11,7 +11,7 @@
     "./progress": "./src/accounting-progress.ts",
     "./rebuild": "./src/rebuild.ts",
     "./types": "./src/accounting.types.ts",
-    "./pages": "./src/spending-pages.ts"
+    "./pages": "./src/spending-pages.infra.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

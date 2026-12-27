@@ -34,10 +34,10 @@ import type {
 import {
   allowedScope, candidates, changedDuringPreview, keysUnavailable, previewLimits, recordFor,
   renderBlock,
-} from './preview-candidates.ts';
+} from './preview-candidates.procedure-step.ts';
 import {
   assistantSchema, lifecycleSchema, type previewParams, sessionSchema, startSchema,
-} from './preview-schemas.ts';
+} from './preview.schema.ts';
 
 const postToConversation = 'post';
 const previewReady = 'preview';

@@ -12,10 +12,10 @@ import { maintenanceDispatch } from '@opencrane/protocol-memory-receipts/values'
 import {
   MaintenanceState, type MaintenancePage, type MaintenanceSummary, type SavedRun, type VisibleState,
 } from './history.types.ts';
-import { cursorBinding, historyPage } from './history-page.ts';
+import { cursorBinding, historyPage } from './history-page.logic.ts';
 import type { BindingRow, RunResult, Snapshot } from './models/maintenance-rows.model.ts';
-import { factChangeStatus, reviewHistory, visibleMaintenanceStatus } from './outstanding-review.ts';
-import { runPosition, runReference, safeRun } from './run-reference.ts';
+import { factChangeStatus, reviewHistory, visibleMaintenanceStatus } from './outstanding-review.procedure-step.ts';
+import { runPosition, runReference, safeRun } from './run-reference.logic.ts';
 
 const readTimeoutMs = 10_000;
 

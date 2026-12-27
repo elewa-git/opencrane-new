@@ -8,8 +8,8 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth-sessions';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatAccess } from './access.ts';
-import { isChatRefused } from './chat-refusals.ts';
-import { ParticipationApplying as ChatAccessApplying } from './participation-refusals.ts';
+import { isChatRefused } from './chat-refusals.logic.ts';
+import { ParticipationApplying as ChatAccessApplying } from './participation-refusals.logic.ts';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 

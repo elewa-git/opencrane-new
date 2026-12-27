@@ -21,12 +21,12 @@ import { groupMembership, PayingGroupRefused } from '@opencrane/people-access/pa
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 
 import type { MaintenanceAdmission } from './maintenance-root.types.ts';
-import { MaintenanceRootRefused } from './maintenance-refusal.ts';
+import { MaintenanceRootRefused } from './maintenance-refusal.logic.ts';
 import type { Binding, Intent } from './models/nightly-access.model.ts';
-import { requireAssistantAccess, requireGrant } from './nightly-grants.ts';
+import { requireAssistantAccess, requireGrant } from './nightly-grants.procedure-step.ts';
 import {
   accessReadMs, computerChoice, correctionPolicy, selectedProvider,
-} from './nightly-route.ts';
+} from './nightly-route.procedure-step.ts';
 
 const nightlyAllowanceCents = 100;
 

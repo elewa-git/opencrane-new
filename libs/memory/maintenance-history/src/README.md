@@ -21,9 +21,9 @@ Do not schedule work or write events.
 each decision. It can use that reference to open a single receipt.
 [History types](history.types.ts) describe the page, the settings and
 the read position shared by the queries.
-[Outstanding review](outstanding-review.ts) works out whether facts still need a review.
-[History page](history-page.ts) fits the saved choices into one page.
-[Run reference](run-reference.ts) hides the event position of each run.
+[Outstanding review](outstanding-review.procedure-step.ts) works out whether facts still need a review.
+[History page](history-page.logic.ts) fits the saved choices into one page.
+[Run reference](run-reference.logic.ts) hides the event position of each run.
 [Models](models/README.md) describe the rows returned by each query.
 
 ## How it connects

@@ -9,8 +9,8 @@ and reviews are checked.
 
 - [models](models/README.md) — Describes a saved review and a saved inspection
 - [tool-policy.ts](tool-policy.ts) — Applies each event and decides whether a server is available
-- [tool-discovery.ts](tool-discovery.ts) — Decides what newly reported or changed tools do to the
+- [tool-discovery.logic.ts](tool-discovery.logic.ts) — Decides what newly reported or changed tools do to the
   policy
-- [tool-review.ts](tool-review.ts) — Checks that a review still matches the saved tools
+- [tool-review.logic.ts](tool-review.logic.ts) — Checks that a review still matches the saved tools
 
 [Verification](../README.robot.md#verification)

@@ -12,9 +12,9 @@ import { InspectionMessage, InspectionRefusal, inspectionReason } from './inspec
 import type { OfficeBudget } from './models/office-budget.model.ts';
 import {
   checkOfficeEntry, contentTypesPart, readOfficePart, inspectOfficeXml,
-} from './office-parts.ts';
-import { inspectSvg, inspectPlainText } from './text-formats.ts';
-import { legacyFormats, legacyOffice } from './legacy-office.ts';
+} from './office-parts.procedure-step.ts';
+import { inspectSvg, inspectPlainText } from './text-formats.logic.ts';
+import { legacyFormats, legacyOffice } from './legacy-office.logic.ts';
 
 const imageAndPdfTypes = new Map([
   ['pdf', AttachmentMime.Pdf],

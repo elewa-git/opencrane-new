@@ -10,7 +10,7 @@ import { providerBindingSchema, providerRetiredSchema } from '@opencrane/events-
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/models/projection';
 
-import { applyProvider, retirementBinding } from './provider-state.ts';
+import { applyProvider, retirementBinding } from './provider-state.logic.ts';
 import type { ProviderState } from './models/provider-state.model.ts';
 
 /** Use the same rules for the live tables and the temporary ones filled during a rebuild. */

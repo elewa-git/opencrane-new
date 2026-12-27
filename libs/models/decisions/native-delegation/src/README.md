@@ -11,9 +11,9 @@ and the saved delegation.
   reservations
 - [descendant-admission.ts](descendant-admission.ts) — Save delegated turns and recheck their
   access and payer
-- [descendant-rules.ts](descendant-rules.ts) — Decide whether delegated work fits inside its
+- [descendant.logic.ts](descendant.logic.ts) — Decide whether delegated work fits inside its
   original turn
-- [descendant-history.ts](descendant-history.ts) — Summarise the turns and delegated work on one
+- [descendant-history.logic.ts](descendant-history.logic.ts) — Summarise the turns and delegated work on one
   computer
 - [native-call.types.ts](native-call.types.ts) — Describe the computer, turn and delegation
   details shared by the checks

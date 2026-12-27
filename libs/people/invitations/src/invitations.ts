@@ -19,9 +19,8 @@ import { currentMembership } from '@opencrane/people-ownership/state';
 import { invitationChangeSchema } from '@opencrane/protocol-people-members';
 import { refusalDigest, refusalHistory } from './refusals.ts';
 import type { Query } from '@opencrane/projections/db';
-import {
-  type Input, InvitationConflict, checkHistory, previous, receipt,
-} from './saved-invitation.ts';
+import { InvitationConflict, checkHistory, previous, receipt } from './saved-invitation.logic.ts';
+import type { Input } from './models/invitation-input.model.ts';
 
 const newInvitationId = z.uuid({ version: 'v4' });
 const memberFields = z.object({ memberId: z.string(), email: z.string().optional() });

@@ -7,5 +7,6 @@ This folder describes the claim that lets one worker renew an account. It contai
 ## Main files
 
 - [refresh-claim.model.ts](refresh-claim.model.ts) — The saved claim and its only worker
+- [refresh-input.model.ts](refresh-input.model.ts) — A checked renewal and its session
 
 [Verification](../../README.robot.md#verification)

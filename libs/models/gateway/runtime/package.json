@@ -8,9 +8,9 @@
   "exports": {
     ".": "./src/gateway.ts",
     "./types": "./src/gateway.types.ts",
-    "./gateway-process": "./src/gateway-process.ts",
-    "./gateway-log": "./src/gateway-log.ts",
-    "./gateway-config": "./src/gateway-config.ts"
+    "./gateway-process": "./src/gateway-process.infra.ts",
+    "./gateway-log": "./src/gateway-log.logic.ts",
+    "./gateway-config": "./src/gateway-config.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

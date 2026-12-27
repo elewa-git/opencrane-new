@@ -18,7 +18,7 @@ import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/con
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';
 import { prepareRefresh, refreshAccess, takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
-import { refreshInput } from './refresh-request.ts';
+import { refreshInput } from './refresh-request.schema.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';

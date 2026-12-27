@@ -9,10 +9,10 @@ against stale writes.
 
 - [models](models/README.md) — Describes the answers and positions passed between checks
 - [authority.ts](authority.ts) — Checks access at the relevant stream positions
-- [access-changes.ts](access-changes.ts) — Decides which new events change access
-- [applied-receipts.ts](applied-receipts.ts) — Requires the permission service to have caught up
-- [authority-deadline.ts](authority-deadline.ts) — Sets how long each kind of check stays valid
-- [permission-refusals.ts](permission-refusals.ts) — Tells a refusal from a failed permission
+- [access-changes.logic.ts](access-changes.logic.ts) — Decides which new events change access
+- [applied-receipts.infra.ts](applied-receipts.infra.ts) — Requires the permission service to have caught up
+- [authority-deadline.logic.ts](authority-deadline.logic.ts) — Sets how long each kind of check stays valid
+- [permission-refusals.logic.ts](permission-refusals.logic.ts) — Tells a refusal from a failed permission
   service
 - [member-state-types.ts](member-state-types.ts) — Lists the event types that make up a
   member's state

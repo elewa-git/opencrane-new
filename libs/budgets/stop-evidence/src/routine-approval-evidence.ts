@@ -13,7 +13,7 @@ import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decisi
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import type { RoutineState } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { data } from '@opencrane/events-envelope/fields';
 import { history } from '@opencrane/event-store/event-history';
@@ -21,7 +21,7 @@ import { history } from '@opencrane/event-store/event-history';
 import {
   ownerDecision, refuse, requireCreation, requireModelsSource, requireRequest, requireRow,
   requireRun, terminalReason,
-} from './approval-evidence-rules.ts';
+} from './approval-evidence.logic.ts';
 import type { Cause, Request, Run } from './models/approval-evidence.model.ts';
 
 /**

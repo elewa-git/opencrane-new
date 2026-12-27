@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/memory.ts",
     "./revision": "./src/memory-revision.ts",
-    "./search": "./src/memory-search.ts"
+    "./search": "./src/memory-search.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -16,11 +16,10 @@ import { registerHandler } from '@opencrane/handlers/registration';
 import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
 import type { Query } from '@opencrane/projections/db';
 
-import {
-  cleanupFields, type Outcome, outcomes, parseChange, recordedFor,
-} from './cleanup-changes.ts';
-import { cleanupIdentities, destroyKeys } from './key-removal.ts';
+import { cleanupFields, outcomes, parseChange, recordedFor } from './cleanup-changes.logic.ts';
+import { cleanupIdentities, destroyKeys } from './key-removal.procedure-step.ts';
 import type { Keys, MemoryChange } from './models/cleanup.model.ts';
+import type { Outcome } from './models/cleanup-outcome.model.ts';
 
 const failureCodes = cleanupFields.failureCode.unwrap().enum;
 const readTimeoutMs = 10_000;

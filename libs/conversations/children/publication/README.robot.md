@@ -9,7 +9,7 @@
 | `@opencrane/conversations-children-publication/origin` | [src/origin.ts](src/origin.ts) |
 | `@opencrane/conversations-children-publication/checks` | [src/publication.validators.ts](src/publication.validators.ts) |
 | `@opencrane/conversations-children-publication` | [src/publications.ts](src/publications.ts) |
-| `@opencrane/conversations-children-publication/refusal` | [src/publication-refusal.ts](src/publication-refusal.ts) |
+| `@opencrane/conversations-children-publication/refusal` | [src/publication-refusal.logic.ts](src/publication-refusal.logic.ts) |
 
 ## Contract
 

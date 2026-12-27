@@ -28,7 +28,7 @@ import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { maintenanceDispatch } from '@opencrane/protocol-memory-receipts/values';
 
 import { admitMaintenanceRoot } from './maintenance-root.ts';
-import { MaintenanceRootRefused } from './maintenance-refusal.ts';
+import { MaintenanceRootRefused } from './maintenance-refusal.logic.ts';
 import type { MaintenanceAdmission } from './maintenance-root.types.ts';
 
 const written = memoryWrittenEventSchema.shape.type.value;

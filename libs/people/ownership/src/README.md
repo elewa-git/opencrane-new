@@ -8,11 +8,12 @@ list.
 ## Main files
 
 - [commands.ts](commands.ts) — Save an appointment or a step-down
-- [ownership-request.ts](ownership-request.ts) — Define the ownership requests that can be made
-- [ownership-access.ts](ownership-access.ts) — Confirm who may change or follow ownership
+- [ownership-request.schema.ts](ownership-request.schema.ts) — Define the ownership requests that can be made
+- [ownership-access.procedure-step.ts](ownership-access.procedure-step.ts) — Confirm who may change or follow ownership
 - [ownership-confirmation.ts](ownership-confirmation.ts) — Confirm saved appointments for
   members who remain active
 - [ownership.ts](ownership.ts) — Rebuild ownership from events and record the initial owner
   list
+- [models](models/README.md) — Describe the data these files pass around
 
 [Verification](../README.robot.md#verification)

@@ -17,7 +17,7 @@ import {
 } from '@opencrane/authz-checks/authority';
 import {
   type InitialMemoryReadStart, MemoryAccessWindow, type RememberWriteStart,
-} from '@opencrane/authz-checks/authority-deadline';
+} from '@opencrane/authz-checks/models/authority-start';
 import type { AuthorityPermissions } from '@opencrane/authz-checks/models/authority-permissions';
 import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { confirmDecisionAccess } from '@opencrane/models-decisions-activity';
@@ -28,13 +28,13 @@ import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people-access/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { MemoryPermission, PreparedMemoryReads } from './models/memory-check.model.ts';
-import { prepareMemoryActivity } from './memory-activity.ts';
+import { prepareMemoryActivity } from './memory-activity.procedure-step.ts';
 import {
   discoveryAllowsRemember,
   memoryPolicyReader,
   preparePolicyHistory,
-} from './memory-policy.ts';
-import { grantees, isResourceGrant, matchesGrantee, savedGrant } from './memory-saved-grants.ts';
+} from './memory-policy.procedure-step.ts';
+import { grantees, isResourceGrant, matchesGrantee, savedGrant } from './memory-saved-grants.logic.ts';
 
 /** Check saved and current permissions for the signed caller before using a Memory tool. */
 export async function memoryRights(store: EventStore, binding: Binding,

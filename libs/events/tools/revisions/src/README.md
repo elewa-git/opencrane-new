@@ -24,7 +24,7 @@ and the digest of the complete list.
 
 The checks use [catalogue types](../../catalogue/src/discovery.ts) and the
 [lossless reader](../../../json/src/lossless-json.ts). The
-[event store](../../../../event-store/main/src/append-checks.ts) calls them before writing.
+[event store](../../../../event-store/main/src/append-checks.logic.ts) calls them before writing.
 
 ### Business logic
 

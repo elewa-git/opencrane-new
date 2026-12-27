@@ -9,7 +9,7 @@
     ".": "./src/root-budget.ts",
     "./refusal": "./src/budget-refusal.ts",
     "./models/call-retry": "./src/models/call-retry.model.ts",
-    "./allowance": "./src/root-allowance.ts"
+    "./allowance": "./src/root-allowance.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

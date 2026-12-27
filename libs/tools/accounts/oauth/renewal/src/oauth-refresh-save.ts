@@ -24,7 +24,7 @@ import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess } from './oauth-refresh.ts';
-import { refreshInput } from './refresh-request.ts';
+import { refreshInput } from './refresh-request.schema.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { retainAccessToken } from '@opencrane/tools-accounts-oauth-retention/retained';

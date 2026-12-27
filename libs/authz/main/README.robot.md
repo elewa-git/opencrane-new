@@ -40,7 +40,7 @@ record and has no append operation. Both readers pass their own schemas to
 record distinct from a refusal for a changed signed field.
 The [grant tests](../grants/test/decision-grants.test.ts)
 keep the [older identifier conversion](../../events/grants/src/legacy-identifier.ts).
-[Team access checks](../grants/src/grant-recipients.ts) use that same conversion when
+[Team access checks](../grants/src/grant-recipients.logic.ts) use that same conversion when
 looking up a shared assistant's owner and the recipients of earlier grants.
 A revocation without a recipient kind still removes the matching team grant.
 Check the model stream before using the
@@ -60,7 +60,7 @@ Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same
 `catalogueAuthoritySummary` and copy the policy before checking availability.
 
-The [Memory access window](../checks/src/authority-deadline.ts) selects the limit for an
+The [Memory access window](../checks/src/models/authority-start.model.ts) selects the limit for an
 initial read or a Remember write. Both keep an earlier caller deadline.
 
 `authorityFence` uses the earlier of the caller deadline and two seconds from the

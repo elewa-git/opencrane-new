@@ -19,7 +19,7 @@ import type { CallRetry } from './models/call-retry.model.ts';
 import type { Root } from './models/root.model.ts';
 import {
   requireAllowance, RootBudgetRefused, rootTotals, stopRootAtCeiling, turnRootId,
-} from './root-allowance.ts';
+} from './root-allowance.procedure.ts';
 
 type Reservation = BudgetState['reservations'][number];
 

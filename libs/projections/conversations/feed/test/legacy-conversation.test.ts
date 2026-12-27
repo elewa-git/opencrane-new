@@ -3,7 +3,7 @@ import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';
 import { listConversations } from '../src/conversations.ts';
-import { conversations } from '../src/conversation-projection.ts';
+import { conversations } from '../src/conversation-projection.infra.ts';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';

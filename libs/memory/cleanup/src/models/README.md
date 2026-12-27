@@ -7,5 +7,6 @@ These types describe the work left after a correction or deletion. They contain 
 ## Main files
 
 - [cleanup.model.ts](cleanup.model.ts) — The saved change and the store that holds its keys
+- [cleanup-outcome.model.ts](cleanup-outcome.model.ts) — How a deletion ended
 
 [Tests](../../README.robot.md#tests)

@@ -11,10 +11,10 @@
     "./activation": "./src/child-activation.ts",
     "./failure": "./src/child-failure.ts",
     "./root": "./src/child-root.ts",
-    "./refusals": "./src/child-request-refusals.ts",
-    "./saved-request": "./src/saved-child-request.ts",
-    "./first-input": "./src/child-first-input.ts",
-    "./retry": "./src/child-retry.ts"
+    "./refusals": "./src/child-request-refusals.logic.ts",
+    "./saved-request": "./src/saved-child-request.logic.ts",
+    "./first-input": "./src/child-first-input.procedure-step.ts",
+    "./retry": "./src/child-retry.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

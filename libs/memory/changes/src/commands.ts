@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { authorityFence } from '@opencrane/authz-checks/authority';
-import { MemoryAccessWindow } from '@opencrane/authz-checks/authority-deadline';
+import { MemoryAccessWindow } from '@opencrane/authz-checks/models/authority-start';
 import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { AppendResult } from '@opencrane/event-store/models/append-result';
@@ -43,8 +43,8 @@ import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save
 import { commandHistoryMs, commandLockMs, custodyUnavailable } from './commands.types.ts';
 import type { AgentWrite, JournalEntry, SaveAttempt } from './commands.types.ts';
 import { definiteFailure } from './recovery.ts';
-import { checkDependencies, checkedSave, requireAgentPersonScope } from './save-input.ts';
-import { originalReceipt, savedReceipt } from './save-receipt.ts';
+import { checkDependencies, checkedSave, requireAgentPersonScope } from './save-input.logic.ts';
+import { originalReceipt, savedReceipt } from './save-receipt.logic.ts';
 
 const initialHistoryMs = 10_000;
 

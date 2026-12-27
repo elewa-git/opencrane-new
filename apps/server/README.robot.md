@@ -2333,7 +2333,7 @@ See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
 
-[Tool selection](../../libs/tools/offers/src/offer-assembly.ts) reads the requester grant, assistant grant and verified account
+[Tool selection](../../libs/tools/offers/src/offer-assembly.procedure-step.ts) reads the requester grant, assistant grant and verified account
 selection concurrently once the saved server review is available. All results are
 required before exposing a tool. The selection reader retains its own saved-history,
 current membership, grant, profile, configuration and expiry checks. No permission
@@ -2793,7 +2793,7 @@ and keeps sending later reports through its open socket.
 ## Retained chat summary budget
 
 Server keeps up to 64 chat summaries within a shared estimate of 32 MiB.
-The [size calculation](../../libs/conversations/history/summary/src/chat-summary-size.ts)
+The [size calculation](../../libs/conversations/history/summary/src/chat-summary-size.logic.ts)
 counts 256 bytes for a message, 128 for a closed turn id, 256 for a Computer
 report tracker and 64 for a report position. It also counts the first
 position of every event id so a later command cannot reuse that id.

@@ -6,7 +6,8 @@
   "description": "Rebuild the current state of a routine from its saved events.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/routine-fold.ts"
+    ".": "./src/routine-fold.ts",
+    "./models/routine-state": "./src/models/routine-state.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

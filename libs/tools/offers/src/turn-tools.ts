@@ -6,11 +6,11 @@ import {
 import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { personalRecallQualified } from './recall-qualification.ts';
 import type { TurnToolInput } from './models/turn-tool-request.model.ts';
-import { assembleTurnTools } from './offer-assembly.ts';
+import { assembleTurnTools } from './offer-assembly.procedure-step.ts';
 import type {
   QualifiedPrivateMemoryInput, PrivateToolIdentity, PersonalMemoryInput,
 } from './models/private-memory-request.model.ts';
-import { hasPrivateBinding } from './private-turn-binding.ts';
+import { hasPrivateBinding } from './private-turn-binding.logic.ts';
 import type { MemoryTool } from './models/memory-tool.model.ts';
 
 /** Offer reviewed tools within the space left in the computer message. */
