@@ -2,10 +2,14 @@
 // Copyright (c) 2026 Jente Rosseel
 // Adapt the OC1 Secret and HMAC checks. Keep their notice in connection-custody.NOTICE.
 /** @file Save and recover a connection credential in its versioned Kubernetes Secret. */
-import { metadataFor, nameFor, prefix, recordFor } from './connection-custody-identity.ts';
-import { digest, equalDigest } from './connection-custody-digest.ts';
-import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+
 import { z } from 'zod';
+
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+
+import { digest, equalDigest } from './connection-custody-digest.ts';
+import { metadataFor, nameFor, prefix, recordFor } from './connection-custody-identity.ts';
 import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
 import { connectionStageJournal } from './connection-stage-journal.ts';
 
@@ -17,20 +21,29 @@ interface Result {
   identity?: ConnectionIdentity;
 }
 interface Keyring { currentKeyId: string; keys: Readonly<Record<string, Buffer>> }
+const textSchema = z.string();
+const requiredIdentifier = textSchema.min(1);
+const maximumTokenCharacters = 11_000;
+const maximumContinuationLength = 4_096;
+const maximumPageEntries = 25;
+const continuationSchema = textSchema.max(maximumContinuationLength);
+const candidates = z.array(messageJsonSchema);
+const storedToken = textSchema.max(maximumTokenCharacters);
+const secretType = 'Opaque';
 const secretSchema = z.object({
-  immutable: z.literal(true), type: z.literal('Opaque'),
-  metadata: z.object({ name: z.string(), namespace: z.string(), uid: z.string().min(1),
-    resourceVersion: z.string().min(1), labels: z.record(z.string(), z.string()),
+  immutable: z.literal(true), type: z.literal(secretType),
+  metadata: z.object({ name: z.string(), namespace: z.string(), uid: requiredIdentifier,
+    resourceVersion: requiredIdentifier, labels: z.record(z.string(), z.string()),
     annotations: z.record(z.string(), z.string()) }),
-  data: z.object({ token: z.string().max(11000) }),
+  data: z.object({ token: storedToken }),
 });
 type Secret = z.infer<typeof secretSchema>;
 const trySecret = secretSchema.safeParse.bind(secretSchema);
 /** Bound the private Kubernetes list reply before checking each candidate. */
 const maximumPageBytes = 1_048_576;
 const pageSchema = z.object({
-  metadata: z.object({ continue: z.string().max(4096).optional() }),
-  items: z.array(z.unknown()).max(25),
+  metadata: z.object({ continue: continuationSchema.optional() }),
+  items: candidates.max(maximumPageEntries),
 });
 
 /** Keep credentials in one namespace reached through the server's private kubectl proxy. */
@@ -180,9 +193,10 @@ class ConnectionCustody
     metadata.annotations[`${prefix}keyId`] = this.currentKeyId;
     const key = this.keys.get(this.currentKeyId)!;
     metadata.annotations[`${prefix}verifier`] = digest(key, checked, material);
-    const body = { apiVersion: 'v1', kind: 'Secret', immutable: true, type: 'Opaque',
+    const materialBytes = Buffer.from(material);
+    const body = { apiVersion: 'v1', kind: 'Secret', immutable: true, type: secretType,
       metadata: { name: nameFor(checked), namespace: this.namespace, ...metadata },
-      data: { token: Buffer.from(material).toString('base64') } };
+      data: { token: materialBytes.toString('base64') } };
     try {
       if (!await this.journal.prepared(recordFor(checked), true)) {
         return { status: 'conflict' };
@@ -302,7 +316,7 @@ class ConnectionCustody
         return undefined;
       }
       const contents = await this.readMaterial(input, expected, 'active');
-      const schema = z.object({ [field]: z.string().regex(/^[\x21-\x7e]{1,4096}$/u) });
+      const schema = z.object({ [field]: textSchema.regex(/^[\x21-\x7e]{1,4096}$/u) });
       if (contents === undefined) {
         return undefined;
       }
@@ -355,7 +369,8 @@ class ConnectionCustody
       if (purpose !== 'revocation' && await this.unreadable(stage)) {
         return undefined;
       }
-      return decodeToken(secret.data.token)?.toString('utf8');
+      const bytes = decodeToken(secret.data.token);
+      return bytes?.toString('utf8');
     } catch {
       return undefined;
     }
@@ -364,10 +379,10 @@ class ConnectionCustody
   async candidates(continuation?: string)
   {
     try {
-      if (continuation !== undefined && continuation.length > 4096) {
+      if (continuation !== undefined && continuation.length > maximumContinuationLength) {
         return { status: 'unknown' as const };
       }
-      const parameters = { limit: '25',
+      const parameters = { limit: String(maximumPageEntries),
         labelSelector: 'app.kubernetes.io/managed-by=opencrane-server' };
       const query = new URLSearchParams(parameters);
       if (continuation) {
@@ -394,7 +409,7 @@ class ConnectionCustody
     }
   }
   /** Skip a malformed entry so the rest of a maintenance page can still be checked. */
-  private candidate(item: unknown): CustodyStage | undefined
+  private candidate(item: z.core.util.JSONType): CustodyStage | undefined
   {
     try {
       const secret = secretSchema.parse(item);
@@ -402,7 +417,7 @@ class ConnectionCustody
       if (!record) {
         return undefined;
       }
-      const raw: unknown = JSON.parse(record);
+      const raw = messageJsonSchema.parse(JSON.parse(record));
       const stage = checkedStage(raw);
       // Use the keyed check to find a profile, never to establish the original UID.
       if (this.verify(secret, stage)) {
@@ -509,7 +524,7 @@ function canReadMaterial(stage: CustodyStage, purpose: 'attempt' | 'active' | 'r
 }
 
 /** Check the operation and consent fields before using the supplied stage. */
-function checkedStage(input: unknown): CustodyStage
+function checkedStage(input: CustodyStage | z.core.util.JSONType): CustodyStage
 {
   const checked = custodyStageSchema.safeParse(input);
   if (!checked.success) {
