@@ -1,6 +1,6 @@
 /** @file Describe the checks and budget writer supplied for a saved night. */
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets';
+import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets.types';
 
 /** Supply the checks for one allowance without starting the assistant. */
 export type MaintenanceAdmission = {

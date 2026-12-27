@@ -9,8 +9,9 @@ remove temporary files even when a competing writer already finished.
 
 ## Main files
 
-[Provider files](provider-secrets.ts) supplies save, read and removal operations.
-[Missing files](missing.ts) recognises the Node error code for an absent path.
+- [File operations](provider-secrets.types.ts) describe the contract for callers.
+- [Storage](provider-secrets.ts) publishes, reads and removes private files.
+- [Absence check](missing.ts) recognises the Node error code for a missing file.
 
 ## How it connects
 

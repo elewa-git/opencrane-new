@@ -4,18 +4,11 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile, rm, link } from 'node:fs/promises';
 import { z } from 'zod';
 
+import type { ProviderSecrets } from './provider-secrets.types.ts';
+
 const secretReference = z.string().regex(/^secret:provider-[a-f0-9]{64}$/u);
 const existingSecret = z.object({ code: z.literal('EEXIST') });
 
-/** Keep one private value per reference in a caller-selected directory. */
-export interface ProviderSecrets {
-  /** Publish a complete value without replacing an earlier file at this reference. */
-  save(reference: string, value: string): Promise<void>;
-  /** Unlink a retired copy after the caller has checked that it is no longer active. */
-  remove(reference: string): Promise<void>;
-  /** Read an existing value or report the filesystem failure to the authorised caller. */
-  read(reference: string): Promise<string>;
-}
 /** The existing dev secret-store pattern: exclusive creation and a private directory. */
 export function providerSecrets(directory: string): ProviderSecrets {
   /** Accept only provider references before constructing a file path. */
