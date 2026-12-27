@@ -2,8 +2,9 @@
 
 ## What this is
 
+Compare saved and proposed event subscriptions before starting or upgrading workers.
+
 Check that each live job subscribes to exactly the events in the catalogue.
-Compare the proposed subscriptions with the saved list before starting or upgrading workers.
 A subscription tells the dispatcher which saved events should create work for a job.
 When a release changes those subscriptions, an operator needs to know which events
 to replay and which jobs should stop receiving them.
