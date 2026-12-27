@@ -103,7 +103,7 @@ async function rebuildScannedUploads()
   const { pgDb, connectMemberFeed } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
   const { members } = await import('@opencrane/projections-people-members');
-  const { conversations } = await import('@opencrane/projections/conversations');
+  const { conversations } = await import('@opencrane/projections-conversations-feed');
   const { files } = await import('@opencrane/projections-files');
   const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');

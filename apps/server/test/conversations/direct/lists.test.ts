@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { envelope } from '@opencrane/event-store/model-event';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { chatListSchema } from '@opencrane/protocol-chat-directory';

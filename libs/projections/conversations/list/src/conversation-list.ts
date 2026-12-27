@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { AssistantKind } from '@opencrane/events-agents/kinds';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import type { ListState } from '@opencrane/projections/conversation-list-state.types';
+import type { ListState } from '@opencrane/projections-conversations-preferences/types';
 import type { Query } from '@opencrane/projections/db';
 
 type ParticipationRow = {

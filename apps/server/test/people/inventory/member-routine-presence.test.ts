@@ -16,7 +16,7 @@ import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild
 import { readInventoryReferences } from '@opencrane/projections-people-members/inventory';
 import { routines } from '@opencrane/projections/routines';
 import { members } from '@opencrane/projections-people-members';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';

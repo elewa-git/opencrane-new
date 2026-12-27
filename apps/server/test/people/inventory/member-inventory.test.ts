@@ -15,7 +15,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { routines } from '@opencrane/projections/routines';
 import { computers } from '@opencrane/projections-computers';

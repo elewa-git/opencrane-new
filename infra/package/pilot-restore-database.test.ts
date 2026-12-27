@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { parseEventByType } from '@opencrane/events/parse';
 import { database } from '@opencrane/projections-database/testing';
-import { readConversation } from '@opencrane/projections/conversations';
+import { readConversation } from '@opencrane/projections-conversations-feed';
 import { readPersonalToolPermissions } from '@opencrane/projections-tools-permissions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { replayPilotTables, checkPilotCheckpoints } from './pilot-restore-database.ts';

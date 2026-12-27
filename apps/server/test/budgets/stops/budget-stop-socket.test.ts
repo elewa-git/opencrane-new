@@ -8,7 +8,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { envelope } from '@opencrane/event-store/model-event';

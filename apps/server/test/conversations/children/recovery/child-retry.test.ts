@@ -10,7 +10,7 @@ import * as authz from '@opencrane/authz/members';
 import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { childRequests } from '@opencrane/projections-conversations-children';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import {
   requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged,
 } from '@opencrane/conversations/children/requests';

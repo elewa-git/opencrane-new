@@ -15,7 +15,7 @@ import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confir
 import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { routines } from '@opencrane/projections/routines';
 import { pgDb } from '@opencrane/projections-database/postgres';

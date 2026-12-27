@@ -10,7 +10,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz/members';

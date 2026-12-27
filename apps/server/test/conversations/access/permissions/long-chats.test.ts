@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { wireSubject } from '@opencrane/event-store/contract';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { viewAccess } from '@opencrane/computers-viewing/access';

@@ -7,7 +7,7 @@ import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';
 import {
   conversations, readConversation, listConversations,
-} from '@opencrane/projections/conversations';
+} from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createStore } from '@opencrane/authz/client';

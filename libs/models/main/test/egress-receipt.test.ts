@@ -5,7 +5,7 @@ import { egressObservationSchema } from '@opencrane/events-egress/observations';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { expect, it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

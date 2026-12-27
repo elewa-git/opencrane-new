@@ -6,7 +6,7 @@ Import `listPreference`, `stateCommand` and `stateChange` from
 ## Reading a choice
 
 Use `listPreference` only for an authorised join. A missing choice means
-active, with archive and read positions zero. The [worker](../../projections/main/src/conversation-list-state.ts)
+active, with archive and read positions zero. The [worker](../../projections/conversations/preferences/src/conversation-list-state.ts)
 keeps the archive fields and the furthest confirmed read position for each join.
 
 ## Saving a command

@@ -29,7 +29,7 @@ The background worker updates the request index beside the main conversation fee
 recovery reader uses it to find the original request.
 
 [Ops](../../../apps/ops/src/projector/README.md) runs the index alongside the
-[conversation feed](../main/src/conversations.ts). The
+[conversation feed](feed/src/conversations.ts). The
 [recovery reader](../../conversations/main/src/turns/children/recover-child-requests.ts)
 checks the original event and current permissions.
 

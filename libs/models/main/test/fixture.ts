@@ -30,7 +30,7 @@ import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

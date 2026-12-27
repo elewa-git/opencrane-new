@@ -18,7 +18,7 @@ The server asks for possible matches, checks access to each one and returns the 
 rows so the reader can calculate a revision for the visible list.
 
 This reader belongs to [Conversation projections](../README.md).
-The [conversation worker](../../main/src/conversations.ts) records participation,
+The [conversation worker](../feed/src/conversations.ts) records participation,
 activity and preferences in PostgreSQL. The reader selects possible matches.
 [Server](../../../../apps/server/src/chat/lists/README.md) checks current access
 before searching titles or signing a cursor, the token for the next page.

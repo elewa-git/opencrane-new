@@ -18,7 +18,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { members } from '@opencrane/projections-people-members';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

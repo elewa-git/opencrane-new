@@ -16,7 +16,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { rootTotals } from '@opencrane/models/root-budget';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';

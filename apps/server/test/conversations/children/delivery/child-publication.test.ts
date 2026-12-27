@@ -11,7 +11,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { chatMessageSchema, chatRowSchema } from '@opencrane/protocol-chat-feed';
 import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';

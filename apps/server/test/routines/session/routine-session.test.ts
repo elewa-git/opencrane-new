@@ -10,7 +10,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { encodeSession } from '@opencrane/auth/session';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { until } from '@opencrane/authz/testing';

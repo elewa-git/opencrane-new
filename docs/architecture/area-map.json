@@ -572,12 +572,18 @@
         {
           "name": "Projection and replay",
           "paths": [
+            "libs/projections/audit/history/src/",
+            "libs/projections/audit/links/src/",
+            "libs/projections/audit/outcomes/src/",
             "libs/projections/budgets/src/",
             "libs/projections/computers/src/",
             "libs/projections/connections/profiles/src/",
             "libs/projections/conversations/children/src/",
+            "libs/projections/conversations/decisions/src/",
+            "libs/projections/conversations/feed/src/",
             "libs/projections/conversations/key-custody/src/",
             "libs/projections/conversations/list/src/",
+            "libs/projections/conversations/preferences/src/",
             "libs/projections/database/src/",
             "libs/projections/delegations/src/",
             "libs/projections/egress/src/",

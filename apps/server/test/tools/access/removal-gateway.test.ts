@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { readEvents } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';

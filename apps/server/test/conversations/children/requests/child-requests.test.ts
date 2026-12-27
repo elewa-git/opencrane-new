@@ -17,7 +17,7 @@ import { childRequestedDataSchema } from '@opencrane/events-conversations-childr
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../../src/server.ts';

@@ -21,7 +21,7 @@ import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/ev
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

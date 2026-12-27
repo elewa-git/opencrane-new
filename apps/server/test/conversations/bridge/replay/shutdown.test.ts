@@ -10,7 +10,7 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-conte
 import { event } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { databases, until } from '@opencrane/authz/testing';

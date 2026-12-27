@@ -13,7 +13,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

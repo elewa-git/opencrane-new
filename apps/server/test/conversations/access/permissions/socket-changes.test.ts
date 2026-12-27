@@ -7,7 +7,7 @@ import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 
 import { until } from '@opencrane/authz/testing';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol-chat-feed';
 
 import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';

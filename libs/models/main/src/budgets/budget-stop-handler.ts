@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { listOpenConversations } from '@opencrane/projections/conversations';
+import { listOpenConversations } from '@opencrane/projections-conversations-feed';
 import type { Query } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

@@ -12,7 +12,7 @@ import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { history } from '@opencrane/event-store/event-history';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store/contract';

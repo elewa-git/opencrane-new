@@ -12,7 +12,7 @@ import { event } from '@opencrane/event-store/testing';
 import { welcomeAnswerRecordedDataSchema } from '@opencrane/events-agents-onboarding';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalSettings, readSurvey } from '@opencrane/projections-people-settings';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-completion';

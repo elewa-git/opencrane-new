@@ -23,7 +23,8 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/people": "0.1.0",
-    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/projections-conversations-preferences": "0.1.0",
     "@opencrane/protocol-chat-changes": "0.1.0",
     "@opencrane/protocol-conversations-list": "0.1.0",
     "zod": "4.6.6"

@@ -28,8 +28,8 @@ import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import type { ListState } from '@opencrane/projections/conversation-list-state.types';
-import { isHiddenConversationRow } from '@opencrane/projections/conversations';
+import type { ListState } from '@opencrane/projections-conversations-preferences/types';
+import { isHiddenConversationRow } from '@opencrane/projections-conversations-feed';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';
 import { DirectAction } from '@opencrane/protocol-conversations-list/preferences';
 

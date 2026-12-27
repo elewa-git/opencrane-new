@@ -24,11 +24,11 @@ the keys needed to read a conversation.
   shown in the register, including the fallback for an unfamiliar lifecycle.
 - [`memory.test.ts`](../../memory/facts/test/memory.test.ts) checks search and retained links after replay.
 - [`database.ts`](../../database/test/database.ts) sets up the test database.
-- [`decision-index-lookup.test.ts`](decision-index-lookup.test.ts) checks which facts a call reads in a
+- [`decision-index-lookup.test.ts`](../../conversations/decisions/test/decision-index-lookup.test.ts) checks which facts a call reads in a
   long chat and how much of the index PostgreSQL visits.
-- [`decision-index-replay.test.ts`](decision-index-replay.test.ts) checks the decision index after replay.
+- [`decision-index-replay.test.ts`](../../conversations/decisions/test/decision-index-replay.test.ts) checks the decision index after replay.
 - [`keys.test.ts`](../../conversations/key-custody/test/keys.test.ts) covers protected conversation keys and interrupted writes.
-- [`audit.test.ts`](audit.test.ts) checks what appears in change history.
+- [`audit.test.ts`](../../audit/history/test/audit.test.ts) checks what appears in change history.
 
 ## How it connects
 

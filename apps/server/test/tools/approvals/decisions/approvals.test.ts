@@ -10,7 +10,7 @@ import { expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events-digest';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';

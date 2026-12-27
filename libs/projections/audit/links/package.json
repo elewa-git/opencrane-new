@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/projections-audit-links",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Link audit records to the tasks and actions they describe while keeping private inputs out.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/audit-links.ts",
+    "./delegation": "./src/audit-delegation.ts",
+    "./publication": "./src/audit-publication.ts",
+    "./routines": "./src/audit-routines.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6",
+    "@opencrane/protocol-record-history": "0.1.0"
+  }
+}

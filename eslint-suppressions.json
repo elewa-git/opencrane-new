@@ -396,12 +396,12 @@
       "count": 1
     }
   },
-  "libs/projections/main/src/audit.ts": {
+  "libs/projections/audit/history/src/audit.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/projections/main/src/conversations.ts": {
+  "libs/projections/conversations/feed/src/conversations.ts": {
     "max-params": {
       "count": 2
     }

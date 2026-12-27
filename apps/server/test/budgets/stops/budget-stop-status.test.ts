@@ -16,7 +16,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { priceTableId } from '@opencrane/models-pricing';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { fixture } from '@opencrane/models/testing';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import type { BudgetStopState } from '@opencrane/protocol-models-spending/values';

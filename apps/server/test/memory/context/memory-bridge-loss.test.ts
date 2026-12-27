@@ -12,7 +12,7 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { databases, until } from '@opencrane/authz/testing';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

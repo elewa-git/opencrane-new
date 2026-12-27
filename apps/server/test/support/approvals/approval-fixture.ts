@@ -14,8 +14,8 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';
-import { auditTrail } from '@opencrane/projections/audit';
-import { conversations } from '@opencrane/projections/conversations';
+import { auditTrail } from '@opencrane/projections-audit-history';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalDecision, ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';

@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth/session';
 import { files } from '@opencrane/projections-files';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../../../src/server.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';

@@ -1,5 +1,5 @@
 import type { fileUploadedDataSchema } from '@opencrane/events-files';
-import type { listConversations } from '@opencrane/projections/conversations';
+import type { listConversations } from '@opencrane/projections-conversations-feed';
 import type { z } from 'zod';
 import type { chatHistory } from './commands.ts';
 

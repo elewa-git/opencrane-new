@@ -1,0 +1,37 @@
+{
+  "name": "@opencrane/projections-audit-history",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild the audit history and return matching entries with their supporting evidence.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/audit.ts",
+    "./rebuild": "./src/audit-rebuild.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-audit-links": "0.1.0",
+    "@opencrane/projections-audit-outcomes": "0.1.0",
+    "zod": "4.6.6",
+    "@opencrane/protocol-record-history": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

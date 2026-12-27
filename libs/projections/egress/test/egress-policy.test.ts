@@ -5,7 +5,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { egressPolicy, readEgressRule, egressGrantStream } from '../src/egress-policy.ts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { database } from '@opencrane/projections-database/testing';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };

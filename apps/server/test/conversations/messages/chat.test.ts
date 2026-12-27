@@ -89,7 +89,7 @@ async function rebuildChatFromEvents()
   const { databases } = await import('@opencrane/authz/testing');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
-  const { conversations, readConversation } = await import('@opencrane/projections/conversations');
+  const { conversations, readConversation } = await import('@opencrane/projections-conversations-feed');
   const { createLogger } = await import('@opencrane/observability');
   const nats = await natsFixture(), dbs = await databases(), directory = await mkdtemp(`${tmpdir()}/chat-keys-`);
   try {

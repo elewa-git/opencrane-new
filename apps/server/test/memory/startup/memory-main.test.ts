@@ -18,7 +18,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { groups } from '@opencrane/projections-people-groups';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { grantPackageReads } from '../../../../../infra/package/package-database.ts';
 import { lockPackageTestRoles } from '../../../../../infra/package/pilot-restore-postgres-fixture.ts';

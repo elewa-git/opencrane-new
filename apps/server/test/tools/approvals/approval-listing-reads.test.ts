@@ -9,8 +9,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { fixture } from '@opencrane/models/testing';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
-import { auditTrail } from '@opencrane/projections/audit';
-import { conversations } from '@opencrane/projections/conversations';
+import { auditTrail } from '@opencrane/projections-audit-history';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { buildServer } from '../../../src/server.ts';
 
 function identity(_silo: string, _issuer: string, subject: string) {

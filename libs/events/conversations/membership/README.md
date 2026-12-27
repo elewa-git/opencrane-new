@@ -18,7 +18,7 @@ These [conversation events](../README.md) describe direct chats, groups, shared
 children and assistant sessions. [Conversations](../../../conversations/main/README.md)
 uses the saved audience to work out participation. The
 [event registry](../../main/src/registry.ts) checks the recorded join and choices.
-[Projections](../../../projections/main/src/conversation-list-state.ts)
+[Projections](../../../projections/conversations/preferences/src/conversation-list-state.ts)
 rebuilds the list of chats for each member, keeping separate joins apart.
 
 ```mermaid

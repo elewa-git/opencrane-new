@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { OpenFgaClient } from '@openfga/sdk';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { chatParticipantsSchema } from '@opencrane/protocol-chat-participants';

@@ -16,11 +16,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
+import { rebuildAuditProjection } from '@opencrane/projections-audit-history/rebuild';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 
 import { buildServer } from '../../../src/server.ts';

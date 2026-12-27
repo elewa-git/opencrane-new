@@ -14,7 +14,7 @@ import { until } from '@opencrane/authz/testing';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { deleteStoreById } from '@opencrane/authz/client';
 import { wireSubject } from '@opencrane/event-store/contract';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { messageObjectSchema } from '@opencrane/protocol-json';

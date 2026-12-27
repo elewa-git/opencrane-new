@@ -13,7 +13,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { members } from '@opencrane/projections-people-members';
 import { groups } from '@opencrane/projections-people-groups';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb, connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

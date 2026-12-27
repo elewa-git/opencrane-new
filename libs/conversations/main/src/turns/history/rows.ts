@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readConversation, readConversationWindow } from '@opencrane/projections/conversations';
+import { readConversation, readConversationWindow } from '@opencrane/projections-conversations-feed';
 import { legacyParticipation, participation } from '../../participation/participation.ts';
 import { chatDisplayData } from '../messages/display.ts';
 import { requirePublicHistory } from './public-history.ts';

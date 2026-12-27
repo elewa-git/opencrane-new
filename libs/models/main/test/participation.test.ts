@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import {
   conversations, readConversation, rebuildConversationsProjection,
-} from '@opencrane/projections/conversations';
+} from '@opencrane/projections-conversations-feed';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
 

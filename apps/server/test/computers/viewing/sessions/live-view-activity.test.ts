@@ -17,7 +17,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 
 import { reviewedRemoval } from '../../../support/people/reviewed-removal.ts';
 import { viewFixture } from '../../../support/viewing/view-fixture.ts';

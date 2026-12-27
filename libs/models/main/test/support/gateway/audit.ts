@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
-import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { auditTrail, readAudit } from '@opencrane/projections-audit-history';
 
 import { ingestUsage } from '../../../src/admission/gateway.ts';
 import { fixture } from '../../fixture.ts';

@@ -32,7 +32,7 @@ evidence for one entry.
 Projections reads the saved facts, Server checks the reader's access and the website checks
 each reply before showing it.
 
-[Projections](../../projections/main/src/audit.ts) reads the saved facts.
+[Projections](../../projections/audit/history/src/audit.ts) reads the saved facts.
 [Server](../../../apps/server/src/audit/routes.ts) checks the reader's access.
 [Web](../../../apps/web/state/record/README.md) checks each reply before showing it.
 

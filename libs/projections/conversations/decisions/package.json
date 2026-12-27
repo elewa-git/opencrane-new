@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/projections-conversations-decisions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Index conversation events and verify coverage before checking a decision.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/decision-conversation-index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

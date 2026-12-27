@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { readEvents } from '@opencrane/projections/runner';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';

@@ -8,7 +8,7 @@ deciding whether the page may omit matches.
 `conversationListCandidates` reads up to 100 current participation rows, ordered by
 latest activity descending, then join position descending. Ordinary late joins
 start at zero. A shared child retains the history released to that member.
-The [stored preferences](../../main/src/conversation-list-state.types.ts)
+The [stored preferences](../preferences/src/conversation-list-state.types.ts)
 belong to one member's current join. The reader checks creation data with `conversationCreatedDataSchema` and reads
 the join time and last participation change through indexes.
 

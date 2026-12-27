@@ -31,12 +31,12 @@ change history.
 - [`model-access.ts`](../../models/access/src/model-access.ts) lists possible recipients for grants and spending limits.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 - [`pg.ts`](../../database/src/pg.ts) connects to PostgreSQL.
-- [`conversations.ts`](conversations.ts) builds the conversation view.
-- [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
-- [`audit.ts`](audit.ts) builds the change history.
+- [`conversations.ts`](../../conversations/feed/src/conversations.ts) builds the conversation view.
+- [`decision-conversation-index.ts`](../../conversations/decisions/src/decision-conversation-index.ts) finds saved facts for call checks.
+- [`audit.ts`](../../audit/history/src/audit.ts) builds the change history.
 - [`delegations.ts`](../../delegations/src/delegations.ts) rebuilds parent and child turns from
   [Computer records](../../../events/computers/main/src/delegation.ts).
-- [`audit-filters.ts`](audit-filters.ts) selects recorded event types and filters the history.
+- [`audit-filters.ts`](../../audit/history/src/audit-filters.ts) selects recorded event types and filters the history.
 
 ## How it connects
 

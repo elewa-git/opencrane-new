@@ -15,7 +15,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalSettings } from '@opencrane/projections-people-settings';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

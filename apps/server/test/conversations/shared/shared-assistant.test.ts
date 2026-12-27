@@ -24,7 +24,7 @@ import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { groups, readGroups } from '@opencrane/projections-people-groups';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';

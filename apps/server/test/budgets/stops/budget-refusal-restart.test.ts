@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { history } from '@opencrane/computers-lifecycle';
 

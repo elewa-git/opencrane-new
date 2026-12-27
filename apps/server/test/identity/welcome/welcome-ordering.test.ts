@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/event-store/testing';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { expect, it, vi } from 'vitest';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { z } from 'zod';

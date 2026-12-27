@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { until } from '@opencrane/authz/testing';
 import { wireSubject } from '@opencrane/event-store/contract';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { envelope } from '@opencrane/event-store/model-event';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { conversationParticipationReader } from '@opencrane/conversations/access';

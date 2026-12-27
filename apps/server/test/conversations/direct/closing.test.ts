@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { history } from '@opencrane/event-store/event-history';
 import type { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

@@ -5,7 +5,7 @@ import { fixture } from '@opencrane/models/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';

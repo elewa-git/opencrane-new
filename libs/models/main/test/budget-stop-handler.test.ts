@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import type { Query } from '@opencrane/projections/db';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

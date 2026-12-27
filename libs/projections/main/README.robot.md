@@ -50,7 +50,7 @@ adapters, the checkpoint runner, the members read model and the MCP catalogue.
 Authorisation and reactions belong elsewhere; replay never sends mail,
 changes OpenFGA or performs other external effects.
 
-[Conversation replay](src/conversations.ts) reads `message.posted` through
+[Conversation replay](../conversations/feed/src/conversations.ts) reads `message.posted` through
 `messagePostedDataSchema` from [the turn contracts](../../events/conversations/turns/README.robot.md).
 
 `personal_settings.survey.welcome` keeps `completionPosition`, `archived` and
@@ -352,7 +352,7 @@ projection settings. `npm run replay -- audit --verify` replays metadata under t
 runner's lock in one transaction, preserving table grants and rolling back on
 failure. Ordinary `ProjectionRunner.rebuild(auditTrail)` also supports drop/rebuild
 with readers stopped. Neither path runs reactions. Test:
-`PG_TEST_URL=… npx vitest run libs/projections/main/test/audit.test.ts`.
+`PG_TEST_URL=… npx vitest run libs/projections/audit/history/test/audit.test.ts`.
 
 `conversationKeys(directory)` remains the development encrypted-content adapter for
 personal settings, bound to the silo and `personal:<memberId>`. Conversation events
@@ -998,7 +998,7 @@ in activity order. Main tracks activity from creation, visible messages and
 completed replies, and the first close. Ordinary late joins start at zero.
 A shared child retains the history released to that member.
 The reader uses the activity index, saved join and archive positions.
-[Stored choices](src/conversation-list-state.types.ts) describe the fields
+[Stored choices](../conversations/preferences/src/conversation-list-state.types.ts) describe the fields
 in `conversation_list_state` for one installation, chat, member and join.
 Server checks current access before including a conversation in the page.
 

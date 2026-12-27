@@ -19,7 +19,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { computers } from '@opencrane/projections-computers';
 import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, pgDb,

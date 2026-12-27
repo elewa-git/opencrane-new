@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/projections-audit-outcomes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read recorded outcomes and keep Memory maintenance evidence safe to show in the audit history.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/audit-outcomes.ts",
+    "./maintenance": "./src/audit-maintenance.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0",
+    "zod": "4.6.6",
+    "@opencrane/protocol-record-history": "0.1.0"
+  }
+}

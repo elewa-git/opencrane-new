@@ -14,7 +14,7 @@ import type { MemoryIdentity } from '@opencrane/events/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

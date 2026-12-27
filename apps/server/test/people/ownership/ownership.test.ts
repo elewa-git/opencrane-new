@@ -9,7 +9,7 @@ import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
 import { currentMembership, seedOwnership } from '@opencrane/people/ownership/state';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';

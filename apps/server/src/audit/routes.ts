@@ -7,7 +7,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { auditFilterSchema, auditDetailFilterSchema } from '@opencrane/protocol-record-history';
 import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protocol-record-history/types';
-import { readAudit, readAuditDetail } from '@opencrane/projections/audit';
+import { readAudit, readAuditDetail } from '@opencrane/projections-audit-history';
 import type { Query } from '@opencrane/projections/db';
 import type { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import { currentMembership } from '@opencrane/people/ownership/state';

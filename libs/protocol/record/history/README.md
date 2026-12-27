@@ -19,7 +19,7 @@ checks each reply before showing it.
 
 This [Record](../README.md) package runs inside its callers. The
 [Server routes](../../../../apps/server/src/audit/routes.ts) check the reader's
-access before [Projections](../../../projections/main/src/audit.ts) reads
+access before [Projections](../../../projections/audit/history/src/audit.ts) reads
 history from PostgreSQL. The [Web store](../../../../apps/web/state/record/README.md)
 checks the reply before showing it. The checks themselves need no database
 or network connection. The [spending contract](../../models/spending/README.md)

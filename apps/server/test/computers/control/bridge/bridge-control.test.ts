@@ -23,7 +23,7 @@ import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { conversations, listOpenConversations } from '@opencrane/projections/conversations';
+import { conversations, listOpenConversations } from '@opencrane/projections-conversations-feed';
 import { suspendComputer } from '@opencrane/computers-lifecycle';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { messageObjectSchema } from '@opencrane/protocol-json';

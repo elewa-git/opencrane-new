@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readApproval } from '@opencrane/models/approvals';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

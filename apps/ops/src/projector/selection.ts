@@ -1,7 +1,7 @@
 /** @file Select the main table for a live Ops projector. */
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { delegations } from '@opencrane/projections-delegations';
 import { files } from '@opencrane/projections-files';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';

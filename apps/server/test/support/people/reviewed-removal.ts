@@ -10,7 +10,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { computers } from '@opencrane/projections-computers';
-import { conversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';
 import { routines } from '@opencrane/projections/routines';
 import type { ProjectionRunner } from '@opencrane/projections/runner';

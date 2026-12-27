@@ -24,11 +24,11 @@ import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
-import { auditTrail } from '@opencrane/projections/audit';
+import { auditTrail } from '@opencrane/projections-audit-history';
 import { connectMemberFeed, pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
+import { rebuildAuditProjection } from '@opencrane/projections-audit-history/rebuild';
 import { buildServer } from '../../src/server.ts';
 import {
   appendSucceeded, AuditEvent, AuditOutcome, canary, Decision, Principal, Reader,

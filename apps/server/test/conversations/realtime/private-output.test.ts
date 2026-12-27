@@ -18,7 +18,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
-import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { computers } from '@opencrane/projections-computers';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { privateReplySchema } from '@opencrane/protocol-chat-feed';
