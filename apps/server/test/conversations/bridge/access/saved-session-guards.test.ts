@@ -42,18 +42,14 @@ async function refusesSavedPayerWrite(testCase: SavedSessionCase)
     await groupMembership(fixture.nats.store, 'test', 'alice', groupId,
       { binding: fixture.auth.binding });
   }
-  const actsFor = expect((await fixture.auth.actsFor('alice', 'helper')).allowed);
-  actsFor.toBe(true);
+  expect((await fixture.auth.actsFor('alice', 'helper')).allowed).toBe(true);
   const before = await chatHistory(fixture.nats.store, 'test', conversationId);
   const payload = { id: `message-${conversationId}`, text: 'Must not be saved',
     ...(testCase.mode === executionExamples.MemoryFree ? { executionMode: testCase.mode } : {}) };
   const response = await fixture.request(conversationId, 'messages', payload);
-  const refusalCode = expect(response.statusCode, response.body);
-  refusalCode.toBe(403);
-  const responseBody = expect(response.json());
-  responseBody.toMatchObject({ status: stateExamples.Refused });
-  const sameHistory = expect(await chatHistory(fixture.nats.store, 'test', conversationId));
-  sameHistory.toEqual(before);
+  expect(response.statusCode, response.body).toBe(403);
+  expect(response.json()).toMatchObject({ status: stateExamples.Refused });
+  expect(await chatHistory(fixture.nats.store, 'test', conversationId)).toEqual(before);
 }
 it.each(cases)('refuses a saved payer mismatch on write: $mode child=$child',
   refusesSavedPayerWrite);
@@ -70,8 +66,7 @@ async function refusesSavedPayerStart(testCase: SavedSessionCase)
   const before = await history(fixture.nats.store, 'computer-helper', 'test');
   const wrongPayer = expect(turnCommand(fixture.nats.store, context, input)).rejects;
   await wrongPayer.toThrow('Paying group does not match the assistant');
-  const unchangedTurns = expect(await history(fixture.nats.store, 'computer-helper', 'test'));
-  unchangedTurns.toEqual(before);
+  expect(await history(fixture.nats.store, 'computer-helper', 'test')).toEqual(before);
 }
 it.each(cases)('refuses a saved payer mismatch on start: $mode child=$child',
   refusesSavedPayerStart);

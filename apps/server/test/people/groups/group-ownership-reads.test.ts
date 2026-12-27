@@ -178,15 +178,11 @@ function interceptLoading(route: ReadCase, afterLoading: () => Promise<void>)
   checks.mockImplementation(check);
   function verify()
   {
-    const historyLoaded = expect(loaded);
-    historyLoaded.toBe(true);
-    const permissionCheckedEarly = expect(accessReadBeforeLoading);
-    permissionCheckedEarly.toBe(false);
+    expect(loaded).toBe(true);
+    expect(accessReadBeforeLoading).toBe(false);
     for (const [subject, , deadline] of reads.mock.calls) {
-      const exactStream = expect(subject);
-      exactStream.not.toMatch(/[* >]/u);
-      const finiteDeadline = expect(Number.isFinite(deadline));
-      finiteDeadline.toBe(true);
+      expect(subject).not.toMatch(/[* >]/u);
+      expect(Number.isFinite(deadline)).toBe(true);
     }
   }
   function restore()
@@ -217,15 +213,11 @@ async function slowRead(route: ReadCase)
   const heads = vi.spyOn(nats.store, 'head');
   try {
     const response = await request(route.url);
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(200);
-    const reply = expect(response.json());
-    reply.toMatchObject(route.expected);
-    const cachePolicy = expect(response.headers['cache-control']);
-    cachePolicy.toBe('no-store');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject(route.expected);
+    expect(response.headers['cache-control']).toBe('no-store');
     loading.verify();
-    const streamReads = expect(heads);
-    streamReads.not.toHaveBeenCalled();
+    expect(heads).not.toHaveBeenCalled();
   } finally {
     heads.mockRestore();
     loading.restore();
@@ -250,20 +242,13 @@ async function revokeDuringRead(route: ReadCase)
   const loading = interceptLoading(route, revoke);
   try {
     const response = await request(route.url);
-    const savedRemoval = expect(removal);
-    savedRemoval.toBeDefined();
-    const stillAdmin = expect((await auth.check('admin', 'admin')).allowed);
-    stillAdmin.toBe(true);
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(403);
-    const refusal = expect(response.json());
-    refusal.toMatchObject({ status: MemberReply.Refused });
-    const exposedGroup = expect(response.body);
-    exposedGroup.not.toContain('Sales');
-    const exposedDisplayName = expect(response.body);
-    exposedDisplayName.not.toContain('displayName');
-    const cachePolicy = expect(response.headers['cache-control']);
-    cachePolicy.toBe('no-store');
+    expect(removal).toBeDefined();
+    expect((await auth.check('admin', 'admin')).allowed).toBe(true);
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toMatchObject({ status: MemberReply.Refused });
+    expect(response.body).not.toContain('Sales');
+    expect(response.body).not.toContain('displayName');
+    expect(response.headers['cache-control']).toBe('no-store');
     loading.verify();
   } finally {
     loading.restore();
@@ -296,10 +281,8 @@ async function chatDuringRead(route: ReadCase)
   const loading = interceptLoading(route, postMessage);
   try {
     const response = await request(route.url);
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(200);
-    const reply = expect(response.json());
-    reply.toMatchObject(route.expected);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject(route.expected);
     loading.verify();
   } finally {
     loading.restore();

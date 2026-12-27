@@ -74,24 +74,19 @@ async function read(code: number, memberId: string = Person.Bob,
 {
   const before = await savedState();
   const response = await get(memberId, conversationId);
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(code);
-  const cachePolicyCheck = expect(response.headers['cache-control']);
-  cachePolicyCheck.toBe('no-store');
+  expect(response.statusCode, response.body).toBe(code);
+  expect(response.headers['cache-control']).toBe('no-store');
   const reply = messageJsonSchema.parse(response.json());
   const origin = chatOriginSchema.safeParse(reply);
   if (code === 200) {
     if (!origin.success)
       throw origin.error;
     const extra = { ...origin.data, reason: Origin.Hidden };
-    const acceptsExtraFields = expect(chatOriginSchema.safeParse(extra).success);
-    acceptsExtraFields.toBe(false);
+    expect(chatOriginSchema.safeParse(extra).success).toBe(false);
   }
-  const savedStateCheck = expect(await savedState());
-  savedStateCheck.toEqual(before);
+  expect(await savedState()).toEqual(before);
   if (!origin.success || origin.data.status !== Origin.Linked) {
-    const responseCheck = expect(response.body);
-    responseCheck.not.toContain('The parent source message');
+    expect(response.body).not.toContain('The parent source message');
   }
   return response;
 }
@@ -142,14 +137,12 @@ async function linked()
     return row.conversationId === Conversation.Parent;
   }
   const title = list.rows.find(parent)?.title;
-  const titleCheck = expect(title);
-  titleCheck.toBe('the-parent-source-messag');
+  expect(title).toBe('the-parent-source-messag');
   const response = await read(200);
   const expected = { status: Origin.Linked, parentConversationId: Conversation.Parent,
     parentTitle: title, sourceMessageId: origin.sourceMessageId,
     sourcePosition: origin.sourcePosition };
-  const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-  responseReplyCheck.toEqual(expected);
+  expect(messageJsonSchema.parse(response.json())).toEqual(expected);
 }
 it('links the visible source with exactly the reader’s Conversations list title', linked);
 
@@ -169,8 +162,7 @@ async function restricted(kind: string)
     if (kind === SourceCase.Removed)
       await remove(Conversation.Parent, 'jane');
   }
-  const readReaderCheck = expect((await read(200, reader)).body);
-  readReaderCheck.toBe('{"status":"restricted"}');
+  expect((await read(200, reader)).body).toBe('{"status":"restricted"}');
 }
 it.each([SourceCase.ChildOnly, SourceCase.JoinedLater, SourceCase.Missing, SourceCase.Removed])(
   'returns the identical restricted body for %s', restricted);
@@ -179,11 +171,9 @@ async function removedInheritance()
 {
   await seeded();
   await remove(Conversation.Parent, 'bob');
-  const readCheck = expect((await read(403)).body);
-  readCheck.toBe('{"status":"refused"}');
+  expect((await read(403)).body).toBe('{"status":"refused"}');
   await add(Conversation.Parent, 'bob');
-  const rejoinedResponse = expect((await read(403)).body);
-  rejoinedResponse.toBe('{"status":"refused"}');
+  expect((await read(403)).body).toBe('{"status":"refused"}');
 }
 it('never revives inherited access after parent removal and rejoining', removedInheritance);
 
@@ -201,18 +191,14 @@ async function foreignIds()
   const foreign = envelope('other-silo', 'conversation-foreign', ChatEvent.Created, foreignData);
   await context.nats.seed([foreign]);
   const refused = await get('alice', 'missing', 'messages');
-  const refusedStatusCheck = expect(refused.statusCode);
-  refusedStatusCheck.toBe(403);
+  expect(refused.statusCode).toBe(403);
   for (const id of ['missing', 'foreign', Conversation.Parent, StartWire.Direct, 'private']) {
-    const readAliceIdCheck = expect((await read(403, 'alice', id)).body);
-    readAliceIdCheck.toBe(refused.body);
+    expect((await read(403, 'alice', id)).body).toBe(refused.body);
   }
-  const readJaneCheck = expect((await read(403, 'jane')).body);
-  readJaneCheck.toBe(refused.body);
+  expect((await read(403, 'jane')).body).toBe(refused.body);
   const removal = { memberId: 'bob', removedBy: 'alice' };
   await context.append('member-bob', 'member.removed', removal, false);
-  const readCheck = expect((await read(403)).body);
-  readCheck.toBe(refused.body);
+  expect((await read(403)).body).toBe(refused.body);
 }
 it('matches foreign messages refusal for outsiders, inactive members and every non-child id',
   foreignIds);
@@ -226,8 +212,7 @@ async function applying(conversationId: string)
     await add(Conversation.Parent, 'jane', false);
   const code = conversationId === Conversation.Child ? 425 : 200;
   const body = conversationId === Conversation.Child ? Origin.Applying : Origin.Restricted;
-  const readCodeJaneCheck = expect((await read(code, 'jane')).body);
-  readCodeJaneCheck.toBe(JSON.stringify({ status: body }));
+  expect((await read(code, 'jane')).body).toBe(JSON.stringify({ status: body }));
 }
 it.each([Conversation.Parent, Conversation.Child])('classifies unapplied %s access', applying);
 
@@ -288,8 +273,7 @@ async function unavailable(conversationId: string)
   await seeded();
   const close = await outageProxy(conversationId);
   try {
-    const readCheck = expect((await read(503)).body);
-    readCheck.toBe('{"status":"unavailable"}');
+    expect((await read(503)).body).toBe('{"status":"unavailable"}');
   } finally {
     await close();
   }
@@ -342,17 +326,13 @@ async function sourceGuard(field: string)
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(readStream);
   const response = await read(field === SourceCase.Outage ? 503 : 200);
-  const sourceReadCheck = expect(sourceRead);
-  sourceReadCheck.toBe(true);
+  expect(sourceRead).toBe(true);
   const status = field === SourceCase.Outage ? Reply.Unavailable : Origin.Restricted;
-  const responseCheck = expect(response.body);
-  responseCheck.toBe(JSON.stringify({ status }));
+  expect(response.body).toBe(JSON.stringify({ status }));
   if (field === SourceCase.Outage) {
-    const loggedCheck = expect(logged);
-    loggedCheck.toHaveLength(1);
+    expect(logged).toHaveLength(1);
   }
-  const stringifyLoggedCheck = expect(JSON.stringify(logged));
-  stringifyLoggedCheck.not.toContain(Conversation.Parent);
+  expect(JSON.stringify(logged)).not.toContain(Conversation.Parent);
 }
 it.each([SourceCase.Position, SourceCase.Identifier, SourceCase.Event, SourceCase.Silo,
   SourceCase.Parent, SourceCase.Outage])(
@@ -417,14 +397,10 @@ async function delayedContent(kind: string)
     code = 503;
     status = Reply.Unavailable;
   }
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(code);
-  const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-  responseReplyCheck.toMatchObject({ status });
-  const cachePolicyCheck = expect(response.headers['cache-control']);
-  cachePolicyCheck.toBe('no-store');
-  const savedStateCheck = expect(await savedState());
-  savedStateCheck.toEqual(before);
+  expect(response.statusCode, response.body).toBe(code);
+  expect(messageJsonSchema.parse(response.json())).toMatchObject({ status });
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(await savedState()).toEqual(before);
 }
 it.each([Delay.Source, Delay.Title, Delay.Removal, Delay.Timeout])(
   'allows slow content but checks access after source loading: %s', delayedContent);
@@ -458,16 +434,13 @@ async function viewerTitle()
     return row.conversationId === Conversation.Parent;
   }
   const title = list.rows.find(parent)?.title;
-  const titleCheck = expect(title);
-  titleCheck.toBe('a-later-visible-source');
+  expect(title).toBe('a-later-visible-source');
   const expected = { status: Origin.Linked, parentConversationId: Conversation.Parent,
     parentTitle: title,
     sourceMessageId: source.id, sourcePosition };
   const later = await read(200, 'jane', 'later-child');
-  const laterReplyCheck = expect(messageJsonSchema.parse(later.json()));
-  laterReplyCheck.toEqual(expected);
+  expect(messageJsonSchema.parse(later.json())).toEqual(expected);
   await remove(Conversation.Parent, 'jane');
-  const readJaneChildCheck = expect((await read(200, 'jane', 'later-child')).body);
-  readJaneChildCheck.toBe('{"status":"restricted"}');
+  expect((await read(200, 'jane', 'later-child')).body).toBe('{"status":"restricted"}');
 }
 it('uses the reader’s parent history start when choosing the linked title', viewerTitle);

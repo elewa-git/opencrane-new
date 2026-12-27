@@ -92,8 +92,7 @@ async function leavesUnchangedTeamAccessAlone()
   const before = await context.nats.store.head();
   await resetAccess();
   await resetAccess();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('does not grow team history when fixture access is unchanged', leavesUnchangedTeamAccessAlone);
 
@@ -103,8 +102,7 @@ async function recoveryUsesReadOnlyProjectionAccess()
   async function readOnlyQuery<Field, Row extends Record<string, Field>, Parameter>(
     sql: string, parameters?: Parameter[])
   {
-    const sqlTrimStartCheck = expect(sql.trimStart());
-    sqlTrimStartCheck.toMatch(/^SELECT\b/u);
+    expect(sql.trimStart()).toMatch(/^SELECT\b/u);
     const result = await context.db.query<Row>(sql, parameters);
     completedReads++;
     return result;
@@ -120,10 +118,8 @@ async function recoveryUsesReadOnlyProjectionAccess()
   const result = Promise.allSettled([running]);
   await delay(100);
   stop.abort();
-  const resultCheck = expect(await result);
-  resultCheck.toEqual([{ status: RecoveryProcess.Fulfilled, value: undefined }]);
-  const completedReadsCheck = expect(completedReads);
-  completedReadsCheck.toBeGreaterThan(0);
+  expect(await result).toEqual([{ status: RecoveryProcess.Fulfilled, value: undefined }]);
+  expect(completedReads).toBeGreaterThan(0);
 }
 it('recovers using a read-only projection connection', recoveryUsesReadOnlyProjectionAccess);
 
@@ -132,8 +128,7 @@ async function savedRequest(stage: string)
   const input = await context.parent();
   const { conversationId, ...payload } = input;
   const reviewed = await context.request(conversationId, 'child-review', payload);
-  const reviewedStatusCheck = expect(reviewed.statusCode);
-  reviewedStatusCheck.toBe(200);
+  expect(reviewed.statusCode).toBe(200);
   const receipt = childReviewResponseSchema.parse(reviewed.json());
   const start = { requestId: input.requestId, sourceMessageId: input.sourceMessageId,
     review: receipt.review };
@@ -154,8 +149,7 @@ async function savedRequest(stage: string)
   const fault = appendSpy.mockImplementation(crash);
   const response = await context.request(conversationId, 'children', start);
   fault.mockRestore();
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(503);
+  expect(response.statusCode, response.body).toBe(503);
   const intent = await context.intent(conversationId);
   await context.restart();
   await context.runner.run(childRequests);
@@ -206,18 +200,14 @@ async function recoversWithoutPost(stage: string)
   const stop = worker();
   try {
     const rows = await waitForActivation(intent.childConversationId);
-    const rowsEntryEventIdCheck = expect(rows[1]!.event.id);
-    rowsEntryEventIdCheck.toBe(intent.firstInputId);
+    expect(rows[1]!.event.id).toBe(intent.firstInputId);
     const creation = conversationCreatedDataSchema.parse(rows[0]!.event.data);
-    const creationCheck = expect(creation);
-    creationCheck.toMatchObject({ initialJoins: intent.initialJoins });
+    expect(creation).toMatchObject({ initialJoins: intent.initialJoins });
     assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data),
       '@Assistant source canary');
     const status = await context.request(input.conversationId, `children/${input.requestId}`);
-    const requestStatusCheck = expect(childRequestStatusSchema.parse(status.json()));
-    requestStatusCheck.toMatchObject({ state: StartWire.Queued });
-    const statusCheck = expect(status.body);
-    statusCheck.not.toContain('canary');
+    expect(childRequestStatusSchema.parse(status.json())).toMatchObject({ state: StartWire.Queued });
+    expect(status.body).not.toContain('canary');
   } finally {
     await stop();
   }
@@ -242,28 +232,22 @@ async function retriesUntilWorkerBuildsTable()
   const stop = worker();
   function expectRetries()
   {
-    const warningsMockCountCheck = expect(warnings.mock.calls.length);
-    warningsMockCountCheck.toBeGreaterThanOrEqual(2);
+    expect(warnings.mock.calls.length).toBeGreaterThanOrEqual(2);
   }
   try {
     await vi.waitFor(expectRetries, { timeout: 5_000, interval: 50 });
     const warningDetails = z.object({ err: z.instanceof(Error) });
     const warning = warningDetails.safeParse(warnings.mock.calls[0]?.[0]);
-    const causeRecorded = expect(warning.success);
-    causeRecorded.toBe(true);
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
-    const childHistoryCheck = expect(await chatHistory(context.nats.store,
-      'test', intent.childConversationId));
-    childHistoryCheck
+    expect(warning.success).toBe(true);
+    expect(await context.nats.store.head()).toBe(before);
+    expect(await chatHistory(context.nats.store,
+      'test', intent.childConversationId))
       .toHaveLength(0);
     await context.runner.initialise(childRequests);
     await context.runner.run(childRequests);
     const rows = await waitForActivation(intent.childConversationId);
-    const rowsCheck = expect(rows);
-    rowsCheck.toHaveLength(3);
-    const rowsEntryEventIdCheck = expect(rows[1]!.event.id);
-    rowsEntryEventIdCheck.toBe(intent.firstInputId);
+    expect(rows).toHaveLength(3);
+    expect(rows[1]!.event.id).toBe(intent.firstInputId);
   } finally {
     await stop();
   }
@@ -284,16 +268,14 @@ async function racesWithPost()
     await first();
     await second();
   }
-  const childHistoryCheck = expect(await chatHistory(context.nats.store,
-    'test', intent.childConversationId));
-  childHistoryCheck.toHaveLength(3);
+  expect(await chatHistory(context.nats.store,
+    'test', intent.childConversationId)).toHaveLength(3);
   const rows = await chatHistory(context.nats.store, 'test', input.conversationId);
   function isIntent(row: typeof rows[number])
   {
     return row.event.type === ChildEvent.Requested;
   }
-  const savedRequestsCheck = expect(rows.filter(isIntent));
-  savedRequestsCheck.toHaveLength(1);
+  expect(rows.filter(isIntent)).toHaveLength(1);
 }
 it('keeps one child and input when two workers race a retried POST', racesWithPost);
 
@@ -322,12 +304,10 @@ async function refusesChangedReferences()
     { intent_position: Number(row['intent_position']) - 1 }, { child_id: 'foreign' },
     { first_input_id: 'foreign' }, { text: 'private canary' }];
   for (const patch of changes) {
-    const alteredRequestCheck = expect(recoverChildRequest(context.options,
-      { ...row, ...patch }));
-    await alteredRequestCheck.rejects.toThrow();
+    await expect(recoverChildRequest(context.options,
+      { ...row, ...patch })).rejects.toThrow();
   }
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('refuses foreign or changed index records without an append', refusesChangedReferences);
 
@@ -339,12 +319,10 @@ async function refusesInvalidPositions()
   const before = await context.nats.store.head();
   for (const position of ['0', '1.5', 'not a position', '9007199254740993']) {
     const invalid = { ...row, intent_position: position };
-    const invalidRecoveryCheck = expect(recoverChildRequest(context.options,
-      invalid));
-    await invalidRecoveryCheck.rejects.toBeInstanceOf(z.ZodError);
+    await expect(recoverChildRequest(context.options,
+      invalid)).rejects.toBeInstanceOf(z.ZodError);
   }
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('rejects invalid or unsafe queue positions before recovery', refusesInvalidPositions);
 
@@ -353,20 +331,16 @@ async function rebuildsWithoutEffects()
   const { input } = await savedRequest(ChildEvent.Requested);
   await reference(input.conversationId);
   const unfinished = await savedRequest(ChatEvent.Posted);
-  const pendingRequestCheck = expect(await reference(unfinished.input.conversationId));
-  pendingRequestCheck.toBeDefined();
+  expect(await reference(unfinished.input.conversationId)).toBeDefined();
   const before = await context.nats.store.head();
   const original = await context.db.query<IndexedChild>(
     'SELECT * FROM child_requests_v4 ORDER BY intent_position');
-  const storedFieldsCheck = expect(JSON.stringify(original.rows));
-  storedFieldsCheck.not.toContain('canary');
+  expect(JSON.stringify(original.rows)).not.toContain('canary');
   await context.runner.rebuild(childRequests);
   const rebuilt = await context.db.query<IndexedChild>(
     'SELECT * FROM child_requests_v4 ORDER BY intent_position');
-  const rebuiltRowsCheck = expect(rebuilt.rows);
-  rebuiltRowsCheck.toEqual(original.rows);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(rebuilt.rows).toEqual(original.rows);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('rebuilds the unfinished index from events without effects or source text',
   rebuildsWithoutEffects);
@@ -401,10 +375,8 @@ async function refusesAfterAccessChanges(stage: string, kind: string)
   }
   const before = await context.nats.store.head();
   if (kind === RecoveryCase.PermissionCheck) {
-    const recoveryCheck = expect(recoverChildRequest(context.options, row));
-    await recoveryCheck.rejects.toThrow();
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    await expect(recoverChildRequest(context.options, row)).rejects.toThrow();
+    expect(await context.nats.store.head()).toBe(before);
   } else {
     await recoverChildRequest(context.options, row);
     const history = await chatHistory(context.nats.store, 'test', input.conversationId);
@@ -415,12 +387,10 @@ async function refusesAfterAccessChanges(stage: string, kind: string)
       failedStage = StoppedAt.FirstInput;
     if (stage === ChatEvent.Posted)
       failedStage = StoppedAt.Activation;
-    const failureCheck = expect(failure);
-    failureCheck.toMatchObject({ type: ChildEvent.StartFailed,
+    expect(failure).toMatchObject({ type: ChildEvent.StartFailed,
       data: { requestId: input.requestId, attempt: 1, stage: failedStage, reason } });
     await recoverChildRequest(context.options, row);
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before + 1);
+    expect(await context.nats.store.head()).toBe(before + 1);
   }
   const rows = await chatHistory(context.nats.store, 'test', intent.childConversationId);
   let expectedLength = 0;
@@ -428,8 +398,7 @@ async function refusesAfterAccessChanges(stage: string, kind: string)
     expectedLength = 1;
   if (stage === ChatEvent.Posted)
     expectedLength = 2;
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(expectedLength);
+  expect(rows).toHaveLength(expectedLength);
 }
 const refusedCases: [string, string][] = [];
 for (const stage of [ChildEvent.Requested, ChatEvent.Created, ChatEvent.Posted]) {
@@ -449,10 +418,8 @@ async function keepsOriginalJoins()
   applyCreationPermissions();
   await recoverChildRequest(context.options, row);
   const rows = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(3);
-  const savedDataCheck = expect(rows[0]!.event.data);
-  savedDataCheck.toMatchObject({ initialJoins: intent.initialJoins });
+  expect(rows).toHaveLength(3);
+  expect(rows[0]!.event.data).toMatchObject({ initialJoins: intent.initialJoins });
 }
 it('keeps the original joins when another participant has left', keepsOriginalJoins);
 
@@ -466,66 +433,52 @@ async function savesOneFailureAndStops()
     recoverChildRequest(context.options, row)]);
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
   const failure = parent.at(-1)!.event;
-  const parentFailuresCheck = expect(parent.filter(isFailure));
-  parentFailuresCheck.toHaveLength(1);
+  expect(parent.filter(isFailure)).toHaveLength(1);
   const status = await context.request(input.conversationId, `children/${input.requestId}`);
-  const requestStatusCheck = expect(childRequestStatusSchema.parse(status.json()));
-  requestStatusCheck.toEqual({ state: RecoveryReply.Failed,
+  expect(childRequestStatusSchema.parse(status.json())).toEqual({ state: RecoveryReply.Failed,
     requestId: input.requestId,
     stage: StoppedAt.Creation, reason: ChildFailure.AccessRefused, attempt: 1,
       failureEventId: failure.id });
-  const statusCheck = expect(status.body);
-  statusCheck.not.toContain('canary');
+  expect(status.body).not.toContain('canary');
   const hidden = await context.request(input.conversationId, `children/${input.requestId}`,
     undefined, 'bob');
-  const hiddenStatusCheck = expect(childRequestStatusSchema.parse(hidden.json()));
-  hiddenStatusCheck.toEqual({ state: RecoveryReply.Unconfirmed });
+  expect(childRequestStatusSchema.parse(hidden.json())).toEqual({ state: RecoveryReply.Unconfirmed });
   const { conversationId, ...reviewInput } = input;
   const refused = await context.request(conversationId, 'child-review', reviewInput, 'bob');
-  const refusedStatusCheck = expect(refused.statusCode);
-  refusedStatusCheck.toBe(403);
+  expect(refused.statusCode).toBe(403);
   await resetAccess();
   await recoverChildRequest(context.options, row);
   const before = await context.nats.store.head(`conversation-${input.conversationId}`);
-  const replyStatusCheck = expect((await context.request(input.conversationId,
-    'children', start)).statusCode);
-  replyStatusCheck.toBe(409);
+  expect((await context.request(input.conversationId,
+    'children', start)).statusCode).toBe(409);
   await context.runner.run(childRequests);
   const indexed = await context.db.query<IndexedChild>(
     'SELECT * FROM child_requests_v4 ORDER BY intent_position');
   await context.runner.rebuild(childRequests);
-  const dbQueryRowsCheck = expect((await context.db.query<IndexedChild>(
-    'SELECT * FROM child_requests_v4 ORDER BY intent_position')).rows);
-  dbQueryRowsCheck
+  expect((await context.db.query<IndexedChild>(
+    'SELECT * FROM child_requests_v4 ORDER BY intent_position')).rows)
     .toEqual(indexed.rows);
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const stop = worker();
   await delay(1200);
   await stop();
   for (const [subject] of reads.mock.calls) {
-    const subjectCheck = expect(subject);
-    subjectCheck.not.toBe(`conversation-${input.conversationId}`);
+    expect(subject).not.toBe(`conversation-${input.conversationId}`);
   }
   reads.mockRestore();
   const stream = `conversation-${input.conversationId}`;
-  const parentPositionCheck = expect(await context.nats.store.head(stream));
-  parentPositionCheck.toBe(before);
-  const childHistoryCheck = expect(await chatHistory(context.nats.store,
-    'test', intent.childConversationId));
-  childHistoryCheck.toHaveLength(0);
+  expect(await context.nats.store.head(stream)).toBe(before);
+  expect(await chatHistory(context.nats.store,
+    'test', intent.childConversationId)).toHaveLength(0);
   await context.runner.run(conversations);
   const feed = await context.request(input.conversationId, 'messages');
-  const feedStatusCheck = expect(feed.statusCode, feed.body);
-  feedStatusCheck.toBe(200);
-  const feedCheck = expect(feed.body);
-  feedCheck.not.toContain('child_start_failed');
-  const hiddenFailureId = expect(feed.body);
-  hiddenFailureId.not.toContain(failure.id);
+  expect(feed.statusCode, feed.body).toBe(200);
+  expect(feed.body).not.toContain('child_start_failed');
+  expect(feed.body).not.toContain(failure.id);
   await context.append(`participation-${conversationId}`, ChatEvent.ParticipantRemoved,
     { conversationId, participantId: 'alice', removedBy: 'bob' });
   const removed = await context.request(conversationId, 'child-review', reviewInput);
-  const removedStatusCheck = expect(removed.statusCode);
-  removedStatusCheck.toBe(403);
+  expect(removed.statusCode).toBe(403);
 }
 function isFailure(row: Awaited<ReturnType<typeof chatHistory>>[number])
 {
@@ -547,12 +500,10 @@ async function processRecoversAndStops(fault: string)
     TEST_PROCESS_FAULTS: '1', TEST_CHILD_RECOVERY: fault, SHUTDOWN_GRACE_MS: '5000' });
   try {
     if (fault === RecoveryProcess.Fail) {
-      const serverExitedCheck = expect(await server.exited);
-      serverExitedCheck.toMatchObject({ code: 1, signal: null });
+      expect(await server.exited).toMatchObject({ code: 1, signal: null });
       const stopped = z.object({ msg: z.literal(RecoveryProcess.Stopped) });
       const failures = parseJsonLines(server.stdout(), stopped);
-      const failuresCheck = expect(failures);
-      failuresCheck.toHaveLength(1);
+      expect(failures).toHaveLength(1);
     } else {
       for (let attempt = 0; attempt < 100; attempt++) {
         const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
@@ -566,10 +517,8 @@ async function processRecoversAndStops(fault: string)
       await server.stop();
       const output = server.stdout();
       const stopped = output.indexOf('Child recovery stopped cleanly');
-      const stoppedCheck = expect(stopped);
-      stoppedCheck.toBeGreaterThan(-1);
-      const shutdownOrderCheck = expect(output.indexOf('event store connection closed'));
-      shutdownOrderCheck.toBeGreaterThan(stopped);
+      expect(stopped).toBeGreaterThan(-1);
+      expect(output.indexOf('event store connection closed')).toBeGreaterThan(stopped);
     }
   } finally {
     await server.stop();
@@ -582,8 +531,7 @@ it.each([RecoveryProcess.Recover,
 async function withholdCreationReceipt(conversationId: string)
 {
   const [creation] = await chatHistory(context.nats.store, 'test', conversationId);
-  const creationEventTypeCheck = expect(creation?.event.type);
-  creationEventTypeCheck.toBe(ChatEvent.Created);
+  expect(creation?.event.type).toBe(ChatEvent.Created);
   const receipt = { user: objectId('silo', 'test'), relation: 'applied',
     object: objectId('projection_event', 'test', creation!.event.id) };
   const client = new TupleClient(context.options.binding);
@@ -605,14 +553,11 @@ async function keepsUncertainWorkQueued(kind: string, stage: string)
     restoreReceipt = await withholdCreationReceipt(intent.childConversationId);
   }
   try {
-    const recoveryCheck = expect(recoverChildRequest(context.options, row));
-    await recoveryCheck.rejects.toThrow();
+    await expect(recoverChildRequest(context.options, row)).rejects.toThrow();
     const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-    const parentFailuresCheck = expect(parent.filter(isFailure));
-    parentFailuresCheck.toHaveLength(0);
-    const receiptCheck = expect((await context.request(input.conversationId,
-      `children/${input.requestId}`)).body);
-    receiptCheck
+    expect(parent.filter(isFailure)).toHaveLength(0);
+    expect((await context.request(input.conversationId,
+      `children/${input.requestId}`)).body)
       .not.toContain(RecoveryReply.Failed);
   } finally {
     if (kind === RecoveryCase.Outage)
@@ -625,9 +570,8 @@ async function keepsUncertainWorkQueued(kind: string, stage: string)
     await context.auth.handler.handle(child[0].event, context.db);
   applyCreationPermissions();
   await recoverChildRequest(context.options, row);
-  const childHistoryCheck = expect(await chatHistory(context.nats.store,
-    'test', intent.childConversationId));
-  childHistoryCheck.toHaveLength(3);
+  expect(await chatHistory(context.nats.store,
+    'test', intent.childConversationId)).toHaveLength(3);
 }
 it.each([[RecoveryCase.Outage, ChildEvent.Requested], [RecoveryCase.Applying, ChildEvent.Requested],
   [RecoveryCase.Outage, ChatEvent.Posted], [RecoveryCase.Applying, ChatEvent.Posted]])(
@@ -661,8 +605,7 @@ async function losesFailureReplyAfterExpiry()
   }
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   const fault = appendSpy.mockImplementation(loseReply);
-  const recoveryCheck = expect(recoverChildRequest(context.options, row));
-  await recoveryCheck.rejects.toThrow('Reply lost');
+  await expect(recoverChildRequest(context.options, row)).rejects.toThrow('Reply lost');
   fault.mockRestore();
   const before = await chatHistory(context.nats.store, 'test', input.conversationId);
   await waitForDuplicateWindow(context.nats);
@@ -670,11 +613,9 @@ async function losesFailureReplyAfterExpiry()
   await recoverChildRequest(context.options, row);
   await recordChildStartFailure(context.options, String(row['intent_id']), intent,
     'create', RecoveryReply.Closed);
-  const parentHistoryCheck = expect(await chatHistory(context.nats.store, 'test',
-    input.conversationId));
-  parentHistoryCheck.toEqual(before);
-  const previousFailuresCheck = expect(before.filter(isFailure));
-  previousFailuresCheck.toHaveLength(1);
+  expect(await chatHistory(context.nats.store, 'test',
+    input.conversationId)).toEqual(before);
+  expect(before.filter(isFailure)).toHaveLength(1);
 }
 it('keeps the saved failure after a lost reply beyond the duplicate window',
   losesFailureReply);
@@ -688,12 +629,10 @@ async function refusesChangedChild()
       participantIds: ['alice', 'bob'] });
   await recoverChildRequest(context.options, row);
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-  const parentLastEventCheck = expect(parent.at(-1)!.event);
-  parentLastEventCheck.toMatchObject({ type: ChildEvent.StartFailed,
+  expect(parent.at(-1)!.event).toMatchObject({ type: ChildEvent.StartFailed,
     data: { stage: StoppedAt.FirstInput, reason: RecoveryReply.Changed, attempt: 1 } });
-  const childHistoryCheck = expect(await chatHistory(context.nats.store,
-    'test', intent.childConversationId));
-  childHistoryCheck.toHaveLength(1);
+  expect(await chatHistory(context.nats.store,
+    'test', intent.childConversationId)).toHaveLength(1);
 }
 it('records a changed child without replacing its saved creation', refusesChangedChild);
 
@@ -732,15 +671,12 @@ async function appliesCreationAfterPermissionRead()
   await settled;
   fault.mockRestore();
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-  const parentFailuresCheck = expect(parent.filter(isFailure));
-  parentFailuresCheck.toHaveLength(0);
+  expect(parent.filter(isFailure)).toHaveLength(0);
   await recoverChildRequest(context.options, row);
   await recoverChildRequest(context.options, row);
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const childCheck = expect(child);
-  childCheck.toHaveLength(3);
-  const childEntryEventIdCheck = expect(child[1]!.event.id);
-  childEntryEventIdCheck.toBe(intent.firstInputId);
+  expect(child).toHaveLength(3);
+  expect(child[1]!.event.id).toBe(intent.firstInputId);
 }
 it('retries a denial read before the child creation receipt without saving failure',
   appliesCreationAfterPermissionRead);
@@ -760,25 +696,19 @@ async function retriesUnavailableSaveOrKey(kind: string)
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   const fault = appendSpy.mockImplementation(unavailable);
   const message = 'Child request outcome unavailable';
-  const recoveryCheck = expect(recoverChildRequest(context.options, row));
-  await recoveryCheck.rejects.toThrow(message);
-  const faultCheck = expect(fault);
-  faultCheck.toHaveBeenCalled();
+  await expect(recoverChildRequest(context.options, row)).rejects.toThrow(message);
+  expect(fault).toHaveBeenCalled();
   if (kind === RecoveryCase.Append) {
-    const readsMockCallsCheck = expect(reads.mock.calls);
-    readsMockCallsCheck.toHaveLength(readsBeforeUnavailable);
+    expect(reads.mock.calls).toHaveLength(readsBeforeUnavailable);
   }
   reads.mockRestore();
   fault.mockRestore();
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-  const parentFailuresCheck = expect(parent.filter(isFailure));
-  parentFailuresCheck.toHaveLength(0);
+  expect(parent.filter(isFailure)).toHaveLength(0);
   await recoverChildRequest(context.options, row);
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const childCheck = expect(child);
-  childCheck.toHaveLength(3);
-  const childEntryEventIdCheck = expect(child[1]!.event.id);
-  childEntryEventIdCheck.toBe(intent.firstInputId);
+  expect(child).toHaveLength(3);
+  expect(child[1]!.event.id).toBe(intent.firstInputId);
 }
 it.each([RecoveryCase.Append])('keeps an unavailable %s retryable without saving failure',
   retriesUnavailableSaveOrKey);
@@ -825,21 +755,15 @@ async function hidesFailedStatus(kind: string)
   const failed = await context.request(conversationId, `children/${input.requestId}`,
     undefined, memberId);
   const readable = kind === Reader.DifferentChat || kind === Reader.BeforeJoin;
-  const missingStatusCheck = expect(missing.statusCode);
-  missingStatusCheck.toBe(readable ? 200 : 403);
-  const failedStatusCheck = expect(failed.statusCode);
-  failedStatusCheck.toBe(missing.statusCode);
-  const failedCheck = expect(failed.body);
-  failedCheck.toBe(missing.body);
-  const hiddenFailure = expect(failed.body);
-  hiddenFailure.not.toContain(RecoveryReply.Failed);
-  const hiddenChild = expect(failed.body);
-  hiddenChild.not.toContain(intent.childConversationId);
+  expect(missing.statusCode).toBe(readable ? 200 : 403);
+  expect(failed.statusCode).toBe(missing.statusCode);
+  expect(failed.body).toBe(missing.body);
+  expect(failed.body).not.toContain(RecoveryReply.Failed);
+  expect(failed.body).not.toContain(intent.childConversationId);
   const retry = { retryId: 'refused-retry', failureEventId: 'failure' };
   const refused = await context.request(conversationId, `children/${input.requestId}/retry`,
     retry, memberId);
-  const refusedStatusCheck = expect(refused.statusCode);
-  refusedStatusCheck.toBe(403);
+  expect(refused.statusCode).toBe(403);
 }
 it.each([Reader.Removed, Reader.Outsider, Reader.DifferentChat, Reader.BeforeJoin])(
   'hides failed status like an unknown request for %s', hidesFailedStatus);
@@ -861,15 +785,13 @@ async function storesExactAttemptAndDeletesCompletedRow()
   const indexed = await context.db.query<Pick<IndexedChild, 'failed_attempt'>>(
     'SELECT failed_attempt FROM child_requests_v4 WHERE intent_id = $1',
     [failedRow['intent_id']]);
-  const indexedRowsCheck = expect(indexed.rows);
-  indexedRowsCheck.toEqual([{ failed_attempt: 3 }]);
+  expect(indexed.rows).toEqual([{ failed_attempt: 3 }]);
   const completed = await savedRequest(ChatEvent.Created);
   await recoverChildRequest(context.options, await reference(completed.input.conversationId));
   await context.runner.run(childRequests);
   const remaining = await context.db.query<IndexedChild>(
     'SELECT * FROM child_requests_v4 WHERE child_id = $1', [completed.intent.childConversationId]);
-  const remainingRowsCheck = expect(remaining.rows);
-  remainingRowsCheck.toEqual([]);
+  expect(remaining.rows).toEqual([]);
 }
 it('stores the exact failed attempt and deletes the completed child index row',
   storesExactAttemptAndDeletesCompletedRow);
@@ -892,8 +814,7 @@ async function recoversActivationAppend(saved: boolean)
 {
   const { input, intent } = await savedRequest(ChatEvent.Posted);
   const row = await reference(input.conversationId);
-  const rowCheck = expect(row);
-  rowCheck.toBeDefined();
+  expect(row).toBeDefined();
   const append = context.nats.store.append.bind(context.nats.store);
   async function crash(command: Parameters<typeof append>[0])
   {
@@ -906,12 +827,10 @@ async function recoversActivationAppend(saved: boolean)
   }
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   const fault = appendSpy.mockImplementation(crash);
-  const recoveryCheck = expect(recoverChildRequest(context.options, row));
-  await recoveryCheck.rejects.toThrow();
+  await expect(recoverChildRequest(context.options, row)).rejects.toThrow();
   fault.mockRestore();
   const before = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const beforeCheck = expect(before);
-  beforeCheck.toHaveLength(saved ? 3 : 2);
+  expect(before).toHaveLength(saved ? 3 : 2);
   await waitForDuplicateWindow(context.nats);
   await context.restart();
   const connection = await context.nats.client('command');
@@ -919,38 +838,29 @@ async function recoversActivationAppend(saved: boolean)
   const other = { ...context.options, store };
   const outcomes = await Promise.allSettled([recoverChildRequest(context.options, row),
     recoverChildRequest(other, row)]);
-  const outcomesCheck = expect(outcomes);
-  outcomesCheck.toContainEqual({ status: RecoveryProcess.Fulfilled, value: undefined });
+  expect(outcomes).toContainEqual({ status: RecoveryProcess.Fulfilled, value: undefined });
   await recoverChildRequest(context.options, row);
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const childCheck = expect(child);
-  childCheck.toHaveLength(3);
-  const childEntryEventCheck = expect(child[2]!.event);
-  childEntryEventCheck.toMatchObject({ type: ChildEvent.Activated,
+  expect(child).toHaveLength(3);
+  expect(child[2]!.event).toMatchObject({ type: ChildEvent.Activated,
     data: { firstInputId: intent.firstInputId, intentEventId: row['intent_id'], attempt: 1,
       requestedBy: intent.createdBy, payingGroupId: intent.payingGroupId } });
   if (saved) {
-    const childCheck = expect(child);
-    childCheck.toEqual(before);
+    expect(child).toEqual(before);
   }
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-  const parentFailuresCheck = expect(parent.filter(isFailure));
-  parentFailuresCheck.toEqual([]);
+  expect(parent.filter(isFailure)).toEqual([]);
   await context.runner.run(childRequests);
-  const currentReferenceCheck = expect(await findReference(input.conversationId));
-  currentReferenceCheck.toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   await context.runner.rebuild(childRequests);
-  const replayedReferenceCheck = expect(await findReference(input.conversationId));
-  replayedReferenceCheck.toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const stop = worker();
   await delay(1200);
   await stop();
   for (const [subject] of reads.mock.calls) {
-    const subjectCheck = expect(subject);
-    subjectCheck.not.toBe(`conversation-${input.conversationId}`);
-    const childStreamCheck = expect(subject);
-    childStreamCheck.not.toBe(`conversation-${intent.childConversationId}`);
+    expect(subject).not.toBe(`conversation-${input.conversationId}`);
+    expect(subject).not.toBe(`conversation-${intent.childConversationId}`);
   }
 }
 it.each([false, true])('recovers activation after crash with append saved=%s',
@@ -962,16 +872,13 @@ async function uncertainSavedActivation()
   const row = await reference(input.conversationId);
   await recoverChildRequest(context.options, row);
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const childCheck = expect(child);
-  childCheck.toHaveLength(3);
+  expect(child).toHaveLength(3);
   await context.append(`participation-${input.conversationId}`, ChatEvent.ParticipantRemoved,
     { conversationId: input.conversationId, participantId: 'alice', removedBy: 'bob' });
   const before = await context.nats.store.head();
   // Keep a stale index row from turning a saved activation into a failed attempt.
-  const recoveryCheck = expect(recoverChildRequest(context.options, row));
-  await recoveryCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(recoverChildRequest(context.options, row)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('does not save a refusal over an activation when its index is behind', uncertainSavedActivation);
 
@@ -1001,17 +908,13 @@ async function refusesActivationPublishRetry(change: string)
     }
   }
   retry.failNextPublish(changeBeforeRetry);
-  const recoveryCheck = expect(recoverChildRequest(options, row));
-  await recoveryCheck.rejects.toThrow();
+  await expect(recoverChildRequest(options, row)).rejects.toThrow();
   const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-  const childCheck = expect(child);
-  childCheck.toHaveLength(2);
-  const publishAttemptsCheck = expect(retry.publishAttempts());
-  publishAttemptsCheck.toBe(1);
+  expect(child).toHaveLength(2);
+  expect(retry.publishAttempts()).toBe(1);
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
   const failures = parent.filter(isFailure);
-  const failuresCheck = expect(failures);
-  failuresCheck.toHaveLength(change === InterruptedBy.NewAttempt ? 1 : 0);
+  expect(failures).toHaveLength(change === InterruptedBy.NewAttempt ? 1 : 0);
 }
 it.each([InterruptedBy.PayerRemoved, InterruptedBy.ParentClosed, InterruptedBy.LegacyClosure,
   InterruptedBy.NewAttempt])(
@@ -1033,18 +936,14 @@ async function staleFailureLosesToActivation(pause: string)
     await restoreTeamAccess(ChatAccess.Payer);
     await recoverChildRequest(context.options, row);
     const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);
-    const childCheck = expect(child);
-    childCheck.toHaveLength(3);
-    const childEventCheck = expect(child[2]!.event.type);
-    childEventCheck.toBe(ChildEvent.Activated);
+    expect(child).toHaveLength(3);
+    expect(child[2]!.event.type).toBe(ChildEvent.Activated);
   }
   async function pausedFailure(command: Parameters<typeof append>[0])
   {
     const event = eventSchema.parse(command.event);
-    const eventTypeCheck = expect(event.type);
-    eventTypeCheck.toBe(ChildEvent.StartFailed);
-    const eventDataCheck = expect(event.data);
-    eventDataCheck.toMatchObject({ stage: StoppedAt.Activation,
+    expect(event.type).toBe(ChildEvent.StartFailed);
+    expect(event.data).toMatchObject({ stage: StoppedAt.Activation,
       reason: ChildFailure.AccessRefused });
     failuresAttempted++;
     if (pause === InterruptedBy.BeforeAppend) {
@@ -1056,24 +955,17 @@ async function staleFailureLosesToActivation(pause: string)
   }
   const appendSpy = vi.spyOn(retry.store, 'append');
   appendSpy.mockImplementation(pausedFailure);
-  const firstWorkerCheck = expect(recoverChildRequest(firstWorker, row));
-  await firstWorkerCheck.rejects.toThrow();
-  const failuresAttemptedCheck = expect(failuresAttempted);
-  failuresAttemptedCheck.toBe(1);
+  await expect(recoverChildRequest(firstWorker, row)).rejects.toThrow();
+  expect(failuresAttempted).toBe(1);
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
-  const parentFailuresCheck = expect(parent.filter(isFailure));
-  parentFailuresCheck.toEqual([]);
+  expect(parent.filter(isFailure)).toEqual([]);
   const status = await context.request(input.conversationId, `children/${input.requestId}`);
-  const statusStatusCheck = expect(status.statusCode);
-  statusStatusCheck.toBe(200);
-  const requestStatusCheck = expect(childRequestStatusSchema.parse(status.json()));
-  requestStatusCheck.toMatchObject({ state: StartWire.Queued });
+  expect(status.statusCode).toBe(200);
+  expect(childRequestStatusSchema.parse(status.json())).toMatchObject({ state: StartWire.Queued });
   await context.runner.run(childRequests);
-  const currentReferenceCheck = expect(await findReference(input.conversationId));
-  currentReferenceCheck.toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   await context.runner.rebuild(childRequests);
-  const replayedReferenceCheck = expect(await findReference(input.conversationId));
-  replayedReferenceCheck.toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
 }
 it.each([InterruptedBy.BeforeAppend, InterruptedBy.DuringRetry])(
   'refuses a stale failure when another worker activates %s', staleFailureLosesToActivation);

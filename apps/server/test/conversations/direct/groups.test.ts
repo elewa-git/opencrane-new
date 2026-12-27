@@ -39,8 +39,7 @@ async function colleagueRemovedBeforeSearch()
     const response = await fixture.app.inject(request);
     assert.equal(response.statusCode, 200);
     const colleagues = chatColleaguesSchema.parse(response.json());
-    const rowsCheck = expect(colleagues.rows);
-    rowsCheck.toEqual([{ memberId: memberCarol, displayName: memberCarol }]);
+    expect(colleagues.rows).toEqual([{ memberId: memberCarol, displayName: memberCarol }]);
   } finally {
     await fixture.close();
   }
@@ -63,8 +62,7 @@ async function colleagueWithPendingRole()
     });
     assert.equal(response.statusCode, 200);
     const colleagues = chatColleaguesSchema.parse(response.json());
-    const results = expect(colleagues.rows);
-    results.toContainEqual({ memberId: ActorId.Bob, displayName: ActorId.Bob });
+    expect(colleagues.rows).toContainEqual({ memberId: ActorId.Bob, displayName: ActorId.Bob });
     await fixture.create();
   } finally {
     await fixture.close();
@@ -105,16 +103,14 @@ async function reportsDirectAccessApplying()
     for (const request of [read, send]) {
       const result = await fixture.app.inject(request);
       assert.equal(result.statusCode, 425);
-      const jsonCheck = expect(messageObjectSchema.parse(result.json()));
-      jsonCheck.toEqual({ status: waitingForAccess });
+      expect(messageObjectSchema.parse(result.json())).toEqual({ status: waitingForAccess });
     }
     const outsider = { ...read, headers: fixture.headers(memberCarol) };
     const missing = { ...read, url: '/api/conversations/unknown/messages' };
     for (const request of [outsider, missing]) {
       const result = await fixture.app.inject(request);
       assert.equal(result.statusCode, 403);
-      const jsonCheck = expect(messageObjectSchema.parse(result.json()));
-      jsonCheck.toEqual({ status: SessionFrame.Refused });
+      expect(messageObjectSchema.parse(result.json())).toEqual({ status: SessionFrame.Refused });
     }
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
     assert.ok(rows[0]);
@@ -146,8 +142,7 @@ async function refusesRemovedMemberBeforeCreationPermissions()
     const read = { url: '/api/conversations/direct/messages', headers: fixture.headers() };
     const result = await fixture.app.inject(read);
     assert.equal(result.statusCode, 403);
-    const jsonCheck = expect(messageObjectSchema.parse(result.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(result.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     await fixture.close();
   }
@@ -192,10 +187,8 @@ async function offersOwnGroups()
       url: '/api/chat/groups/foreign', headers: fixture.headers(ActorId.Bob),
     });
     assert.equal(hidden.statusCode, 403);
-    const bodyCheck = expect(hidden.body);
-    bodyCheck.not.toContain('Private group');
-    const membersCheck = expect(snapshot.members);
-    membersCheck.toEqual([
+    expect(hidden.body).not.toContain('Private group');
+    expect(snapshot.members).toEqual([
       { memberId: ActorId.Alice, displayName: ActorId.Alice }, { memberId: ActorId.Bob,
         displayName: ActorId.Bob },
     ]);
@@ -209,8 +202,7 @@ async function offersOwnGroups()
       url: '/api/chat/groups/sales', headers: fixture.headers(memberCarol),
     });
     assert.equal(outsider.statusCode, 403);
-    const bodyCheckAgain = expect(outsider.body);
-    bodyCheckAgain.not.toContain(ActorId.Alice);
+    expect(outsider.body).not.toContain(ActorId.Alice);
     const input = { id: 'group-create', conversationId: ChatAccess.Group, mode: ChatAccess.Group,
       participantIds: [ActorId.Alice, ActorId.Bob], groupId: 'sales',
         groupSnapshotPosition: snapshot.position };
@@ -307,8 +299,7 @@ async function recoversGroupCreation()
     const list = await fixture.app.inject({
       url: '/api/conversations', headers: fixture.headers(ActorId.Bob),
     });
-    const parseCheck = expect(chatListSchema.parse(list.json()).rows);
-    parseCheck.toMatchObject([
+    expect(chatListSchema.parse(list.json()).rows).toMatchObject([
       { mode: ChatAccess.Group, participantIds: [ActorId.Alice, ActorId.Bob], createdBy: ActorId.Bob },
     ]);
     const outsider = await fixture.app.inject({
@@ -316,8 +307,7 @@ async function recoversGroupCreation()
     });
     assert.equal(outsider.statusCode, 403);
     const saved = await history(fixture.nats.store, 'conversation-group', 'test');
-    const mapCheck = expect(saved.map(eventType));
-    mapCheck.toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
+    expect(saved.map(eventType)).toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
   } finally {
     await fixture.close();
   }
@@ -356,11 +346,9 @@ async function refusesForeignAndUnknownGroupMembers()
         headers: fixture.headers(), payload };
       const response = await fixture.app.inject(request);
       const saved = await history(fixture.nats.store, `conversation-${conversationId}`, 'test');
-      const savedCheck = expect(saved);
-      savedCheck.toEqual([]);
+      expect(saved).toEqual([]);
       assert.equal(response.statusCode, 403);
-      const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-      jsonCheck.toEqual({ status: SessionFrame.Refused });
+      expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
     }
   } finally {
     await fixture.close();
@@ -384,11 +372,9 @@ async function refusesDepartedGroupParticipant()
       headers: fixture.headers(), payload };
     const response = await fixture.app.inject(request);
     const saved = await history(fixture.nats.store, 'conversation-departed', 'test');
-    const savedCheck = expect(saved);
-    savedCheck.toEqual([]);
+    expect(saved).toEqual([]);
     assert.equal(response.statusCode, 403);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     await fixture.close();
   }
@@ -409,10 +395,8 @@ async function refusesChangedSnapshotPosition()
       teamId: 'sales', memberId: ActorId.Alice, addedBy: memberCarol,
     });
     const current = await readCurrentSnapshot();
-    const membersCheck = expect(current.members);
-    membersCheck.toEqual(snapshot.members);
-    const savedPosition = expect(current.position);
-    savedPosition.toBeGreaterThan(snapshot.position);
+    expect(current.members).toEqual(snapshot.members);
+    expect(current.position).toBeGreaterThan(snapshot.position);
     const payload = { id: 'position-only', conversationId: 'position-only', mode: ChatAccess.Group,
       participantIds: [ActorId.Alice, ActorId.Bob], groupId: 'sales',
       groupSnapshotPosition: snapshot.position };
@@ -420,11 +404,9 @@ async function refusesChangedSnapshotPosition()
       headers: fixture.headers(ActorId.Bob), payload };
     const response = await fixture.app.inject(request);
     const saved = await history(fixture.nats.store, 'conversation-position-only', 'test');
-    const savedCheck = expect(saved);
-    savedCheck.toEqual([]);
+    expect(saved).toEqual([]);
     assert.equal(response.statusCode, 409);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     await fixture.close();
   }
@@ -454,11 +436,9 @@ async function refusesChangedSnapshotAudience()
       headers: fixture.headers(ActorId.Bob), payload };
     const response = await fixture.app.inject(request);
     const saved = await history(fixture.nats.store, 'conversation-audience-only', 'test');
-    const savedCheck = expect(saved);
-    savedCheck.toEqual([]);
+    expect(saved).toEqual([]);
     assert.equal(response.statusCode, 409);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     await fixture.close();
   }
@@ -496,11 +476,9 @@ async function refusesGroupChangeBeforeWriteCheck()
     const response = await fixture.app.inject(request);
     assert.equal(changed, true);
     const saved = await history(fixture.nats.store, 'conversation-snapshot-race', 'test');
-    const savedCheck = expect(saved);
-    savedCheck.toEqual([]);
+    expect(saved).toEqual([]);
     assert.equal(response.statusCode, 409);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     fixture.options.store.head = originalHead;
     await fixture.close();
@@ -540,11 +518,9 @@ async function refusesGroupChangeDuringWriteCheck()
     const response = await fixture.app.inject(request);
     assert.equal(changed, true);
     const saved = await history(fixture.nats.store, 'conversation-write-race', 'test');
-    const savedCheck = expect(saved);
-    savedCheck.toEqual([]);
+    expect(saved).toEqual([]);
     assert.equal(response.statusCode, 409);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: SessionFrame.Refused });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: SessionFrame.Refused });
   } finally {
     fixture.options.store.head = originalHead;
     await fixture.close();

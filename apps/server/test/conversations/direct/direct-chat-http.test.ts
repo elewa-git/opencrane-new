@@ -164,8 +164,7 @@ async function reconnectAfterRemoval()
     socket = await connect(cursor.position, cursor.generation);
     await until(isReady);
     const delivered = received.filter(isEventMessage);
-    const mapCheck = expect(delivered.map(messageId));
-    mapCheck.toEqual(['offline']);
+    expect(delivered.map(messageId)).toEqual(['offline']);
     const closed = socketClose(socket);
     const started = performance.now();
     await fixture.append('member-bob', memberRemoved, {
@@ -179,8 +178,7 @@ async function reconnectAfterRemoval()
       url: '/api/conversations/direct/messages', headers: fixture.headers(ActorId.Bob),
     });
     assert.equal(response.statusCode, 403);
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain('offline');
+    expect(response.body).not.toContain('offline');
   } finally {
     socket?.terminate();
     if (wss) {
@@ -231,8 +229,7 @@ async function readsModeBeforeContentProjection()
     };
     const response = await fixture.app.inject(historyRequest);
     assert.equal(response.statusCode, 200);
-    const parseCheck = expect(chatFeedSchema.parse(response.json()));
-    parseCheck.toMatchObject({
+    expect(chatFeedSchema.parse(response.json())).toMatchObject({
       rows: [], computerState: withoutComputer,
     });
   } finally {
@@ -259,8 +256,7 @@ async function checkOriginalChatCommands()
       url: '/api/chat/colleagues?limit=1', headers: fixture.headers(),
     });
     assert.equal(candidates.statusCode, 200);
-    const parseCheck = expect(chatColleaguesSchema.parse(candidates.json()));
-    parseCheck.toEqual({
+    expect(chatColleaguesSchema.parse(candidates.json())).toEqual({
       rows: [{ memberId: ActorId.Bob, displayName: ActorId.Bob }], next: ActorId.Bob,
     });
     await fixture.create();
@@ -268,8 +264,7 @@ async function checkOriginalChatCommands()
       url: '/api/conversations/direct/changes/create', headers: fixture.headers(),
     });
     assert.equal(creation.statusCode, 200);
-    const parseCheckAgain = expect(chatChangeSchema.parse(creation.json()));
-    parseCheckAgain.toMatchObject({
+    expect(chatChangeSchema.parse(creation.json())).toMatchObject({
       status: WorkStatus.Appended, conversationId: StartWire.Direct, commandId: 'create',
         type: SharedEvent.ConversationCreated,
       projection: { content: 'current', iam: 'current' },
@@ -288,8 +283,7 @@ async function checkOriginalChatCommands()
       url: '/api/conversations/direct/changes/sent', headers: fixture.headers(ActorId.Bob),
     });
     assert.equal(send.statusCode, 200);
-    const sendCheck = expect(chatChangeSchema.parse(send.json()));
-    sendCheck.toMatchObject({
+    expect(chatChangeSchema.parse(send.json())).toMatchObject({
       status: WorkStatus.Appended, commandId: 'sent', type: SharedEvent.MessagePosted,
       projection: { content: 'current', iam: 'current' },
     });
@@ -298,8 +292,7 @@ async function checkOriginalChatCommands()
       url: '/api/conversations/direct/changes/unknown', headers: fixture.headers(),
     });
     assert.equal(absent.statusCode, 404);
-    const jsonCheck = expect(messageObjectSchema.parse(absent.json()));
-    jsonCheck.toEqual({ status: missingChange });
+    expect(messageObjectSchema.parse(absent.json())).toEqual({ status: missingChange });
   } finally {
     await fixture.close();
   }
@@ -340,8 +333,7 @@ async function rejectAlteredChat()
       const response = await fixture.app.inject({
         method: 'POST', url: '/api/conversations/direct/messages', headers: fixture.headers(), payload,
       });
-      const responseCheck = expect([400, 409]);
-      responseCheck.toContain(response.statusCode);
+      expect([400, 409]).toContain(response.statusCode);
     }
     const outsider = await fixture.app.inject({
       method: 'POST', url: '/api/conversations/direct/messages', headers: fixture.headers(memberCarol),
@@ -378,8 +370,7 @@ async function rejectAlteredChat()
     const parseCheck = expect(chatColleaguesSchema.parse(candidates.json()));
     parseCheck.toEqual({ rows: [{ memberId: memberCarol, displayName: memberCarol }], next: null });
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
-    const mapCheck = expect(rows.map(eventType));
-    mapCheck.toEqual([SharedEvent.ConversationCreated, ChatEvent.Closed]);
+    expect(rows.map(eventType)).toEqual([SharedEvent.ConversationCreated, ChatEvent.Closed]);
   } finally {
     await fixture.close();
   }
@@ -411,16 +402,14 @@ async function pageSavedMessages()
     });
     assert.equal(second.statusCode, 200);
     const remaining = chatFeedSchema.parse(second.json());
-    const mapCheck = expect(remaining.rows.map(rowId));
-    mapCheck.toEqual(['page-99', 'page-100']);
+    expect(remaining.rows.map(rowId)).toEqual(['page-99', 'page-100']);
     await fixture.fga.pause();
     paused = true;
     const refused = await fixture.app.inject({
       url: '/api/conversations/direct/messages', headers: fixture.headers(),
     });
     assert.equal(refused.statusCode, 503);
-    const bodyCheck = expect(refused.body);
-    bodyCheck.not.toContain('Message');
+    expect(refused.body).not.toContain('Message');
   } finally {
     // Do not hide an earlier assertion failure by trying to resume a running fixture.
     try {
@@ -505,8 +494,7 @@ async function withoutAssistant(mode: typeof ordinaryModes[number])
     assert.equal(requests, 0);
     assert.equal(await fixture.nats.store.head(), head);
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
-    const mapCheck = expect(rows.map(eventType));
-    mapCheck.toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
+    expect(rows.map(eventType)).toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
   } finally {
     stop.abort();
     await work;
@@ -657,8 +645,7 @@ async function checkListAccess()
     const response = await fixture.app.inject({ url: '/api/conversations', headers: fixture.headers() });
     assert.equal(response.statusCode, 200);
     assert.equal(chatListSchema.parse(response.json()).rows.length, 2);
-    const bodyCheck = expect(response.body);
-    bodyCheck.toContain('one-title');
+    expect(response.body).toContain('one-title');
   } finally {
     await fixture.close();
   }
@@ -686,8 +673,7 @@ async function refusePostAfterRemoval()
     });
     assert.equal(read.statusCode, 200);
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
-    const mapCheck = expect(rows.map(eventType));
-    mapCheck.toEqual([SharedEvent.ConversationCreated]);
+    expect(rows.map(eventType)).toEqual([SharedEvent.ConversationCreated]);
   } finally {
     await fixture.close();
   }
@@ -711,8 +697,7 @@ async function readClosedChat()
     });
     assert.equal(response.statusCode, 200);
     const feed = chatFeedSchema.parse(response.json());
-    const mapCheck = expect(feed.rows.map(feedEventType));
-    mapCheck.toEqual([SharedEvent.ConversationCreated, ChatEvent.Closed]);
+    expect(feed.rows.map(feedEventType)).toEqual([SharedEvent.ConversationCreated, ChatEvent.Closed]);
   } finally {
     await fixture.close();
   }
@@ -752,8 +737,7 @@ async function refuseOwnerSocket()
     const policyViolation = 1008;
     const [closeCode] = await closed;
     assert.equal(closeCode, policyViolation);
-    const mapCheck = expect(received.map(messageType));
-    mapCheck.toEqual([SessionFrame.Refused]);
+    expect(received.map(messageType)).toEqual([SessionFrame.Refused]);
   } finally {
     socket?.terminate();
     if (wss) {

@@ -192,15 +192,12 @@ export async function keepsOneRequestDeadline()
       const started = performance.now();
       const response = await request(HttpMethod.Write, testCase.url, testCase.input, testCase.sub);
       const deadline = heads.mock.calls[0]?.[1];
-      const deadlineCheck = expect(deadline);
-      deadlineCheck.toBeLessThanOrEqual(started + 2500);
+      expect(deadline).toBeLessThanOrEqual(started + 2500);
       for (const read of reads.mock.calls) {
-        const readDeadlineCheck = expect(read[2]);
-        readDeadlineCheck.toBeLessThanOrEqual(started + 2500);
+        expect(read[2]).toBeLessThanOrEqual(started + 2500);
       }
       assert.notEqual(response.statusCode, 200);
-      const unchangedHistoryCheck = expect(await history(nats.store, testCase.subject, 'test'));
-      unchangedHistoryCheck.toEqual([]);
+      expect(await history(nats.store, testCase.subject, 'test')).toEqual([]);
     }
   } finally {
     delayIdentity = undefined;

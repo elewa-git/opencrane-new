@@ -68,8 +68,7 @@ function request()
 async function readDeparture()
 {
   const response = await request();
-  const statusCode = expect(response.statusCode, response.body);
-  statusCode.toBe(200);
+  expect(response.statusCode, response.body).toBe(200);
   return memberDepartureSchema.parse(response.json());
 }
 
@@ -126,8 +125,7 @@ async function projectVolumeFixtures(records: EventEnvelope[], firstPosition: nu
     {
       const checkpoint = await transaction.query<{ sequence: string }>(
         'SELECT sequence FROM projection_checkpoints WHERE name = $1', [projection.name]);
-      const checkpointPosition = expect(Number(checkpoint.rows[0]?.sequence));
-      checkpointPosition.toBe(firstPosition - 1);
+      expect(Number(checkpoint.rows[0]?.sequence)).toBe(firstPosition - 1);
       // Apply these fixtures together so cleanup does not commit every unrelated read receipt.
       for (let index = 0; index < records.length; index++) {
         const record = records[index];
@@ -164,8 +162,7 @@ async function ignoresLargeUnrelatedHistoryTail()
   const messagePosition = await nats.store.head('conversation-unrelated-volume');
   await project();
   const before = await readDeparture();
-  const originalReview = expect(before);
-  originalReview.toMatchObject({ complete: true, accessLost: [], retainedHistory: { count: 0 } });
+  expect(before).toMatchObject({ complete: true, accessLost: [], retainedHistory: { count: 0 } });
   const records: EventEnvelope[] = [];
   for (let index = 0; index < 10_001; index++) {
     const data = { conversationId: 'unrelated-volume', memberId: 'someone-else',
@@ -181,35 +178,25 @@ async function ignoresLargeUnrelatedHistoryTail()
   try {
     const started = performance.now();
     const response = await request();
-    const statusCode = expect(response.statusCode, response.body);
-    statusCode.toBe(200);
-    const elapsed = expect(performance.now() - started);
-    elapsed.toBeLessThan(2_000);
+    expect(response.statusCode, response.body).toBe(200);
+    expect(performance.now() - started).toBeLessThan(2_000);
     const pending = memberDepartureSchema.parse(response.json());
-    const accessLost = expect(pending.accessLost);
-    accessLost.toEqual([]);
+    expect(pending.accessLost).toEqual([]);
     if (pending.complete) {
-      const retainedHistory = expect(pending.retainedHistory);
-      retainedHistory.toEqual(before.retainedHistory);
-      const reviewRevision = expect(pending.reviewRevision);
-      reviewRevision.toBe(before.reviewRevision);
+      expect(pending.retainedHistory).toEqual(before.retainedHistory);
+      expect(pending.reviewRevision).toBe(before.reviewRevision);
     } else {
-      const permission = expect(pending.permissions.remove);
-      permission.toBe(false);
-      const unavailableSections = expect(pending.unavailableSections.length);
-      unavailableSections.toBeGreaterThan(0);
+      expect(pending.permissions.remove).toBe(false);
+      expect(pending.unavailableSections.length).toBeGreaterThan(0);
     }
-    const rereads = expect(globalReads);
-    rereads.not.toHaveBeenCalled();
+    expect(globalReads).not.toHaveBeenCalled();
   } finally {
     globalReads.mockRestore();
     await projectVolumeFixtures(records, firstPosition);
   }
   const after = await readDeparture();
-  const updatedReview = expect(after);
-  updatedReview.toMatchObject({ complete: true, accessLost: [], retainedHistory: { count: 0 } });
-  const revisionAfterReplay = expect(after.reviewRevision);
-  revisionAfterReplay.toBe(before.reviewRevision);
+  expect(after).toMatchObject({ complete: true, accessLost: [], retainedHistory: { count: 0 } });
+  expect(after.reviewRevision).toBe(before.reviewRevision);
 }
 it('returns a bounded review after 10,001 unrelated pending history events',
   ignoresLargeUnrelatedHistoryTail, 120_000);

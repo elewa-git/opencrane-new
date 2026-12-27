@@ -366,13 +366,10 @@ async function deliversOnlyPersonalIdentity(kind: SavedKind, memoryFree: boolean
     assert.equal(turn['executionMode'], memoryFree ? Execution.MemoryFree : Execution.Restricted);
     if (kind === AssistantKind.Personal) {
       assert.equal(turn['approvedPersona'], 'Your name is Willow.');
-      const readCheck = expect(read);
-      readCheck.toHaveBeenCalledWith('person', assistantId);
+      expect(read).toHaveBeenCalledWith('person', assistantId);
     } else {
-      const turnCheck = expect(turn);
-      turnCheck.not.toHaveProperty('approvedPersona');
-      const readCheck = expect(read);
-      readCheck.not.toHaveBeenCalled();
+      expect(turn).not.toHaveProperty('approvedPersona');
+      expect(read).not.toHaveBeenCalled();
     }
   } finally {
     vi.restoreAllMocks();
@@ -423,20 +420,14 @@ async function keepsAttachmentsForSavedPersonalKind(kind: SavedKind)
     const expectedAttachments = [
       { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' },
     ];
-    const responseCheck = expect(turn['attachments']);
-    responseCheck.toEqual(expectedAttachments);
-    const objectRead = expect(fixture.objectReads);
-    objectRead.toHaveBeenCalledExactlyOnceWith('files', 'chat/pdf');
-    const delivered = expect(fixture.link.deliver);
-    delivered.toHaveBeenCalledExactlyOnceWith(
+    expect(turn['attachments']).toEqual(expectedAttachments);
+    expect(fixture.objectReads).toHaveBeenCalledExactlyOnceWith('files', 'chat/pdf');
+    expect(fixture.link.deliver).toHaveBeenCalledExactlyOnceWith(
       uploaded.data, fixture.fileBytes, expect.any(Function));
   } else {
-    const responseCheck = expect(turn['attachments']);
-    responseCheck.toEqual([]);
-    const deliverCheck = expect(fixture.link.deliver);
-    deliverCheck.not.toHaveBeenCalled();
-    const objectReadsCheck = expect(fixture.objectReads);
-    objectReadsCheck.not.toHaveBeenCalled();
+    expect(turn['attachments']).toEqual([]);
+    expect(fixture.link.deliver).not.toHaveBeenCalled();
+    expect(fixture.objectReads).not.toHaveBeenCalled();
   }
 }
 
@@ -456,15 +447,11 @@ async function refusesFailedGrant()
     await fixture.process();
 
     assert.equal(fixture.sent.length, 2);
-    const parseCheck = expect(reportObject(fixture.sent[0]));
-    parseCheck.not.toHaveProperty('tools');
-    const parseCheckAgain = expect(reportObject(fixture.sent[1]));
-    parseCheckAgain.not.toHaveProperty('tools');
-    const catalogueReads = expect(fixture.rows);
-    catalogueReads.toHaveBeenCalledTimes(1);
+    expect(reportObject(fixture.sent[0])).not.toHaveProperty('tools');
+    expect(reportObject(fixture.sent[1])).not.toHaveProperty('tools');
+    expect(fixture.rows).toHaveBeenCalledTimes(1);
     assert.equal(fixture.reads.filter(toolHistory).length, 1);
-    const callsCheck = expect(use.mock.calls);
-    callsCheck.toEqual([
+    expect(use.mock.calls).toEqual([
       ['person', 'person', GrantResource.ToolServer, serverId],
       [assistantId, assistantId, GrantResource.ToolServer, serverId],
     ]);
@@ -495,12 +482,10 @@ async function offersToolsWithIndependentSlowGrantChecks()
     await vi.advanceTimersByTimeAsync(twoSlowGrantsMs);
     await processing;
     assert.equal(fixture.sent.length, 1);
-    const parseCheck = expect(reportObject(fixture.sent[0]));
-    parseCheck.toMatchObject({
+    expect(reportObject(fixture.sent[0])).toMatchObject({
       tools: [{ definitions: [definition] }],
     });
-    const grantReads = expect(use);
-    grantReads.toHaveBeenCalledTimes(2);
+    expect(use).toHaveBeenCalledTimes(2);
   } finally {
     vi.useRealTimers();
   }
@@ -528,31 +513,24 @@ async function freezesEmptyOfferAfterToolBuildDeadline()
     const processing = fixture.process();
     await grantStarted.promise;
     await vi.advanceTimersByTimeAsync(toolDeadlineMs - 1);
-    const sentCheck = expect(fixture.sent);
-    sentCheck.toEqual([]);
+    expect(fixture.sent).toEqual([]);
     await vi.advanceTimersByTimeAsync(2);
     assert.equal(fixture.sent.length, 1);
     await processing;
     const firstFrame = fixture.sent[0];
     assert.ok(firstFrame);
-    const parseCheck = expect(reportObject(firstFrame));
-    parseCheck.not.toHaveProperty('tools');
-    const getCheck = expect(fixture.sentTurns.get('chat')?.tools);
-    getCheck.toEqual([]);
+    expect(reportObject(firstFrame)).not.toHaveProperty('tools');
+    expect(fixture.sentTurns.get('chat')?.tools).toEqual([]);
 
     grant.resolve({ allowed: true });
     await vi.advanceTimersByTimeAsync(afterDeadlineMs);
     await fixture.process();
     assert.equal(fixture.sent.length, 2);
     assert.equal(fixture.sent[0], firstFrame);
-    const parseCheckAgain = expect(reportObject(fixture.sent[1]));
-    parseCheckAgain.not.toHaveProperty('tools');
-    const getCheckAgain = expect(fixture.sentTurns.get('chat')?.tools);
-    getCheckAgain.toEqual([]);
-    const catalogueReads = expect(fixture.rows);
-    catalogueReads.toHaveBeenCalledTimes(1);
-    const grantReads = expect(use);
-    grantReads.toHaveBeenCalledTimes(2);
+    expect(reportObject(fixture.sent[1])).not.toHaveProperty('tools');
+    expect(fixture.sentTurns.get('chat')?.tools).toEqual([]);
+    expect(fixture.rows).toHaveBeenCalledTimes(1);
+    expect(use).toHaveBeenCalledTimes(2);
   } finally {
     grant.resolve({ allowed: true });
     vi.useRealTimers();
@@ -580,14 +558,11 @@ async function preparesOAuthBeforeToolReadDeadline()
   try {
     const processing = fixture.process();
     await vi.advanceTimersByTimeAsync(afterDeadlineMs);
-    const sentCheck = expect(fixture.sent);
-    sentCheck.toEqual([]);
+    expect(fixture.sent).toEqual([]);
     renewal.resolve();
     await processing;
-    const prepared = expect(prepare);
-    prepared.toHaveBeenCalledExactlyOnceWith('person', serverId);
-    const parseCheck = expect(reportObject(fixture.sent[0]));
-    parseCheck.toMatchObject({ tools: [{ definitions: [definition] }] });
+    expect(prepare).toHaveBeenCalledExactlyOnceWith('person', serverId);
+    expect(reportObject(fixture.sent[0])).toMatchObject({ tools: [{ definitions: [definition] }] });
   } finally {
     renewal.resolve();
     vi.useRealTimers();
@@ -626,14 +601,11 @@ async function keepsOtherToolsAfterRenewalFailure()
 
   await fixture.process();
 
-  const parseCheck = expect(reportObject(fixture.sent[0]));
-  parseCheck.toMatchObject({
+  expect(reportObject(fixture.sent[0])).toMatchObject({
     tools: [{ serverId, definitions: [definition] }],
   });
-  const responseCheck = expect(fixture.sent[0]);
-  responseCheck.not.toContain(privateFailure);
-  const preparePersonalOAuthCheck = expect(fixture.watchOptions.preparePersonalOAuth);
-  preparePersonalOAuthCheck.toHaveBeenCalledWith('person', serverId);
+  expect(fixture.sent[0]).not.toContain(privateFailure);
+  expect(fixture.watchOptions.preparePersonalOAuth).toHaveBeenCalledWith('person', serverId);
 }
 
 it('keeps unrelated tools when one personal OAuth renewal fails',
@@ -667,8 +639,7 @@ async function sharesToolReadBudget()
     catalogue.resolve(rows);
     await vi.advanceTimersByTimeAsync(afterDeadlineMs - slowGrantMs);
     assert.equal(fixture.sent.length, 1);
-    const parseCheck = expect(reportObject(fixture.sent[0]));
-    parseCheck.not.toHaveProperty('tools');
+    expect(reportObject(fixture.sent[0])).not.toHaveProperty('tools');
     await processing;
   } finally {
     catalogue.resolve(rows);
@@ -687,19 +658,16 @@ async function hidesDiscovery()
 
   await fixture.process();
 
-  const callsCheck = expect(use.mock.calls);
-  callsCheck.toEqual([
+  expect(use.mock.calls).toEqual([
     ['person', 'person', GrantResource.ToolServer, serverId],
     [assistantId, assistantId, GrantResource.ToolServer, serverId],
   ]);
   const frame = fixture.sent[0];
   assert.ok(frame);
-  const parseCheck = expect(reportObject(frame));
-  parseCheck.toMatchObject({ tools: [{ definitions: [definition] }] });
+  expect(reportObject(frame)).toMatchObject({ tools: [{ definitions: [definition] }] });
   const frameCheck = expect(frame);
   frameCheck.not.toContain('discoverResult');
-  const frameCheckAgain = expect(frame);
-  frameCheckAgain.not.toContain(discoveryResult);
+  expect(frame).not.toContain(discoveryResult);
   frameCheck.not.toContain(privateReview);
 }
 
@@ -717,10 +685,8 @@ async function skipsTools(_name: string, options: WithoutTools)
   await fixture.process();
 
   assert.equal(fixture.sent.length, 1);
-  const parseCheck = expect(reportObject(fixture.sent[0]));
-  parseCheck.not.toHaveProperty('tools');
-  const useCheck = expect(use);
-  useCheck.not.toHaveBeenCalled();
+  expect(reportObject(fixture.sent[0])).not.toHaveProperty('tools');
+  expect(use).not.toHaveBeenCalled();
 }
 
 it.each([
@@ -743,11 +709,9 @@ async function reusesWaitingOffer()
     }
 
     assert.equal(fixture.sent.length, 3);
-    const catalogueReads = expect(fixture.rows);
-    catalogueReads.toHaveBeenCalledTimes(1);
+    expect(fixture.rows).toHaveBeenCalledTimes(1);
     assert.equal(fixture.reads.filter(toolHistory).length, 1);
-    const callsCheck = expect(use.mock.calls);
-    callsCheck.toEqual([
+    expect(use.mock.calls).toEqual([
       ['person', 'person', GrantResource.ToolServer, serverId],
       [assistantId, assistantId, GrantResource.ToolServer, serverId],
     ]);
@@ -867,10 +831,8 @@ async function refusesQueuedTurnAndToolsAfterRemoval()
   const membership = fixture.rowsBySubject.get(memberHistory);
   assert.ok(membership);
   membership.push(storedEvent(2, removed), storedEvent(3, invited));
-  const result = expect(fixture.process());
-  await result.rejects.toThrow('Active silo membership required');
-  const sentCheck = expect(fixture.sent);
-  sentCheck.toEqual([]);
+  await expect(fixture.process()).rejects.toThrow('Active silo membership required');
+  expect(fixture.sent).toEqual([]);
 }
 
 it('refuses a queued turn and its tool list after removal and a later invitation',
@@ -903,13 +865,11 @@ async function sendsQualifiedStart(memoryFree: boolean)
     const frame = reportObject(fixture.sent[0]);
     const frameCheck = expect(frame);
     frameCheck.toHaveProperty('executionMode', memoryFree ? Execution.MemoryFree : Execution.Restricted);
-    const frameCheckAgain = expect(frame);
-    frameCheckAgain.not.toHaveProperty('tools');
+    expect(frame).not.toHaveProperty('tools');
     frameCheck.not.toHaveProperty('context');
     frameCheck.not.toHaveProperty('initialInput');
     if (memoryFree) {
-      const rowsCheck = expect(fixture.rows);
-      rowsCheck.not.toHaveBeenCalled();
+      expect(fixture.rows).not.toHaveBeenCalled();
     }
   } finally {
     vi.restoreAllMocks();
@@ -932,8 +892,7 @@ async function doesNotRepeatRecallOffer()
     const delivery = { turnId: message.id, sentAt: performance.now() - 2000, tools: [], recall };
     fixture.sentTurns.set('chat', delivery);
     await fixture.process();
-    const sentCheck = expect(fixture.sent);
-    sentCheck.toEqual([]);
+    expect(fixture.sent).toEqual([]);
   } finally {
     vi.restoreAllMocks();
   }

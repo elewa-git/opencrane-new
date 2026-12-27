@@ -122,8 +122,7 @@ async function offersReviewedServers()
   });
 
   assert.lengthOf(tools, 1);
-  const offered = expect(tools[0]);
-  offered.toMatchObject({
+  expect(tools[0]).toMatchObject({
     key: 'oc_4100837357',
     serverId: 'allow',
     connectionId: 'connection',
@@ -202,8 +201,7 @@ async function omitInvalidDefinition()
 {
   const incomplete = '{"name":"read","inputSchema":';
   const offered = await offerDefinition(incomplete);
-  const result = expect(offered);
-  result.toEqual([]);
+  expect(offered).toEqual([]);
 }
 
 it('omits an otherwise reviewed tool when its JSON is incomplete', omitInvalidDefinition);
@@ -214,10 +212,8 @@ async function preserveDefinitionText()
   const deepValue = '['.repeat(levels) + '1e999' + ']'.repeat(levels);
   const definition = '{"name":"read","inputSchema":{"__proto__":' + deepValue + '}}';
   const offered = await offerDefinition(definition);
-  const result = expect(offered);
-  result.toHaveLength(1);
-  const received = expect(offered[0]?.definitions);
-  received.toEqual([definition]);
+  expect(offered).toHaveLength(1);
+  expect(offered[0]?.definitions).toEqual([definition]);
 }
 
 it('keeps the original spelling of deep, valid JSON in the reviewed tool', preserveDefinitionText);

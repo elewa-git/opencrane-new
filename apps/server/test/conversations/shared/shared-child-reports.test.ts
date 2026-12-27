@@ -129,10 +129,8 @@ async function refusesOutput(test: typeof refusals[number])
 {
   await setup(test.start);
   const report = { ...output, ...test.patch };
-  const reportAttempt = expect(recordReport(nats.store, context, report));
-  await reportAttempt.rejects.toThrow();
-  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
-  savedHistory.toHaveLength(2);
+  await expect(recordReport(nats.store, context, report)).rejects.toThrow();
+  expect(await commands.chatHistory(nats.store, 'test', 'child')).toHaveLength(2);
 }
 const refusedStarts = it.each(refusals);
 refusedStarts('refuses child output with $name before saving text', refusesOutput);
@@ -140,10 +138,8 @@ refusedStarts('refuses child output with $name before saving text', refusesOutpu
 async function refusesUntrustedStart()
 {
   await setup(admitted, 'computer-bridge');
-  const outputAttempt = expect(recordReport(nats.store, context, output));
-  await outputAttempt.rejects.toThrow();
-  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
-  savedHistory.toHaveLength(2);
+  await expect(recordReport(nats.store, context, output)).rejects.toThrow();
+  expect(await commands.chatHistory(nats.store, 'test', 'child')).toHaveLength(2);
 }
 it('refuses output when the first saved start was not admitted by the server', refusesUntrustedStart);
 
@@ -156,13 +152,10 @@ async function acceptsOutputAndReplay()
   await nats.seed([closed]);
   assert.equal(await recordReport(nats.store, context, output), 'duplicate');
   const changed = { ...output, text: 'Substituted private text' };
-  const changedAttempt = expect(recordReport(nats.store, context, changed));
-  await changedAttempt.rejects.toThrow();
+  await expect(recordReport(nats.store, context, changed)).rejects.toThrow();
   const next = { ...output, sequence: 2, previousSequence: 1 };
-  const nextAttempt = expect(recordReport(nats.store, context, next));
-  await nextAttempt.rejects.toThrow();
-  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
-  savedHistory.toHaveLength(3);
+  await expect(recordReport(nats.store, context, next)).rejects.toThrow();
+  expect(await commands.chatHistory(nats.store, 'test', 'child')).toHaveLength(3);
 }
 it('saves admitted shared output and only accepts its exact replay after closure',
   acceptsOutputAndReplay);
@@ -205,21 +198,16 @@ async function selectsCompletedSharedExchanges()
   }
   const message = rows.find(isCurrent)!;
   const expected = sharedContext(rows, message);
-  const expectedExchangesFirstCheck = expect(expected?.exchanges[0]);
-  expectedExchangesFirstCheck.toMatchObject({ member: 'Shared question',
+  expect(expected?.exchanges[0]).toMatchObject({ member: 'Shared question',
     assistant: ['Shared answer'] });
-  const expectedExchangesCheck = expect(expected?.exchanges);
-  expectedExchangesCheck.toHaveLength(5);
+  expect(expected?.exchanges).toHaveLength(5);
   for (const exchange of expected!.exchanges.slice(1)) {
-    const exchangeFields = expect(Object.keys(exchange));
-    exchangeFields.toEqual(['at', 'outcome']);
-    const exchangeCheck = expect(exchange);
-    exchangeCheck.toMatchObject({ outcome: Saved.Incomplete });
+    expect(Object.keys(exchange)).toEqual(['at', 'outcome']);
+    expect(exchange).toMatchObject({ outcome: Saved.Incomplete });
   }
   save(Saved.Reply, 'input', 'excluded-canary-late');
   const rebuilt = structuredClone(rows);
-  const rebuiltContext = expect(sharedContext(rebuilt, message));
-  rebuiltContext.toEqual(expected);
+  expect(sharedContext(rebuilt, message)).toEqual(expected);
   assert.equal(sharedContext(rows, rows[1]!), undefined);
 }
 it('rebuilds completed shared exchanges and time-only unfinished records at the saved start',
@@ -243,12 +231,9 @@ async function boundsSharedExchanges()
   const current = { ...first, sequence: 30, event: { ...first.event, id: 'current' } };
   const result = sharedContext(rows, current);
   assert.equal(result?.omittedExchanges, 3);
-  const resultExchangesCheck = expect(result?.exchanges);
-  resultExchangesCheck.toHaveLength(2);
-  const resultExchangesFirstCheck = expect(result?.exchanges[0]);
-  resultExchangesFirstCheck.toMatchObject({ member: `2${'界'.repeat(3000)}` });
-  const encodedSize = expect(Buffer.byteLength(JSON.stringify(result)));
-  encodedSize.toBeLessThanOrEqual(24 * 1024);
+  expect(result?.exchanges).toHaveLength(2);
+  expect(result?.exchanges[0]).toMatchObject({ member: `2${'界'.repeat(3000)}` });
+  expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThanOrEqual(24 * 1024);
 }
 it('keeps newest whole shared exchanges within 24 KiB and counts omissions', boundsSharedExchanges);
 
@@ -275,8 +260,7 @@ async function acceptsRefusalBeforeThreadCreation()
   assert.equal(await recordReport(nats.store, context, failure), 'recorded');
   assert.equal(await recordReport(nats.store, context, failure), 'duplicate');
   const rows = await commands.chatHistory(nats.store, 'test', binding.conversationId);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(3);
+  expect(rows).toHaveLength(3);
   assert.equal(rows.at(-1)?.event.type, failure.type);
 }
 
@@ -305,10 +289,8 @@ async function rejectsUnboundFailure(testCase: typeof refusalBindingCases[number
   const failure = { assistantId: 'assistant', conversationId: 'child', turnId: 'input',
     requesterId: 'alice', threadId: 'shared-thread', executionMode: Saved.Restricted,
     type: Saved.TurnFailed, sequence: 1, previousSequence: 0 };
-  const failureAttempt = expect(recordReport(nats.store, context, failure));
-  await failureAttempt.rejects.toThrow();
-  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
-  savedHistory.toHaveLength(2);
+  await expect(recordReport(nats.store, context, failure)).rejects.toThrow();
+  expect(await commands.chatHistory(nats.store, 'test', 'child')).toHaveLength(2);
 }
 const unboundFailures = it.each(refusalBindingCases);
 unboundFailures('rejects a shared terminal failure with $name', rejectsUnboundFailure);
@@ -322,10 +304,8 @@ async function rejectsUntrustedRefusal()
   const failure = { assistantId: 'assistant', conversationId: 'child', turnId: 'input',
     requesterId: 'alice', threadId: 'shared-thread', executionMode: Saved.Restricted,
     type: Saved.TurnFailed, sequence: 1, previousSequence: 0 };
-  const failureAttempt = expect(recordReport(nats.store, context, failure));
-  await failureAttempt.rejects.toThrow();
-  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
-  savedHistory.toHaveLength(2);
+  await expect(recordReport(nats.store, context, failure)).rejects.toThrow();
+  expect(await commands.chatHistory(nats.store, 'test', 'child')).toHaveLength(2);
 }
 it('rejects a shared terminal failure when the refusal was not saved by the server',
   rejectsUntrustedRefusal);

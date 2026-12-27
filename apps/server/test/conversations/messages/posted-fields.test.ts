@@ -89,8 +89,7 @@ async function checkInvalidAuthor()
 {
   const invalid = savedRow(1, posted, 'computer');
   const result = checkCleanup([invalid]);
-  const assertion = expect(result);
-  await assertion.rejects.toBeInstanceOf(z.ZodError);
+  await expect(result).rejects.toBeInstanceOf(z.ZodError);
 }
 
 it('cancels only human posts and keeps their order during cleanup', checkRequests);

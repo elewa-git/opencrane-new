@@ -109,14 +109,10 @@ async function deliversNewMessagesAfterIdle()
       return mainPollCount() >= idlePasses + 3;
     }
     await until(moreIdlePassesFinished);
-    const readsCheck = expect(reads);
-    readsCheck.not.toHaveBeenCalled();
-    const credentialsCheck = expect(credentials);
-    credentialsCheck.not.toHaveBeenCalled();
-    const modeCheck = expect(mode);
-    modeCheck.not.toHaveBeenCalled();
-    const stateCheck = expect(state);
-    stateCheck.not.toHaveBeenCalled();
+    expect(reads).not.toHaveBeenCalled();
+    expect(credentials).not.toHaveBeenCalled();
+    expect(mode).not.toHaveBeenCalled();
+    expect(state).not.toHaveBeenCalled();
     const command = { id: nextMessage, conversationId: ActorId.Alice, text: 'New work' };
     await chatCommand(fixture.store, { silo: 'test', memberId: ActorId.Alice }, command);
 
@@ -232,8 +228,7 @@ async function deliversAfterTableCatchesUp()
   }
   try {
     await until(twoPollsFinished);
-    const messagesCheck = expect(fixture.messages);
-    messagesCheck.toEqual([]);
+    expect(fixture.messages).toEqual([]);
     await runner.run(conversations);
     await until(messageReceived, 1000);
   } finally {
@@ -331,11 +326,9 @@ async function deliversAfterTemporaryFailure(failureKind: TemporaryFailure)
     assert.equal(failure, undefined);
     assert.equal(fixture.messages.some(turnReceived), true);
     if (failureKind === headFailure) {
-      const joinCheck = expect(logs.join(''));
-      joinCheck.toContain('Temporary NATS outage');
+      expect(logs.join('')).toContain('Temporary NATS outage');
     } else if (failureKind === tableFailure) {
-      const joinCheck = expect(logs.join(''));
-      joinCheck.toContain('Temporary database outage');
+      expect(logs.join('')).toContain('Temporary database outage');
     } else if (failureKind === credentialFailure) {
       assert.equal(credentials.mock.calls.length, 2);
     }
@@ -437,8 +430,7 @@ async function retriesIgnoredTurn()
     const peer = [...fixture.wss.clients][0]!;
     // Ignore the first delivery, just as a computer does while its private slots are full.
     await until(secondDeliveryArrived, 5000);
-    const responseCheck = expect([...fixture.wss.clients]);
-    responseCheck.toEqual([peer]);
+    expect([...fixture.wss.clients]).toEqual([peer]);
     assert.equal(credentials.mock.calls.length, 1);
     const report = {
       sequence: 1, previousSequence: 0, conversationId: 'fresh', turnId: freshTurn,
@@ -526,8 +518,7 @@ async function avoidsRepeatedPendingReads()
     {
       return read.pass > 1 && read.subject.startsWith('conversation-old-');
     }
-    const filterCheck = expect(reads.filter(isRepeatedFinishedChatRead));
-    filterCheck.toEqual([]);
+    expect(reads.filter(isRepeatedFinishedChatRead)).toEqual([]);
     assert.equal(fixture.messages.filter(isFreshTurn).length, 1);
   } finally {
     stop.abort();
@@ -626,8 +617,7 @@ async function routesAndCachesAssistants()
         return read.pass > 1 && (read.subject === `computer-${assistantId}` ||
           read.subject === `assistant-${assistantId}`);
       }
-      const filterCheck = expect(reads.filter(isRepeatedAssistantRead));
-      filterCheck.toEqual([]);
+      expect(reads.filter(isRepeatedAssistantRead)).toEqual([]);
       for (let checkedPass = 2; checkedPass <= 4; checkedPass++) {
 
         /** Distinguish conversation reads from Computer and access checks. */
@@ -635,8 +625,7 @@ async function routesAndCachesAssistants()
         {
           return read.pass === checkedPass && read.subject === unclaimedChat;
         }
-        const filterCheck = expect(reads.filter(isChatRead));
-        filterCheck.toEqual([]);
+        expect(reads.filter(isChatRead)).toEqual([]);
       }
     }
 
@@ -657,18 +646,14 @@ async function routesAndCachesAssistants()
     assert.ok(team.length > 0);
     const personalTurn = { assistantId: assistantIdExample, executionMode: Execution.MemoryFree };
     for (const delivery of personal) {
-      const pathCheck = expect(delivery.path);
-      pathCheck.toContain('/pods/computer:8081/');
-      const messageCheck = expect(delivery.message);
-      messageCheck.toMatchObject(personalTurn);
+      expect(delivery.path).toContain('/pods/computer:8081/');
+      expect(delivery.message).toMatchObject(personalTurn);
     }
     const privateTurn = { assistantId: AssistantKind.Team, executionMode: Execution.Restricted,
       attachments: [] };
     for (const delivery of team) {
-      const pathCheck = expect(delivery.path);
-      pathCheck.toContain('/pods/team-computer:8081/');
-      const messageCheck = expect(delivery.message);
-      messageCheck.toMatchObject(privateTurn);
+      expect(delivery.path).toContain('/pods/team-computer:8081/');
+      expect(delivery.message).toMatchObject(privateTurn);
     }
   } finally {
     stop.abort();
@@ -749,12 +734,9 @@ async function waitsSafelyForAssistantHistory(source: string, waiting: boolean)
       assert.equal(passCount, 1);
     }
     assert.equal(lines.length, 1);
-    const responseCheck = expect(lines[0]);
-    responseCheck.toContain('Assistant');
-    const credentialsCheck = expect(credentials);
-    credentialsCheck.not.toHaveBeenCalled();
-    const filterCheck = expect(fixture.messages.filter(isFreshTurn));
-    filterCheck.toEqual([]);
+    expect(lines[0]).toContain('Assistant');
+    expect(credentials).not.toHaveBeenCalled();
+    expect(fixture.messages.filter(isFreshTurn)).toEqual([]);
   } finally {
     stop.abort();
     await work;
@@ -836,8 +818,7 @@ async function checksRecentTurnClose()
   try {
     await until(enoughPolls);
     assert.equal(injected, true);
-    const filterCheck = expect(laterReads.filter(isChatRead));
-    filterCheck.toEqual([]);
+    expect(laterReads.filter(isChatRead)).toEqual([]);
   } finally {
     stop.abort();
     await work;
@@ -947,8 +928,7 @@ async function sendsPromptlyWithFinishedChats()
     {
       return call[0] === computerStream;
     }
-    const filterCheck = expect(reads.mock.calls.filter(isFinishedChatRead));
-    filterCheck.toEqual([]);
+    expect(reads.mock.calls.filter(isFinishedChatRead)).toEqual([]);
     assert.ok(reads.mock.calls.filter(isComputerRead).length <= 1);
   } finally {
     stop.abort();
@@ -1055,8 +1035,7 @@ async function stopsAndReconnectsAcceptedTurn()
     acceptedDeliveries = fixture.messages.filter(isFreshTurn).length;
     reads.mockClear();
     await waitForPasses();
-    const filterCheck = expect(reads.mock.calls.filter(readFreshChat));
-    filterCheck.toEqual([]);
+    expect(reads.mock.calls.filter(readFreshChat)).toEqual([]);
     assert.equal(fixture.messages.filter(isFreshTurn).length, acceptedDeliveries);
     const request = { id: 'stop-fresh', conversationId: 'fresh', stopTurnId: freshTurn };
     const member = { silo: 'test', memberId: 'fresh' };

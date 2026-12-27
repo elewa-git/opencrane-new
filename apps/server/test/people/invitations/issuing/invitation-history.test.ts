@@ -85,54 +85,41 @@ async function boundsRefusalsPerDay()
   }
   const responses = await Promise.all(attempts);
   for (const response of responses) {
-    const refusedStatus = expect(response.statusCode);
-    refusedStatus.toBe(403);
-    const refusal = expect(response.json());
-    refusal.toEqual({
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({
       status: MemberReply.Refused, reason: MemberRefusal.AccessRefused, recorded: true,
     });
   }
   const subject = `memberaudit-${memberId}`;
   const firstDay = await history(nats.store, subject, 'acme');
-  const firstDayCount = expect(firstDay);
-  firstDayCount.toHaveLength(1);
-  const refusalEvent = expect(firstDay[0]?.event);
-  refusalEvent.toMatchObject({ type: MemberRecord.Refused,
+  expect(firstDay).toHaveLength(1);
+  expect(firstDay[0]?.event).toMatchObject({ type: MemberRecord.Refused,
     principal: { kind: PrincipalKind.Human, id: 'member' }, data: {
       memberId, operation: RequestOperation.Invite, reason: MemberRefusal.AccessRefused,
     } });
-  const exposedEmail = expect(JSON.stringify(firstDay));
-  exposedEmail.not.toContain(email);
+  expect(JSON.stringify(firstDay)).not.toContain(email);
   setInvitationTime(new Date('2026-10-02T12:00:00Z'));
-  const repeatedStatus = expect((await request('POST', input, 'member')).statusCode);
-  repeatedStatus.toBe(403);
-  const refusalCount = expect(await history(nats.store, subject, 'acme'));
-  refusalCount.toHaveLength(2);
-  const invitationRecords = expect(await records());
-  invitationRecords.toEqual([]);
+  expect((await request('POST', input, 'member')).statusCode).toBe(403);
+  expect(await history(nats.store, subject, 'acme')).toHaveLength(2);
+  expect(await records()).toEqual([]);
 }
 it('keeps at most one safe refusal per person, target, operation, reason and UTC day',
   boundsRefusalsPerDay);
 async function readsOriginalChange()
 {
-  const missingCommand = expect((await changeRead()).statusCode);
-  missingCommand.toBe(404);
+  expect((await changeRead()).statusCode).toBe(404);
   const createdResponse = await request('POST');
   const created = createdResponse.json<{ invitationId: string; sequence: number }>();
   const response = await changeRead();
-  const successfulStatus = expect(response.statusCode);
-  successfulStatus.toBe(200);
-  const savedReceipt = expect(response.json());
-  savedReceipt.toMatchObject({ status: MemberReply.Recorded, commandId: input.commandId,
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ status: MemberReply.Recorded, commandId: input.commandId,
     type: MemberRecord.Invited, sequence: created.sequence, recordedAt: clock.toISOString(),
     result: { memberId, invitationId: created.invitationId, email,
       link: `https://app.example.test/join/${memberId}/${created.invitationId}`,
       delivery: 'link_only', role: MemberRole.Member, personalAssistant: 'none' },
     projection: { content: 'applying', iam: 'not_required' } });
-  const otherCreator = expect((await changeRead('owner')).statusCode);
-  otherCreator.toBe(404);
-  const foreignOrganisation = expect((await changeRead('admin', 'other-org')).statusCode);
-  foreignOrganisation.toBe(403);
+  expect((await changeRead('owner')).statusCode).toBe(404);
+  expect((await changeRead('admin', 'other-org')).statusCode).toBe(403);
   const demotion = { memberId: 'admin', previousRole: MemberRole.Admin, newRole: MemberRole.Member,
     changedBy: 'owner' };
   await appendAndProject({
@@ -140,18 +127,14 @@ async function readsOriginalChange()
   });
   const minimalResponse = await changeRead();
   const minimal = messageJsonSchema.parse(minimalResponse.json());
-  const safeReceipt = expect(minimal);
-  safeReceipt.toMatchObject({ status: MemberReply.Recorded, sequence: created.sequence });
-  const exposedResult = expect(minimal);
-  exposedResult.not.toHaveProperty('result');
+  expect(minimal).toMatchObject({ status: MemberReply.Recorded, sequence: created.sequence });
+  expect(minimal).not.toHaveProperty('result');
   await appendAndProject({
     subject: 'member-admin', type: MemberRecord.Removed,
     data: { memberId: 'admin', removedBy: 'owner' }, apply: true,
   });
-  const removedCreator = expect((await changeRead()).statusCode);
-  removedCreator.toBe(403);
-  const commandCount = expect(await records());
-  commandCount.toHaveLength(1);
+  expect((await changeRead()).statusCode).toBe(403);
+  expect(await records()).toHaveLength(1);
 }
 it('reads the original actor and command from events and limits receipts after demotion',
   readsOriginalChange);
@@ -167,14 +150,11 @@ async function keepsRefusalWhenAuditFails()
   const unavailableAuditSpy = vi.spyOn(nats.store, 'append');
   unavailableAuditSpy.mockImplementation(unavailableAudit);
   const response = await request('POST', input, 'member');
-  const refusalStatus = expect(response.statusCode);
-  refusalStatus.toBe(403);
+  expect(response.statusCode).toBe(403);
   const refusalReason = expect(response.json());
   refusalReason.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.AccessRefused, recorded: false });
-  const recordedRequests = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  recordedRequests.toEqual([]);
-  const replayStatus = expect(await records());
-  replayStatus.toEqual([]);
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toEqual([]);
+  expect(await records()).toEqual([]);
 }
 it('returns the real business refusal when its audit append fails', keepsRefusalWhenAuditFails);
 
@@ -191,29 +171,21 @@ async function recordsWrongAccount()
     commandId: 'wrong-account-join', displayName: 'Private name' };
   const options = { method: 'POST' as const, url: '/members/join', headers, payload };
   const response = await app.inject(options);
-  const rejectedStatus = expect(response.statusCode);
-  rejectedStatus.toBe(409);
+  expect(response.statusCode).toBe(409);
   const wrongIdentity = expect(response.json());
   wrongIdentity.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity, recorded: true });
   const refusals = await history(nats.store, `memberaudit-${memberId}`, 'acme');
-  const refusalCount = expect(refusals);
-  refusalCount.toHaveLength(1);
-  const storedRefusal = expect(refusals[0]?.event.data);
-  storedRefusal.toMatchObject({ invitationId: created.invitationId,
+  expect(refusals).toHaveLength(1);
+  expect(refusals[0]?.event.data).toMatchObject({ invitationId: created.invitationId,
     operation: RequestOperation.Join, reason: MemberRefusal.WrongIdentity });
   const safeRecord = JSON.stringify(refusals);
-  const exposedName = expect(safeRecord);
-  exposedName.not.toContain('private-address');
-  const exposedAccount = expect(safeRecord);
-  exposedAccount.not.toContain('Private name');
-  const exposedAddress = expect(safeRecord);
-  exposedAddress.not.toContain('another-account');
+  expect(safeRecord).not.toContain('private-address');
+  expect(safeRecord).not.toContain('Private name');
+  expect(safeRecord).not.toContain('another-account');
   setInvitationTime(new Date('2026-10-08T12:00:00Z'));
   const expiredResponse = await app.inject(options);
-  const expiredRefusal = expect(expiredResponse.json());
-  expiredRefusal.toEqual(response.json());
-  const unchangedCount = expect(await records());
-  unchangedCount.toHaveLength(1);
+  expect(expiredResponse.json()).toEqual(response.json());
+  expect(await records()).toHaveLength(1);
 }
 it('records a wrong-account annotation without the other account details or a join',
   recordsWrongAccount);
@@ -236,28 +208,22 @@ async function rebuildsSafeInvitationHistory()
   await runner.initialise(auditTrail);
   await runner.rebuild(auditTrail);
   const before = await organisationHistory();
-  const historyStatus = expect(before.statusCode);
-  historyStatus.toBe(200);
+  expect(before.statusCode).toBe(200);
   const records = auditResponseSchema.parse(before.json());
   const summaries: AuditRecord[] = [];
   for (const row of records.rows) summaries.push(...row.records);
-  const recordedSummaries = expect(summaries);
-  recordedSummaries.toEqual(expect.arrayContaining([
+  expect(summaries).toEqual(expect.arrayContaining([
     expect.objectContaining({ type: MemberRecord.Invited, memberId,
       invitationId: created.invitationId, role: MemberRole.Member, recordedAt: clock.toISOString() }),
     expect.objectContaining({ type: MemberRecord.Refused, memberId,
       operation: RequestOperation.Invite, reason: safeMessage, recordedAt: clock.toISOString() }),
   ]));
-  const exposedName = expect(before.body);
-  exposedName.not.toContain(email);
-  const rebuiltHistory = expect((await organisationHistory('member')).statusCode);
-  rebuiltHistory.toBe(403);
-  const historyCount = expect((await organisationHistory('admin', 'other-org')).statusCode);
-  historyCount.toBe(403);
+  expect(before.body).not.toContain(email);
+  expect((await organisationHistory('member')).statusCode).toBe(403);
+  expect((await organisationHistory('admin', 'other-org')).statusCode).toBe(403);
   await rebuildAuditProjection(db, nats.store, logger, { verify: true });
   const rebuilt = await organisationHistory();
-  const savedStatus = expect(rebuilt.json());
-  savedStatus.toEqual(before.json());
+  expect(rebuilt.json()).toEqual(before.json());
 }
 it('returns safe invitation and refusal history and rebuilds the same authorised read',
   rebuildsSafeInvitationHistory);
@@ -273,16 +239,12 @@ async function savedInvitationWinsOverRefusal()
   await appendAndProject({
     subject: 'member-member', type: MemberRecord.RoleChanged, data: promotion, apply: true,
   });
-  const repeatedStatus = expect((await request('POST', input, 'member')).statusCode);
-  repeatedStatus.toBe(200);
+  expect((await request('POST', input, 'member')).statusCode).toBe(200);
   const statusResponse = await changeRead('member');
-  const changeStatus = expect(statusResponse.json());
-  changeStatus.toMatchObject({ status: MemberReply.Recorded,
+  expect(statusResponse.json()).toMatchObject({ status: MemberReply.Recorded,
     commandId: input.commandId, type: MemberRecord.Invited });
-  const savedCount = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  savedCount.toHaveLength(1);
-  const untouchedHistory = expect(await records());
-  untouchedHistory.toHaveLength(1);
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toHaveLength(1);
+  expect(await records()).toHaveLength(1);
 }
 it('prefers a saved invitation over earlier refusal evidence for the same command',
   savedInvitationWinsOverRefusal);
@@ -290,34 +252,25 @@ it('prefers a saved invitation over earlier refusal evidence for the same comman
 async function refusesAnotherCreatorsReceipt()
 {
   const created = await request('POST');
-  const createdStatus = expect(created.statusCode);
-  createdStatus.toBe(200);
+  expect(created.statusCode).toBe(200);
   const appendSpy = vi.spyOn(nats.store, 'append');
   const legacy = await request('GET', undefined, 'owner');
   const full = await changeRead('owner');
-  const legacyStatus = expect(legacy.statusCode);
-  legacyStatus.toBe(404);
-  const legacyResult = expect(legacy.json());
-  legacyResult.toEqual({ status: MemberReply.NotFound });
-  const fullStatus = expect(full.statusCode);
-  fullStatus.toBe(404);
-  const fullResult = expect(full.json());
-  fullResult.toEqual({ status: MemberReply.NotFound, commandId: input.commandId });
+  expect(legacy.statusCode).toBe(404);
+  expect(legacy.json()).toEqual({ status: MemberReply.NotFound });
+  expect(full.statusCode).toBe(404);
+  expect(full.json()).toEqual({ status: MemberReply.NotFound, commandId: input.commandId });
   const listResponse = await request('GET');
-  const otherCreator = expect(listResponse.json());
-  otherCreator.toEqual(created.json());
-  const requestStatus = expect((await changeRead()).statusCode);
-  requestStatus.toBe(200);
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
+  expect(listResponse.json()).toEqual(created.json());
+  expect((await changeRead()).statusCode).toBe(200);
+  expect(appendSpy).not.toHaveBeenCalled();
 }
 it('returns no original command receipt to another current admin on either route',
   refusesAnotherCreatorsReceipt);
 
 async function refusesNonHumanCreator(kind: typeof PrincipalKind.Agent | typeof PrincipalKind.System)
 {
-  const historyStatus = expect((await request('POST')).statusCode);
-  historyStatus.toBe(200);
+  expect((await request('POST')).statusCode).toBe(200);
   const read = nats.store.readStream.bind(nats.store);
   async function* changePrincipal(...args: Parameters<typeof read>)
   {
@@ -334,12 +287,9 @@ async function refusesNonHumanCreator(kind: typeof PrincipalKind.Agent | typeof 
   const changePrincipalSpy = vi.spyOn(nats.store, 'readStream');
   changePrincipalSpy.mockImplementation(changePrincipal);
   const appendSpy = vi.spyOn(nats.store, 'append');
-  const invitationStatus = expect((await request('GET')).statusCode);
-  invitationStatus.toBe(404);
-  const firstStatus = expect((await changeRead()).statusCode);
-  firstStatus.toBe(404);
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
+  expect((await request('GET')).statusCode).toBe(404);
+  expect((await changeRead()).statusCode).toBe(404);
+  expect(appendSpy).not.toHaveBeenCalled();
 }
 it.each(['agent', 'system'] as const)(
   'refuses a saved invitation with a %s principal even when its id matches',
@@ -357,20 +307,14 @@ async function prepareAuditProjection()
 
 async function neverCachesInvitationAudit()
 {
-  const firstStatus = expect((await request('POST')).statusCode);
-  firstStatus.toBe(200);
-  const createdStatus = expect((await request('POST', input, 'member')).statusCode);
-  createdStatus.toBe(403);
+  expect((await request('POST')).statusCode).toBe(200);
+  expect((await request('POST', input, 'member')).statusCode).toBe(403);
   await prepareAuditProjection();
   const response = await organisationHistory();
-  const historyStatus = expect(response.statusCode);
-  historyStatus.toBe(200);
-  const exposedName = expect(response.body);
-  exposedName.toContain(MemberRecord.Invited);
-  const exposedEmail = expect(response.body);
-  exposedEmail.toContain(MemberRecord.Refused);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
+  expect(response.statusCode).toBe(200);
+  expect(response.body).toContain(MemberRecord.Invited);
+  expect(response.body).toContain(MemberRecord.Refused);
+  expect(response.headers['cache-control']).toBe('no-store');
 }
 it('sets no-store on successful invitation and refusal audit history', neverCachesInvitationAudit);
 
@@ -395,10 +339,8 @@ async function neverCachesAuditError(kind: string, status: number)
   } else {
     response = await organisationHistory('member');
   }
-  const errorStatus = expect(response.statusCode);
-  errorStatus.toBe(status);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
+  expect(response.statusCode).toBe(status);
+  expect(response.headers['cache-control']).toBe('no-store');
 }
 it.each([
   [AuditFailure.Session, 401], [AuditFailure.Member, 403], [AuditFailure.Foreign, 403],
@@ -419,8 +361,7 @@ async function deniesAdminInOpenFga()
 async function refusesReadWithoutCurrentPermissions(route: string, failure: string,
   status: number)
 {
-  const createdStatus = expect((await request('POST')).statusCode);
-  createdStatus.toBe(200);
+  expect((await request('POST')).statusCode).toBe(200);
   await prepareAuditProjection();
   if (failure === Failure.Denied) {
     await deniesAdminInOpenFga();
@@ -433,8 +374,7 @@ async function refusesReadWithoutCurrentPermissions(route: string, failure: stri
       subject: 'member-admin', type: MemberRecord.RoleChanged, data: change,
     });
     const authority = memberAuthorisation(binding);
-    const auditResult = expect((await authority.check('admin', 'admin')).allowed);
-    auditResult.toBe(true);
+    expect((await authority.check('admin', 'admin')).allowed).toBe(true);
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   let response: Awaited<ReturnType<typeof request>>;
@@ -445,16 +385,11 @@ async function refusesReadWithoutCurrentPermissions(route: string, failure: stri
   } else {
     response = await changeRead();
   }
-  const refusalStatus = expect(response.statusCode);
-  refusalStatus.toBe(status);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
-  const exposedName = expect(response.body);
-  exposedName.not.toContain('invitationId');
-  const exposedEmail = expect(response.body);
-  exposedEmail.not.toContain(email);
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
+  expect(response.statusCode).toBe(status);
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(response.body).not.toContain('invitationId');
+  expect(response.body).not.toContain(email);
+  expect(appendSpy).not.toHaveBeenCalled();
 }
 it.each([
   ['legacy', 'denied', 403], ['legacy', 'unavailable', 503], ['legacy', 'unapplied', 503],
@@ -464,8 +399,7 @@ it.each([
 
 async function refusesAuditAuthorityLossDuringRead()
 {
-  const historyRecords = expect((await request('POST')).statusCode);
-  historyRecords.toBe(200);
+  expect((await request('POST')).statusCode).toBe(200);
   await prepareAuditProjection();
   const db = pgDb(dbs.queue);
   let removed = false;
@@ -489,41 +423,29 @@ async function refusesAuditAuthorityLossDuringRead()
   await app.close();
   useInvitationServer(server(controlledDb));
   const response = await organisationHistory();
-  const wasRemoved = expect(removed);
-  wasRemoved.toBe(true);
-  const refusalStatus = expect(response.statusCode);
-  refusalStatus.toBe(403);
-  const refusalBody = expect(response.json());
-  refusalBody.toEqual({ status: MemberReply.Refused });
-  const privateFields = expect(response.body);
-  privateFields.not.toContain(MemberRecord.Invited);
+  expect(removed).toBe(true);
+  expect(response.statusCode).toBe(403);
+  expect(response.json()).toEqual({ status: MemberReply.Refused });
+  expect(response.body).not.toContain(MemberRecord.Invited);
 }
 it('refuses organisation history when the admin is removed during the database read',
   refusesAuditAuthorityLossDuringRead);
 
 async function readsAuditWithoutWrites()
 {
-  const firstInvitation = expect((await request('POST')).statusCode);
-  firstInvitation.toBe(200);
-  const savedRequest = expect((await request('POST', input, 'member')).statusCode);
-  savedRequest.toBe(403);
+  expect((await request('POST')).statusCode).toBe(200);
+  expect((await request('POST', input, 'member')).statusCode).toBe(403);
   await prepareAuditProjection();
   const appendSpy = vi.spyOn(nats.store, 'append');
   const querySpy = vi.spyOn(dbs.queue, 'query');
-  const recordedHistory = expect((await organisationHistory()).statusCode);
-  recordedHistory.toBe(200);
-  const directoryStatus = expect((await organisationHistory('member')).statusCode);
-  directoryStatus.toBe(403);
-  const writeAttempts = expect(appendSpy);
-  writeAttempts.not.toHaveBeenCalled();
+  expect((await organisationHistory()).statusCode).toBe(200);
+  expect((await organisationHistory('member')).statusCode).toBe(403);
+  expect(appendSpy).not.toHaveBeenCalled();
   for (const call of querySpy.mock.calls) {
-    const queryText = expect(call[0]);
-    queryText.toMatch(/^SELECT /u);
+    expect(call[0]).toMatch(/^SELECT /u);
   }
-  const originalPosition = expect(await records());
-  originalPosition.toHaveLength(1);
-  const refusalCount = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  refusalCount.toHaveLength(1);
+  expect(await records()).toHaveLength(1);
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toHaveLength(1);
 }
 it('appends nothing and writes no projection during successful or refused audit GETs',
   readsAuditWithoutWrites);
@@ -536,16 +458,12 @@ async function limitsRefusalRecovery(actor: string, kind: typeof PrincipalKind[k
   const record = { ...event(randomUUID(), `memberaudit-${memberId}`, MemberRecord.Refused),
     silo: 'acme', principal: { kind, id: actor }, data };
   const command = { event: record, expectedSequence: 0 };
-  const initialStatus = expect((await nats.store.append(command)).status);
-  initialStatus.toBe('appended');
+  expect((await nats.store.append(command)).status).toBe('appended');
   const appendSpy = vi.spyOn(nats.store, 'append');
   const response = await changeRead();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(404);
-  const refusal = expect(response.json());
-  refusal.toEqual({ status: MemberReply.NotFound, commandId: input.commandId });
-  const attempts = expect(appendSpy);
-  attempts.not.toHaveBeenCalled();
+  expect(response.statusCode).toBe(404);
+  expect(response.json()).toEqual({ status: MemberReply.NotFound, commandId: input.commandId });
+  expect(appendSpy).not.toHaveBeenCalled();
 }
 it.each([
   ['owner', 'human', 'invite'], ['admin', 'agent', 'invite'],
@@ -555,12 +473,9 @@ it.each([
 async function excludesInvalidInvitationRequestsFromAudit(body: typeof invalidBodies[number])
 {
   const appendSpy = vi.spyOn(nats.store, 'append');
-  const invalidStatus = expect((await request('POST', body)).statusCode);
-  invalidStatus.toBe(400);
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
-  const savedEvents = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  savedEvents.toEqual([]);
+  expect((await request('POST', body)).statusCode).toBe(400);
+  expect(appendSpy).not.toHaveBeenCalled();
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toEqual([]);
 }
 it.each(invalidBodies)('records no refusal audit for invalid invitation input %#',
   excludesInvalidInvitationRequestsFromAudit);
@@ -568,12 +483,9 @@ it.each(invalidBodies)('records no refusal audit for invalid invitation input %#
 async function excludesUntrustedInvitationRequestsFromAudit(orgId: string, origin: string)
 {
   const appendSpy = vi.spyOn(nats.store, 'append');
-  const untrustedStatus = expect((await request('POST', input, 'admin', orgId, origin)).statusCode);
-  untrustedStatus.toBe(403);
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
-  const savedEvents = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  savedEvents.toEqual([]);
+  expect((await request('POST', input, 'admin', orgId, origin)).statusCode).toBe(403);
+  expect(appendSpy).not.toHaveBeenCalled();
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toEqual([]);
 }
 it.each([
   ['other-org', 'https://app.example.test'],
@@ -603,14 +515,10 @@ async function excludesInvalidJoinHistoryFromAudit()
   const payload = { memberId, invitationId: created.invitationId,
     commandId: 'invalid-history-join', displayName: 'Person' };
   const response = await acceptInvitation(payload);
-  const invalidStatus = expect(response.statusCode);
-  invalidStatus.toBe(409);
-  const refusal = expect(response.json());
-  refusal.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.History });
-  const attemptedWrites = expect(appendSpy);
-  attemptedWrites.not.toHaveBeenCalled();
-  const originalHistory = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  originalHistory.toEqual([]);
+  expect(response.statusCode).toBe(409);
+  expect(response.json()).toEqual({ status: MemberReply.Refused, reason: MemberRefusal.History });
+  expect(appendSpy).not.toHaveBeenCalled();
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toEqual([]);
 }
 it('records neither a join nor refusal audit for invalid invitation history',
   excludesInvalidJoinHistoryFromAudit);
@@ -638,31 +546,24 @@ async function boundsJoinRefusalsPerDay()
   }
   const responses = await Promise.all(attempts);
   for (const response of responses) {
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(409);
+    expect(response.statusCode).toBe(409);
     const failure = expect(response.json());
     failure.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity, recorded: true });
   }
   const subject = `memberaudit-${memberId}`;
   const firstDay = await history(nats.store, subject, 'acme');
-  const firstDayCount = expect(firstDay);
-  firstDayCount.toHaveLength(1);
+  expect(firstDay).toHaveLength(1);
   const refusalRecord = expect(firstDay[0]?.event.data);
   refusalRecord.toMatchObject({ operation: RequestOperation.Join, reason: MemberRefusal.WrongIdentity });
   const payload = { memberId, invitationId: created.invitationId,
     commandId: 'wrong-account-next-day', displayName: 'Private name' };
   setInvitationTime(new Date('2026-10-02T12:00:00Z'));
   const repeatedResponse = await wrongAccountJoin(payload);
-  const retryReply = expect(repeatedResponse.json());
-  retryReply.toEqual(responses[0]!.json());
-  const refusalCount = expect(await history(nats.store, subject, 'acme'));
-  refusalCount.toHaveLength(2);
-  const rejectedStatus = expect((await wrongAccountJoin(payload, 'different-account')).statusCode);
-  rejectedStatus.toBe(409);
-  const secondDayCount = expect(await history(nats.store, subject, 'acme'));
-  secondDayCount.toHaveLength(3);
-  const invitationCount = expect(await records());
-  invitationCount.toHaveLength(1);
+  expect(repeatedResponse.json()).toEqual(responses[0]!.json());
+  expect(await history(nats.store, subject, 'acme')).toHaveLength(2);
+  expect((await wrongAccountJoin(payload, 'different-account')).statusCode).toBe(409);
+  expect(await history(nats.store, subject, 'acme')).toHaveLength(3);
+  expect(await records()).toHaveLength(1);
 }
 it('keeps one concurrent join refusal per account and UTC day across different command ids',
   boundsJoinRefusalsPerDay);
@@ -674,12 +575,9 @@ async function excludesForeignJoinFromAudit()
   const payload = { memberId, invitationId: created.invitationId,
     commandId: 'foreign-join', displayName: 'Private name' };
   const appendSpy = vi.spyOn(nats.store, 'append');
-  const foreignStatus = expect((await wrongAccountJoin(payload, 'admin', 'other-org')).statusCode);
-  foreignStatus.toBe(403);
-  const attempts = expect(appendSpy);
-  attempts.not.toHaveBeenCalled();
-  const savedEvents = expect(await history(nats.store, `memberaudit-${memberId}`, 'acme'));
-  savedEvents.toEqual([]);
+  expect((await wrongAccountJoin(payload, 'admin', 'other-org')).statusCode).toBe(403);
+  expect(appendSpy).not.toHaveBeenCalled();
+  expect(await history(nats.store, `memberaudit-${memberId}`, 'acme')).toEqual([]);
 }
 it('records no refusal audit for an acceptance from another organisation',
   excludesForeignJoinFromAudit);
@@ -690,8 +588,7 @@ async function rebuildsWrongAccountHistoryWithoutForeignRecords()
   const created = invitationResponse.json<{ invitationId: string }>();
   const payload = { memberId, invitationId: created.invitationId,
     commandId: 'wrong-account-rebuild', displayName: 'Private name' };
-  const rejectionStatus = expect((await wrongAccountJoin(payload)).statusCode);
-  rejectionStatus.toBe(409);
+  expect((await wrongAccountJoin(payload)).statusCode).toBe(409);
   const data = { memberId, originalCommandDigest: refusalDigest(input.commandId),
     operation: RequestOperation.Invite, inputDigest: 'a'.repeat(64), reason: MemberRefusal.AccessRefused };
   const foreign = { ...event('foreign-refusal', `memberaudit-${memberId}`, MemberRecord.Refused),
@@ -699,57 +596,42 @@ async function rebuildsWrongAccountHistoryWithoutForeignRecords()
   await nats.seed([foreign]);
   await prepareAuditProjection();
   const before = await organisationHistory();
-  const historyStatus = expect(before.statusCode);
-  historyStatus.toBe(200);
-  const cachePolicy = expect(before.headers['cache-control']);
-  cachePolicy.toBe('no-store');
-  const privateFields = expect(before.body);
-  privateFields.toContain(MemberRecord.Refused);
-  const foreignFields = expect(before.body);
-  foreignFields.toContain('"operation":"join"');
+  expect(before.statusCode).toBe(200);
+  expect(before.headers['cache-control']).toBe('no-store');
+  expect(before.body).toContain(MemberRecord.Refused);
+  expect(before.body).toContain('"operation":"join"');
   for (const privateValue of [email, 'private-address', 'Private name', 'another-account',
     'inputDigest', 'foreign-refusal', 'other-silo']) {
-    const hiddenEmail = expect(before.body);
-    hiddenEmail.not.toContain(privateValue);
+    expect(before.body).not.toContain(privateValue);
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   const logger = createLogger('invitation-audit-test');
   await rebuildAuditProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true });
   const after = await organisationHistory();
-  const rebuiltStatus = expect(after.statusCode);
-  rebuiltStatus.toBe(200);
-  const rebuiltHistory = expect(after.json());
-  rebuiltHistory.toEqual(before.json());
-  const attempts = expect(appendSpy);
-  attempts.not.toHaveBeenCalled();
+  expect(after.statusCode).toBe(200);
+  expect(after.json()).toEqual(before.json());
+  expect(appendSpy).not.toHaveBeenCalled();
 }
 it('rebuilds safe wrong-account HTTP history and excludes foreign refusal records',
   rebuildsWrongAccountHistoryWithoutForeignRecords);
 
 async function refusesMalformedRefusalReplay()
 {
-  const createdStatus = expect((await request('POST')).statusCode);
-  createdStatus.toBe(200);
+  expect((await request('POST')).statusCode).toBe(200);
   await prepareAuditProjection();
   const before = await organisationHistory();
-  const historyStatus = expect(before.statusCode);
-  historyStatus.toBe(200);
+  expect(before.statusCode).toBe(200);
   const malformed = { ...event('malformed-refusal', `memberaudit-${memberId}`,
     MemberRecord.Refused), silo: 'acme', data: { memberId, reason: privateLabel } };
   await nats.seed([malformed]);
   const logger = createLogger('invitation-audit-test');
-  const replay = expect(rebuildAuditProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true }));
-  await replay
+  await expect(rebuildAuditProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true }))
     .rejects.toThrow();
   const after = await organisationHistory();
-  const rejectedStatus = expect(after.statusCode);
-  rejectedStatus.toBe(200);
-  const unchangedHistory = expect(after.json());
-  unchangedHistory.toEqual(before.json());
-  const hiddenRecord = expect(after.body);
-  hiddenRecord.not.toContain('malformed-refusal');
-  const hiddenEmail = expect(after.body);
-  hiddenEmail.not.toContain('Private name');
+  expect(after.statusCode).toBe(200);
+  expect(after.json()).toEqual(before.json());
+  expect(after.body).not.toContain('malformed-refusal');
+  expect(after.body).not.toContain('Private name');
 }
 it('refuses malformed refusal replay and retains the previously authorised HTTP history',
   refusesMalformedRefusalReplay);
@@ -757,12 +639,9 @@ it('refuses malformed refusal replay and retains the previously authorised HTTP 
 async function refusesForeignAuditSession(url: string)
 {
   const response = await organisationHistory('admin', 'other-org', url);
-  const refusalStatus = expect(response.statusCode);
-  refusalStatus.toBe(403);
-  const refusalBody = expect(response.json());
-  refusalBody.toEqual({ status: MemberReply.Refused });
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
+  expect(response.statusCode).toBe(403);
+  expect(response.json()).toEqual({ status: MemberReply.Refused });
+  expect(response.headers['cache-control']).toBe('no-store');
 }
 it.each(['/api/org/history', '/api/conversations/private-chat/history'])(
   'refuses an extra sign-in identity from another organisation on %s', refusesForeignAuditSession,
@@ -815,20 +694,15 @@ async function refusesDirectoryWithoutCounts(
       headers['cookie'] = `${config.cookieName}=${encodeSession(config, caller)}`;
     }
     const response = await directoryApp.inject({ url: '/api/members', headers });
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(expected);
-    const accessReply = expect(response.json());
-    accessReply.toEqual({ status: MemberReply.Refused });
+    expect(response.statusCode).toBe(expected);
+    expect(response.json()).toEqual({ status: MemberReply.Refused });
     if (beforeHistoryRead.includes(guard)) {
-      const readCounter = expect(readPosition);
-      readCounter.not.toHaveBeenCalled();
+      expect(readPosition).not.toHaveBeenCalled();
     }
     if (guard === AccessGuard.Caller) {
-      const streamWatcher = expect(readStream);
-      streamWatcher.not.toHaveBeenCalled();
+      expect(readStream).not.toHaveBeenCalled();
     }
-    const readPositionSpy = expect(readPosition);
-    readPositionSpy.not.toHaveBeenCalledWith(undefined, expect.anything());
+    expect(readPosition).not.toHaveBeenCalledWith(undefined, expect.anything());
   } finally {
     await directoryApp.close();
   }

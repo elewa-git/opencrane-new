@@ -95,8 +95,7 @@ async function reissuesSavedProviderModel()
       const expectedClaims = {
         ...choice, task: 'chat_turn', turn: aliceTurn, thread: 'thread-alice',
       };
-      const checkedCheck = expect(checked);
-      checkedCheck.toMatchObject(expectedClaims);
+      expect(checked).toMatchObject(expectedClaims);
       link.socket.terminate();
       await link.settled();
       link = undefined;
@@ -121,8 +120,7 @@ async function reissuesSavedProviderModel()
     const starts = rows.filter(isStart);
     assert.equal(starts.length, 2);
     for (const row of starts) {
-      const dataCheck = expect(row.event.data);
-      dataCheck.toMatchObject(choice);
+      expect(row.event.data).toMatchObject(choice);
     }
   } finally {
     link?.socket.terminate();
@@ -218,11 +216,9 @@ async function deliversSavedModelToComputer(mode: typeof Execution.MemoryFree | 
       return requests.length === 1;
     }
     await until(hasExecuted, 2000);
-    const responseCheck = expect(requests[0]);
-    responseCheck.toMatchObject({ model: providerModel, threadId: 'thread-alice' });
+    expect(requests[0]).toMatchObject({ model: providerModel, threadId: 'thread-alice' });
     const claims = await tokens.verify(grants[0]!, turnTokenAudience);
-    const claimsCheck = expect(claims);
-    claimsCheck.toMatchObject({
+    expect(claims).toMatchObject({
       model: providerModel, providerId: 'primary', bindingSequence: 42,
     });
     const moved = {
@@ -236,8 +232,7 @@ async function deliversSavedModelToComputer(mode: typeof Execution.MemoryFree | 
     ]);
     await channel.renew('thread-alice');
     const renewed = await tokens.verify(grants[1]!, turnTokenAudience);
-    const renewedCheck = expect(renewed);
-    renewedCheck.toMatchObject({
+    expect(renewed).toMatchObject({
       model: providerModel, providerId: 'primary', bindingSequence: 42,
     });
     assert.equal(requests.length, 1);
@@ -407,19 +402,15 @@ async function closeSafeAcknowledgements(test: CloseCase)
       return fixture.messages.at(-1);
     }
     const refusal = { type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' };
-    const exchangeCheck = expect(await exchange(start));
-    exchangeCheck.toEqual(refusal);
+    expect(await exchange(start)).toEqual(refusal);
     if (test.timing !== duringToken)
       assert.equal(issuance.mock.calls.length, 0);
     issuance.mockClear();
     const reads = countReads(fixture.store);
-    const exchangeCheckAgain = expect(await exchange(start));
-    exchangeCheckAgain.toEqual(refusal);
+    expect(await exchange(start)).toEqual(refusal);
     const renewed = { ...start, sequence: 2, previousSequence: 1 };
-    const renewedReply = expect(await exchange(renewed));
-    renewedReply.toEqual({ ...refusal, sequence: 2 });
-    const issuanceCheck = expect(issuance);
-    issuanceCheck.not.toHaveBeenCalled();
+    expect(await exchange(renewed)).toEqual({ ...refusal, sequence: 2 });
+    expect(issuance).not.toHaveBeenCalled();
     expectNoWholeReads(reads.calls);
     const rows = await history(fixture.store, computerStream);
 
@@ -431,8 +422,7 @@ async function closeSafeAcknowledgements(test: CloseCase)
     const turns = rows.filter(isTurn);
     if (test.timing === beforeChange) {
       assert.equal(turns.length, 1);
-      const eventCheck = expect(turns[0]?.event);
-      eventCheck.toMatchObject({ type: SharedEvent.ComputerClosed,
+      expect(turns[0]?.event).toMatchObject({ type: SharedEvent.ComputerClosed,
         data: { status: WorkStatus.Failed, turnId: currentTurn } });
     } else {
       // Keep admitted work for cleanup until its computer confirms termination.
@@ -447,8 +437,7 @@ async function closeSafeAcknowledgements(test: CloseCase)
     const admitted = z.object({ type: z.literal(SessionFrame.Ack), sequence: z.literal(3),
       token: required, model: required });
     assert.equal(admitted.safeParse(ack).success, true);
-    const ackCheck = expect(ack);
-    ackCheck.not.toHaveProperty(SessionFrame.Refused);
+    expect(ack).not.toHaveProperty(SessionFrame.Refused);
     const replayed = await exchange(bob);
     assert.equal(admitted.safeParse(replayed).success, true);
   } finally {
@@ -500,8 +489,7 @@ async function keepsLateReports(subject: ClosingSubject)
         }
         await until(acknowledged, 2000);
         assert.equal(link.socket.readyState, link.socket.OPEN, link.rejection);
-        const atCheck = expect(fixture.messages.at(-1));
-        atCheck.toEqual({ type: SessionFrame.Ack, sequence: report.sequence });
+        expect(fixture.messages.at(-1)).toEqual({ type: SessionFrame.Ack, sequence: report.sequence });
       }
     }
     assert.equal(await reportPosition(fixture.store, 'test', computerIdExample), 4);
@@ -576,8 +564,7 @@ async function recordsBudgetAdmissionRefusal(failure: typeof noFailure | typeof 
       }
       await until(disconnected, 2000);
       await link.settled();
-      const messagesCheck = expect(fixture.messages);
-      messagesCheck.toEqual([{ type: SessionFrame.Resume, since: 0, approvalWaiting: true }]);
+      expect(fixture.messages).toEqual([{ type: SessionFrame.Resume, since: 0, approvalWaiting: true }]);
       await actor.configure(recoveredCeiling);
       fixture.messages.length = 0;
       link = await fixture.connect();
@@ -590,13 +577,11 @@ async function recordsBudgetAdmissionRefusal(failure: typeof noFailure | typeof 
       return fixture.messages.length >= 2;
     }
     await until(acknowledged, 2000);
-    const atCheck = expect(fixture.messages.at(-1));
-    atCheck.toEqual({ type: SessionFrame.Ack, sequence: 1,
+    expect(fixture.messages.at(-1)).toEqual({ type: SessionFrame.Ack, sequence: 1,
       refused: 'Turn stopped by a spending cap' });
     const decisions = await history(fixture.store, 'decision-*');
     assert.equal(decisions.length, 1);
-    const dataCheck = expect(decisions[0]!.event.data);
-    dataCheck.toMatchObject({
+    expect(decisions[0]!.event.data).toMatchObject({
       conversationId: ActorId.Alice, turnId: 'over-budget', requesterId: ActorId.Alice,
       assistantId: assistantIdExample, route: 'model', outcome: deny, reason: budgetExhausted,
     });
@@ -619,10 +604,8 @@ async function recordsBudgetAdmissionRefusal(failure: typeof noFailure | typeof 
       return fixture.messages.some(isAcknowledgement);
     }
     await until(refusedAgain, 2000);
-    const atCheckAgain = expect(fixture.messages.at(-1));
-    atCheckAgain.not.toHaveProperty('token');
-    const historyCheck = expect(await history(fixture.store, 'decision-*'));
-    historyCheck.toEqual(decisions);
+    expect(fixture.messages.at(-1)).not.toHaveProperty('token');
+    expect(await history(fixture.store, 'decision-*')).toEqual(decisions);
     const budgets = await history(fixture.store, 'budget-test');
 
     /** Detect a budget reservation that a refusal must never create. */
@@ -630,8 +613,7 @@ async function recordsBudgetAdmissionRefusal(failure: typeof noFailure | typeof 
     {
       return row.event.type === budgetReserved;
     }
-    const filterCheck = expect(budgets.filter(isReservation));
-    filterCheck.toEqual([]);
+    expect(budgets.filter(isReservation)).toEqual([]);
   } finally {
     link?.socket.terminate();
     await link?.settled();

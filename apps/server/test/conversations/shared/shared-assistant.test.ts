@@ -65,16 +65,12 @@ async function createsSharedAssistantOnce()
 {
   const response = await request(HttpMethod.Write, '/api/assistants', creation);
   assert.equal(response.statusCode, 200);
-  const responseJsonCheck = expect(response.json());
-  responseJsonCheck.toMatchObject({ status: WorkStatus.Appended, assistantId: 'team-shared' });
+  expect(response.json()).toMatchObject({ status: WorkStatus.Appended, assistantId: 'team-shared' });
   const retry = await request(HttpMethod.Write, '/api/assistants', creation);
-  const creationReplyCheck = expect(retry.json());
-  creationReplyCheck.toEqual(response.json());
+  expect(retry.json()).toEqual(response.json());
   const rows = await history(nats.store, 'assistant-team-shared', 'test');
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(1);
-  const firstPayloadCheck = expect(rows[0]?.event.data);
-  firstPayloadCheck.toEqual({ assistantId: 'team-shared', ownerId: AccessCase.Sales,
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.event.data).toEqual({ assistantId: 'team-shared', ownerId: AccessCase.Sales,
     kind: AssistantKind.Team, payingGroupId: AccessCase.Sales, name: 'Sales assistant', grants });
 }
 it('an admin creates a group assistant once with explicit grants', createsSharedAssistantOnce);
@@ -106,8 +102,7 @@ async function provisionsExplicitGrantsAndOneComputer()
   await claim.handle(created, db);
   await claim.handle(created, db);
   const lifecycle = await history(nats.store, 'computer-team-shared', 'test');
-  const lifecycleCheck = expect(lifecycle);
-  lifecycleCheck.toHaveLength(1);
+  expect(lifecycle).toHaveLength(1);
   const seed = modelGrantHandler(nats.store);
   await seed.handle(created, db);
   await seed.handle(created, db);
@@ -125,8 +120,7 @@ async function provisionsExplicitGrantsAndOneComputer()
   await runner.run(computers);
   const detail = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Bob);
   assert.equal(detail.statusCode, 200);
-  const detailJsonCheck = expect(detail.json());
-  detailJsonCheck.toMatchObject({ rows: [{ ownerId: AccessCase.Sales, kind: AssistantKind.Team,
+  expect(detail.json()).toMatchObject({ rows: [{ ownerId: AccessCase.Sales, kind: AssistantKind.Team,
     name: 'Sales assistant', status: WorkStatus.Claiming, generation: 1 }] });
   assert.equal((await auth.use('person', ActorId.Bob, 'shared_desktop', 'team-shared')).allowed, false);
 }
@@ -154,12 +148,10 @@ async function keepsGrantKindsDistinct()
   const expectedGrant = { resourceType: GrantResource.Model, resourceId: 'gpt-6.1-sol', relation: 'use' };
   await runner.run(groups);
   const currentGroups = await readGroups(db, 'test', AccessCase.Sales);
-  const currentGrantsCheck = expect(currentGroups[0]?.access.grants);
-  currentGrantsCheck.toContainEqual(expectedGrant);
+  expect(currentGroups[0]?.access.grants).toContainEqual(expectedGrant);
   await runner.rebuild(groups);
   const replayedGroups = await readGroups(db, 'test', AccessCase.Sales);
-  const replayedGrantsCheck = expect(replayedGroups[0]?.access.grants);
-  replayedGrantsCheck.toContainEqual(expectedGrant);
+  expect(replayedGroups[0]?.access.grants).toContainEqual(expectedGrant);
 }
 it('assistant and owning group keep distinct resource grants after replay',
   keepsGrantKindsDistinct);
@@ -187,10 +179,8 @@ async function refusesAnotherMembersPrivateSession()
     id: 'bob-resume', text: 'Resume Alice context',
   }, ActorId.Bob)).statusCode, 403);
   const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Bob);
-  const listBodyCheck = expect(list.body);
-  listBodyCheck.not.toContain('Private request from alice');
-  const listJsonCheck = expect(list.json());
-  listJsonCheck.toMatchObject({ rows: [{ conversationId: ActorId.Bob }] });
+  expect(list.body).not.toContain('Private request from alice');
+  expect(list.json()).toMatchObject({ rows: [{ conversationId: ActorId.Bob }] });
   const retry = { id: 'create-alice', conversationId: ActorId.Alice, assistantId: 'team-shared',
     payingGroupId: AccessCase.Sales };
   assert.equal((await request(HttpMethod.Write, '/api/conversations', retry, ActorId.Alice)).statusCode, 200);
@@ -248,12 +238,10 @@ async function refusesPrivateWebSocketRead()
     socket.send(JSON.stringify(subscription));
     const [code] = await closure;
     assert.equal(code, 1008);
-    const messagesCheck = expect(messages);
-    messagesCheck.toHaveLength(1);
+    expect(messages).toHaveLength(1);
     const receivedFrameCheck = expect(computerFrameSchema.parse(JSON.parse(messages[0]!)));
     receivedFrameCheck.toMatchObject({ type: SessionFrame.Refused });
-    const messageTextCheck = expect(messages.join(' '));
-    messageTextCheck.not.toContain('Private request from alice');
+    expect(messages.join(' ')).not.toContain('Private request from alice');
   } finally {
     socket.terminate();
     await new Promise<void>(closed);
@@ -275,30 +263,23 @@ async function refusesSwappedThreadAtAdmission()
   const context = { silo: 'test', computerId, assistantId: 'team-shared' };
   const alice = { conversationId: ActorId.Alice, turnId: 'message-alice',
     threadId: 'alice-thread', status: WorkStatus.Started, executionMode: Execution.Restricted };
-  const turnCheck = expect(turnCommand(nats.store, context, alice));
-  await turnCheck.rejects.toThrow('binding');
+  await expect(turnCommand(nats.store, context, alice)).rejects.toThrow('binding');
   const authorisedContext = { ...context, binding: auth.binding };
   const first = await turnCommand(nats.store, authorisedContext, alice);
-  const firstCheck = expect(first);
-  firstCheck.toMatchObject({ requesterId: ActorId.Alice, payingGroupId: AccessCase.Sales });
-  const swappedThreadCheck = expect(turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
-    turnId: 'message-bob' }));
-  await swappedThreadCheck.rejects.toThrow('Thread');
+  expect(first).toMatchObject({ requesterId: ActorId.Alice, payingGroupId: AccessCase.Sales });
+  await expect(turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
+    turnId: 'message-bob' })).rejects.toThrow('Thread');
   const bob = await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
     turnId: 'message-bob', threadId: 'bob-thread' });
-  const bobCheck = expect(bob);
-  bobCheck.toMatchObject({ requesterId: ActorId.Bob, payingGroupId: AccessCase.Sales });
-  const firstTurnCheck = expect(await turnCommand(nats.store, authorisedContext, alice));
-  firstTurnCheck.toEqual(first);
+  expect(bob).toMatchObject({ requesterId: ActorId.Bob, payingGroupId: AccessCase.Sales });
+  expect(await turnCommand(nats.store, authorisedContext, alice)).toEqual(first);
   const busy = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Alice);
-  const busyJsonCheck = expect(busy.json());
-  busyJsonCheck.toMatchObject({ rows: [{ busy: true }] });
+  expect(busy.json()).toMatchObject({ rows: [{ busy: true }] });
   await turnCommand(nats.store, authorisedContext, { ...alice, status: WorkStatus.Completed });
   await turnCommand(nats.store, authorisedContext, { ...alice, conversationId: ActorId.Bob,
     turnId: 'message-bob', threadId: 'bob-thread', status: WorkStatus.Completed });
   const idle = await request(HttpMethod.Read, '/api/assistants/team-shared', undefined, ActorId.Alice);
-  const idleJsonCheck = expect(idle.json());
-  idleJsonCheck.toMatchObject({ rows: [{ busy: false }] });
+  expect(idle.json()).toMatchObject({ rows: [{ busy: false }] });
 }
 it('admits concurrent requester threads and refuses a thread previously bound to another member',
   refusesSwappedThreadAtAdmission);
@@ -318,8 +299,7 @@ async function keepsAuthorisedPayerImmutable()
     payingGroupId: 'support' };
   assert.equal((await request(HttpMethod.Write, '/api/conversations', changed, ActorId.Alice)).statusCode, 403);
   const original = await history(nats.store, 'conversation-alice', 'test');
-  const originalPayloadCheck = expect(original[0]?.event.data);
-  originalPayloadCheck.toMatchObject({ payingGroupId: AccessCase.Sales });
+  expect(original[0]?.event.data).toMatchObject({ payingGroupId: AccessCase.Sales });
 }
 it('refuses switching to another authorised payer on a retry', keepsAuthorisedPayerImmutable);
 
@@ -329,16 +309,12 @@ async function ignoresOtherMembersPendingChanges()
     teamId: AccessCase.Sales, memberId: 'carol', addedBy: ActorId.Owner,
   }, false);
   const transcript = await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Alice);
-  const transcriptStatusCodeCheck = expect(transcript.statusCode, transcript.body);
-  transcriptStatusCodeCheck.toBe(200);
+  expect(transcript.statusCode, transcript.body).toBe(200);
   const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
-  const listStatusCodeCheck = expect(list.statusCode, list.body);
-  listStatusCodeCheck.toBe(200);
-  const listJsonCheck = expect(list.json());
-  listJsonCheck.toMatchObject({ rows: [{ conversationId: ActorId.Alice }] });
+  expect(list.statusCode, list.body).toBe(200);
+  expect(list.json()).toMatchObject({ rows: [{ conversationId: ActorId.Alice }] });
   const assistants = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
-  const assistantsStatusCodeCheck = expect(assistants.statusCode, assistants.body);
-  assistantsStatusCodeCheck.toBe(200);
+  expect(assistants.statusCode, assistants.body).toBe(200);
   const receipt = await request(HttpMethod.Read, '/api/assistants/team-shared/changes/create-shared',
     undefined, ActorId.Bob);
   assert.equal(receipt.statusCode, 403);
@@ -381,8 +357,7 @@ async function retriesOwnPendingMembership()
     const transcript = await request(HttpMethod.Read, '/api/conversations/alice/messages', undefined, ActorId.Alice);
     assert.equal(transcript.statusCode, 503);
     const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
-    const listStatusCodeCheck = expect(list.statusCode, list.body);
-    listStatusCodeCheck.toBe(503);
+    expect(list.statusCode, list.body).toBe(503);
     const selection = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
     assert.equal(selection.statusCode, 503);
     const closed = socketClose(socket);
@@ -390,8 +365,7 @@ async function retriesOwnPendingMembership()
       conversationId: ActorId.Alice, since: 0 };
     socket.send(JSON.stringify(subscription));
     assert.equal((await closed)[0], 1013);
-    const messageTextCheck = expect(messages.join(' '));
-    messageTextCheck.not.toContain(SessionFrame.Refused);
+    expect(messages.join(' ')).not.toContain(SessionFrame.Refused);
   } finally {
     socket.terminate();
     await new Promise<void>(closeServer);
@@ -427,15 +401,12 @@ async function readsAfterPayerRemoval()
   });
   const transcript = await request(HttpMethod.Read, '/api/conversations/billing-session/messages',
     undefined, ActorId.Alice);
-  const transcriptStatusCodeCheck = expect(transcript.statusCode, transcript.body);
-  transcriptStatusCodeCheck.toBe(200);
+  expect(transcript.statusCode, transcript.body).toBe(200);
   const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Alice);
   assert.equal(list.statusCode, 200);
-  const listBodyCheck = expect(list.body);
-  listBodyCheck.toContain('billing-session');
+  expect(list.body).toContain('billing-session');
   const assistants = await request(HttpMethod.Read, '/api/assistants', undefined, ActorId.Alice);
-  const assistantsStatusCodeCheck = expect(assistants.statusCode, assistants.body);
-  assistantsStatusCodeCheck.toBe(200);
+  expect(assistants.statusCode, assistants.body).toBe(200);
   const selection = assistants.json<{
     rows: { assistantId: string; canStartSession: boolean }[];
   }>();
@@ -462,8 +433,7 @@ async function listsSixtyTeamSessions()
     const input = { id: `create-${conversationId}`, conversationId,
       assistantId: 'team-shared', payingGroupId: AccessCase.Sales };
     const response = await request(HttpMethod.Write, '/api/conversations', input, ActorId.Alice);
-    const responseStatusCodeCheck = expect(response.statusCode, response.body);
-    responseStatusCodeCheck.toBe(200);
+    expect(response.statusCode, response.body).toBe(200);
     const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
   }
@@ -480,26 +450,21 @@ async function listsSixtyTeamSessions()
         url += `?cursor=${encodeURIComponent(nextCursor)}`;
       const response = await request(HttpMethod.Read, url, undefined, ActorId.Alice);
       const elapsed = performance.now() - started;
-      const responseStatusCodeCheck = expect(response.statusCode, response.body);
-      responseStatusCodeCheck.toBe(200);
+      expect(response.statusCode, response.body).toBe(200);
       const result = response.json<{ rows: { conversationId: string }[];
         nextCursor: string | null }>();
-      const resultRowsLengthCheck = expect(result.rows.length);
-      resultRowsLengthCheck.toBeLessThanOrEqual(20);
+      expect(result.rows.length).toBeLessThanOrEqual(20);
       rows.push(...result.rows);
       nextCursor = result.nextCursor;
-      const elapsedCheck = expect(elapsed);
-      elapsedCheck.toBeLessThan(3000);
-      const readCountCheck = expect(reads.mock.calls.length);
-      readCountCheck.toBeLessThan(140);
+      expect(elapsed).toBeLessThan(3000);
+      expect(reads.mock.calls.length).toBeLessThan(140);
     } while (nextCursor);
     function isTeamList(row: typeof rows[number])
     {
       return row.conversationId.startsWith('team-list-');
     }
     const teamRows = rows.filter(isTeamList);
-    const teamRowsCheck = expect(teamRows);
-    teamRowsCheck.toHaveLength(60);
+    expect(teamRows).toHaveLength(60);
     function conversationId(row: typeof rows[number])
     {
       return row.conversationId;
@@ -534,8 +499,7 @@ async function refusesRevokedOwnerGroupBeforeIamCatchesUp()
     .statusCode, 403);
   const list = await request(HttpMethod.Read, '/api/conversations', undefined, ActorId.Bob);
   assert.equal(list.statusCode, 200);
-  const listJsonCheck = expect(list.json());
-  listJsonCheck.toEqual({ rows: [], nextCursor: null });
+  expect(list.json()).toEqual({ rows: [], nextCursor: null });
 }
 it('refuses a revoked assistant audience even with a different authorised payer and stale IAM',
   refusesRevokedOwnerGroupBeforeIamCatchesUp);
@@ -553,16 +517,13 @@ async function serialisesRepeatedCreation()
   }
   const statuses = results.map(status);
   statuses.sort();
-  const statusesCheck = expect(statuses);
-  statusesCheck.toEqual([200, 409]);
+  expect(statuses).toEqual([200, 409]);
   const rows = await history(nats.store, 'assistant-team-race', 'test');
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(1);
+  expect(rows).toHaveLength(1);
   const claim = lifecycleHandlers(nats.store)[1];
   await claim.handle(rows[0]!.event, pgDb(dbs.queue));
   await claim.handle(rows[0]!.event, pgDb(dbs.queue));
-  const claimedComputersCheck = expect(await history(nats.store, 'computer-team-race', 'test'));
-  claimedComputersCheck.toHaveLength(1);
+  expect(await history(nats.store, 'computer-team-race', 'test')).toHaveLength(1);
   assert.equal((await request(HttpMethod.Write, '/api/assistants', {
     ...first, grants: [{ resourceType: GrantResource.Model, resourceId: 'gpt-6-luna' }],
   })).statusCode, 409);
@@ -693,15 +654,12 @@ const refusesMismatchedTeamModeBeforeAccessCheck = async (mode: string | undefin
     refusedCheck.toMatchObject({ refused: 'Execution mode mismatch' });
     refusedCheck.not.toHaveProperty('token');
     refusedCheck.not.toHaveProperty('context');
-    const fenceCheck = expect(fence);
-    fenceCheck.not.toHaveBeenCalled();
+    expect(fence).not.toHaveBeenCalled();
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    const lastPayloadCheck = expect(rows.at(-1)?.event.data);
-    lastPayloadCheck.toMatchObject({ status: WorkStatus.Failed });
+    expect(rows.at(-1)?.event.data).toMatchObject({ status: WorkStatus.Failed });
     const admitted = await test.report(ActorId.Bob, `right-mode-${mode}`, SharedEvent.TurnStarted, {
       threadId: 'right-mode-thread', executionMode: Execution.Restricted });
-    const admittedCheck = expect(admitted);
-    admittedCheck.toHaveProperty('token');
+    expect(admitted).toHaveProperty('token');
     await test.report(ActorId.Bob, `right-mode-${mode}`, SharedEvent.TurnCompleted);
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
   } finally {
@@ -727,13 +685,11 @@ const refusesPrivateThreadReuseByTheSameRequester = async () =>
     await test.report(ActorId.Alice, 'thread-first', SharedEvent.TurnCompleted);
     const refused = await test.report(ActorId.Alice, 'thread-second', SharedEvent.TurnStarted, {
       threadId: 'reused-private', executionMode: Execution.Restricted });
-    const refusedCheck = expect(refused);
-    refusedCheck.toMatchObject({ refused: 'Private thread reused' });
+    expect(refused).toMatchObject({ refused: 'Private thread reused' });
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
-    const turnCheck = expect(turnCommand(nats.store, test.context, { conversationId: 'thread-reuse-bob',
+    await expect(turnCommand(nats.store, test.context, { conversationId: 'thread-reuse-bob',
       turnId: 'thread-bob', threadId: 'reused-private', status: WorkStatus.Started,
-      executionMode: Execution.Restricted }));
-    await turnCheck.rejects.toThrow('another requester');
+      executionMode: Execution.Restricted })).rejects.toThrow('another requester');
     const closed = socketClose(test.link.socket);
     const reusedThread = { threadId: 'reused-private', executionMode: Execution.Restricted };
     await test.report(ActorId.Bob, 'thread-bob', SharedEvent.TurnStarted, reusedThread);
@@ -762,8 +718,7 @@ const sendsOnlyAliceSCompletedExchangeAfterAdmission = async () =>
     await test.post(ActorId.Alice, 'context-next');
     const ack = await test.report(ActorId.Alice, 'context-next', SharedEvent.TurnStarted, {
       threadId: 'context-next-thread', executionMode: Execution.Restricted });
-    const ackCheck = expect(ack);
-    ackCheck.toHaveProperty('context');
+    expect(ack).toHaveProperty('context');
     const text = JSON.stringify(ack);
     const textCheck = expect(text);
     textCheck.toContain('alice-request-canary');
@@ -772,8 +727,7 @@ const sendsOnlyAliceSCompletedExchangeAfterAdmission = async () =>
     await test.post(ActorId.Bob, 'context-bob');
     const bob = await test.report(ActorId.Bob, 'context-bob', SharedEvent.TurnStarted, {
       threadId: 'context-bob-thread', executionMode: Execution.Restricted });
-    const bobTextCheck = expect(JSON.stringify(bob));
-    bobTextCheck.not.toContain('alice-');
+    expect(JSON.stringify(bob)).not.toContain('alice-');
     await test.post(ActorId.Alice, 'context-tools', 'tools', true);
     const tools = await test.report(ActorId.Alice, 'context-tools', SharedEvent.TurnStarted, {
       threadId: 'context-tools-thread', executionMode: Execution.MemoryFree });
@@ -819,8 +773,7 @@ const readsLongPrivateContextOnlyAfterTheTurn = async () =>
       const ackCheck = expect(ack);
       ackCheck.toHaveProperty('context');
       ackCheck.toHaveProperty('token');
-      const accessDeadlineCheck = expect(fence.mock.calls[0]?.[2]);
-      accessDeadlineCheck.toEqual(['member-alice', `assistant-${test.context.assistantId}`,
+      expect(fence.mock.calls[0]?.[2]).toEqual(['member-alice', `assistant-${test.context.assistantId}`,
         'team-private-long-context', 'team-private-long-context']);
       const opened = fence.mock.invocationCallOrder[0]!;
       const turnAppendIndex = appends.mock.calls.findIndex(isTurnAppend);
@@ -890,8 +843,7 @@ const storesTheMemoryFreeRequestAndRefusesChanged = async () =>
     const url = '/api/conversations/request-mode-alice/messages';
     const posted = await request(HttpMethod.Write, url, { id: 'requested-tools', text: 'tools',
       executionMode: Execution.MemoryFree }, ActorId.Alice);
-    const postedStatusCodeCheck = expect(posted.statusCode, posted.body);
-    postedStatusCodeCheck.toBe(200);
+    expect(posted.statusCode, posted.body).toBe(200);
     const retry = { id: 'requested-tools', text: 'tools' };
     const changed = await request(HttpMethod.Write, url, retry, ActorId.Alice);
     assert.equal(changed.statusCode, 409);
@@ -901,8 +853,7 @@ const storesTheMemoryFreeRequestAndRefusesChanged = async () =>
       assert.equal(rejected.statusCode, 400);
     }
     const rows = await history(nats.store, 'conversation-request-mode-alice', 'test');
-    const lastPayloadCheck = expect(rows.at(-1)?.event.data);
-    lastPayloadCheck.toMatchObject({ executionMode: Execution.MemoryFree });
+    expect(rows.at(-1)?.event.data).toMatchObject({ executionMode: Execution.MemoryFree });
   } finally {
     await test.close();
   }
@@ -1015,13 +966,11 @@ async function refusesOnlyTheTurnWhenPrivateContextIsUnavailable()
     ackCheck.not.toHaveProperty('context');
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    const lastEventCheck = expect(rows.at(-1)?.event);
-    lastEventCheck.toMatchObject({ type: SharedEvent.ComputerClosed,
+    expect(rows.at(-1)?.event).toMatchObject({ type: SharedEvent.ComputerClosed,
       data: { turnId: 'context-unavailable-turn', status: WorkStatus.Failed } });
     const bob = await test.report(ActorId.Bob, 'context-available-turn', SharedEvent.TurnStarted, {
       threadId: 'context-available-thread', executionMode: Execution.Restricted });
-    const bobCheck = expect(bob);
-    bobCheck.toHaveProperty('token');
+    expect(bob).toHaveProperty('token');
   } finally {
     reads.mockRestore();
     appends.mockRestore();
@@ -1053,8 +1002,7 @@ async function refusesRemovedBridgeRequester(testCase: typeof removedBridgeCases
       executionMode: testCase.personal ? Execution.MemoryFree : Execution.Restricted };
     if (testCase.repeat) {
       const first = await test.report(ActorId.Alice, turnId, SharedEvent.TurnStarted, start);
-      const firstCheck = expect(first);
-      firstCheck.toHaveProperty('token');
+      expect(first).toHaveProperty('token');
     }
     await append('member-alice', 'member.removed', {
       memberId: ActorId.Alice, removedBy: ActorId.Owner,
@@ -1064,8 +1012,7 @@ async function refusesRemovedBridgeRequester(testCase: typeof removedBridgeCases
       email: 'alice@example.test', invitedBy: ActorId.Owner,
       invitedIdentity: { issuer: config.issuerUrl, sub: ActorId.Alice },
     }, false);
-    const memberAccessCheck = expect(await auth.check(ActorId.Alice, AccessRole.Member));
-    memberAccessCheck.toMatchObject({ allowed: true });
+    expect(await auth.check(ActorId.Alice, AccessRole.Member)).toMatchObject({ allowed: true });
     const refused = await test.report(ActorId.Alice, turnId, SharedEvent.TurnStarted, start);
     assert.equal(test.link.rejection, undefined);
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
@@ -1164,18 +1111,15 @@ async function refusesAllAssistantRoutesAfterRemoval()
       memberId: ActorId.Alice, role: AccessRole.Admin, invitationId: 'assistant-later-invite',
       email: 'alice@example.test', invitedBy: ActorId.Owner,
     }, false);
-    const adminAccessCheck = expect(await auth.check(ActorId.Alice, AccessRole.Admin));
-    adminAccessCheck.toMatchObject({ allowed: true });
+    expect(await auth.check(ActorId.Alice, AccessRole.Admin)).toMatchObject({ allowed: true });
     for (const url of routes) {
       const response = await request(HttpMethod.Read, url, undefined, ActorId.Alice);
-      const responseStatusCodeCheck = expect(response.statusCode, `${url}: ${response.body}`);
-      responseStatusCodeCheck.toBe(403);
+      expect(response.statusCode, `${url}: ${response.body}`).toBe(403);
     }
     const before = await nats.store.head('assistant-team-removed-write');
     const payload = { ...creation, commandId: 'removed-create', assistantId: 'team-removed-write' };
     const response = await request(HttpMethod.Write, '/api/assistants', payload, ActorId.Alice);
-    const responseStatusCodeCheck = expect(response.statusCode, response.body);
-    responseStatusCodeCheck.toBe(403);
+    expect(response.statusCode, response.body).toBe(403);
     assert.equal(await nats.store.head('assistant-team-removed-write'), before);
   } finally {
     await test.close();
@@ -1261,10 +1205,8 @@ async function sharesOnlyChildHistory()
     nextCheck.toMatchObject({ context: { exchanges: [{ member: 'Reviewed source',
       assistant: ['Shared answer'] }], omittedExchanges: 0 } });
     const retry = await test.childReport(ActorId.Bob, 'shared-next', SharedEvent.TurnStarted);
-    const retryContextCheck = expect(retry?.['context']);
-    retryContextCheck.toEqual(next?.['context']);
-    const privateReaderCheck = expect(privateReader);
-    privateReaderCheck.not.toHaveBeenCalled();
+    expect(retry?.['context']).toEqual(next?.['context']);
+    expect(privateReader).not.toHaveBeenCalled();
     const rows = await history(nats.store, `conversation-${test.conversationId}`, 'test');
     function isFirstInput(row: typeof rows[number])
     {
@@ -1274,8 +1216,7 @@ async function sharesOnlyChildHistory()
     const conversation: AgentSession = { ...test.created,
       createdAt: firstMessage.event.time, assistantKind: AssistantKind.Team };
     const frame = turnMessage(conversation, rows, [], firstMessage, Execution.Restricted);
-    const frameCheck = expect(frame);
-    frameCheck.toMatchObject({ text: 'Reviewed source', sharingClass: 'shared_only' });
+    expect(frame).toMatchObject({ text: 'Reviewed source', sharingClass: 'shared_only' });
     const textEvents: readonly string[] = [SharedEvent.MessagePosted, SharedEvent.MessageCompleted];
     const savedText: string[] = [];
     for (const row of rows) {
@@ -1284,10 +1225,8 @@ async function sharesOnlyChildHistory()
       }
     }
     const exposed = JSON.stringify([test.frames, frame, rows, savedText]);
-    const exposedCheck = expect(exposed);
-    exposedCheck.not.toMatch(/private-canary|parent-author-canary|parent-other-canary/u);
-    const contextTextCheck = expect(JSON.stringify(next?.['context']));
-    contextTextCheck.not.toMatch(/alice|bob|example.test/u);
+    expect(exposed).not.toMatch(/private-canary|parent-author-canary|parent-other-canary/u);
+    expect(JSON.stringify(next?.['context'])).not.toMatch(/alice|bob|example.test/u);
   } finally {
     vi.restoreAllMocks();
     await test.close();
@@ -1317,11 +1256,9 @@ async function refusesMismatchedSharedHistory(sharedCreation: boolean)
     ackCheck.toMatchObject({ refused: 'Turn context mismatch' });
     ackCheck.not.toHaveProperty('token');
     ackCheck.not.toHaveProperty('context');
-    const privateReaderCheck = expect(privateReader);
-    privateReaderCheck.not.toHaveBeenCalled();
+    expect(privateReader).not.toHaveBeenCalled();
     const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
-    const lastEventCheck = expect(rows.at(-1)?.event);
-    lastEventCheck.toMatchObject({ type: SharedEvent.ComputerClosed,
+    expect(rows.at(-1)?.event).toMatchObject({ type: SharedEvent.ComputerClosed,
       data: { turnId, status: WorkStatus.Failed } });
   } finally {
     vi.restoreAllMocks();
@@ -1350,8 +1287,7 @@ async function rejectsOutputForRefusedChild(testCase: typeof refusedChildReports
     await append(`conversation-${test.conversationId}`, 'conversation.closed', {
       conversationId: test.conversationId, closedBy: ActorId.Alice });
     const refused = await test.childReport(ActorId.Alice, turnId, SharedEvent.TurnStarted);
-    const refusedCheck = expect(refused);
-    refusedCheck.toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
+    expect(refused).toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
     const beforeReport = await nats.store.head();
     const closed = socketClose(test.link.socket);
     const extra = { conversationId: test.conversationId, threadId: `${turnId}-thread`,
@@ -1391,25 +1327,21 @@ async function acceptsLateSharedChildFailureAfterCleanup()
     await cleanClosedConversation(chat!, closedChat, new Set<string>(), connection);
 
     const start = await test.childReport(ActorId.Alice, turnId, SharedEvent.TurnStarted);
-    const startCheck = expect(start);
-    startCheck.toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
+    expect(start).toEqual({ type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' });
     const failure = await test.report(ActorId.Alice, turnId, SharedEvent.TurnFailed, {
       conversationId: test.conversationId, threadId: `${turnId}-thread`,
       executionMode: Execution.Restricted,
     });
-    const failureCheck = expect(failure);
-    failureCheck.toEqual({ type: SessionFrame.Ack, sequence: 2 });
+    expect(failure).toEqual({ type: SessionFrame.Ack, sequence: 2 });
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
 
     await test.post(ActorId.Bob, 'late-shared-close-bob-input');
     const bobStart = await test.report(ActorId.Bob, 'late-shared-close-bob-input',
       SharedEvent.TurnStarted, { threadId: 'bob-thread', executionMode: Execution.Restricted });
-    const bobStartCheck = expect(bobStart);
-    bobStartCheck.toHaveProperty('token');
+    expect(bobStart).toHaveProperty('token');
     const bobEnd = await test.report(ActorId.Bob, 'late-shared-close-bob-input',
       SharedEvent.TurnCompleted);
-    const bobEndCheck = expect(bobEnd);
-    bobEndCheck.toEqual({ type: SessionFrame.Ack, sequence: 4 });
+    expect(bobEnd).toEqual({ type: SessionFrame.Ack, sequence: 4 });
     assert.equal(test.link.socket.readyState, WebSocket.OPEN);
   } finally {
     await test.close();

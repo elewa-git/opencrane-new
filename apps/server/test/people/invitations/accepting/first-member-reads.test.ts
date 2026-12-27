@@ -109,10 +109,8 @@ async function joinedReader(role: typeof MemberRole.Admin | typeof MemberRole.Me
   await invite({ role, invitedIdentity: undefined, expiresAt: tomorrow.toISOString() });
   const signedIn = currentTestSession();
   const joined = await accept(input, signedIn);
-  const joinStatus = expect(joined.statusCode, joined.body);
-  joinStatus.toBe(200);
-  const joinReply = expect(joined.json());
-  joinReply.toMatchObject({ status: MemberReply.Joined });
+  expect(joined.statusCode, joined.body).toBe(200);
+  expect(joined.json()).toMatchObject({ status: MemberReply.Joined });
   return memberReader(signedIn);
 }
 
@@ -124,21 +122,16 @@ async function readsAsNewAdmin(membersProjected: boolean)
       await runner.run(members);
     }
     const applying = await reader.read('/api/members');
-    const applyingStatus = expect(applying.statusCode);
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
 
     await reader.applyMember();
     const accepted = await reader.read('/api/members');
-    const acceptedStatus = expect(accepted.statusCode);
-    acceptedStatus.toBe(200);
+    expect(accepted.statusCode).toBe(200);
     const directory = memberDirectorySchema.parse(accepted.json());
-    const invitePermission = expect(directory.permissions.invite);
-    invitePermission.toBe(true);
+    expect(directory.permissions.invite).toBe(true);
     const adminRow = { memberId: 'alice', role: MemberRole.Admin };
-    const rows = expect(directory.rows);
-    rows.toContainEqual(expect.objectContaining(adminRow));
+    expect(directory.rows).toContainEqual(expect.objectContaining(adminRow));
   } finally {
     await reader.close();
   }
@@ -149,31 +142,22 @@ async function limitsNewMemberToHeader()
   try {
     const header = '/api/members/alice';
     const applying = await reader.read(header);
-    const applyingStatus = expect(applying.statusCode);
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
     const otherHeader = await reader.read('/api/members/admin');
-    const alternateStatus = expect(otherHeader.statusCode);
-    alternateStatus.toBe(425);
-    const alternateReply = expect(otherHeader.json());
-    alternateReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(otherHeader.statusCode).toBe(425);
+    expect(otherHeader.json()).toEqual({ status: MemberReply.AccessApplying });
     const directory = await reader.read('/api/members');
-    const directoryStatus = expect(directory.statusCode);
-    directoryStatus.toBe(403);
+    expect(directory.statusCode).toBe(403);
 
     await reader.applyMember();
     const accepted = await reader.read(header);
-    const acceptedStatus = expect(accepted.statusCode);
-    acceptedStatus.toBe(200);
-    const acceptedReply = expect(accepted.json());
-    acceptedReply.toEqual({ memberId: 'alice', displayName: 'Alice', role: MemberRole.Member,
+    expect(accepted.statusCode).toBe(200);
+    expect(accepted.json()).toEqual({ memberId: 'alice', displayName: 'Alice', role: MemberRole.Member,
       permissions: { changeRole: false, remove: false, manageOwnership: false } });
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }
@@ -186,8 +170,7 @@ async function saveMemberEvent(memberId: string, type: string, data: EventPayloa
     time: clock.toISOString(), principal: { kind: PrincipalKind.Human, id: session.sub }, data };
   const expectedSequence = await nats.store.head(subject);
   const append = await nats.store.append({ event: saved, expectedSequence });
-  const appendStatus = expect(append.status);
-  appendStatus.toBe(MemberReply.Appended);
+  expect(append.status).toBe(MemberReply.Appended);
   return saved;
 }
 
@@ -198,8 +181,7 @@ async function refusesAmbiguousMembership(partialTable: boolean)
   await invite({ expiresAt });
   const signedIn = currentTestSession();
   const join = await accept(input, signedIn);
-  const joinStatus = expect(join.statusCode, join.body);
-  joinStatus.toBe(200);
+  expect(join.statusCode, join.body).toBe(200);
   const reader = await memberReader(signedIn);
   try {
     await reader.applyMember();
@@ -212,10 +194,8 @@ async function refusesAmbiguousMembership(partialTable: boolean)
       await runner.run(members);
     }
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }
@@ -236,26 +216,19 @@ async function readsAsReturningAdmin()
     await saveMemberEvent('returning', MemberRecord.Invited, data);
     const signedIn = currentTestSession();
     const joined = await accept(returning, signedIn);
-    const joinStatus = expect(joined.statusCode, joined.body);
-    joinStatus.toBe(200);
+    expect(joined.statusCode, joined.body).toBe(200);
     const applying = await reader.read('/api/members');
-    const applyingStatus = expect(applying.statusCode);
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
 
     await reader.applyMember('returning');
     const response = await reader.read('/api/members');
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(200);
+    expect(response.statusCode).toBe(200);
     const directory = memberDirectorySchema.parse(response.json());
     const memberIds = directory.rows.map(directoryMemberId);
-    const returningMember = expect(memberIds);
-    returningMember.toContain('returning');
-    const otherMember = expect(memberIds);
-    otherMember.not.toContain('alice');
-    const invitePermission = expect(directory.permissions.invite);
-    invitePermission.toBe(true);
+    expect(memberIds).toContain('returning');
+    expect(memberIds).not.toContain('alice');
+    expect(directory.permissions.invite).toBe(true);
   } finally {
     await reader.close();
   }
@@ -272,10 +245,8 @@ async function refusesPastReceipt()
   try {
     await runner.run(members);
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }
@@ -312,10 +283,8 @@ async function refusesBacklog()
   const reader = await memberReader();
   try {
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }
@@ -337,30 +306,22 @@ async function readsAsNewOwner()
   const reader = await memberReader();
   try {
     const applying = await reader.read('/api/members');
-    const applyingStatus = expect(applying.statusCode);
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
     await runner.run(members);
     const waitingForPermission = await reader.read('/api/members');
-    const permissionStatus = expect(waitingForPermission.statusCode);
-    permissionStatus.toBe(425);
-    const permissionReply = expect(waitingForPermission.json());
-    permissionReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(waitingForPermission.statusCode).toBe(425);
+    expect(waitingForPermission.json()).toEqual({ status: MemberReply.AccessApplying });
     const ownership = await saveOwnershipSeed([firstOwnerId]);
     await reader.applyMember(firstOwnerId);
     const waitingForOwnership = await reader.read('/api/members');
-    const ownershipStatus = expect(waitingForOwnership.statusCode);
-    ownershipStatus.toBe(425);
-    const ownershipReply = expect(waitingForOwnership.json());
-    ownershipReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(waitingForOwnership.statusCode).toBe(425);
+    expect(waitingForOwnership.json()).toEqual({ status: MemberReply.AccessApplying });
     await reader.apply(ownership);
     const accepted = await reader.read('/api/members');
-    const acceptedStatus = expect(accepted.statusCode);
-    acceptedStatus.toBe(200);
+    expect(accepted.statusCode).toBe(200);
     const directory = memberDirectorySchema.parse(accepted.json());
-    const invitePermission = expect(directory.permissions.invite);
-    invitePermission.toBe(true);
+    expect(directory.permissions.invite).toBe(true);
   } finally {
     await reader.close();
   }
@@ -390,20 +351,16 @@ async function waitsForOwnershipSavedDuringRead()
     const readStreamSpy = vi.spyOn(nats.store, 'readStream');
     readStreamSpy.mockImplementation(readStream);
     const applying = await reader.read('/api/members');
-    const applyingStatus = expect(applying.statusCode, reader.logs.join(''));
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode, reader.logs.join('')).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
     if (!ownership)
       throw new Error('Expected the ownership worker to save the seed');
     await reader.apply(ownership);
 
     const ready = await reader.read('/api/members');
-    const readyStatus = expect(ready.statusCode);
-    readyStatus.toBe(200);
+    expect(ready.statusCode).toBe(200);
     const directory = memberDirectorySchema.parse(ready.json());
-    const invitePermission = expect(directory.permissions.invite);
-    invitePermission.toBe(true);
+    expect(directory.permissions.invite).toBe(true);
   } finally {
     await reader.close();
   }
@@ -474,10 +431,8 @@ async function refusesUnconfirmedJoin(guard: GuardCase)
     const refused = await reader.read('/api/members');
     const expected = guard === GuardCase.WrongStream ? 503 : 403;
     const body = { status: guard === GuardCase.WrongStream ? MemberReply.Unavailable : MemberReply.Refused };
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(expected);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual(body);
+    expect(refused.statusCode).toBe(expected);
+    expect(refused.json()).toEqual(body);
   } finally {
     await reader.close();
   }
@@ -490,8 +445,7 @@ async function refusesMissingProjectedJoin()
   await invite({ expiresAt });
   await runner.run(members);
   const joined = await accept(input, currentTestSession());
-  const joinStatus = expect(joined.statusCode, joined.body);
-  joinStatus.toBe(200);
+  expect(joined.statusCode, joined.body).toBe(200);
   const sequence = await nats.store.head('member-alice');
   // Simulate a broken rebuild that advanced past the join but left only the invitation.
   const update = "UPDATE projection_checkpoints SET sequence = $1 WHERE name = 'members'";
@@ -499,10 +453,8 @@ async function refusesMissingProjectedJoin()
   const reader = await memberReader();
   try {
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }
@@ -536,17 +488,12 @@ function receiptUnavailable()
 function expectReceiptOutage(response: Awaited<ReturnType<FastifyInstance['inject']>>,
   lines: string[])
 {
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(503);
-  const responseBody = expect(response.json());
-  responseBody.toEqual({ status: MemberReply.Unavailable });
+  expect(response.statusCode).toBe(503);
+  expect(response.json()).toEqual({ status: MemberReply.Unavailable });
   const logs = lines.join('');
-  const reasonLogged = expect(logs);
-  reasonLogged.toContain('"reason":"iam_unavailable"');
-  const dependencyLogged = expect(logs);
-  dependencyLogged.toContain('"dependencyCode":"ECONNREFUSED"');
-  const privateValue = expect(logs);
-  privateValue.not.toContain(privateReceiptDetail);
+  expect(logs).toContain('"reason":"iam_unavailable"');
+  expect(logs).toContain('"dependencyCode":"ECONNREFUSED"');
+  expect(logs).not.toContain(privateReceiptDetail);
 }
 
 async function checksFirstOwnerReceiptOutage()
@@ -583,8 +530,7 @@ async function saveOwnershipSeed(ownerIds: string[])
   const saved = { ...raw, silo: 'acme', data };
   const command = { event: saved, expectedSequence: 0 };
   const result = await nats.store.append(command);
-  const appendStatus = expect(result.status);
-  appendStatus.toBe(MemberReply.Appended);
+  expect(result.status).toBe(MemberReply.Appended);
   return saved;
 }
 
@@ -595,16 +541,12 @@ async function checksIndependentOwnershipReceipt()
     await runner.run(members);
     await saveOwnershipSeed(['admin']);
     const applying = await reader.read('/api/members');
-    const applyingStatus = expect(applying.statusCode);
-    applyingStatus.toBe(425);
-    const applyingReply = expect(applying.json());
-    applyingReply.toEqual({ status: MemberReply.AccessApplying });
+    expect(applying.statusCode).toBe(425);
+    expect(applying.json()).toEqual({ status: MemberReply.AccessApplying });
     await reader.applyMember();
     const directory = await reader.read('/api/members');
-    const directoryStatus = expect(directory.statusCode);
-    directoryStatus.toBe(503);
-    const directoryReply = expect(directory.json());
-    directoryReply.toEqual({ status: MemberReply.Unavailable });
+    expect(directory.statusCode).toBe(503);
+    expect(directory.json()).toEqual({ status: MemberReply.Unavailable });
   } finally {
     await reader.close();
   }
@@ -628,18 +570,14 @@ async function checksNonSeedOwnershipAfterFirstClaim()
     const expectedSequence = await nats.store.head('ownership-acme');
     const command = { event: saved, expectedSequence };
     const appended = await nats.store.append(command);
-    const appendStatus = expect(appended.status);
-    appendStatus.toBe(MemberReply.Appended);
+    expect(appended.status).toBe(MemberReply.Appended);
 
     const response = await reader.read('/api/members');
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(503);
-    const responseBody = expect(response.json());
-    responseBody.toEqual({ status: MemberReply.Unavailable });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: MemberReply.Unavailable });
     await reader.apply(saved);
     const ready = await reader.read('/api/members');
-    const readyStatus = expect(ready.statusCode);
-    readyStatus.toBe(200);
+    expect(ready.statusCode).toBe(200);
   } finally {
     await reader.close();
   }
@@ -658,13 +596,10 @@ async function readsAdmissionReceiptOnce()
     const receiptOptions = { authorisation: reader.authorisation, eventId: claimId };
     const admissionReceipts = failOnRepeatedReceiptRead(receiptOptions);
     const response = await reader.read('/api/members');
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(200);
-    const receiptCount = expect(admissionReceipts.count());
-    receiptCount.toBe(1);
+    expect(response.statusCode).toBe(200);
+    expect(admissionReceipts.count()).toBe(1);
     const directory = memberDirectorySchema.parse(response.json());
-    const invitePermission = expect(directory.permissions.invite);
-    invitePermission.toBe(true);
+    expect(directory.permissions.invite).toBe(true);
   } finally {
     await reader.close();
   }
@@ -679,10 +614,8 @@ async function checksLivePermissionAfterJoinReceipt()
     const deniedSpy = vi.spyOn(reader.authorisation, 'check');
     deniedSpy.mockResolvedValueOnce(denied);
     const refused = await reader.read('/api/members');
-    const refusedStatus = expect(refused.statusCode);
-    refusedStatus.toBe(403);
-    const refusedReply = expect(refused.json());
-    refusedReply.toEqual({ status: MemberReply.Refused });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).toEqual({ status: MemberReply.Refused });
   } finally {
     await reader.close();
   }

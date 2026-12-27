@@ -58,30 +58,25 @@ async function savesOnce()
   const heads = vi.spyOn(context.nats.store, 'head');
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const activated = await activateRequestedChild(context.options, 'alice', saved.input, 1);
-  const activatedEventCheck = expect(activated.event);
-  activatedEventCheck.toMatchObject({ type: ChildEvent.Activated,
+  expect(activated.event).toMatchObject({ type: ChildEvent.Activated,
     subject: `conversation-${saved.data.childConversationId}`,
     data: { intentEventId: saved.intent.event.id, intentPosition: saved.intent.sequence,
       creationEventId: saved.creation!.event.id, creationPosition: saved.creation!.sequence,
       firstInputId: saved.data.firstInputId, requestedBy: 'alice', attempt: 1,
       assistantId: 'helper', payingGroupId: ChatAccess.Payer } });
-  const activatedSequenceCheck = expect(activated.sequence);
-  activatedSequenceCheck.toBe(before + 1);
+  expect(activated.sequence).toBe(before + 1);
   for (const conversationId of [saved.input.conversationId, saved.data.childConversationId]) {
     function matches(call: Parameters<typeof context.nats.store.readStream>)
     {
       return call[0] === `conversation-${conversationId}`;
     }
     const index = reads.mock.calls.findIndex(matches);
-    const indexCheck = expect(index);
-    indexCheck.toBeGreaterThanOrEqual(0);
-    const readsMockIndexCheck = expect(reads.mock.invocationCallOrder[index]);
-    readsMockIndexCheck.toBeLessThan(heads.mock.invocationCallOrder[0]!);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(reads.mock.invocationCallOrder[index]).toBeLessThan(heads.mock.invocationCallOrder[0]!);
   }
   for (const [subject] of heads.mock.calls) {
     if (subject) {
-      const subjectCheck = expect(subject);
-      subjectCheck.not.toMatch(/^conversation-/u);
+      expect(subject).not.toMatch(/^conversation-/u);
     }
   }
   await waitForDuplicateWindow(context.nats);
@@ -89,21 +84,15 @@ async function savesOnce()
   const connection = await context.nats.client('command');
   const store = await createEventStore(connection);
   const refreshed = { ...context.options, store };
-  const activationCheck = expect(await activateRequestedChild(refreshed, 'alice', saved.input, 1));
-  activationCheck
+  expect(await activateRequestedChild(refreshed, 'alice', saved.input, 1))
     .toEqual(activated);
   await context.runner.rebuild(conversations);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(head);
+  expect(await context.nats.store.head()).toBe(head);
   const response = await context.request(saved.data.childConversationId, 'messages');
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(200);
-  const responseCheck = expect(response.body);
-  responseCheck.toContain(ChatEvent.Posted);
-  const hiddenEventCheck = expect(response.body);
-  hiddenEventCheck.not.toContain('child_activated');
-  const hiddenIdCheck = expect(response.body);
-  hiddenIdCheck.not.toContain(activated.event.id);
+  expect(response.statusCode, response.body).toBe(200);
+  expect(response.body).toContain(ChatEvent.Posted);
+  expect(response.body).not.toContain('child_activated');
+  expect(response.body).not.toContain(activated.event.id);
   await socketMessages(saved.data.childConversationId);
 }
 it('saves one exact activation and recovers it after expiry and projection replay', savesOnce);
@@ -118,29 +107,24 @@ async function lostReply()
   }
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   const fault = appendSpy.mockImplementationOnce(lose);
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1))
     .rejects.toThrow('Lost reply');
   fault.mockRestore();
   await waitForDuplicateWindow(context.nats);
   const before = await context.nats.store.head();
   const rows = await chatHistory(context.nats.store, 'test', saved.data.childConversationId);
-  const nextActivation = expect(await activateRequestedChild(context.options, 'alice', saved.input, 1));
-  nextActivation.toEqual(rows.at(-1));
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await activateRequestedChild(context.options, 'alice', saved.input, 1)).toEqual(rows.at(-1));
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('recovers a lost activation reply beyond broker deduplication', lostReply);
 async function refusesMissing(stage: string)
 {
   const saved = await prepare(stage);
   const before = await context.nats.store.head();
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([Stage.NoCreation, Stage.NotApplied, Stage.NoInput])(
   'does not activate with %s', refusesMissing);
@@ -149,11 +133,9 @@ async function refusesChanged(patch: object)
   const saved = await prepare();
   const before = await context.nats.store.head();
   const input = { ...saved.input, ...patch };
-  const changedActivation = expect(activateRequestedChild(context.options,
-    'alice', input, 1));
-  await changedActivation.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([{ requestId: 'other' }, { sourceMessageId: 'other' }, { payingGroupId: 'other' },
   { assistantId: 'other-helper' }, { participantIds: ['alice'] }])(
@@ -164,24 +146,19 @@ async function refusesAttempt()
   await recordChildStartFailure(context.options, saved.intent.event.id, saved.data,
     'first_input', ChildFailure.AccessRefused);
   let before = await context.nats.store.head();
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
   const rows = await chatHistory(context.nats.store, 'test', saved.input.conversationId);
   const retry = { retryId: 'retry', failureEventId: rows.at(-1)!.event.id };
   await retryChildRequest(context.options, 'alice', saved.input.conversationId,
     saved.input.requestId, retry);
   before = await context.nats.store.head();
-  const nextActivation = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await nextActivation.rejects.toThrow();
-  const nextPositionCheck = expect(await context.nats.store.head());
-  nextPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
   const activated = await activateRequestedChild(context.options, 'alice', saved.input, 2);
-  const activatedEventDataCheck = expect(activated.event.data);
-  activatedEventDataCheck.toMatchObject({ attempt: 2 });
+  expect(activated.event.data).toMatchObject({ attempt: 2 });
 }
 it('refuses failed and superseded attempts while permitting the current retry', refusesAttempt);
 async function refusesStoredChange(kind: string)
@@ -216,11 +193,9 @@ async function refusesStoredChange(kind: string)
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(changed);
   const before = await context.nats.store.head();
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([Change.Author, Change.Silo, Change.Input, Change.Creation, Change.SourceAuthor])(
   'refuses changed stored %s', refusesStoredChange);
@@ -263,11 +238,9 @@ async function refusesAccess(kind: string, racing: boolean)
   }
   const appends = vi.spyOn(context.nats.store, 'append');
   try {
-    const activationCheck = expect(activateRequestedChild(context.options,
-      'alice', saved.input, 1));
-    await activationCheck.rejects.toThrow();
-    const appendsCheck = expect(appends);
-    appendsCheck.not.toHaveBeenCalled();
+    await expect(activateRequestedChild(context.options,
+      'alice', saved.input, 1)).rejects.toThrow();
+    expect(appends).not.toHaveBeenCalled();
   } finally {
     if (kind === Change.Silo) {
       await context.append('member-alice', 'member.joined',
@@ -319,15 +292,12 @@ async function uncertain(kind: string)
     fault = readStreamSpy.mockImplementation(broken);
   }
   const before = await context.nats.store.head();
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
   fault.mockRestore();
   const retried = await activateRequestedChild(context.options, 'alice', saved.input, 1);
-  const retryEventCheck = expect(retried.event.type);
-  retryEventCheck
+  expect(retried.event.type)
     .toBe(ChildEvent.Activated);
 }
 it.each([Outage.Authorisation, Outage.Storage])('keeps %s uncertainty retryable', uncertain);
@@ -348,14 +318,11 @@ async function keepsDeadline()
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(expired);
   const appends = vi.spyOn(context.nats.store, 'append');
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1))
     .rejects.toThrow('Authority snapshot expired');
-  const originalDeadlineCheck = expect(originalDeadline);
-  originalDeadlineCheck.toBeGreaterThan(0);
-  const appendsCheck = expect(appends);
-  appendsCheck.not.toHaveBeenCalled();
+  expect(originalDeadline).toBeGreaterThan(0);
+  expect(appends).not.toHaveBeenCalled();
 }
 it('retains the original write deadline after checking the parent attempt', keepsDeadline);
 async function twoWorkers()
@@ -387,16 +354,13 @@ async function twoWorkers()
     activateRequestedChild(context.options, 'alice', saved.input, 1),
     activateRequestedChild(other, 'alice', saved.input, 1),
   ]);
-  const resultsEntryCheck = expect(results[0]);
-  resultsEntryCheck.toEqual(results[1]);
+  expect(results[0]).toEqual(results[1]);
   vi.restoreAllMocks();
   const before = await store.head();
   const changed = { ...saved.input, payingGroupId: ChatAccess.Owners };
-  const otherWorkerCheck = expect(activateRequestedChild(other, 'alice',
-    changed, 1));
-  await otherWorkerCheck.rejects.toThrow();
-  const storeHeadCheck = expect(await store.head());
-  storeHeadCheck.toBe(before);
+  await expect(activateRequestedChild(other, 'alice',
+    changed, 1)).rejects.toThrow();
+  expect(await store.head()).toBe(before);
 }
 it('allows two workers to recover only one identical binding', twoWorkers);
 
@@ -424,10 +388,8 @@ async function socketMessages(conversationId: string)
     socket.send(JSON.stringify({ type: SocketCommand.Subscribe, topic: 'conversation',
       conversationId, since: 0 }));
     await until(ready);
-    const framesJoinCheck = expect(frames.join(''));
-    framesJoinCheck.toContain(ChatEvent.Posted);
-    const hiddenActivation = expect(frames.join(''));
-    hiddenActivation.not.toContain('child_activated');
+    expect(frames.join('')).toContain(ChatEvent.Posted);
+    expect(frames.join('')).not.toContain('child_activated');
   } finally {
     socket.terminate();
     server.close();
@@ -453,11 +415,9 @@ async function refusesChangedActivation(field: string)
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(altered);
   const before = await context.nats.store.head();
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each(['intentEventId', CreationField.Input, 'attempt', 'payingGroupId'])(
   'refuses an existing activation with changed %s', refusesChangedActivation);
@@ -476,11 +436,9 @@ async function failureDuringCheck()
   }
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(fails);
-  const activationCheck = expect(activateRequestedChild(context.options,
-    'alice', saved.input, 1));
-  await activationCheck.rejects.toThrow();
+  await expect(activateRequestedChild(context.options,
+    'alice', saved.input, 1)).rejects.toThrow();
   const rows = await chatHistory(context.nats.store, 'test', saved.data.childConversationId);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(2);
+  expect(rows).toHaveLength(2);
 }
 it('refuses a failure saved after loading history and before the append', failureDuringCheck);

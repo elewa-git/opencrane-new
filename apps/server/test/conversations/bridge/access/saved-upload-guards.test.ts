@@ -108,11 +108,9 @@ async function suppressesHistoricalDelivery(mode: ExecutionMode)
   const delivery = { refused: new Set<string>(), connection };
   await processConversation(options, fixture.tokens, conversation, assistant, delivery);
   const turn = { type: SessionFrame.Turn, id: message.id, executionMode: mode, attachments: [] };
-  const frameCheck = expect(frames);
-  frameCheck.toContainEqual(expect.objectContaining(turn));
+  expect(frames).toContainEqual(expect.objectContaining(turn));
   assert.deepEqual(delivered, []);
-  const readCheck = expect(objectRead);
-  readCheck.not.toHaveBeenCalled();
+  expect(objectRead).not.toHaveBeenCalled();
   const rows = await chatHistory(fixture.nats.store, 'test', conversationId);
   assert.equal(rows.length, 3);
 }

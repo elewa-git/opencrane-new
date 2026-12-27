@@ -32,8 +32,7 @@ function refusesInternalPublicationDisplay()
   {
     return chatDisplayData(SharedEvent.PublicationStarted, data);
   }
-  const displayCheck = expect(display);
-  displayCheck.toThrow('Chat display unavailable');
+  expect(display).toThrow('Chat display unavailable');
 }
 it('refuses to turn internal publication details into display data', refusesInternalPublicationDisplay);
 const turnId = 'fixture-turn';
@@ -115,17 +114,13 @@ function displaysSavedAdapterResponse()
   assert.equal(parseEventByType(savedDispatch).success, true);
   const row = dispatchRow();
   const { adapter, ...displayFields } = savedDispatch.data;
-  const rowDataCheck = expect(row.data);
-  rowDataCheck.toEqual(displayFields);
-  const savedDispatchDataAdapterCheck = expect(savedDispatch.data.adapter);
-  savedDispatchDataAdapterCheck.toEqual(adapter);
+  expect(row.data).toEqual(displayFields);
+  expect(savedDispatch.data.adapter).toEqual(adapter);
 
   const feed = chatFeedSchema.parse(feedWithDispatch());
-  const feedRowsCheck = expect(feed.rows);
-  feedRowsCheck.toContainEqual(row);
+  expect(feed.rows).toContainEqual(row);
   const replay = replayConversation(feed.rows, 'alice');
-  const visibleTurn = expect(replay.latest);
-  visibleTurn.toMatchObject({
+  expect(replay.latest).toMatchObject({
     state: finishedTurn,
     text: 'Quote DEMO-001: 12500 euro cents, morning delivery. Recorded effects: 0.',
     tools: [{ callId: callFields.callId, label: callFields.toolName, status: WorkStatus.Completed }],
@@ -134,8 +129,7 @@ function displaysSavedAdapterResponse()
     version: 1, topic: 'conversation', conversationId, type: SessionFrame.Event,
     position: row.position, generation: 0, row,
   };
-  const messageFieldsCheck = expect(chatMessageSchema.parse(message));
-  messageFieldsCheck.toEqual(message);
+  expect(chatMessageSchema.parse(message)).toEqual(message);
 }
 
 it('displays a saved adapter response, tool result and completed reply', displaysSavedAdapterResponse);
@@ -226,8 +220,7 @@ function refusesRoutineCreation(conversationId: string)
   {
     return chatDisplayData(SharedEvent.ConversationCreated, data);
   }
-  const displayCheck = expect(display);
-  displayCheck.toThrow();
+  expect(display).toThrow();
 }
 const preparationRows = it.each(['routine-session-occurrence', 'marked-preparation']);
 preparationRows(
@@ -241,8 +234,7 @@ function refusesRoutineMessage(conversationId: string)
   {
     return chatDisplayData(SharedEvent.MessagePosted, data);
   }
-  const displayCheck = expect(display);
-  displayCheck.toThrow();
+  expect(display).toThrow();
 }
 const routineInputs = it.each(['routine-session-occurrence', 'routine-session-create-occurrence']);
 routineInputs(

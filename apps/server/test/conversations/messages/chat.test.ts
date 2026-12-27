@@ -38,8 +38,7 @@ async function reservesProviderConversationPrefix()
     const input = { id: 'create-reserved', conversationId: 'provider-primary',
       assistantId: 'assistant' };
 
-    const chatResultCheck = expect(chatCommand(nats.store, context, input));
-    await chatResultCheck.rejects.toThrow();
+    await expect(chatCommand(nats.store, context, input)).rejects.toThrow();
     assertStrict.equal(await nats.store.head('conversation-provider-primary'), 0);
   } finally {
     await nats.close();
@@ -64,8 +63,7 @@ async function rejectConflictingPostRetries()
     const encoded = Buffer.from(stored.message.data, 'base64');
     const savedData = z.object({ data: z.object({ mode: z.string() }) });
     const decoded = savedData.parse(JSON.parse(encoded.toString()));
-    const savedEnvelopeCheck = expect(decoded);
-    savedEnvelopeCheck.toMatchObject({ data: { mode: assistantSessionOnWire } });
+    expect(decoded).toMatchObject({ data: { mode: assistantSessionOnWire } });
     const posted = { id: randomUUID(), conversationId, text: 'Hello computer' };
     assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
     assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
@@ -76,12 +74,9 @@ async function rejectConflictingPostRetries()
     {
       return row.event.type;
     }
-    const createdRecordsCheck = expect(events.map(savedType));
-    createdRecordsCheck.toEqual(['conversation.created', 'message.posted']);
-    const savedMessageCheck = expect(events[1]!.event.data);
-    savedMessageCheck.toMatchObject({ utterance: 'Hello computer' });
-    const readableMessageCheck = expect(events[1]!.event.data);
-    readableMessageCheck.not.toHaveProperty('ciphertext');
+    expect(events.map(savedType)).toEqual(['conversation.created', 'message.posted']);
+    expect(events[1]!.event.data).toMatchObject({ utterance: 'Hello computer' });
+    expect(events[1]!.event.data).not.toHaveProperty('ciphertext');
     assert.strictEqual(conversationUtteranceSchema.parse(events[1]!.event.data), 'Hello computer');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
 }
@@ -115,8 +110,7 @@ async function rebuildChatFromEvents()
     await recordReport(nats.store, context, { ...report, sequence: 4, type: ComputerReportType.TurnCompleted });
     await runner.run(conversations);
     const before = await readConversation(db, 'test', conversationId);
-    const createdSessionCheck = expect(before.rows[0]?.data);
-    createdSessionCheck.toMatchObject({ mode: assistantSessionOnWire });
+    expect(before.rows[0]?.data).toMatchObject({ mode: assistantSessionOnWire });
     function replayedType(row: (typeof before.rows)[number])
     {
       return row.type;
@@ -125,8 +119,7 @@ async function rebuildChatFromEvents()
     replayedEventsCheck.toEqual(['conversation.created', 'message.posted', 'agent.turn_started', 'agent.message_delta', 'agent.message_completed', 'agent.turn_completed']);
     assert.strictEqual(conversationUtteranceSchema.parse(before.rows[1]!.data), 'Hello computer');
     await runner.rebuild(conversations);
-    const restoredConversationCheck = expect((await readConversation(db, 'test', conversationId)).rows);
-    restoredConversationCheck.toEqual(before.rows);
+    expect((await readConversation(db, 'test', conversationId)).rows).toEqual(before.rows);
   } finally { await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true }); }
 }
 
@@ -247,11 +240,9 @@ async function checkImmutableSession()
     const input = { id: 'create-mode', conversationId: 'mode', assistantId: 'assistant' };
     await chatCommand(nats.store, context, input);
     const events = await chatHistory(nats.store, 'test', 'mode');
-    const saved = expect(events[0]?.event.data);
-    saved.toMatchObject({ mode: assistantSessionOnWire });
+    expect(events[0]?.event.data).toMatchObject({ mode: assistantSessionOnWire });
     for (const mode of [ConversationMode.Colleague, ConversationMode.Group]) {
-      const humanChat = expect(chatCommand(nats.store, context, { ...input, mode }));
-      await humanChat.rejects.toThrow();
+      await expect(chatCommand(nats.store, context, { ...input, mode })).rejects.toThrow();
     }
     assert.strictEqual(await nats.store.head(), 1);
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
@@ -281,8 +272,7 @@ async function closeBeforeAdmission()
     const turn = { conversationId: 'early', turnId: 'message' };
     await turnCommand(nats.store, context, { ...turn, status: TurnStatus.Completed });
     const lateStart = { ...turn, threadId: 'forged', status: TurnStatus.Started };
-    const admission = expect(turnCommand(nats.store, context, lateStart));
-    await admission.rejects.toThrow('Turn is closed');
+    await expect(turnCommand(nats.store, context, lateStart)).rejects.toThrow('Turn is closed');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
 }
 
@@ -396,8 +386,7 @@ async function bindPayingGroup()
     const admitted = expect(await turnCommand(nats.store, teamContext, teamRequest));
     admitted.toMatchObject({ payingGroupId: 'sales' });
     const changedGroup = { ...create, payingGroupId: 'different' };
-    const reuse = expect(chatCommand(nats.store, person, changedGroup));
-    await reuse.rejects.toThrow('Id reused');
+    await expect(chatCommand(nats.store, person, changedGroup)).rejects.toThrow('Id reused');
   } finally {
     await fga.close();
     await dbs.close();

@@ -79,12 +79,10 @@ async function ordersVisibleListActivity()
     await seedListMessage(fixture, 'older', 'Recent message');
     await fixture.runner.run(conversations);
     const page = await listPage(fixture, '?limit=1');
-    const mapCheck = expect(page.rows.map(conversationIdOf));
-    mapCheck.toEqual(['older']);
+    expect(page.rows.map(conversationIdOf)).toEqual(['older']);
     assert.ok(page.nextCursor);
     const next = await listPage(fixture, `?limit=1&cursor=${page.nextCursor}`);
-    const mapCheckAgain = expect(next.rows.map(conversationIdOf));
-    mapCheckAgain.toEqual(['newer']);
+    expect(next.rows.map(conversationIdOf)).toEqual(['newer']);
     await fixture.append('conversation-personal', SharedEvent.ConversationCreated, {
       conversationId: AssistantKind.Personal, mode: SessionContext.Agent, createdBy: ActorId.Alice,
       assistantId: 'assistant',
@@ -124,18 +122,13 @@ async function protectsListMetadata()
     await fixture.runner.run(conversations);
     await seedListPreference(fixture, 'archived', archived.id);
     const recent = await listPage(fixture);
-    const mapCheck = expect(recent.rows.map(conversationIdOf));
-    mapCheck.toEqual(['visible', 'late']);
-    const recentReply = expect(JSON.stringify(recent));
-    recentReply.not.toMatch(/Secret|Denied|Archived/u);
-    const listPageCheck = expect(await listPage(fixture, '?q=secret'));
-    listPageCheck.toMatchObject({ rows: [], nextCursor: null });
+    expect(recent.rows.map(conversationIdOf)).toEqual(['visible', 'late']);
+    expect(JSON.stringify(recent)).not.toMatch(/Secret|Denied|Archived/u);
+    expect(await listPage(fixture, '?q=secret')).toMatchObject({ rows: [], nextCursor: null });
     const saved = await listPage(fixture, '?section=archived&q=ARCHIVED');
-    const mapCheckAgain = expect(saved.rows.map(conversationIdOf));
-    mapCheckAgain.toEqual(['archived']);
+    expect(saved.rows.map(conversationIdOf)).toEqual(['archived']);
     const visible = await listPage(fixture, '?q=visible');
-    const responseCheck = expect(visible.rows.map(conversationIdOf));
-    responseCheck.toEqual(['visible']);
+    expect(visible.rows.map(conversationIdOf)).toEqual(['visible']);
     await fixture.append('participation-archived', ChatEvent.ParticipantRemoved, {
       conversationId: 'archived', participantId: ActorId.Bob, removedBy: ActorId.Alice,
     });
@@ -143,11 +136,9 @@ async function protectsListMetadata()
       conversationId: 'archived', participantId: ActorId.Bob, addedBy: ActorId.Alice,
     });
     await fixture.runner.run(conversations);
-    const responseCheckAgain = expect((await listPage(fixture, '?section=archived')).rows);
-    responseCheckAgain.toEqual([]);
+    expect((await listPage(fixture, '?section=archived')).rows).toEqual([]);
     const rejoined = await listPage(fixture, '?q=Archived');
-    const rowsCheck = expect(rejoined.rows);
-    rowsCheck.toEqual([]);
+    expect(rejoined.rows).toEqual([]);
   } finally {
     await fixture.close();
   }
@@ -169,8 +160,7 @@ async function boundsDeniedListScan()
       url: '/api/conversations', headers: fixture.headers(ActorId.Bob),
     });
     assert.equal(response.statusCode, 503);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: incompletePage });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: incompletePage });
     const maxReads = 202;
     assert.ok(reads.mock.calls.length <= maxReads);
     reads.mockRestore();
@@ -205,8 +195,7 @@ async function resetsChangedListPages()
         headers: fixture.headers(memberId),
       });
       assert.equal(response.statusCode, 409);
-      const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-      jsonCheck.toEqual({ status: changedPage });
+      expect(messageObjectSchema.parse(response.json())).toEqual({ status: changedPage });
     }
     const original = await cursor();
     assert.ok(original);
@@ -219,8 +208,7 @@ async function resetsChangedListPages()
       throughPosition, throughEventId: firstJoin.id,
     });
     const afterRead = await listPage(fixture, `?limit=1&cursor=${original}`);
-    const mapCheck = expect(afterRead.rows.map(conversationIdOf));
-    mapCheck.toEqual(['second']);
+    expect(afterRead.rows.map(conversationIdOf)).toEqual(['second']);
     await seedListMessage(fixture, 'first', 'Ordering changed');
     await fixture.runner.run(conversations);
     await refused(original);
@@ -256,8 +244,7 @@ async function capsListPages()
     const maximum = await listPage(fixture, '?limit=50');
     assert.equal(maximum.rows.length, 50);
     const last = await listPage(fixture, `?limit=50&cursor=${maximum.nextCursor}`);
-    const mapCheck = expect(last.rows.map(conversationIdOf));
-    mapCheck.toEqual(['chat-0']);
+    expect(last.rows.map(conversationIdOf)).toEqual(['chat-0']);
     assert.equal(last.nextCursor, null);
     const invalidQueries = ['limit=0', 'limit=51', 'section=other', 'extra=1', `q=${'a'.repeat(101)}`];
     for (const query of invalidQueries) {
@@ -288,14 +275,11 @@ async function keepsPrivateActivityOutOfListRevision()
     await seedListMessage(fixture, 'denied', 'Denied activity');
     await fixture.runner.run(conversations);
     const after = await listPage(fixture, '?limit=1');
-    const afterCheck = expect(after);
-    afterCheck.toEqual(original);
+    expect(after).toEqual(original);
     const next = await listPage(fixture, `?limit=1&cursor=${original.nextCursor}`);
-    const mapCheck = expect(next.rows.map(conversationIdOf));
-    mapCheck.toEqual(['first']);
+    expect(next.rows.map(conversationIdOf)).toEqual(['first']);
     for (const [sql] of queries.mock.calls) {
-      const query = expect(sql);
-      query.not.toMatch(/SELECT max\((latest_activity|join_position|end_position)/u);
+      expect(sql).not.toMatch(/SELECT max\((latest_activity|join_position|end_position)/u);
     }
     queries.mockRestore();
   } finally {
@@ -316,8 +300,7 @@ async function putsOnlyVisiblePositionsInCursor()
     await seedListChat(fixture, 'denied', false);
     await fixture.runner.run(conversations);
     const page = await listPage(fixture, '?limit=1');
-    const mapCheck = expect(page.rows.map(conversationIdOf));
-    mapCheck.toEqual(['second']);
+    expect(page.rows.map(conversationIdOf)).toEqual(['second']);
     assert.ok(page.nextCursor);
     const [encoded] = page.nextCursor.split('.');
     assert.ok(encoded);
@@ -333,8 +316,7 @@ async function putsOnlyVisiblePositionsInCursor()
     assert.equal(activity, Number(row.latest_activity));
     assert.equal(join, Number(row.join_position));
     const last = await listPage(fixture, `?limit=1&cursor=${page.nextCursor}`);
-    const mapCheckAgain = expect(last.rows.map(conversationIdOf));
-    mapCheckAgain.toEqual(['first']);
+    expect(last.rows.map(conversationIdOf)).toEqual(['first']);
     assert.equal(last.nextCursor, null);
   } finally {
     await fixture.close();
@@ -364,18 +346,15 @@ async function hidesPreJoinCreationTime()
     await fixture.runner.run(conversations);
     const page = await listPage(fixture);
     assert.equal(page.rows.length, 1);
-    const responseCheck = expect(page.rows[0]);
-    responseCheck.toMatchObject({ conversationId: 'late-time',
+    expect(page.rows[0]).toMatchObject({ conversationId: 'late-time',
       createdAt: joinedAt.toISOString() });
-    const stringifyCheck = expect(JSON.stringify(page));
-    stringifyCheck.not.toContain(createdAt.toISOString());
+    expect(JSON.stringify(page)).not.toContain(createdAt.toISOString());
     const responseCheckAgain = expect(page.rows[0]);
     responseCheckAgain.not.toHaveProperty('createdBy');
     responseCheckAgain.not.toHaveProperty('groupId');
     responseCheckAgain.not.toHaveProperty('groupSnapshotPosition');
     const original = await listPage(fixture, emptyQuery, ActorId.Alice);
-    const originalRow = expect(original.rows[0]);
-    originalRow.toMatchObject({ createdBy: ActorId.Alice,
+    expect(original.rows[0]).toMatchObject({ createdBy: ActorId.Alice,
       createdAt: createdAt.toISOString(), groupId: 'original-team', groupSnapshotPosition: 1 });
   } finally {
     await fixture.close();
@@ -413,33 +392,27 @@ async function hidesPersonalSessionHistoryBeforeJoin()
     const request = { url: '/api/conversations', headers: fixture.headers(ActorId.Bob) };
     const response = await fixture.app.inject(request);
     assert.equal(response.statusCode, 200);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ rows: [{
+    expect(messageObjectSchema.parse(response.json())).toEqual({ rows: [{
       kind: conversationTopic, conversationId, mode: SessionContext.Agent, createdBy: ActorId.Alice,
       assistantId: 'assistant',
       assistantKind: AssistantKind.Personal, canClose: false,
       createdAt: joinedAt.toISOString(), title: 'New session', status: openChat,
       joinEventId: joined.id, archived: false, archivePosition: 0, throughPosition: 0,
     }], nextCursor: null });
-    const bodyCheck = expect(response.body);
-    bodyCheck.not.toContain(createdAt.toISOString());
+    expect(response.body).not.toContain(createdAt.toISOString());
     const bodyCheckAgain = expect(response.body);
     bodyCheckAgain.not.toContain(messageAt.toISOString());
     bodyCheckAgain.not.toMatch(/secret|count|snippet/iu);
-    const listPageCheck = expect(await listPage(fixture, '?q=secret'));
-    listPageCheck.toEqual({ rows: [], nextCursor: null });
+    expect(await listPage(fixture, '?q=secret')).toEqual({ rows: [], nextCursor: null });
 
     await seedListMessage(fixture, conversationId, 'Visible after joining');
     await fixture.runner.run(conversations);
     const later = await listPage(fixture);
-    const responseCheck = expect(later.rows[0]);
-    responseCheck.toMatchObject({ createdAt: joinedAt.toISOString(),
+    expect(later.rows[0]).toMatchObject({ createdAt: joinedAt.toISOString(),
       title: 'visible-after-joining' });
-    const stringifyCheck = expect(JSON.stringify(later));
-    stringifyCheck.not.toContain(createdAt.toISOString());
+    expect(JSON.stringify(later)).not.toContain(createdAt.toISOString());
     const original = await listPage(fixture, emptyQuery, ActorId.Alice);
-    const responseCheckAgain = expect(original.rows[0]);
-    responseCheckAgain.toMatchObject({ createdAt: createdAt.toISOString(),
+    expect(original.rows[0]).toMatchObject({ createdAt: createdAt.toISOString(),
       title: 'secret-before-joining' });
   } finally {
     await fixture.close();

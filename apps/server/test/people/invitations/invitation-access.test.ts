@@ -105,8 +105,7 @@ async function refusesToWaitForAnUnrelatedOrInvalidClaim(testCase: ClaimCase)
   const options = invitationOptions(input);
   const actor = await invitationActor(options, testCase.account, claimTime, logger);
   assert.equal(actor, 'bootstrap-owner');
-  const receipts = expect(access.checkApplied);
-  receipts.not.toHaveBeenCalled();
+  expect(access.checkApplied).not.toHaveBeenCalled();
 }
 
 async function openStore()
@@ -149,10 +148,8 @@ async function bypassesUnavailableBootstrapHistory()
   const options = invitationOptions(input);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   assert.equal(actor, 'established-admin');
-  const membership = expect(access.currentMembership);
-  membership.not.toHaveBeenCalled();
-  const receipts = expect(access.checkApplied);
-  receipts.not.toHaveBeenCalled();
+  expect(access.currentMembership).not.toHaveBeenCalled();
+  expect(access.checkApplied).not.toHaveBeenCalled();
 }
 
 async function stopsBeforeLateAccessBecomesReady()
@@ -188,11 +185,9 @@ async function stopsBeforeLateAccessBecomesReady()
   const input = { store, memberId: lateMember };
   const options = invitationOptions(input);
   const pending = invitationActor(options, claimIdentity, claimTime, logger);
-  const refusal = expect(pending);
-  await refusal.rejects.toMatchObject({ dependency: 'members_projection' });
+  await expect(pending).rejects.toMatchObject({ dependency: 'members_projection' });
   assert.equal(elapsedMs, 4_900);
-  const waits = expect(access.delay);
-  waits.toHaveBeenCalledTimes(49);
+  expect(access.delay).toHaveBeenCalledTimes(49);
 }
 
 function membershipForReadyClaim()
@@ -277,10 +272,8 @@ async function waitsUntilOwnershipExists()
   const options = invitationOptions(input);
   const actor = await invitationActor(options, claimIdentity, claimTime, logger);
   assert.equal(actor, 'bootstrap-owner');
-  const waits = expect(access.delay);
-  waits.toHaveBeenCalledTimes(1);
-  const receipts = expect(access.checkApplied);
-  receipts.toHaveBeenCalledWith('seed-event');
+  expect(access.delay).toHaveBeenCalledTimes(1);
+  expect(access.checkApplied).toHaveBeenCalledWith('seed-event');
 }
 
 const invalidClaims = claimCases();

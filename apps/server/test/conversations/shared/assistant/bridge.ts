@@ -163,8 +163,7 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
         return acknowledgements().length === 2;
       }
       await until(failureAcknowledged);
-      const acksCheck = expect(acknowledgements());
-      acksCheck.toEqual([
+      expect(acknowledgements()).toEqual([
         { type: SessionFrame.Ack, sequence: 1, refused: 'Conversation is closed' },
         { type: SessionFrame.Ack, sequence: 2 },
       ]);
@@ -175,22 +174,19 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
         return acknowledgements().length === 3;
       }
       await until(replayAcknowledged);
-      const thirdAckCheck = expect(acknowledgements()[2]);
-      thirdAckCheck.toEqual({ type: SessionFrame.Ack, sequence: 2 });
+      expect(acknowledgements()[2]).toEqual({ type: SessionFrame.Ack, sequence: 2 });
       assert.equal(await nats.store.head(), beforeReplay);
       assert.equal(link.socket.readyState, WebSocket.OPEN);
     }
     if (refusal === AccessCase.Payer) {
       const stopped = await request(HttpMethod.Write, `/api/conversations/${prefix}-alice/messages`,
         { id: 'stop-unpaid', stopTurnId: `message-${prefix}-alice` }, ActorId.Alice);
-      const stoppedStatusCodeCheck = expect(stopped.statusCode, stopped.body);
-      stoppedStatusCodeCheck.toBe(200);
+      expect(stopped.statusCode, stopped.body).toBe(200);
     }
     send(ActorId.Bob);
     await until(bobExecuted);
     assert.equal(link.socket.readyState, WebSocket.OPEN);
-    const executedThreadsCheck = expect(executedThreads);
-    executedThreadsCheck.toEqual([`${prefix}-thread-2`]);
+    expect(executedThreads).toEqual([`${prefix}-thread-2`]);
     const lifecycle = await history(nats.store, `computer-${assistantId}`, 'test');
     function failedAlice(row: typeof lifecycle[number])
     {
@@ -202,8 +198,7 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
     assert.equal(lifecycle.some(failedAlice), true);
     if (sharedChild) {
       const failures = lifecycle.filter(failedAlice);
-      const failuresCheck = expect(failures);
-      failuresCheck.toHaveLength(1);
+      expect(failures).toHaveLength(1);
       function startedAlice(row: typeof lifecycle[number])
       {
         if (row.event.type !== turnStarted)

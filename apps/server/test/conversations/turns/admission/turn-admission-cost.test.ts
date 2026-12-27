@@ -138,22 +138,18 @@ async function admissionGrowth(longChat: boolean)
       const began = performance.now();
       assert.equal(await recordReport(store, context, start), 'recorded');
       const admitted = await turnCommand(store, context, { ...start, status: WorkStatus.Started });
-      const admittedCheck = expect(admitted);
-      admittedCheck.toMatchObject({ payingGroupId: 'personal', executionMode: Execution.MemoryFree });
+      expect(admitted).toMatchObject({ payingGroupId: 'personal', executionMode: Execution.MemoryFree });
       const credentialReadStart = reads.calls.length;
       const grant = await credentials.turn({ ...start, task: 'chat_turn', model: 'gpt-6-luna' });
-      const grantValueCheck = expect(grant.value);
-      grantValueCheck.toBeTruthy();
+      expect(grant.value).toBeTruthy();
       const credentialReads = reads.calls.slice(credentialReadStart);
       let credentialRows = 0;
       for (const read of credentialReads) credentialRows += read.rows;
-      const credentialRowsCheck = expect(credentialRows);
-      credentialRowsCheck.toBeLessThanOrEqual(2);
+      expect(credentialRows).toBeLessThanOrEqual(2);
       const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
         assistantId: 'assistant', requesterId: 'alice', conversationId, turnId,
         threadId: start.threadId, payingGroupId: 'personal', contextDigest: '0'.repeat(64) };
-      const reservationCheck = expect(await actor.beginCall(call));
-      reservationCheck.toBeTruthy();
+      expect(await actor.beginCall(call)).toBeTruthy();
       if (measured) {
         const milliseconds = Math.round(performance.now() - began);
         let rows = 0;
@@ -178,8 +174,7 @@ async function admissionGrowth(longChat: boolean)
       await oneAdmission(`measured-${target}`, actor, true);
     }
     console.info(JSON.stringify({ shape: longChat ? Measurement.Long : Measurement.New, measurements }));
-    const readsAfterFiveHundredTurns = expect(measurements[2]?.rows);
-    readsAfterFiveHundredTurns.toBeLessThanOrEqual((measurements[0]?.rows ?? 0) + 2);
+    expect(measurements[2]?.rows).toBeLessThanOrEqual((measurements[0]?.rows ?? 0) + 2);
     for (const calls of measuredReads) expectNoWholeReads(calls);
   } finally {
     await nats.close();

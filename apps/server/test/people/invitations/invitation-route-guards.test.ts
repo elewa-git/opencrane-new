@@ -146,14 +146,11 @@ async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
   const pending = injection.then(responseCode);
   await started.promise;
   await vi.advanceTimersByTimeAsync(testCase.milliseconds);
-  const timeoutStatus = expect(await pending);
-  timeoutStatus.toBe(503);
+  expect(await pending).toBe(503);
   actor.resolve('owner');
   await fixture.finished;
-  const savedCommand = expect(routeMocks.invitationCommand);
-  savedCommand.not.toHaveBeenCalled();
-  const memberRead = expect(routeMocks.readActiveMember);
-  memberRead.not.toHaveBeenCalled();
+  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
+  expect(routeMocks.readActiveMember).not.toHaveBeenCalled();
 }
 
 async function readsStatusWithoutWaitingOnAValidBody()
@@ -176,14 +173,10 @@ async function readsStatusWithoutWaitingOnAValidBody()
     headers: requestHeaders(),
   };
   const response = await fixture.server.inject(request);
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(404);
-  const statusRead = expect(routeMocks.invitationStatus);
-  statusRead.toHaveBeenCalledTimes(1);
-  const actorRead = expect(routeMocks.invitationActor);
-  actorRead.not.toHaveBeenCalled();
-  const savedCommand = expect(routeMocks.invitationCommand);
-  savedCommand.not.toHaveBeenCalled();
+  expect(response.statusCode).toBe(404);
+  expect(routeMocks.invitationStatus).toHaveBeenCalledTimes(1);
+  expect(routeMocks.invitationActor).not.toHaveBeenCalled();
+  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
 }
 
 async function rejectsAnInvalidBodyWithoutWaitingOnFirstOwner()
@@ -196,14 +189,10 @@ async function rejectsAnInvalidBodyWithoutWaitingOnFirstOwner()
     method: 'POST' as const, url: '/api/invitations', headers: requestHeaders(), payload,
   };
   const response = await fixture.server.inject(request);
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(400);
-  const refusal = expect(response.json());
-  refusal.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest });
-  const actorRead = expect(routeMocks.invitationActor);
-  actorRead.not.toHaveBeenCalled();
-  const savedCommand = expect(routeMocks.invitationCommand);
-  savedCommand.not.toHaveBeenCalled();
+  expect(response.statusCode).toBe(400);
+  expect(response.json()).toEqual({ status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest });
+  expect(routeMocks.invitationActor).not.toHaveBeenCalled();
+  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
 }
 
 async function closeFixture()

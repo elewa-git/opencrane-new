@@ -211,19 +211,16 @@ async function wakesApprovalsThroughWatcher()
     await until(requestedStateWasRead, 2000);
     const computerFrames = frames.get(computerIdExample)!;
     const beforeDecision = computerFrames.filter(isSettlement);
-    const beforeDecisionCheck = expect(beforeDecision);
-    beforeDecisionCheck.toEqual([]);
+    expect(beforeDecision).toEqual([]);
     const decision = { approvalId, decidedBy: ActorId.Alice, decision: approved };
     await append(`approval-${approvalId}`, 'approval.decided', decision);
     await until(decisionArrived, 5000);
     const settlements = computerFrames.filter(isSettlement);
     const expectedSettlement = { type: approvalSettled, approvalId, state: approved };
-    const settlementsCheck = expect(settlements);
-    settlementsCheck.toEqual([expectedSettlement]);
+    expect(settlements).toEqual([expectedSettlement]);
     const otherFrames = frames.get(otherComputer)!;
     const otherSettlements = otherFrames.filter(isSettlement);
-    const otherSettlementsCheck = expect(otherSettlements);
-    otherSettlementsCheck.toEqual([]);
+    expect(otherSettlements).toEqual([]);
     const head = fixture.store.head.bind(fixture.store);
 
     /** Intercept position checks without changing the other event-store calls. */
@@ -436,24 +433,20 @@ async function stopsBeforeApprovalWake(computerDelay: number, approvalDelay: num
     const commands = received.filter(isStoppedChatOrControl);
     const expectedStop = { type: BridgeExample.Stop, ...savedStop };
     const expectedSettlement = { type: approvalSettled, approvalId, state: cancelled };
-    const responseCheck = expect(commands[0]);
-    responseCheck.toEqual(expectedStop);
+    expect(commands[0]).toEqual(expectedStop);
     const stops = commands.filter(isStop);
     if (retryStop) {
       assert.ok(stops.length >= 2);
     }
     for (const command of commands) {
       if (isStop(command)) {
-        const commandCheck = expect(command);
-        commandCheck.toEqual(expectedStop);
+        expect(command).toEqual(expectedStop);
       } else {
-        const commandCheck = expect(command);
-        commandCheck.toEqual(expectedSettlement);
+        expect(command).toEqual(expectedSettlement);
       }
     }
     const settlements = commands.filter(isSettlement);
-    const settlementsCheck = expect(settlements);
-    settlementsCheck.toEqual([expectedSettlement]);
+    expect(settlements).toEqual([expectedSettlement]);
     const approvalRows = await history(fixture.store, `approval-${approvalId}`);
 
     /** Identify the saved event that ended the pending approval. */

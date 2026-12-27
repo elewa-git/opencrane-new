@@ -115,10 +115,9 @@ async function recoverAfterSuspend(environment: string)
     assert.strictEqual(await nats.store.head(), 5);
     await suspendComputer(nats.store, { ...context, latest: ready });
     assert.strictEqual(await nats.store.head(), 6);
-    const denied = expect(turnCommand(nats.store, context, {
+    await expect(turnCommand(nats.store, context, {
       conversationId: 'conversation', turnId: 'message', threadId: 'thread', status: WorkStatus.Started
-    }));
-    await denied.rejects.toThrow('not ready');
+    })).rejects.toThrow('not ready');
     assert.strictEqual(await executions(), 0);
     socket.terminate();
     await channel.close();

@@ -59,15 +59,13 @@ async function replaysChildParticipation()
     };
     const created = await save('created', 'conversation-child', 'conversation.created', creationData);
     const reader = await participation(nats.store, 'test', 'child', 'bob');
-    const initialParticipants = expect(reader.participantIds);
-    initialParticipants.toEqual(['alice', 'bob']);
+    expect(reader.participantIds).toEqual(['alice', 'bob']);
     assert.equal(reader.joinEventId, 'created');
     const runner = new ProjectionRunner(db, nats.reader, createLogger('child-replay'));
     await runner.initialise(computers);
     await runner.initialise(conversations);
     await runner.run(conversations);
-    const beforeRemoval = expect(await listConversations(db, 'test', 'bob'));
-    beforeRemoval.toHaveLength(1);
+    expect(await listConversations(db, 'test', 'bob')).toHaveLength(1);
     const removalData = {
       conversationId: 'child', participantId: 'bob', removedBy: 'alice',
       contextKind: Saved.SharedChild, reviewPosition: 3,
@@ -75,8 +73,7 @@ async function replaysChildParticipation()
     const removed = await save('removed', 'participation-child', 'participant.removed', removalData);
     await runner.run(conversations);
     const before = await readConversation(db, 'test', 'child');
-    const afterRemoval = expect(await listConversations(db, 'test', 'bob'));
-    afterRemoval.toEqual([]);
+    expect(await listConversations(db, 'test', 'bob')).toEqual([]);
     await authorisation.handler.handle(alice, db);
     await authorisation.handler.handle(bob, db);
     await authorisation.handler.handle(removed, db);
@@ -97,23 +94,17 @@ async function replaysChildParticipation()
     assert.equal((await authorisation.conversation('bob', 'child', 'read')).allowed, true);
     assert.equal((await authorisation.conversation('bob', 'parent', 'read')).allowed, false);
     const participants = await listConversations(db, 'test', 'bob');
-    const participantsCheck = expect(participants);
-    participantsCheck.toHaveLength(1);
+    expect(participants).toHaveLength(1);
     const intervals = await db.query(
       'SELECT * FROM conversation_participants ORDER BY participant_id, join_position');
-    const intervalCount = expect(intervals.rows);
-    intervalCount.toHaveLength(3);
-    const firstBobInterval = expect(intervals.rows[1]);
-    firstBobInterval.toMatchObject({ participant_id: 'bob', join_event_id: 'created',
+    expect(intervals.rows).toHaveLength(3);
+    expect(intervals.rows[1]).toMatchObject({ participant_id: 'bob', join_event_id: 'created',
       end_event_id: 'removed' });
     const after = await readConversation(db, 'test', 'child');
-    const originalJoins = expect(after.rows.slice(0, 2));
-    originalJoins.toEqual(before.rows);
+    expect(after.rows.slice(0, 2)).toEqual(before.rows);
     await runner.rebuild(conversations);
-    const rebuiltMessages = expect((await readConversation(db, 'test', 'child')).rows);
-    rebuiltMessages.toEqual(after.rows);
-    const afterReplay = expect(await listConversations(db, 'test', 'bob'));
-    afterReplay.toEqual(participants);
+    expect((await readConversation(db, 'test', 'child')).rows).toEqual(after.rows);
+    expect(await listConversations(db, 'test', 'bob')).toEqual(participants);
     const rebuiltIntervals = expect((await db.query(
       'SELECT * FROM conversation_participants ORDER BY participant_id, join_position')).rows);
     rebuiltIntervals.toEqual(intervals.rows);

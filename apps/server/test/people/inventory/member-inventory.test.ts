@@ -62,8 +62,7 @@ async function append(subject: string, type: string, data: EventPayload, apply =
 {
   const record = { ...event(`inventory-${++counter}`, subject, type), silo: 'acme', data };
   const command = { event: record, expectedSequence: await nats.store.head(subject) };
-  const appendResult = expect((await nats.store.append(command)).status);
-  appendResult.toBe('appended');
+  expect((await nats.store.append(command)).status).toBe('appended');
   if (apply && auth.handler.eventTypes.includes(type)) {
     await auth.handler.handle(record, pgDb(dbs.queue));
   }
@@ -87,8 +86,7 @@ function request(
 async function readInventory(section: string, memberId: string)
 {
   const response = await request(section, 'owner', 'org-acme', memberId);
-  const requestedStatus = expect(response.statusCode);
-  requestedStatus.toBe(200);
+  expect(response.statusCode).toBe(200);
   if (section === departureSection)
     return memberDepartureSchema.parse(response.json());
   return memberAccessSchema.parse(response.json());
@@ -131,36 +129,28 @@ afterEach(vi.restoreAllMocks);
 async function emptyReview()
 {
   const response = await request('departure');
-  const departureStatus = expect(response.statusCode);
-  departureStatus.toBe(200);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
-  const emptyDeparture = expect(response.json());
-  emptyDeparture.toMatchObject({ complete: true, unavailableSections: [],
+  expect(response.statusCode).toBe(200);
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(response.json()).toMatchObject({ complete: true, unavailableSections: [],
     accessLost: [], ownedSharedWork: [], personalComputer: [],
     routines: { status: absentHistory },
     personalConnections: { status: absentHistory },
     retainedHistory: { count: 0, firstAt: null, lastAt: null }, permissions: { remove: true } });
   const before = await nats.store.head();
   const accessResponse = await request('access');
-  const emptyAccess = expect(accessResponse.json());
-  emptyAccess.toMatchObject({ complete: true, rows: [] });
-  const unchangedPosition = expect(await nats.store.head());
-  unchangedPosition.toBe(before);
+  expect(accessResponse.json()).toMatchObject({ complete: true, rows: [] });
+  expect(await nats.store.head()).toBe(before);
 }
 it('distinguishes a checked empty inventory from version absences without saving events', emptyReview);
 
 async function refusesReaders()
 {
   for (const section of ['access', 'departure']) {
-    const nonAdmin = expect((await request(section, 'bob')).statusCode);
-    nonAdmin.toBe(403);
-    const wrongOrganisation = expect((await request(section, 'owner', 'foreign')).statusCode);
-    wrongOrganisation.toBe(403);
+    expect((await request(section, 'bob')).statusCode).toBe(403);
+    expect((await request(section, 'owner', 'foreign')).statusCode).toBe(403);
     const spy = vi.spyOn(auth, 'check');
     spy.mockResolvedValueOnce(unavailablePermission);
-    const offlineStatus = expect((await request(section)).statusCode);
-    offlineStatus.toBe(503);
+    expect((await request(section)).statusCode).toBe(503);
     spy.mockRestore();
   }
 }
@@ -202,31 +192,22 @@ async function refusesUnrebuiltUpgrade(revoked: boolean)
     });
     await project();
     const review = await readDeparture(memberId);
-    const availableReview = expect(review.complete);
-    availableReview.toBe(false);
-    const missingSections = expect(review.unavailableSections);
-    missingSections.toContain('inventory_index');
-    const removalPermission = expect(review.permissions.remove);
-    removalPermission.toBe(false);
-    const routineAvailability = expect(review.routines.status);
-    routineAvailability.toBe('unavailable');
+    expect(review.complete).toBe(false);
+    expect(review.unavailableSections).toContain('inventory_index');
+    expect(review.permissions.remove).toBe(false);
+    expect(review.routines.status).toBe('unavailable');
 
     await rebuildMemberProjection(pgDb(dbs.queue), nats.reader, createLogger('upgrade-rebuild'));
     const rebuilt = await readDeparture(memberId);
     if (pendingRevocation) {
-      const rebuiltReview = expect(rebuilt.complete);
-      rebuiltReview.toBe(false);
-      const rebuiltMissingSections = expect(rebuilt.unavailableSections);
-      rebuiltMissingSections.toContain('grants');
-      const rebuiltLostAccess = expect(rebuilt.accessLost);
-      rebuiltLostAccess.toEqual([]);
+      expect(rebuilt.complete).toBe(false);
+      expect(rebuilt.unavailableSections).toContain('grants');
+      expect(rebuilt.accessLost).toEqual([]);
       await auth.handler.handle(pendingRevocation, pgDb(dbs.queue));
-      const serialReview = expect(await readDeparture(memberId));
-      serialReview
+      expect(await readDeparture(memberId))
         .toMatchObject({ complete: true, accessLost: [] });
     } else {
-      const retainedReview = expect(rebuilt);
-      retainedReview.toMatchObject({ complete: true, accessLost: [{ resourceId }] });
+      expect(rebuilt).toMatchObject({ complete: true, accessLost: [{ resourceId }] });
     }
   } finally {
     await rebuildMemberProjection(pgDb(dbs.queue), nats.reader, createLogger('upgrade-cleanup'));
@@ -250,36 +231,26 @@ async function checksMemoryGrant(resourceType: string)
   const given = await append(subject, 'grant.given', grant, false);
   await project();
   const pending = await readDeparture(memberId);
-  const pendingReview = expect(pending.complete);
-  pendingReview.toBe(false);
-  const pendingPermission = expect(pending.permissions.remove);
-  pendingPermission.toBe(false);
-  const pendingSections = expect(pending.unavailableSections);
-  pendingSections.toContain('grants');
+  expect(pending.complete).toBe(false);
+  expect(pending.permissions.remove).toBe(false);
+  expect(pending.unavailableSections).toContain('grants');
 
   await auth.handler.handle(given, pgDb(dbs.queue));
   const applied = await readDeparture(memberId);
-  const appliedSections = expect(applied.unavailableSections);
-  appliedSections.toEqual([]);
-  const appliedReview = expect(applied.complete);
-  appliedReview.toBe(true);
-  const appliedPermission = expect(applied.permissions.remove);
-  appliedPermission.toBe(true);
+  expect(applied.unavailableSections).toEqual([]);
+  expect(applied.complete).toBe(true);
+  expect(applied.permissions.remove).toBe(true);
   const expectedAccess = { resourceType, resourceId, relation: 'use',
     eligibility: { person: 'allowed' },
     sources: [{ granteeKind: GranteeKind.Member, granteeId: memberId }] };
-  const appliedResources = expect(applied.accessLost);
-  appliedResources.toMatchObject([expectedAccess]);
+  expect(applied.accessLost).toMatchObject([expectedAccess]);
 
   const use = vi.spyOn(auth, 'use');
   use.mockResolvedValue(unavailablePermission);
   const unavailable = await readDeparture(memberId);
-  const incompleteAccess = expect(unavailable.complete);
-  incompleteAccess.toBe(false);
-  const incompletePermission = expect(unavailable.permissions.remove);
-  incompletePermission.toBe(false);
-  const incompleteSections = expect(unavailable.unavailableSections);
-  incompleteSections.toContain('permissions');
+  expect(unavailable.complete).toBe(false);
+  expect(unavailable.permissions.remove).toBe(false);
+  expect(unavailable.unavailableSections).toContain('permissions');
   use.mockRestore();
 
   const revocation = { resourceType, resourceId, granteeKind: GranteeKind.Member,
@@ -287,18 +258,13 @@ async function checksMemoryGrant(resourceType: string)
   const revoked = await append(subject, 'grant.revoked', revocation, false);
   await project();
   const removing = await readDeparture(memberId);
-  const removingReview = expect(removing.complete);
-  removingReview.toBe(false);
-  const removingPermission = expect(removing.permissions.remove);
-  removingPermission.toBe(false);
-  const removingSections = expect(removing.unavailableSections);
-  removingSections.toContain('grants');
+  expect(removing.complete).toBe(false);
+  expect(removing.permissions.remove).toBe(false);
+  expect(removing.unavailableSections).toContain('grants');
   await auth.handler.handle(revoked, pgDb(dbs.queue));
   const removed = await readDeparture(memberId);
-  const removedReview = expect(removed.complete);
-  removedReview.toBe(true);
-  const removedAccess = expect(removed.accessLost);
-  removedAccess.toEqual([]);
+  expect(removed.complete).toBe(true);
+  expect(removed.accessLost).toEqual([]);
 }
 it.each(['memory_read', 'memory_write'])(
   'checks Memory grant permissions and waits for grant and revocation receipts: %s',
@@ -317,35 +283,28 @@ async function waitsForGrantRevocation()
   });
   await project();
   const initial = await readInventory('departure', memberId);
-  const initialReview = expect(initial);
-  initialReview.toMatchObject({ complete: true, accessLost: [{ resourceId }] });
+  expect(initial).toMatchObject({ complete: true, accessLost: [{ resourceId }] });
 
   const revocation = await append(grantStream(AssistantGrantResource.Model, resourceId), 'grant.revoked', {
     resourceType: AssistantGrantResource.Model, resourceId, granteeKind: GranteeKind.Member,
     granteeId: memberId, revokedBy: 'owner',
   }, false);
   await project();
-  const beforeGrant = expect(await auth.use('person', memberId, 'model', resourceId));
-  beforeGrant
+  expect(await auth.use('person', memberId, 'model', resourceId))
     .toMatchObject({ allowed: true });
   for (const section of ['access', 'departure']) {
     const body = await readInventory(section, memberId);
-    const initialResult = expect(body.complete);
-    initialResult.toBe(false);
-    const initialSections = expect(body.unavailableSections);
-    initialSections.toContain('grants');
+    expect(body.complete).toBe(false);
+    expect(body.unavailableSections).toContain('grants');
   }
 
   await auth.handler.handle(revocation, pgDb(dbs.queue));
-  const afterGrant = expect(await auth.use('person', memberId, 'model', resourceId));
-  afterGrant
+  expect(await auth.use('person', memberId, 'model', resourceId))
     .toMatchObject({ allowed: false });
   const access = await readInventory('access', memberId);
-  const grantedAccess = expect(access);
-  grantedAccess.toMatchObject({ complete: true, unavailableSections: [], rows: [] });
+  expect(access).toMatchObject({ complete: true, unavailableSections: [], rows: [] });
   const departure = await readInventory('departure', memberId);
-  const departureReview = expect(departure);
-  departureReview.toMatchObject({ complete: true, unavailableSections: [], accessLost: [] });
+  expect(departure).toMatchObject({ complete: true, unavailableSections: [], accessLost: [] });
 }
 it('keeps both inventories incomplete until a grant revocation is applied', waitsForGrantRevocation);
 
@@ -373,8 +332,7 @@ async function waitsForGroupRemoval()
   });
   await project();
   const initial = await readInventory('departure', memberId);
-  const initialReview = expect(initial);
-  initialReview.toMatchObject({ complete: true, accessLost: [
+  expect(initial).toMatchObject({ complete: true, accessLost: [
     { resourceId }, { resourceId: assistantId },
   ] });
 
@@ -382,30 +340,22 @@ async function waitsForGroupRemoval()
     teamId, memberId, removedBy: 'owner',
   }, false);
   await project();
-  const originalTeam = expect(await auth.team(memberId, teamId));
-  originalTeam.toMatchObject({ allowed: true });
-  const originalGrant = expect(await auth.use('person', memberId, 'model', resourceId));
-  originalGrant
+  expect(await auth.team(memberId, teamId)).toMatchObject({ allowed: true });
+  expect(await auth.use('person', memberId, 'model', resourceId))
     .toMatchObject({ allowed: true });
-  const originalAssistant = expect(await auth.actsFor(memberId, assistantId));
-  originalAssistant.toMatchObject({ allowed: true });
+  expect(await auth.actsFor(memberId, assistantId)).toMatchObject({ allowed: true });
   for (const section of ['access', 'departure']) {
     const body = await readInventory(section, memberId);
-    const missingMembership = expect(body.complete);
-    missingMembership.toBe(false);
-    const blockedSections = expect(body.unavailableSections);
-    blockedSections.toContain('group_membership');
+    expect(body.complete).toBe(false);
+    expect(body.unavailableSections).toContain('group_membership');
   }
 
   await auth.handler.handle(removal, pgDb(dbs.queue));
-  const appliedMembership = expect(await auth.team(memberId, teamId));
-  appliedMembership.toMatchObject({ allowed: false });
+  expect(await auth.team(memberId, teamId)).toMatchObject({ allowed: false });
   const access = await readInventory('access', memberId);
-  const sourceAccess = expect(access);
-  sourceAccess.toMatchObject({ complete: true, unavailableSections: [], rows: [] });
+  expect(access).toMatchObject({ complete: true, unavailableSections: [], rows: [] });
   const departure = await readInventory('departure', memberId);
-  const departureReview = expect(departure);
-  departureReview.toMatchObject({ complete: true, unavailableSections: [], accessLost: [] });
+  expect(departure).toMatchObject({ complete: true, unavailableSections: [], accessLost: [] });
 }
 it('keeps both inventories incomplete until the last group removal is applied', waitsForGroupRemoval);
 
@@ -427,8 +377,7 @@ async function waitsForSharedAssistantMembership()
     teamId, memberId, addedBy: 'owner',
   }, false);
   await project();
-  const actsFor = expect(await auth.actsFor(memberId, assistantId));
-  actsFor.toMatchObject({ allowed: false });
+  expect(await auth.actsFor(memberId, assistantId)).toMatchObject({ allowed: false });
 
   const pendingSelection = {
     resourceType: assistantResource, resourceId: assistantId, relation: 'acts_for',
@@ -436,27 +385,20 @@ async function waitsForSharedAssistantMembership()
     eligibility: { person: 'unavailable' },
   };
   const access = await readInventory('access', memberId);
-  const partialAccess = expect(access);
-  partialAccess.toMatchObject({ complete: false, rows: [pendingSelection] });
-  const accessGaps = expect(access.unavailableSections);
-  accessGaps.toContain('group_membership');
+  expect(access).toMatchObject({ complete: false, rows: [pendingSelection] });
+  expect(access.unavailableSections).toContain('group_membership');
   const departure = await readInventory('departure', memberId);
-  const partialDeparture = expect(departure);
-  partialDeparture.toMatchObject({ complete: false, accessLost: [pendingSelection] });
-  const departureGaps = expect(departure.unavailableSections);
-  departureGaps.toContain('group_membership');
+  expect(departure).toMatchObject({ complete: false, accessLost: [pendingSelection] });
+  expect(departure.unavailableSections).toContain('group_membership');
 
   await auth.handler.handle(membership, pgDb(dbs.queue));
   const selectedAccess = await readInventory('access', memberId);
-  const memberAccess = expect(selectedAccess);
-  memberAccess.toMatchObject({ rows: [
+  expect(selectedAccess).toMatchObject({ rows: [
     { resourceId: assistantId, eligibility: { person: 'allowed' } },
   ] });
-  const accessSections = expect(selectedAccess.unavailableSections);
-  accessSections.not.toContain('group_membership');
+  expect(selectedAccess.unavailableSections).not.toContain('group_membership');
   const selectedDeparture = await readInventory('departure', memberId);
-  const memberDeparture = expect(selectedDeparture);
-  memberDeparture.toMatchObject({ complete: true, unavailableSections: [], accessLost: [
+  expect(selectedDeparture).toMatchObject({ complete: true, unavailableSections: [], accessLost: [
     { resourceId: assistantId, eligibility: { person: 'allowed' } },
   ] });
 }
@@ -477,21 +419,16 @@ async function exactRevokedInputs()
   await project();
   const reads = vi.spyOn(nats.store, 'readStream');
   const pending = await memberInventory(options, memberId, performance.now() + 10_000);
-  const pendingGrant = expect(pending);
-  pendingGrant.toMatchObject({ complete: false, rows: [], unavailableSections: ['grants'] });
-  const readCount = expect(reads.mock.calls);
-  readCount.toHaveLength(1);
-  const readStream = expect(reads.mock.calls[0]?.[0]);
-  readStream.toBe(subject);
+  expect(pending).toMatchObject({ complete: false, rows: [], unavailableSections: ['grants'] });
+  expect(reads.mock.calls).toHaveLength(1);
+  expect(reads.mock.calls[0]?.[0]).toBe(subject);
   for (const [readSubject] of reads.mock.calls) {
-    const exactStream = expect(readSubject);
-    exactStream.not.toContain('*');
+    expect(readSubject).not.toContain('*');
   }
   reads.mockRestore();
   await auth.handler.handle(revoked, pgDb(dbs.queue));
   const applied = await memberInventory(options, memberId, performance.now() + 10_000);
-  const appliedGrant = expect(applied);
-  appliedGrant.toMatchObject({ complete: true, rows: [] });
+  expect(applied).toMatchObject({ complete: true, rows: [] });
 }
 it('reads exact indexed streams and keeps an empty revocation pending its receipt', exactRevokedInputs);
 
@@ -510,34 +447,26 @@ async function overlappingToolGroups()
   }
   await project();
   const review = await memberInventory(options, memberId, performance.now() + 10_000);
-  const available = expect(review.complete);
-  available.toBe(true);
-  const rowCount = expect(review.rows);
-  rowCount.toHaveLength(1);
-  const grantSources = expect(review.rows[0]?.sources);
-  grantSources.toHaveLength(2);
+  expect(review.complete).toBe(true);
+  expect(review.rows).toHaveLength(1);
+  expect(review.rows[0]?.sources).toHaveLength(2);
   const conversation = { conversationId: 'unrelated', assistantId: 'unrelated',
     createdBy: 'someone-else' };
   await append('conversation-unrelated', 'conversation.created', conversation);
   const message = { conversationId: 'unrelated', authorId: 'someone-else',
     authorKind: PrincipalKind.Human, utterance: 'Unrelated message content', contentType: MessageContentType.Text };
   await append('conversation-unrelated', 'message.posted', message);
-  const currentReview = expect(await review.checkCurrent(performance.now() + 10_000));
-  currentReview.toBe(true);
+  expect(await review.checkCurrent(performance.now() + 10_000)).toBe(true);
   await project();
   const after = await memberInventory(options, memberId, performance.now() + 10_000);
-  const afterComplete = expect(after.complete);
-  afterComplete.toBe(true);
-  const currentRevision = expect(after.reviewRevision);
-  currentRevision.toBe(review.reviewRevision);
+  expect(after.complete).toBe(true);
+  expect(after.reviewRevision).toBe(review.reviewRevision);
   const replayLogger = createLogger('inventory-replay');
   const replayOptions = { verify: true };
   await rebuildMemberProjection(pgDb(dbs.queue), nats.reader, replayLogger, replayOptions);
   const replayed = await memberInventory(options, memberId, performance.now() + 10_000);
-  const replayRevision = expect(replayed.reviewRevision);
-  replayRevision.toBe(review.reviewRevision);
-  const replayedRows = expect(replayed.rows);
-  replayedRows.toEqual(review.rows);
+  expect(replayed.reviewRevision).toBe(review.reviewRevision);
+  expect(replayed.rows).toEqual(review.rows);
 }
 it('counts overlapping tool groups once and ignores unrelated pending and projected chat activity',
   overlappingToolGroups);
@@ -563,22 +492,17 @@ async function blocksExpandedPeople()
   await nats.seed(audience);
   await project();
   const atLimit = await memberInventory(options, memberId, performance.now() + 10_000);
-  const atCapacity = expect(atLimit.complete);
-  atCapacity.toBe(true);
+  expect(atLimit.complete).toBe(true);
   const extra = { ...event(`inventory-${++counter}`, `team-${teamId}`, 'team.member_added'),
     silo: 'acme', data: { teamId, memberId: 'audience-501', addedBy: 'owner' } };
   const extraRecords = [extra];
   await nats.seed(extraRecords);
   await project();
   const overflow = await memberInventory(options, memberId, performance.now() + 10_000);
-  const capacityExceeded = expect(overflow.complete);
-  capacityExceeded.toBe(false);
-  const missingSections = expect(overflow.unavailableSections);
-  missingSections.toContain('inventory_limits');
-  const routineAvailability = expect(overflow.routines.status);
-  routineAvailability.toBe('unavailable');
-  const connectionAvailability = expect(overflow.personalConnections.status);
-  connectionAvailability.toBe('unavailable');
+  expect(overflow.complete).toBe(false);
+  expect(overflow.unavailableSections).toContain('inventory_limits');
+  expect(overflow.routines.status).toBe('unavailable');
+  expect(overflow.personalConnections.status).toBe('unavailable');
 }
 it('counts 500 overlapping people once and blocks completeness at 501', blocksExpandedPeople);
 
@@ -594,10 +518,8 @@ async function blocksTooManyGroups()
   }
   await project();
   const overflow = await memberInventory(options, memberId, performance.now() + 10_000);
-  const audienceExceeded = expect(overflow.complete);
-  audienceExceeded.toBe(false);
-  const missingAudience = expect(overflow.unavailableSections);
-  missingAudience.toContain('inventory_limits');
+  expect(overflow.complete).toBe(false);
+  expect(overflow.unavailableSections).toContain('inventory_limits');
 }
 it('blocks completeness at 101 groups', blocksTooManyGroups);
 
@@ -624,10 +546,8 @@ async function recordsSources()
   });
   await project();
   const response = await request('access', 'admin');
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const reportedSources = expect(response.json());
-  reportedSources.toMatchObject({ rows: [
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ rows: [
     { resourceType: AssistantGrantResource.Model, resourceId: 'gpt-6.1-sol', sources: [
       { kind: GrantSource.Group, groupId: 'sales' }, { kind: GrantSource.Group, groupId: 'support' },
       { kind: GrantSource.Direct, eventId: direct.id }], eligibility: {
@@ -639,20 +559,17 @@ async function recordsSources()
     granteeId: 'personal', grantedBy: 'owner',
   }, false);
   const pendingResponse = await request('access');
-  const pendingAccess = expect(pendingResponse.json());
-  pendingAccess.toMatchObject({ complete: false, rows: [
+  expect(pendingResponse.json()).toMatchObject({ complete: false, rows: [
     { eligibility: { assistants: [{ assistantId: 'personal', grant: 'unavailable' }] } }, {}] });
   await auth.handler.handle(assistantGrant, pgDb(dbs.queue));
   const appliedResponse = await request('access');
-  const appliedAccess = expect(appliedResponse.json());
-  appliedAccess.toMatchObject({ rows: [
+  expect(appliedResponse.json()).toMatchObject({ rows: [
     { eligibility: { assistants: [{ assistantId: 'personal', grant: 'allowed' }] } }, {}] });
   await project();
   const permission = vi.spyOn(auth, 'use');
   permission.mockResolvedValueOnce(unavailablePermission);
   const unavailableResponse = await request('departure');
-  const departureAtFailure = expect(unavailableResponse.json());
-  departureAtFailure.toMatchObject({ complete: false });
+  expect(unavailableResponse.json()).toMatchObject({ complete: false });
   permission.mockRestore();
 }
 it('records direct and multiple group reasons and checks assistant grants separately', recordsSources);
@@ -675,18 +592,13 @@ async function retainsOnlyCounts()
   await project();
   const spy = vi.spyOn(nats.store, 'readStream');
   const response = await request('departure');
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const history = expect(response.json());
-  history.toMatchObject({ complete: true, ownedSharedWork: [],
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ complete: true, ownedSharedWork: [],
     retainedHistory: { count: 1 } });
-  const revision = expect(response.json<{ reviewRevision: string }>().reviewRevision);
-  revision.not.toBe(before.reviewRevision);
-  const privateContent = expect(response.body);
-  privateContent.not.toMatch(/PRIVATE CONTENT|"private"|ciphertext|keyId|secretRef|tokenId/iu);
+  expect(response.json<{ reviewRevision: string }>().reviewRevision).not.toBe(before.reviewRevision);
+  expect(response.body).not.toMatch(/PRIVATE CONTENT|"private"|ciphertext|keyId|secretRef|tokenId/iu);
   for (const [subject] of spy.mock.calls) {
-    const readSubject = expect(subject);
-    readSubject.not.toMatch(/conversation|participation/iu);
+    expect(subject).not.toMatch(/conversation|participation/iu);
   }
   spy.mockRestore();
 }
@@ -698,12 +610,9 @@ async function blocksBehindProjection()
     assistantId: 'personal', computerId: 'pc', generation: 1, tokenId: 'token:PRIVATE_TOKEN',
   });
   const response = await request('departure');
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const accessDetails = expect(response.json());
-  accessDetails.toMatchObject({ complete: false, permissions: { remove: false } });
-  const hiddenToken = expect(response.body);
-  hiddenToken.not.toContain('token:PRIVATE_TOKEN');
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ complete: false, permissions: { remove: false } });
+  expect(response.body).not.toContain('token:PRIVATE_TOKEN');
   await project();
   const spy = vi.spyOn(nats.store, 'readStream');
   function unavailable(): never
@@ -711,8 +620,7 @@ async function blocksBehindProjection()
     throw new Error('SECRET FAILURE');
   }
   spy.mockImplementationOnce(unavailable);
-  const unavailableStatus = expect((await request('departure')).statusCode);
-  unavailableStatus.toBe(503);
+  expect((await request('departure')).statusCode).toBe(503);
   spy.mockRestore();
 }
 it('keeps a behind projection or failed reader distinct from an empty result', blocksBehindProjection);
@@ -788,12 +696,9 @@ async function explainsToolSources()
   const before = await nats.store.head();
   const reads = vi.spyOn(nats.store, 'readStream');
   const response = await explanationRequest();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
-  const toolSources = expect(response.json());
-  toolSources.toMatchObject({
+  expect(response.statusCode).toBe(200);
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(response.json()).toMatchObject({
     person: 'allowed', assistant: 'allowed', actsFor: 'allowed',
     profile: 'absent_on_version', mode: ToolMode.Block, publication: 'unavailable',
     complete: false, sources: [
@@ -803,19 +708,14 @@ async function explainsToolSources()
     ],
   });
   const explanation = response.json<{ reasons: string[] }>();
-  const profileReason = expect(explanation.reasons);
-  profileReason.toContain('profile_not_available_yet');
-  const publicationReason = expect(explanation.reasons);
-  publicationReason.toContain('publication_unavailable');
+  expect(explanation.reasons).toContain('profile_not_available_yet');
+  expect(explanation.reasons).toContain('publication_unavailable');
   for (const [subject] of reads.mock.calls) {
-    const exactStream = expect(subject);
-    exactStream.not.toContain('*');
+    expect(subject).not.toContain('*');
   }
-  const unchangedPosition = expect(await nats.store.head());
-  unchangedPosition.toBe(before);
+  expect(await nats.store.head()).toBe(before);
   const inventory = await request('access', 'owner', 'org-acme', 'explained');
-  const memberAccess = expect(inventory.json());
-  memberAccess.toMatchObject({ complete: false, rows: [{ eligibility: {
+  expect(inventory.json()).toMatchObject({ complete: false, rows: [{ eligibility: {
     toolExplanations: [{ assistantId: 'explained-helper', toolName: 'read',
       person: 'allowed', assistant: 'allowed', profile: 'absent_on_version' }],
   } }] });
@@ -844,26 +744,17 @@ async function keepsExplanationPrivate()
   await project();
   const own = await explanationRequest();
   const admin = await explanationRequest({ sub: 'owner' });
-  const adminStatus = expect(admin.statusCode);
-  adminStatus.toBe(200);
+  expect(admin.statusCode).toBe(200);
   const ownBody = comparableExplanation(own);
   const adminBody = comparableExplanation(admin);
-  const sameExplanation = expect(adminBody);
-  sameExplanation.toEqual(ownBody);
-  const redactedReply = expect(admin.body);
-  redactedReply.not.toMatch(/example\.test|ciphertext|secretRef|displayName/u);
-  const outsider = expect((await explanationRequest({ sub: 'tool-outsider' })).statusCode);
-  outsider.toBe(403);
-  const wrongRequester = expect((await explanationRequest({ requesterId: 'bob' })).statusCode);
-  wrongRequester.toBe(403);
-  const foreignRequester = expect((await explanationRequest({ sub: 'owner', requesterId: 'foreign' })).statusCode);
-  foreignRequester.toBe(403);
-  const foreignServerStatus = expect((await explanationRequest({ sub: 'owner', serverId: 'foreign' })).statusCode);
-  foreignServerStatus.toBe(403);
-  const wrongAssistant = expect((await explanationRequest({ sub: 'owner', assistantId: 'personal' })).statusCode);
-  wrongAssistant.toBe(403);
-  const foreignOrigin = expect((await explanationRequest({ origin: 'https://foreign.test' })).statusCode);
-  foreignOrigin.toBe(403);
+  expect(adminBody).toEqual(ownBody);
+  expect(admin.body).not.toMatch(/example\.test|ciphertext|secretRef|displayName/u);
+  expect((await explanationRequest({ sub: 'tool-outsider' })).statusCode).toBe(403);
+  expect((await explanationRequest({ requesterId: 'bob' })).statusCode).toBe(403);
+  expect((await explanationRequest({ sub: 'owner', requesterId: 'foreign' })).statusCode).toBe(403);
+  expect((await explanationRequest({ sub: 'owner', serverId: 'foreign' })).statusCode).toBe(403);
+  expect((await explanationRequest({ sub: 'owner', assistantId: 'personal' })).statusCode).toBe(403);
+  expect((await explanationRequest({ origin: 'https://foreign.test' })).statusCode).toBe(403);
 }
 it('allows only own or admin explanations and returns the same safe detail', keepsExplanationPrivate);
 
@@ -872,17 +763,13 @@ async function distinguishesToolIamFailure()
   const use = vi.spyOn(auth, 'use');
   use.mockResolvedValue(unavailablePermission);
   const response = await explanationRequest({ sub: 'owner' });
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const explanation = expect(response.json());
-  explanation.toMatchObject({ person: 'unavailable', assistant: 'unavailable',
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ person: 'unavailable', assistant: 'unavailable',
     profile: 'absent_on_version', availability: 'unavailable', complete: false,
   });
   const body = response.json<{ reasons: string[] }>();
-  const failureReasons = expect(body.reasons);
-  failureReasons.toContain('iam_unavailable');
-  const hiddenFields = expect(response.body);
-  hiddenFields.not.toContain('missing_requester_grant');
+  expect(body.reasons).toContain('iam_unavailable');
+  expect(response.body).not.toContain('missing_requester_grant');
 }
 it('keeps absent profile evidence separate from an IAM outage', distinguishesToolIamFailure);
 
@@ -904,12 +791,9 @@ async function permitsSlowExplanation()
   querySpy.mockImplementation(delayed);
   const started = performance.now();
   const response = await explanationRequest();
-  const elapsed = expect(performance.now() - started);
-  elapsed.toBeGreaterThan(2000);
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const responseFields = expect(response.json());
-  responseFields.toMatchObject({ person: 'allowed', assistant: 'allowed' });
+  expect(performance.now() - started).toBeGreaterThan(2000);
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'allowed' });
 }
 it('lets a read finish after two seconds without treating it as lost access', permitsSlowExplanation);
 
@@ -921,14 +805,11 @@ async function explainsMissingAssistantGrant()
   await append('assistant-ungranted-helper', 'assistant.created', assistant);
   await project();
   const response = await explanationRequest({ assistantId: 'ungranted-helper' });
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const explanation = expect(response.json());
-  explanation.toMatchObject({ person: 'allowed', assistant: 'denied',
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
     actsFor: 'allowed' });
   const body = response.json<{ reasons: string[] }>();
-  const unavailableReasons = expect(body.reasons);
-  unavailableReasons.toContain('missing_assistant_grant');
+  expect(body.reasons).toContain('missing_assistant_grant');
 }
 it('keeps the assistant grant separate from the requester grant', explainsMissingAssistantGrant);
 
@@ -942,11 +823,9 @@ function expectNoPolicy(response: ExplanationResponse)
   // Preserve unexpected keys so the assertions can detect a policy leak on any response.
   const body = messageJsonSchema.parse(response.json());
   for (const field of privatePolicyFields) {
-    const omittedField = expect(body);
-    omittedField.not.toHaveProperty(field);
+    expect(body).not.toHaveProperty(field);
   }
-  const hiddenTool = expect(response.body);
-  hiddenTool.not.toContain('tool_not_found');
+  expect(response.body).not.toContain('tool_not_found');
 }
 
 async function refusesServerProbes()
@@ -965,17 +844,13 @@ async function refusesServerProbes()
     ['explained-server', 'unknown-tool'],
   ] as const) {
     const response = await explanationRequest({ sub: memberId, requesterId: memberId, serverId, assistantId, toolName });
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(403);
-    const refused = expect(response.json());
-    refused.toEqual({ status: MemberReply.Refused });
-    const cachePolicy = expect(response.headers['cache-control']);
-    cachePolicy.toBe('no-store');
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ status: MemberReply.Refused });
+    expect(response.headers['cache-control']).toBe('no-store');
     expectNoPolicy(response);
   }
   for (const [subject] of reads.mock.calls) {
-    const streamName = expect(subject);
-    streamName.not.toMatch(/^mcp-/u);
+    expect(subject).not.toMatch(/^mcp-/u);
   }
 }
 it('refuses guessed servers and tools identically before reading private policy', refusesServerProbes);
@@ -985,16 +860,12 @@ async function refusesUnknownTools()
   const policyPosition = await nats.store.head('mcp-explained-server');
   for (const viewer of ['explained', 'owner', 'admin']) {
     const allowed = await explanationRequest({ sub: viewer });
-    const allowedStatus = expect(allowed.statusCode);
-    allowedStatus.toBe(200);
-    const allowedTools = expect(allowed.json());
-    allowedTools.toMatchObject({ person: 'allowed', assistant: 'allowed',
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.json()).toMatchObject({ person: 'allowed', assistant: 'allowed',
       mode: ToolMode.Block, policySequence: policyPosition, policyRevision: policyPosition });
     const missingTool = await explanationRequest({ sub: viewer, toolName: 'unknown-tool' });
-    const unknownStatus = expect(missingTool.statusCode);
-    unknownStatus.toBe(403);
-    const refusal = expect(missingTool.json());
-    refusal.toEqual({ status: MemberReply.Refused });
+    expect(missingTool.statusCode).toBe(403);
+    expect(missingTool.json()).toEqual({ status: MemberReply.Refused });
     expectNoPolicy(missingTool);
   }
 }
@@ -1003,17 +874,13 @@ it('keeps allowed member and admin detail while refusing unknown tools', refuses
 async function hidesMissingGrantPolicy()
 {
   const response = await explanationRequest({ assistantId: 'ungranted-helper' });
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const explanation = expect(response.json());
-  explanation.toMatchObject({ person: 'allowed', assistant: 'denied',
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
     reasons: ['missing_assistant_grant'] });
   expectNoPolicy(response);
   const admin = await explanationRequest({ sub: 'admin', requesterId: 'probe-member', assistantId: 'probe-helper' });
-  const adminStatus = expect(admin.statusCode);
-  adminStatus.toBe(200);
-  const adminExplanation = expect(admin.json());
-  adminExplanation.toMatchObject({ person: 'denied', assistant: 'denied' });
+  expect(admin.statusCode).toBe(200);
+  expect(admin.json()).toMatchObject({ person: 'denied', assistant: 'denied' });
   expectNoPolicy(admin);
 }
 it('returns only permission reasons for a permitted missing-grant explanation', hidesMissingGrantPolicy);
@@ -1023,16 +890,12 @@ async function refusesUnavailableVisibility()
   const use = vi.spyOn(auth, 'use');
   use.mockResolvedValue(unavailablePermission);
   const member = await explanationRequest();
-  const memberStatus = expect(member.statusCode);
-  memberStatus.toBe(503);
-  const memberReply = expect(member.json());
-  memberReply.toEqual({ status: MemberReply.Unavailable });
+  expect(member.statusCode).toBe(503);
+  expect(member.json()).toEqual({ status: MemberReply.Unavailable });
   expectNoPolicy(member);
   const noRow = await explanationRequest({ sub: 'owner', requesterId: 'probe-member', assistantId: 'probe-helper' });
-  const missingStatus = expect(noRow.statusCode);
-  missingStatus.toBe(503);
-  const missingReply = expect(noRow.json());
-  missingReply.toEqual({ status: MemberReply.Unavailable });
+  expect(noRow.statusCode).toBe(503);
+  expect(noRow.json()).toEqual({ status: MemberReply.Unavailable });
   expectNoPolicy(noRow);
 }
 it('returns unavailable when server visibility or an absent-row grant check fails',
@@ -1063,29 +926,22 @@ async function waitsForNewGrantInputs()
     }] };
   await append(`mcp-${serverId}`, 'mcp.server_discovered', catalogue);
   try {
-    const memberGrant = expect(await auth.use('person', memberId, 'mcp_server', serverId));
-    memberGrant
+    expect(await auth.use('person', memberId, 'mcp_server', serverId))
       .toMatchObject({ allowed: true });
-    const assistantGrant = expect(await auth.use('assistant', assistantId, 'mcp_server', serverId));
-    assistantGrant
+    expect(await auth.use('assistant', assistantId, 'mcp_server', serverId))
       .toMatchObject({ allowed: true });
     const inventory = await memberInventory(options, memberId, performance.now() + 10_000);
-    const pendingSections = expect(inventory.unavailableSections);
-    pendingSections.toContain('inventory_index');
-    const pendingRows = expect(inventory.rows);
-    pendingRows.toEqual([]);
+    expect(inventory.unavailableSections).toContain('inventory_index');
+    expect(inventory.rows).toEqual([]);
     for (const outage of [false, true]) {
       const use = vi.spyOn(auth, 'use');
       if (outage) {
         use.mockResolvedValue(unavailablePermission);
       }
       const response = await explanationRequest({ sub: 'owner', requesterId: memberId, serverId, assistantId });
-      const pendingStatus = expect(response.statusCode);
-      pendingStatus.toBe(503);
-      const pendingExplanation = expect(response.json());
-      pendingExplanation.toEqual({ status: MemberReply.Unavailable });
-      const pendingContent = expect(response.body);
-      pendingContent.not.toMatch(/missing_requester_grant|missing_assistant_grant/u);
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toEqual({ status: MemberReply.Unavailable });
+      expect(response.body).not.toMatch(/missing_requester_grant|missing_assistant_grant/u);
       expectNoPolicy(response);
       use.mockRestore();
     }
@@ -1093,10 +949,8 @@ async function waitsForNewGrantInputs()
     await project();
   }
   const caughtUp = await explanationRequest({ sub: memberId, requesterId: memberId, serverId, assistantId });
-  const updatedStatus = expect(caughtUp.statusCode);
-  updatedStatus.toBe(200);
-  const updatedExplanation = expect(caughtUp.json());
-  updatedExplanation.toMatchObject({ person: 'allowed', assistant: 'allowed' });
+  expect(caughtUp.statusCode).toBe(200);
+  expect(caughtUp.json()).toMatchObject({ person: 'allowed', assistant: 'allowed' });
 }
 it('does not claim missing grants while the member projection is paused', waitsForNewGrantInputs);
 
@@ -1107,10 +961,8 @@ async function permitsPendingChatHistory()
   await append('conversation-explanation-pending-chat', 'conversation.created', conversation);
   try {
     const response = await explanationRequest({ assistantId: 'ungranted-helper' });
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(200);
-    const explanation = expect(response.json());
-    explanation.toMatchObject({ person: 'allowed', assistant: 'denied',
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ person: 'allowed', assistant: 'denied',
       reasons: ['missing_assistant_grant'] });
     expectNoPolicy(response);
   } finally {
@@ -1136,12 +988,9 @@ async function reportsExplanationOverflow()
   await project();
   const response = await request('access', 'owner', 'org-acme', 'explained');
   const inventory = memberAccessSchema.parse(response.json());
-  const complete = expect(inventory.complete);
-  complete.toBe(false);
-  const missingSections = expect(inventory.unavailableSections);
-  missingSections.toContain('tool_limits');
-  const overflowReport = expect(response.json());
-  overflowReport.toMatchObject({ rows: [{ eligibility: {
+  expect(inventory.complete).toBe(false);
+  expect(inventory.unavailableSections).toContain('tool_limits');
+  expect(response.json()).toMatchObject({ rows: [{ eligibility: {
     toolExplanationTotal: null,
   } }] });
 }
@@ -1157,8 +1006,7 @@ async function blocksUnsupportedRecords()
   await project();
   const changedResponse = await request('departure');
   const changed = changedResponse.json<{ reviewRevision: string }>();
-  const changedRevision = expect(changed.reviewRevision);
-  changedRevision.not.toBe(previous.reviewRevision);
+  expect(changed.reviewRevision).not.toBe(previous.reviewRevision);
   await append('assistant-unsupported', 'assistant.created', {
     assistantId: 'unsupported', kind: AssistantKind.Team, ownerId: 'bob',
   });
@@ -1170,32 +1018,24 @@ async function blocksUnsupportedRecords()
   });
   await project();
   const response = await request('departure');
-  const unsupportedReply = expect(response.json());
-  unsupportedReply.toMatchObject({ complete: false, permissions: { remove: false },
+  expect(response.json()).toMatchObject({ complete: false, permissions: { remove: false },
     routines: { status: unsupportedHistory },
     personalConnections: { status: unsupportedHistory } });
   const body = response.json<{ unavailableSections: string[] }>();
-  const missingSections = expect(body.unavailableSections);
-  missingSections.toContain('unsupported_ownership');
+  expect(body.unavailableSections).toContain('unsupported_ownership');
   await append(grantStream('memory', 'PRIVATE_RESOURCE'), 'grant.given', {
     resourceType: unsupportedMemory, resourceId: 'PRIVATE_RESOURCE', granteeKind: GranteeKind.Member,
     granteeId: 'bob', grantedBy: 'owner',
   });
   await project();
   const unsupported = await readDeparture('bob');
-  const unsupportedSections = expect(unsupported.unavailableSections);
-  unsupportedSections.toContain('unsupported_grants');
-  const removalPermission = expect(unsupported.permissions.remove);
-  removalPermission.toBe(false);
+  expect(unsupported.unavailableSections).toContain('unsupported_grants');
+  expect(unsupported.permissions.remove).toBe(false);
   const access = await request('access');
-  const privateAccess = expect(access.body);
-  privateAccess.not.toContain('PRIVATE_RESOURCE');
+  expect(access.body).not.toContain('PRIVATE_RESOURCE');
   await append('member-admin', 'member.removed', { memberId: 'admin', removedBy: 'owner' });
-  const retainedAccess = expect((await request('access', 'admin')).statusCode);
-  retainedAccess.toBe(403);
-  const retainedReview = expect((await request('departure', 'pending')).statusCode);
-  retainedReview.toBe(403);
-  const disclosedSecret = expect(response.body);
-  disclosedSecret.not.toContain('secret:PRIVATE_KEY');
+  expect((await request('access', 'admin')).statusCode).toBe(403);
+  expect((await request('departure', 'pending')).statusCode).toBe(403);
+  expect(response.body).not.toContain('secret:PRIVATE_KEY');
 }
 it('versions member changes and blocks unsupported ownership, routines and connections', blocksUnsupportedRecords);

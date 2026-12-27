@@ -101,8 +101,7 @@ async function refusesSavedRevocation(change: typeof MemberExample.Removed | typ
   await append(ActorId.Alice, change, data, false);
   assert.equal((await authz.check(ActorId.Alice, AccessRole.Admin)).allowed, true);
   const sql = await dbs.queue.query("SELECT role, status FROM members WHERE member_id = 'alice'");
-  const rowsCheck = expect(sql.rows);
-  rowsCheck.toEqual([{ role: AccessRole.Admin, status: MemberExample.Joined }]);
+  expect(sql.rows).toEqual([{ role: AccessRole.Admin, status: MemberExample.Joined }]);
   const resumed = await connect(second);
   resumed.subscribe(cursor.position, cursor.generation);
   const code = await resumed.waitClosed();
@@ -125,15 +124,13 @@ async function failsClosedDuringOutage(context: TestContext)
   try {
     const originalCode = await original.waitClosed();
     // Allow either existing close path when a feed read races the access poll.
-    const originalCloseCodes = expect([1011, 1013]);
-    originalCloseCodes.toContain(originalCode);
+    expect([1011, 1013]).toContain(originalCode);
     checkClosure(original.messages.slice(accepted), originalCode, originalCode);
     const resumed = await connect(second);
     resumed.subscribe();
     // Initial dependency errors use 1011; the access watchdog uses 1013.
     const code = await resumed.waitClosed();
-    const resumedCloseCodes = expect([1011, 1013]);
-    resumedCloseCodes.toContain(code);
+    expect([1011, 1013]).toContain(code);
     checkClosure(resumed.messages, code, code);
   } finally {
     await fga.resume();
@@ -163,8 +160,7 @@ async function resetsStaleGeneration(context: TestContext)
   stale.subscribe(cursor.position, cursor.generation);
   const code = await stale.waitClosed();
   checkClosure(stale.messages, code, 1013, MemberExample.Reset);
-  const responseCheck = expect(stale.messages[0]);
-  responseCheck.toMatchObject({ position: 0, generation: cursor.generation + 1 });
+  expect(stale.messages[0]).toMatchObject({ position: 0, generation: cursor.generation + 1 });
   const fresh = await connect(second);
   fresh.subscribe(0, cursor.generation + 1);
   await fresh.waitFor(SessionFrame.Ready);

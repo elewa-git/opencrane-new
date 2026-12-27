@@ -105,8 +105,7 @@ async function publicClosePermissions()
         assert.equal(savedHistory.statusCode, 200);
         const feed = chatFeedSchema.parse(savedHistory.json());
         const closeRow = feed.rows.find(isCloseRow);
-        const dataCheck = expect(closeRow?.data);
-        dataCheck.toMatchObject({ conversationId: StartWire.Direct,
+        expect(closeRow?.data).toMatchObject({ conversationId: StartWire.Direct,
           closedBy: mode === ChatAccess.Group ? ActorId.Alice : ActorId.Bob });
       }
       const send = await fixture.app.inject({ method: 'POST',
@@ -143,15 +142,12 @@ async function closeRetryAndStatus()
       url: '/api/conversations/direct/changes/first-close', headers: fixture.headers(),
     });
     const confirmed = chatChangeSchema.parse(status.json());
-    const jsonCheck = expect(confirmed);
-    jsonCheck.toMatchObject({ status: WorkStatus.Appended, type: ChatEvent.Closed });
+    expect(confirmed).toMatchObject({ status: WorkStatus.Appended, type: ChatEvent.Closed });
     const retry = await closeChat(fixture, 'first-close');
-    const jsonCheckAgain = expect(appendReceiptSchema.parse(retry.json()));
-    jsonCheckAgain.toMatchObject({ status: WorkStatus.Appended,
+    expect(appendReceiptSchema.parse(retry.json())).toMatchObject({ status: WorkStatus.Appended,
       sequence: confirmed.sequence });
     const second = await closeChat(fixture, 'second-close', ActorId.Bob);
-    const secondReply = expect(appendReceiptSchema.parse(second.json()));
-    secondReply.toMatchObject({ status: WorkStatus.Appended,
+    expect(appendReceiptSchema.parse(second.json())).toMatchObject({ status: WorkStatus.Appended,
       sequence: confirmed.sequence });
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
     assert.equal(rows.filter(isSavedClose).length, 1);
@@ -160,15 +156,13 @@ async function closeRetryAndStatus()
     assert.equal(await fixture.nats.store.head(), beforeRebuild);
     const list = await fixture.app.inject({ url: '/api/conversations',
       headers: fixture.headers() });
-    const parseCheck = expect(chatListSchema.parse(list.json()).rows[0]);
-    parseCheck.toMatchObject({
+    expect(chatListSchema.parse(list.json()).rows[0]).toMatchObject({
       status: closedChat, canClose: false,
     });
     const settled = await fixture.app.inject({
       url: '/api/conversations/direct/changes/first-close', headers: fixture.headers(),
     });
-    const settledReply = expect(chatChangeSchema.parse(settled.json()));
-    settledReply.toMatchObject({ status: WorkStatus.Appended,
+    expect(chatChangeSchema.parse(settled.json())).toMatchObject({ status: WorkStatus.Appended,
       projection: { content: 'current' } });
     const foreign = await fixture.app.inject({
       url: '/api/conversations/direct/changes/first-close', headers: fixture.headers(memberCarol),
@@ -213,10 +207,8 @@ async function personalCloseAndConcurrentCommands()
     assert.ok(first);
     assert.ok(second);
     const firstReply = savedCommand.parse(first.json());
-    const jsonCheck = expect(firstReply);
-    jsonCheck.toMatchObject({ status: WorkStatus.Appended });
-    const jsonCheckAgain = expect(savedCommand.parse(second.json()));
-    jsonCheckAgain.toMatchObject(firstReply);
+    expect(firstReply).toMatchObject({ status: WorkStatus.Appended });
+    expect(savedCommand.parse(second.json())).toMatchObject(firstReply);
     const rows = await history(fixture.nats.store, 'conversation-direct', 'test');
     assert.equal(rows.filter(isSavedClose).length, 1);
     const other = await fixture.app.inject({ url: '/api/conversations/other/messages',
@@ -353,8 +345,7 @@ async function removeAfterGroupClose(action: typeof removeParticipant | typeof l
     const saved = await history(fixture.nats.store, 'participation-direct', 'test');
     assert.equal(saved.length, 1);
     assert.ok(saved[0]);
-    const eventCheck = expect(saved[0].event);
-    eventCheck.toMatchObject({ type: ChatEvent.ParticipantRemoved,
+    expect(saved[0].event).toMatchObject({ type: ChatEvent.ParticipantRemoved,
       data: { participantId: ActorId.Bob, removedBy: memberId } });
     const beforeProjection = await fixture.app.inject({
       url: '/api/conversations/direct/messages', headers: fixture.headers(ActorId.Bob),
@@ -437,8 +428,7 @@ async function archiveAfterLostReply()
       headers: fixture.headers() };
     const status = await fixture.app.inject(statusRequest);
     assert.equal(status.statusCode, 200);
-    const parseCheck = expect(chatChangeSchema.parse(status.json()));
-    parseCheck.toMatchObject({
+    expect(chatChangeSchema.parse(status.json())).toMatchObject({
       type: archiveEvent, projection: { content: 'applying', iam: 'current' },
     });
     const retry = await saveState(fixture, input);
@@ -458,8 +448,7 @@ async function archiveAfterLostReply()
       assert.equal(chatListSchema.parse(recent.json()).rows.length, 0);
       const archived = await secondDevice.inject({ url: '/api/conversations?section=archived',
         headers: fixture.headers() });
-      const responseCheck = expect(chatListSchema.parse(archived.json()).rows[0]);
-      responseCheck.toMatchObject({
+      expect(chatListSchema.parse(archived.json()).rows[0]).toMatchObject({
         archived: true, joinEventId: 'create',
           archivePosition: appendReceiptSchema.parse(retry.json()).sequence,
       });
@@ -516,8 +505,7 @@ async function readMaximumAcrossDevices()
     await fixture.runner.run(conversations);
     await fixture.runner.rebuild(conversations);
     const list = await fixture.app.inject({ url: '/api/conversations', headers: fixture.headers() });
-    const responseCheck = expect(chatListSchema.parse(list.json()).rows[0]);
-    responseCheck.toMatchObject({
+    expect(chatListSchema.parse(list.json()).rows[0]).toMatchObject({
       throughPosition, throughEventId: 'message', archived: false,
     });
     const preferences = await history(fixture.nats.store, 'chat-state-alice', 'test');
@@ -564,8 +552,7 @@ async function choicesAfterReaddition()
     assert.equal((await fixture.app.inject(status)).statusCode, 404);
     const list = await fixture.app.inject({ url: '/api/conversations',
       headers: fixture.headers(ActorId.Bob) });
-    const responseCheck = expect(chatListSchema.parse(list.json()).rows[0]);
-    responseCheck.toMatchObject({
+    expect(chatListSchema.parse(list.json()).rows[0]).toMatchObject({
       archived: false, archivePosition: 0, throughPosition: 0, joinEventId: joined.id,
     });
     const preJoin = { ...read, id: 'pre-join', joinEventId: joined.id };
@@ -605,8 +592,7 @@ async function concurrentPreferenceRequests()
       return response.statusCode;
     }
     const codes = outcomes.map(statusCode);
-    const sortCheck = expect(codes.sort());
-    sortCheck.toEqual([200, 409]);
+    expect(codes.sort()).toEqual([200, 409]);
     const preferences = await history(fixture.nats.store, 'chat-state-alice', 'test');
     const latestChoice = preferences.at(-1);
     assert.ok(latestChoice);
@@ -658,8 +644,7 @@ async function archiveClosedPersonalSession()
     await fixture.runner.run(conversations);
     const list = await fixture.app.inject({ url: '/api/conversations?section=archived',
       headers: fixture.headers() });
-    const parseCheck = expect(chatListSchema.parse(list.json()).rows[0]);
-    parseCheck.toMatchObject({ archived: true,
+    expect(chatListSchema.parse(list.json()).rows[0]).toMatchObject({ archived: true,
       mode: SessionContext.Agent, status: closedChat });
     assert.equal(await fixture.nats.store.head(), before + 1);
     assert.equal(await fixture.nats.store.head('computer-*'), 0);

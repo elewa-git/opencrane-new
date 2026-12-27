@@ -28,8 +28,7 @@ const signal = { approvalId, callId: 'native-call',
 
 function expectNoReference(value: typeof signal | undefined)
 {
-  const reply = expect(value);
-  reply.toBeUndefined();
+  expect(value).toBeUndefined();
 }
 
 async function matchesOnlyTheRequestedLiveReference()
@@ -89,8 +88,7 @@ async function matchesOnlyTheRequestedLiveReference()
     client.on('message', receive);
     const readers = [receipt.read(approvalId), receipt.read(approvalId)];
     const tabs = await Promise.all(readers);
-    const references = expect(tabs);
-    references.toEqual([signal, signal]);
+    expect(tabs).toEqual([signal, signal]);
 
     const otherId = 'b'.repeat(64);
     const other = await receipt.read(otherId);
@@ -105,8 +103,7 @@ async function matchesOnlyTheRequestedLiveReference()
     const forged = await forgedGeneration.read(approvalId);
     expectNoReference(forged);
     const encoded = JSON.stringify(tabs);
-    const visible = expect(encoded);
-    visible.not.toContain('arguments');
+    expect(encoded).not.toContain('arguments');
 
     includePrivateData = true;
     const invalid = await receipt.read(approvalId);

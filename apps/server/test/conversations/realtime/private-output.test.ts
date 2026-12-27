@@ -292,10 +292,8 @@ async function isolatesAndConsumes()
   const expectedFrame = { type: privateReply,
     conversationId: firstChat, turnId: firstChat, threadId: firstChat, inputGeneration: 'input',
     data: { text: canary, turnId: firstChat } };
-  const parseCheck = expect(privateReplySchema.parse(frame));
-  parseCheck.toMatchObject(expectedFrame);
-  const frameCheck = expect(frame);
-  frameCheck.not.toHaveProperty(positionReadBoundary);
+  expect(privateReplySchema.parse(frame)).toMatchObject(expectedFrame);
+  expect(frame).not.toHaveProperty(positionReadBoundary);
   assert.deepEqual(privateFrames(second.frames), []);
   assert.deepEqual(privateFrames(bob.frames), []);
   await send();
@@ -312,11 +310,9 @@ async function isolatesAndConsumes()
   assert.equal(privateFrames(second.frames).length, 1);
   assert.equal(privateFrames(first.frames).length, 1);
   await setup.runner.run(conversations);
-  const stringifyCheck = expect(JSON.stringify(await readConversation(setup.db, 'test', firstChat)));
-  stringifyCheck.not.toContain(canary);
+  expect(JSON.stringify(await readConversation(setup.db, 'test', firstChat))).not.toContain(canary);
   const rows = await history(setup.nats.store, firstStream, 'test');
-  const stringifyCheckAgain = expect(JSON.stringify(rows));
-  stringifyCheckAgain.not.toContain(canary);
+  expect(JSON.stringify(rows)).not.toContain(canary);
   assert.equal(rows.at(-1)?.event.type, SharedEvent.OutputLost);
   first.socket.terminate();
   const reconnected = await subscribe();
@@ -559,8 +555,7 @@ async function losesAppendReply()
   assert.deepEqual(privateFrames(client.frames), []);
   const rows = await history(setup.nats.store, firstStream, 'test');
   assert.equal(rows.at(-1)?.event.type, SharedEvent.OutputLost);
-  const stringifyCheck = expect(JSON.stringify(rows));
-  stringifyCheck.not.toContain(canary);
+  expect(JSON.stringify(rows)).not.toContain(canary);
 }
 it('clears an uncertain append without releasing or remembering reply bytes', losesAppendReply);
 

@@ -49,8 +49,7 @@ async function review(input: Awaited<ReturnType<typeof context.parent>>)
 {
   const { conversationId, ...payload } = input;
   const response = await context.request(conversationId, 'child-review', payload);
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(200);
+  expect(response.statusCode, response.body).toBe(200);
   const reviewed = childReviewResponseSchema.parse(response.json());
   return { requestId: input.requestId, sourceMessageId: input.sourceMessageId,
     review: reviewed.review };
@@ -61,10 +60,8 @@ async function refusesReview(mode: string, author: string)
   const { conversationId, ...payload } = input;
   const before = await context.nats.store.head();
   const response = await context.request(conversationId, 'child-review', payload);
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(403);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(response.statusCode, response.body).toBe(403);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([[ChatAccess.Group, 'bob'], [StartWire.Direct, 'alice'], [Mode.AgentSession, 'alice']])(
   'refuses %s parent or %s source without saving', refusesReview);
@@ -91,11 +88,9 @@ async function refusesInvalidReview(kind: string)
     input.participantIds.push('guessed');
   const { conversationId, ...payload } = input;
   const before = await context.nats.store.head();
-  const requestStatusCheck = expect((await context.request(conversationId,
-    'child-review', payload)).statusCode);
-  requestStatusCheck.toBe(403);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect((await context.request(conversationId,
+    'child-review', payload)).statusCode).toBe(403);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([StartCase.Closed, StartCase.BeforeJoin, StartCase.Source, StartCase.Parent,
   StartCase.Assistant, StartCase.Audience])(
@@ -113,10 +108,8 @@ async function refusesSignedReview(kind: string)
   }
   const member = kind === StartCase.OtherMember ? Person.Bob : Person.Alice;
   const response = await context.request(input.conversationId, 'children', start, member);
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(403);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(response.statusCode, response.body).toBe(403);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([StartCase.Tampered, StartCase.Expired, StartCase.OtherMember])('refuses %s signed review',
   refusesSignedReview);
@@ -142,8 +135,7 @@ async function recoversWithContext(stage: string)
   const input = await context.parent();
   const beforeReview = await context.nats.store.head();
   const start = await review(input);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(beforeReview);
+  expect(await context.nats.store.head()).toBe(beforeReview);
   const original = context.nats.store.append.bind(context.nats.store);
   async function loseReply(command: Parameters<typeof original>[0])
   {
@@ -158,9 +150,8 @@ async function recoversWithContext(stage: string)
   }
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   const spy = appendSpy.mockImplementation(loseReply);
-  const requestStatusCheck = expect((await context.request(input.conversationId,
-    'children', start)).statusCode);
-  requestStatusCheck.toBe(503);
+  expect((await context.request(input.conversationId,
+    'children', start)).statusCode).toBe(503);
   spy.mockRestore();
   const saved = await context.intent(input.conversationId);
   const existing = await chatHistory(context.nats.store, 'test', saved.childConversationId);
@@ -173,35 +164,29 @@ async function recoversWithContext(stage: string)
     await context.auth.handler.handle(rows[0]!.event, context.db);
     response = await context.request(input.conversationId, 'children', start);
   }
-  const responseStatusCheck = expect(response.statusCode, response.body);
-  responseStatusCheck.toBe(202);
+  expect(response.statusCode, response.body).toBe(202);
   const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
   responseReplyCheck.toEqual({ requestId: input.requestId, state: StartWire.Queued });
   const rows = await chatHistory(context.nats.store, 'test', saved.childConversationId);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(2);
-  const rowsSliceCountCheck = expect(rows.slice(0, existing.length));
-  rowsSliceCountCheck.toEqual(existing);
+  expect(rows).toHaveLength(2);
+  expect(rows.slice(0, existing.length)).toEqual(existing);
   assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data),
     '@Assistant source canary');
   const beforeRetry = await context.nats.store.head();
   const nowSpy = vi.spyOn(Date, 'now');
   nowSpy.mockReturnValue(Date.now() + 600_001);
   const repeated = await context.request(input.conversationId, 'children', start);
-  const repeatedReplyCheck = expect(messageJsonSchema.parse(repeated.json()));
-  repeatedReplyCheck.toEqual(response.json());
+  expect(messageJsonSchema.parse(repeated.json())).toEqual(response.json());
   vi.restoreAllMocks();
   for (const patch of [{ participantIds: ['alice'] }, { allowanceBoundCents: 999 },
     { assistantId: 'other-helper' }]) {
     const changed = await review({ ...input, ...patch });
-    const requestStatusCheck = expect((await context.request(input.conversationId,
-      'children', changed)).statusCode);
-    requestStatusCheck.toBe(409);
+    expect((await context.request(input.conversationId,
+      'children', changed)).statusCode).toBe(409);
   }
   const otherId = await review({ ...input, requestId: 'other-request' });
   const otherRequest = await context.request(input.conversationId, 'children', otherId);
-  const otherRequestReplyCheck = expect(messageJsonSchema.parse(otherRequest.json()));
-  otherRequestReplyCheck.toEqual(response.json());
+  expect(messageJsonSchema.parse(otherRequest.json())).toEqual(response.json());
   const status = await context.request(input.conversationId, `children/${input.requestId}`);
   const statusReplyCheck = expect(messageJsonSchema.parse(status.json()));
   statusReplyCheck.toEqual({ requestId: input.requestId, state: StartWire.Queued,
@@ -209,13 +194,10 @@ async function recoversWithContext(stage: string)
   const hidden = await context.request(input.conversationId, `children/${input.requestId}`,
     undefined, 'bob');
   const missing = await context.request(input.conversationId, 'children/guessed', undefined, 'bob');
-  const hiddenReplyCheck = expect(messageJsonSchema.parse(hidden.json()));
-  hiddenReplyCheck.toEqual(missing.json());
-  const statusCheck = expect(status.body);
-  statusCheck.not.toContain('canary');
+  expect(messageJsonSchema.parse(hidden.json())).toEqual(missing.json());
+  expect(status.body).not.toContain('canary');
   await context.runner.rebuild(conversations);
-  const finalPositionCheck = expect(await context.nats.store.head());
-  finalPositionCheck.toBe(beforeRetry);
+  expect(await context.nats.store.head()).toBe(beforeRetry);
 }
 it.each([ChildEvent.Requested, ChatEvent.Created, ChatEvent.Posted])(
   'recovers after %s across restart, expiry, changed choices and replay', recovers);
@@ -227,8 +209,7 @@ async function holdsWork(retry: boolean, allocate: boolean)
   const starts = await Promise.all([context.request(input.conversationId, 'children', start),
     context.request(input.conversationId, 'children', start)]);
   for (const response of starts) {
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(425);
+    expect(response.statusCode, response.body).toBe(425);
   }
   const saved = await context.intent(input.conversationId);
   const rows = await chatHistory(context.nats.store, 'test', saved.childConversationId);
@@ -242,8 +223,7 @@ async function holdsWork(retry: boolean, allocate: boolean)
     const payload = { retryId: 'held-retry', failureEventId: failed.at(-1)!.event.id };
     const response = await context.request(input.conversationId,
       `children/${input.requestId}/retry`, payload);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(202);
+    expect(response.statusCode, response.body).toBe(202);
   }
   await context.restart();
   await context.runner.initialise(childRequests);
@@ -288,8 +268,7 @@ async function holdsWork(retry: boolean, allocate: boolean)
   if (allocate) {
     await allocateChildRoot(context.options, actor, 'alice', activationInput, attempt, selected);
   } else {
-    const actorStateRootsCheck = expect(actor.state.roots);
-    actorStateRootsCheck.toEqual([]);
+    expect(actor.state.roots).toEqual([]);
   }
   const before = await context.nats.store.head();
   const tokens = vi.spyOn(context.tokens, 'turn');
@@ -339,16 +318,11 @@ async function holdsWork(retry: boolean, allocate: boolean)
     }
     await until(finished);
     await bridge.settled();
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
-    const stringifyReceivedCheck = expect(JSON.stringify(received));
-    stringifyReceivedCheck.not.toContain('token');
-    const tokensCheck = expect(tokens);
-    tokensCheck.not.toHaveBeenCalled();
-    const reservationsCheck = expect(actor.state.reservations);
-    reservationsCheck.toEqual([]);
-    const dispatchesCheck = expect(actor.state.dispatches);
-    dispatchesCheck.toEqual([]);
+    expect(await context.nats.store.head()).toBe(before);
+    expect(JSON.stringify(received)).not.toContain('token');
+    expect(tokens).not.toHaveBeenCalled();
+    expect(actor.state.reservations).toEqual([]);
+    expect(actor.state.dispatches).toEqual([]);
   } finally {
     bridge.socket.terminate();
     for (const client of server.clients) client.terminate();
@@ -377,14 +351,11 @@ async function retriesPermissionOutage()
   memberAuthorisationSpy.mockImplementation(withOutage);
   const { conversationId, ...payload } = input;
   const before = await context.nats.store.head();
-  const requestStatusCheck = expect((await context.request(conversationId,
-    'child-review', payload)).statusCode);
-  requestStatusCheck.toBe(503);
-  const startStatusCheck = expect((await context.request(conversationId,
-    'children', start)).statusCode);
-  startStatusCheck.toBe(503);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect((await context.request(conversationId,
+    'child-review', payload)).statusCode).toBe(503);
+  expect((await context.request(conversationId,
+    'children', start)).statusCode).toBe(503);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('returns a retryable outage when assistant permission cannot be checked',
   retriesPermissionOutage);

@@ -159,8 +159,7 @@ async function ignoresWrongBinding(field: string)
   const head = await nats.store.head();
   assert.equal(approvals.receive(waiting), true);
   await poll(approvals);
-  const sendCheck = expect(send);
-  sendCheck.not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
   assert.equal(approvals.size, 0);
   assert.equal(await nats.store.head(), head);
 }
@@ -203,8 +202,7 @@ async function sendsSavedState(state: string)
   await poll(first.approvals);
   await poll(first.approvals);
   assert.equal(first.send.mock.calls.length, 1);
-  const sendCheck = expect(first.send);
-  sendCheck.toHaveBeenCalledWith(JSON.stringify({
+  expect(first.send).toHaveBeenCalledWith(JSON.stringify({
     type: settlementFrame, approvalId, state,
   }));
   const second = watcher();
@@ -249,8 +247,7 @@ async function wakesRetainedCallAfterSavedRetry()
     outcome: AuditOutcome.NotDispatched, evidence: permissionRefused,
   });
   await poll(approvals);
-  const sendCheck = expect(send);
-  sendCheck.toHaveBeenCalledWith(JSON.stringify({
+  expect(send).toHaveBeenCalledWith(JSON.stringify({
     type: settlementFrame, approvalId, state: uncertain,
   }));
   const subject = `approval-${approvalId}`;
@@ -260,8 +257,7 @@ async function wakesRetainedCallAfterSavedRetry()
   retry.principal = { kind: MessageField.Human, id: ActorId.Alice };
   assert.equal((await nats.store.append({ event: retry, expectedSequence })).status, WorkStatus.Appended);
   await poll(approvals);
-  const sendCheckAgain = expect(send);
-  sendCheckAgain.toHaveBeenCalledWith(JSON.stringify({
+  expect(send).toHaveBeenCalledWith(JSON.stringify({
     type: settlementFrame, approvalId, state: tryAgain,
   }));
   assert.equal(approvals.size, 0);
@@ -289,8 +285,7 @@ async function refusesRetryWithoutSavedDispatchProof()
   const { approvals, send } = watcher();
   approvals.receive(waiting);
   await poll(approvals);
-  const sendCheck = expect(send);
-  sendCheck.not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
   assert.equal(approvals.size, 0);
 }
 
@@ -304,12 +299,10 @@ async function checksChangedConversation(subject: string)
   const { approvals, send } = watcher();
   approvals.receive(waiting);
   await poll(approvals);
-  const sendCheck = expect(send);
-  sendCheck.not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
   const read = vi.spyOn(nats.store, 'readStream');
   await poll(approvals);
-  const readCheck = expect(read);
-  readCheck.not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
   if (subject === stopRequest) {
     await append(chatHistory, turnStopRequested, {
       conversationId: 'chat', turnId: 'turn', requestedBy: ActorId.Alice,
@@ -318,8 +311,7 @@ async function checksChangedConversation(subject: string)
     await append(subject, 'conversation.closed', { conversationId: 'chat', closedBy: ActorId.Alice });
   }
   await poll(approvals);
-  const sendCheckAgain = expect(send);
-  sendCheckAgain.toHaveBeenCalledWith(JSON.stringify({
+  expect(send).toHaveBeenCalledWith(JSON.stringify({
     type: settlementFrame, approvalId, state: cancelled,
   }));
 }
@@ -343,12 +335,10 @@ async function retriesFailedRead()
   try {
     const failedAt = Date.now();
     await poll(approvals);
-    const sendCheck = expect(send);
-    sendCheck.not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
     read.mockClear();
     await poll(approvals);
-    const readCheck = expect(read);
-    readCheck.not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
     vi.setSystemTime(failedAt + 1000);
     await poll(approvals);
     assert.equal(send.mock.calls.length, 1);
@@ -372,8 +362,7 @@ async function checksExpiry()
   try {
     vi.setSystemTime(Date.parse(expiresAt));
     await poll(approvals);
-    const sendCheck = expect(send);
-    sendCheck.toHaveBeenCalledWith(JSON.stringify({
+    expect(send).toHaveBeenCalledWith(JSON.stringify({
       type: settlementFrame, approvalId, state: expired,
     }));
   } finally {
@@ -406,8 +395,7 @@ async function releasesExpiredUncertainWatch()
   approvals.receive(waiting);
   await poll(approvals);
   assert.equal(approvals.size, 1);
-  const sendReceipt = expect(send);
-  sendReceipt.toHaveBeenCalledExactlyOnceWith(JSON.stringify({
+  expect(send).toHaveBeenCalledExactlyOnceWith(JSON.stringify({
     type: settlementFrame, approvalId, state: uncertain,
   }));
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -418,8 +406,7 @@ async function releasesExpiredUncertainWatch()
     assert.equal(send.mock.calls.length, 1);
     const read = vi.spyOn(nats.store, 'readStream');
     await poll(approvals);
-    const readCheck = expect(read);
-    readCheck.not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
     for (let index = 0; index < maxWaits; index++) {
       const nextId = exampleId(index);
       approvals.receive({ ...waiting, approvalId: nextId });
@@ -501,8 +488,7 @@ async function boundsWaitingEntries()
   const refusal = {
     type: settlementFrame, approvalId: '40'.padStart(approvalLength, '0'), state: uncertain,
   };
-  const sendReceipt = expect(send);
-  sendReceipt.toHaveBeenCalledExactlyOnceWith(JSON.stringify(refusal));
+  expect(send).toHaveBeenCalledExactlyOnceWith(JSON.stringify(refusal));
 }
 
 it('bounds waiting entries, refuses unknown fields and forgets a closed link',
@@ -541,8 +527,7 @@ async function acceptsSocketSignals()
       throw new Error('Expected a resume message');
     const frame = readSocketMessage(first, messageObjectSchema);
     const expectedResume = { type: SessionFrame.Resume, since: 0, approvalWaiting: true };
-    const frameCheck = expect(frame);
-    frameCheck.toEqual(expectedResume);
+    expect(frame).toEqual(expectedResume);
     await seedRequest();
     await append(`approval-${approvalId}`, cancelledEvent, { approvalId });
     const head = await nats.store.head();
@@ -560,8 +545,7 @@ async function acceptsSocketSignals()
     const raw = await reply;
     if (!Buffer.isBuffer(raw))
       throw new Error('Expected a socket message');
-    const parseCheck = expect(readSocketMessage(raw, messageObjectSchema));
-    parseCheck.toEqual({
+    expect(readSocketMessage(raw, messageObjectSchema)).toEqual({
       type: settlementFrame, approvalId, state: cancelled,
     });
     assert.equal(await nats.store.head(), head);
@@ -626,13 +610,11 @@ async function refusesMissingRequest()
   await poll(approvals);
   assert.equal(approvals.size, 0);
   const refusal = { type: settlementFrame, approvalId, state: uncertain };
-  const sendReceipt = expect(send);
-  sendReceipt.toHaveBeenCalledExactlyOnceWith(JSON.stringify(refusal));
+  expect(send).toHaveBeenCalledExactlyOnceWith(JSON.stringify(refusal));
   assert.equal(await nats.store.head(), position);
   const read = vi.spyOn(nats.store, 'readStream');
   await poll(approvals);
-  const readCheck = expect(read);
-  readCheck.not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
 }
 
 it('refuses a missing request once without writing events or retrying', refusesMissingRequest);
@@ -665,8 +647,7 @@ async function backsOffRepeatedFailures()
     vi.setSystemTime(startedAt + secondBackoffMs);
     await poll(approvals);
     assert.equal(read.mock.calls.length, 3);
-    const sendCheck = expect(send);
-    sendCheck.not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   } finally {
     vi.useRealTimers();
   }
@@ -685,8 +666,7 @@ async function leavesQuietEntriesUnread()
   await poll(approvals);
   const head = vi.spyOn(nats.store, 'head');
   await poll(approvals);
-  const callsCheck = expect(head.mock.calls);
-  callsCheck.toEqual([[]]);
+  expect(head.mock.calls).toEqual([[]]);
   // Check positions once a new event appears, even if it concerns another stream.
   const member = {
     memberId: unrelated, email: 'other@example.test', displayName: 'Other', role: AccessRole.Member,
@@ -694,8 +674,7 @@ async function leavesQuietEntriesUnread()
   await append('member-other', SharedEvent.MemberJoined, member);
   head.mockClear();
   await poll(approvals);
-  const headCheck = expect(head);
-  headCheck.toHaveBeenCalledWith(`approval-${approvalId}`, expect.any(Number));
+  expect(head).toHaveBeenCalledWith(`approval-${approvalId}`, expect.any(Number));
 }
 
 it('checks entry positions only after the overall position moves', leavesQuietEntriesUnread);
@@ -713,8 +692,7 @@ async function settlesChangedPolicy()
   await append(toolHistory, 'mcp.server_unpublished', unpublished);
   await poll(approvals);
   const settlement = { type: settlementFrame, approvalId, state: cancelled };
-  const sendReceipt = expect(send);
-  sendReceipt.toHaveBeenCalledExactlyOnceWith(JSON.stringify(settlement));
+  expect(send).toHaveBeenCalledExactlyOnceWith(JSON.stringify(settlement));
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(`approval-${approvalId}`))
     rows.push(row);
@@ -767,12 +745,10 @@ async function cancelsTwoTurns()
   await saveTakeover();
   for (const id of [approvalId, secondId]) {
     const current = await readApproval(nats.store, 'test', id);
-    const currentCheck = expect(current);
-    currentCheck.toMatchObject({ state: cancelled, cancelReason: controlTaken });
+    expect(current).toMatchObject({ state: cancelled, cancelReason: controlTaken });
     const rows = await history(nats.store, `approval-${id}`, 'test');
     assert.equal(current.endedAt, rows.at(-1)?.event.time);
-    const readApprovalCheck = expect(await readApproval(nats.store, 'test', id));
-    readApprovalCheck.toEqual(current);
+    expect(await readApproval(nats.store, 'test', id)).toEqual(current);
     assert.equal(await nats.store.head(`approval-${id}`), current.sequence);
   }
 }
@@ -815,8 +791,7 @@ async function keepsTerminal(type: string, data: EventPayload)
   await append(`approval-${approvalId}`, type, { approvalId, ...data });
   const before = await readCurrent();
   await saveTakeover();
-  const readCurrentCheck = expect(await readCurrent());
-  readCurrentCheck.toEqual(before);
+  expect(await readCurrent()).toEqual(before);
 }
 
 it.each([
@@ -840,11 +815,9 @@ async function keepsUsedEvidence()
   assert.equal(before.canRetry, true);
   const evidence = await history(nats.store, `decision-${permitId}`, 'test');
   await saveTakeover();
-  const readCurrentCheck = expect(await readCurrent());
-  readCurrentCheck.toMatchObject({ state: uncertain,
+  expect(await readCurrent()).toMatchObject({ state: uncertain,
     usedAt: before.usedAt, uses: before.uses, canRetry: false });
-  const historyCheck = expect(await history(nats.store, `decision-${permitId}`, 'test'));
-  historyCheck.toEqual(evidence);
+  expect(await history(nats.store, `decision-${permitId}`, 'test')).toEqual(evidence);
 }
 
 it('keeps used approval evidence and disables an unsent retry during takeover', keepsUsedEvidence);
@@ -856,19 +829,16 @@ async function noticesControlOnly()
   const first = watcher();
   first.approvals.receive(waiting);
   await poll(first.approvals);
-  const sendCheck = expect(first.send);
-  sendCheck.not.toHaveBeenCalled();
+  expect(first.send).not.toHaveBeenCalled();
   await saveTakeover();
   await poll(first.approvals);
   await poll(first.approvals);
   const settlement = JSON.stringify({ type: settlementFrame, approvalId, state: cancelled });
-  const firstReceipt = expect(first.send);
-  firstReceipt.toHaveBeenCalledExactlyOnceWith(settlement);
+  expect(first.send).toHaveBeenCalledExactlyOnceWith(settlement);
   const second = watcher();
   second.approvals.receive(waiting);
   await poll(second.approvals);
-  const secondReceipt = expect(second.send);
-  secondReceipt.toHaveBeenCalledExactlyOnceWith(settlement);
+  expect(second.send).toHaveBeenCalledExactlyOnceWith(settlement);
 }
 
 it('notices only computer changes and cancels the original wait after reconnect',
@@ -895,8 +865,7 @@ async function recoversCancellation(lostReply: boolean)
   const first = watcher();
   first.approvals.receive(waiting);
   await poll(first.approvals);
-  const sendCheck = expect(first.send);
-  sendCheck.not.toHaveBeenCalled();
+  expect(first.send).not.toHaveBeenCalled();
   assert.equal(first.approvals.size, 1);
   fault.mockRestore();
   await waitForDuplicateWindow(nats);
@@ -905,10 +874,8 @@ async function recoversCancellation(lostReply: boolean)
   const second = readApproval(restarted, 'test', approvalId);
   const third = readCurrent();
   const results = await Promise.all([second, third]);
-  const responseCheck = expect(results[0]);
-  responseCheck.toEqual(results[1]);
-  const responseCheckAgain = expect(results[0]);
-  responseCheckAgain.toMatchObject({ state: cancelled, cancelReason: controlTaken });
+  expect(results[0]).toEqual(results[1]);
+  expect(results[0]).toMatchObject({ state: cancelled, cancelReason: controlTaken });
   const rows = await history(nats.store, `approval-${approvalId}`, 'test');
   assert.equal(rows.length, 2);
   assert.equal(results[0]?.endedAt, rows[1]?.event.time);
@@ -959,8 +926,7 @@ async function racesApproval()
   } finally {
     release.resolve();
   }
-  const readingCheck = expect(await reading);
-  readingCheck.toMatchObject({ state: cancelled, cancelReason: controlTaken });
+  expect(await reading).toMatchObject({ state: cancelled, cancelReason: controlTaken });
   assert.equal((await readCurrent()).state, cancelled);
 }
 

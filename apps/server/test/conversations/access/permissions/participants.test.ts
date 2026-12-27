@@ -83,8 +83,7 @@ async function participationRemoval(blocked: boolean)
     assert.ok(performance.now() - started < removalWindowMs);
     assert.equal(client.closeCode(), 1008);
     assert.equal(client.received.some(isRefused), true);
-    const stringifyCheck = expect(JSON.stringify(client.received));
-    stringifyCheck.not.toContain('Never deliver this');
+    expect(JSON.stringify(client.received)).not.toContain('Never deliver this');
   } finally {
     pause?.release();
     await client?.close();
@@ -140,8 +139,7 @@ async function lateParticipantHistory()
     await context.runner.run(conversations);
     const response = await context.app.inject(request);
     assert.equal(response.statusCode, 200, response.body);
-    const bodyCheck = expect(response.body);
-    bodyCheck.toContain('Visible first message');
+    expect(response.body).toContain('Visible first message');
     assert.doesNotMatch(response.body, /Secret original title|Old interval|hidden-person/);
     const oldStatus = { url: `/api/conversations/group/changes/${creation.id}`,
       headers: context.headers(ActorId.Bob) };
@@ -149,8 +147,7 @@ async function lateParticipantHistory()
     const list = await context.app.inject({ url: '/api/conversations',
       headers: context.headers(ActorId.Bob) });
     assert.equal(list.statusCode, 200, list.body);
-    const bodyCheckAgain = expect(list.body);
-    bodyCheckAgain.toContain('visible-first-message');
+    expect(list.body).toContain('visible-first-message');
     assert.doesNotMatch(list.body, /Secret original title|hidden-person/);
     const posting = { method: HttpMethod.Write, url: '/api/conversations/group/messages',
       headers: context.headers(ActorId.Bob), payload: { id: 'group-post',
@@ -180,16 +177,14 @@ async function limitsCommandPreview()
     const url = '/api/conversations/agent/messages';
     const member = await context.app.inject({ url, headers: context.headers(ActorId.Alice) });
     assert.equal(member.statusCode, 200, member.body);
-    const bodyCheck = expect(member.body);
-    bodyCheck.toContain(preview);
+    expect(member.body).toContain(preview);
     await context.append(bobMembership, SharedEvent.MemberRoleChanged, {
       memberId: ActorId.Bob, previousRole: AccessRole.Member, newRole: ActorId.Owner,
         changedBy: ActorId.Owner,
     });
     const outsider = await context.app.inject({ url, headers: context.headers(ActorId.Bob) });
     assert.equal(outsider.statusCode, 403, outsider.body);
-    const bodyCheckAgain = expect(outsider.body);
-    bodyCheckAgain.not.toContain(preview);
+    expect(outsider.body).not.toContain(preview);
     await context.append('participation-agent', ChatEvent.ParticipantRemoved, {
       conversationId: 'agent', participantId: ActorId.Alice, removedBy: ActorId.Bob,
     }, false);
@@ -212,16 +207,14 @@ async function removedParticipantReaders()
     const delivery = { allowParticipant: true };
     const store = context.nats.store;
     const initialAccess = ownConversation(store, 'test', 'agent', ActorId.Alice, delivery);
-    const chatOwner = expect(initialAccess);
-    await chatOwner.resolves.toBeDefined();
+    await expect(initialAccess).resolves.toBeDefined();
     await context.append('computer-assistant', SharedEvent.ComputerClaimed, {
       assistantId: 'assistant', computerId: 'desktop', generation: 1, tokenId: 'token:test',
     }, false);
     await context.append('computer-assistant', SharedEvent.ComputerReady, {
       assistantId: 'assistant', computerId: 'desktop', generation: 1, podUid: 'fixture',
     }, false);
-    const desktop = expect(viewAccess(context.options, ActorId.Alice, 'agent'));
-    await desktop.resolves.toMatchObject({
+    await expect(viewAccess(context.options, ActorId.Alice, 'agent')).resolves.toMatchObject({
       computerId: 'desktop',
     });
     await context.append('participation-agent', ChatEvent.ParticipantRemoved, {
@@ -231,8 +224,7 @@ async function removedParticipantReaders()
       headers: context.headers() });
     assert.equal(approvals.statusCode, 403, approvals.body);
     const removedAccess = ownConversation(store, 'test', 'agent', ActorId.Alice, delivery);
-    const chatOwnerAfterChange = expect(removedAccess);
-    await chatOwnerAfterChange.rejects.toMatchObject({ kind: conversationRefused });
+    await expect(removedAccess).rejects.toMatchObject({ kind: conversationRefused });
     const file = { conversationId: 'agent', fileId: 'not-saved', uploadedBy: ActorId.Alice,
       name: 'notes.txt', size: 5, sha256: 'a'.repeat(64), mime: 'text/plain',
       objectKey: 'test/agent/not-saved' };
@@ -240,11 +232,9 @@ async function removedParticipantReaders()
     const writing = fileCommand(context.nats.store, { silo: 'test', memberId: ActorId.Alice,
       eventId: 'file-command',
     type: fileUploaded, value: file });
-    const saveFile = expect(writing);
-    await saveFile.rejects.toMatchObject({ kind: conversationRefused });
+    await expect(writing).rejects.toMatchObject({ kind: conversationRefused });
     assert.equal(await context.nats.store.head(agentConversation), before);
-    const desktopAfterChange = expect(viewAccess(context.options, ActorId.Alice, 'agent'));
-    await desktopAfterChange.rejects.toThrow();
+    await expect(viewAccess(context.options, ActorId.Alice, 'agent')).rejects.toThrow();
   } finally {
     await context.close();
   }
@@ -273,8 +263,7 @@ async function retainsFilesAfterCloseBeforeBufferedReport()
       headers: context.headers() });
     const fileStatus = expect.soft(response.statusCode, response.body);
     fileStatus.toBe(200);
-    const closedDesktop = expect(viewAccess(context.options, ActorId.Alice, 'agent'));
-    await closedDesktop.rejects.toThrow();
+    await expect(viewAccess(context.options, ActorId.Alice, 'agent')).rejects.toThrow();
   } finally {
     await context.close();
   }
@@ -308,8 +297,7 @@ async function retainsVerifiedLegacyParticipation()
           headers: context.headers() });
         assert.equal(response.statusCode, 200, response.body);
       }
-      const readPermission = expect(read);
-      readPermission.toHaveBeenCalledTimes(1);
+      expect(read).toHaveBeenCalledTimes(1);
       const saved = await context.nats.store.readEvent(read.mock.calls[0]![0]);
       assert.equal(saved.event.id, legacy.id);
       client = await openChatSocket(context, 'agent');
@@ -425,20 +413,16 @@ async function managesGroupParticipants(legacyClose: boolean)
     const statusRequest = { url: '/api/conversations/participants/changes/add-jane',
       headers: context.headers() };
     const applying = await context.app.inject(statusRequest);
-    const jsonCheck = expect(chatChangeSchema.parse(applying.json()));
-    jsonCheck.toMatchObject({ projection: { iam: 'applying' } });
+    expect(chatChangeSchema.parse(applying.json())).toMatchObject({ projection: { iam: 'applying' } });
     const row = await context.nats.store.readEvent(saved.sequence);
     assert.equal(row.event.subject, 'participation-participants');
     await context.auth.handler.handle(row.event, context.db);
     const current = await context.app.inject(statusRequest);
-    const jsonCheckAgain = expect(chatChangeSchema.parse(current.json()));
-    jsonCheckAgain.toMatchObject({ projection: { iam: 'current' } });
+    expect(chatChangeSchema.parse(current.json())).toMatchObject({ projection: { iam: 'current' } });
     const people = await participantRequest(context, undefined, 'ext:jane');
-    const currentMembers = expect(chatParticipantsSchema.parse(people.json()));
-    currentMembers.toMatchObject({ canManage: false, canLeave: true,
+    expect(chatParticipantsSchema.parse(people.json())).toMatchObject({ canManage: false, canLeave: true,
       joinPosition: saved.sequence, accessPosition: saved.sequence });
-    const bodyCheck = expect(people.body);
-    bodyCheck.toContain('ext:jane');
+    expect(people.body).toContain('ext:jane');
     const remove: ParticipantCommand = { id: 'remove-jane', action: removeParticipant,
       participantId: 'ext:jane',
       expectedAccessPosition: saved.sequence };
@@ -448,8 +432,7 @@ async function managesGroupParticipants(legacyClose: boolean)
     assert.equal((await participantRequest(context, remove)).statusCode, 200);
     const before = await context.nats.store.head('participation-participants');
     const retry = await participantRequest(context, add);
-    const replayedChange = expect(savedCommand.parse(retry.json()));
-    replayedChange.toMatchObject(saved);
+    expect(savedCommand.parse(retry.json())).toMatchObject(saved);
     assert.equal(await context.nats.store.head('participation-participants'), before);
     const changed = { ...add, participantId: ActorId.Bob };
     assert.equal((await participantRequest(context, changed)).statusCode, 409);
@@ -549,8 +532,7 @@ async function serialisesParticipantEdits()
     const expectedEvent = { subject, type: ChatEvent.ParticipantAdded };
     for (const command of paused.commands) {
       assert.equal(command.expectedSequence, expectedSequence);
-      const eventCheck = expect(command.event);
-      eventCheck.toMatchObject(expectedEvent);
+      expect(command.event).toMatchObject(expectedEvent);
     }
 
     /** Compare concurrent attempts to change participation. */
@@ -560,8 +542,7 @@ async function serialisesParticipantEdits()
     }
     const appendStatuses = paused.results.map(appendStatus);
     appendStatuses.sort();
-    const appendStatusesCheck = expect(appendStatuses);
-    appendStatusesCheck.toEqual([WorkStatus.Appended, 'conflict']);
+    expect(appendStatuses).toEqual([WorkStatus.Appended, 'conflict']);
 
     /** Compare the HTTP results without relying on which writer finished first. */
     function statusCode(response: typeof responses[number])
@@ -570,8 +551,7 @@ async function serialisesParticipantEdits()
     }
     const codes = responses.map(statusCode);
     codes.sort();
-    const codesCheck = expect(codes);
-    codesCheck.toEqual([200, 409]);
+    expect(codes).toEqual([200, 409]);
     const rows: StoredEvent[] = [];
     for await (const row of context.nats.store.readStream(subject)) {
       rows.push(row);
@@ -584,8 +564,7 @@ async function serialisesParticipantEdits()
       addedParticipantId = 'dave';
     const savedAddition = { conversationId: 'participants', addedBy: ActorId.Alice,
       participantId: addedParticipantId };
-    const dataCheck = expect(saved.event.data);
-    dataCheck.toEqual(savedAddition);
+    expect(saved.event.data).toEqual(savedAddition);
     participantIds.push(addedParticipantId);
     participantIds.sort();
     const people = await participantRequest(context);
@@ -598,12 +577,10 @@ async function serialisesParticipantEdits()
     }
     const savedParticipantIds = audience.rows.map(memberId);
     savedParticipantIds.sort();
-    const savedParticipantIdsCheck = expect(savedParticipantIds);
-    savedParticipantIdsCheck.toEqual(participantIds);
+    expect(savedParticipantIds).toEqual(participantIds);
     assert.equal(savedParticipantIds.length, 97);
     const creatorActions = { canManage: true, canLeave: false };
-    const audienceCheck = expect(audience);
-    audienceCheck.toMatchObject(creatorActions);
+    expect(audience).toMatchObject(creatorActions);
     const staleEdit: ParticipantCommand = { id: 'stale-remove', action: removeParticipant,
       participantId: ActorId.Bob,
       expectedAccessPosition };
@@ -685,11 +662,9 @@ async function leavesGroupAndRevokesReaders(blocked: boolean)
       });
       assert.equal(response.statusCode, 403, response.body);
     }
-    const formerParticipantDesktop = expect(viewAccess(context.options, ActorId.Bob, 'participants'));
-    await formerParticipantDesktop.rejects.toThrow();
+    await expect(viewAccess(context.options, ActorId.Bob, 'participants')).rejects.toThrow();
     assert.equal(client.received.some(isRefused), true);
-    const stringifyCheck = expect(JSON.stringify(client.received));
-    stringifyCheck.not.toContain('Never deliver this');
+    expect(JSON.stringify(client.received)).not.toContain('Never deliver this');
   } finally {
     pause?.release();
     await client?.close();
@@ -785,10 +760,8 @@ async function refusesRemovedAuthorAtParticipationCheck()
       headers: context.headers(ActorId.Bob), payload: activePayload };
     const activeResponse = await context.app.inject(activeSend);
     assert.equal(activeResponse.statusCode, 200, activeResponse.body);
-    const checkedAccess = expect(accessChecks);
-    checkedAccess.toHaveBeenCalledExactlyOnceWith(context.options, request);
-    const checkedAccessAfterChange = expect(accessChecks.mock.results[0]!.value);
-    await checkedAccessAfterChange.resolves.toHaveProperty('mode', ChatAccess.Group);
+    expect(accessChecks).toHaveBeenCalledExactlyOnceWith(context.options, request);
+    await expect(accessChecks.mock.results[0]!.value).resolves.toHaveProperty('mode', ChatAccess.Group);
     const expectedAccessPosition = await participantPosition(context);
     const remove: ParticipantCommand = { id: 'remove-author', action: removeParticipant,
       participantId: ActorId.Bob,
@@ -804,8 +777,7 @@ async function refusesRemovedAuthorAtParticipationCheck()
       headers: context.headers(ActorId.Bob), payload };
     const response = await context.app.inject(send);
     assert.equal(response.statusCode, 403, response.body);
-    const accessChecksCheck = expect(accessChecks);
-    accessChecksCheck.toHaveBeenCalledWith(context.options, request);
+    expect(accessChecks).toHaveBeenCalledWith(context.options, request);
     assert.equal(await context.nats.store.head('conversation-participants'), before);
   } finally {
     accessChecks.mockRestore();
@@ -880,13 +852,10 @@ async function requiresLegacyClosesBeforeStartup()
     const beforeProjection = expect(requireLegacyClosesProjected(context.nats.store, context.db));
     await beforeProjection.rejects.toThrow('Conversation worker must catch up before server startup');
     await context.runner.run(conversations);
-    const afterProjection = expect(requireLegacyClosesProjected(context.nats.store, context.db));
-    await afterProjection.resolves.toBeUndefined();
+    await expect(requireLegacyClosesProjected(context.nats.store, context.db)).resolves.toBeUndefined();
     const access = viewAccess(context.options, ActorId.Alice, 'legacy-close');
-    const desktopAccess = expect(access);
-    await desktopAccess.rejects.toThrow(ViewAccessRefused);
-    const refusalDetail = expect(access);
-    await refusalDetail.rejects.toMatchObject({ cause: { message: 'Conversation closed' } });
+    await expect(access).rejects.toThrow(ViewAccessRefused);
+    await expect(access).rejects.toMatchObject({ cause: { message: 'Conversation closed' } });
   } finally {
     await context.close();
   }

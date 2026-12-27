@@ -43,8 +43,7 @@ async function save(subject: string, type: string, data: EventPayload, apply = t
 {
   const saved = { ...event(`fixture-${++counter}`, subject, type), data };
   const command = { event: saved, expectedSequence: await nats.store.head(subject) };
-  const natsStoreStatusCheck = expect((await nats.store.append(command)).status);
-  natsStoreStatusCheck.toBe(Reply.Appended);
+  expect((await nats.store.append(command)).status).toBe(Reply.Appended);
   if (apply && auth.handler.eventTypes.includes(type))
     await auth.handler.handle(saved, options.db);
   return saved;
@@ -119,10 +118,8 @@ async function refusesSource(mode: string, author: string)
 {
   const input = await parent(mode, author);
   const before = await nats.store.head();
-  const requestCheck = expect(requestChild(options, 'alice', input));
-  await requestCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(requestChild(options, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
 }
 it.each([[ChatAccess.Group, 'bob'], [StartWire.Direct, 'alice'], [Mode.AgentSession, 'alice']])(
   'refuses %s parent or %s source without appending', refusesSource);
@@ -130,10 +127,8 @@ async function refusesChoices(patch: object)
 {
   const input = { ...await parent(), ...patch };
   const before = await nats.store.head();
-  const requestCheck = expect(requestChild(options, 'alice', input));
-  await requestCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(requestChild(options, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
 }
 const repeatedParticipants = Array<string>(98);
 repeatedParticipants.fill('alice');
@@ -156,13 +151,10 @@ async function refusesChangedAccess(kind: string)
       { conversationId: input.conversationId, participantId: 'alice', addedBy: 'bob' });
   }
   const before = await nats.store.head();
-  const requestCheck = expect(requestChild(options, 'alice', input));
-  await requestCheck.rejects.toThrow();
-  const creationCheck = expect(createRequestedChild(options, 'alice',
-    input));
-  await creationCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(requestChild(options, 'alice', input)).rejects.toThrow();
+  await expect(createRequestedChild(options, 'alice',
+    input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
 }
 it.each([StartCase.Closed, StartCase.Rejoined])('refuses a %s parent', refusesChangedAccess);
 async function savesAndReplays()
@@ -182,39 +174,32 @@ async function savesAndReplaysAfterExpiry()
 {
   const input = await parent(ChatAccess.Group, 'alice', true);
   const initial = await chatHistory(nats.store, 'test', input.conversationId);
-  const initialCheck = expect(initial);
-  initialCheck.toHaveLength(2);
+  expect(initial).toHaveLength(2);
   const head = vi.spyOn(nats.store, 'head');
   const reads = vi.spyOn(nats.store, 'readStream');
   const reviewed = await reviewChildRequest(options, 'alice', input);
-  const allowanceCheck = expect(reviewed.allowanceBoundCents);
-  allowanceCheck.toBe(1000);
+  expect(reviewed.allowanceBoundCents).toBe(1000);
   async function request()
   {
     return requestChild(options, 'alice', input);
   }
   await loseReply(request);
   const intent = await request();
-  const intentEventDataCheck = expect(intent.event.data);
-  intentEventDataCheck.toEqual(reviewed);
+  expect(intent.event.data).toEqual(reviewed);
   for (const [subject] of head.mock.calls) {
     if (subject) {
-      const subjectCheck = expect(subject);
-      subjectCheck.toMatch(/^(member|participation|assistant|team)-/u);
+      expect(subject).toMatch(/^(member|participation|assistant|team)-/u);
     }
   }
   const firstRead = reads.mock.calls[0]!;
-  const firstReadEntryCheck = expect(firstRead[0]);
-  firstReadEntryCheck.toBe(`conversation-${input.conversationId}`);
-  const historyDeadlineCheck = expect(firstRead[2]);
-  historyDeadlineCheck.toBeGreaterThan(performance.now() + 5000);
+  expect(firstRead[0]).toBe(`conversation-${input.conversationId}`);
+  expect(firstRead[2]).toBeGreaterThan(performance.now() + 5000);
   head.mockRestore();
   reads.mockRestore();
   for (const patch of [{ participantIds: ['alice'] }, { assistantId: 'other' },
     { payingGroupId: ChatAccess.Owners }, { allowanceBoundCents: 999 }]) {
-    const changedRequestCheck = expect(requestChild(options, 'alice', { ...input,
-      ...patch }));
-    await changedRequestCheck.rejects.toThrow();
+    await expect(requestChild(options, 'alice', { ...input,
+      ...patch })).rejects.toThrow();
   }
   async function create()
   {
@@ -226,38 +211,29 @@ async function savesAndReplaysAfterExpiry()
   const source = { id: input.sourceMessageId, conversationId: input.conversationId,
     text: '@Assistant source canary' };
   await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, source);
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(positionAfterLoss);
+  expect(await nats.store.head()).toBe(positionAfterLoss);
   const retry = await requestChild(options, 'alice', { ...input, requestId: 'another-request' });
-  const retryCheck = expect(retry);
-  retryCheck.toEqual(intent);
+  expect(retry).toEqual(intent);
   const child = await createRequestedChild(options, 'alice', input);
-  const creationCheck = expect(await createRequestedChild(options, 'alice',
-    input));
-  creationCheck.toEqual(child);
-  const childEventDataCheck = expect(child.event.data);
-  childEventDataCheck.toMatchObject({ initialJoins: reviewed.initialJoins,
+  expect(await createRequestedChild(options, 'alice',
+    input)).toEqual(child);
+  expect(child.event.data).toMatchObject({ initialJoins: reviewed.initialJoins,
     origin: { intentEventId: intent.event.id, intentPosition: intent.sequence,
       firstInputId: reviewed.firstInputId, requestId: input.requestId } });
   await auth.handler.handle(child.event, options.db);
   await runner.run(conversations);
   const before = await readConversation(options.db, 'test', input.conversationId);
-  const beforeRowsCheck = expect(before.rows);
-  beforeRowsCheck.toHaveLength(2);
+  expect(before.rows).toHaveLength(2);
   const position = await nats.store.head();
   await runner.rebuild(conversations);
-  const replayedRowsCheck = expect((await readConversation(options.db, 'test',
-    input.conversationId)).rows);
-  replayedRowsCheck.toEqual(before.rows);
+  expect((await readConversation(options.db, 'test',
+    input.conversationId)).rows).toEqual(before.rows);
   const rebuilt = await rebuildMembers(fga.apiUrl, 'test', nats.reader,
     { verifyAgainst: options.binding });
-  const rebuiltVerifiedCheck = expect(rebuilt.verified);
-  rebuiltVerifiedCheck.toBe(true);
-  const finalPositionCheck = expect(await nats.store.head());
-  finalPositionCheck.toBe(position);
+  expect(rebuilt.verified).toBe(true);
+  expect(await nats.store.head()).toBe(position);
   const childRows = await chatHistory(nats.store, 'test', reviewed.childConversationId);
-  const childRowsCheck = expect(childRows);
-  childRowsCheck.toHaveLength(1);
+  expect(childRows).toHaveLength(1);
 }
 it('freezes one intent and child across lost replies, expired deduplication and replay',
   savesAndReplays);
@@ -268,10 +244,8 @@ async function refusesMembership(teamId: string)
   await save(`team-${teamId}`, 'team.member_removed',
     { teamId, memberId: 'alice', removedBy: 'alice' });
   const before = await nats.store.head();
-  const requestCheck = expect(requestChild(options, 'alice', input));
-  await requestCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(requestChild(options, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
   await save(`team-${teamId}`, 'team.member_added',
     { teamId, memberId: 'alice', addedBy: 'alice' });
 }
@@ -283,14 +257,11 @@ async function keepsFrozenAudience()
   await save(`participation-${input.conversationId}`, ChatEvent.ParticipantRemoved,
     { conversationId: input.conversationId, participantId: 'bob', removedBy: 'alice' });
   const before = await nats.store.head();
-  const reviewCheck = expect(reviewChildRequest(options, 'alice', input));
-  await reviewCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(reviewChildRequest(options, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
   const child = await createRequestedChild(options, 'alice', input);
   const recorded = childRequestedDataSchema.parse(intent.event.data);
-  const childEventDataCheck = expect(child.event.data);
-  childEventDataCheck.toMatchObject({ initialJoins: recorded.initialJoins });
+  expect(child.event.data).toMatchObject({ initialJoins: recorded.initialJoins });
   await save('member-bob', 'member.removed', { memberId: 'bob', removedBy: 'alice',
     reason: ChatAccess.Left });
   await refusesChoices({});
@@ -311,8 +282,7 @@ async function loseReply(action: () => ReturnType<ChildCommand>)
   }
   append.mockImplementationOnce(losesReply);
   try {
-    const actionCheck = expect(action());
-    await actionCheck.rejects.toThrow('Lost reply');
+    await expect(action()).rejects.toThrow('Lost reply');
   } finally {
     append.mockRestore();
   }
@@ -337,10 +307,8 @@ async function parentReaders(conversationId: string)
         cookie: `${config.cookieName}=${encodeSession(config, session)}` };
       const response = await app.inject({ method: Method.Get,
         url: `/api/conversations/${conversationId}/messages`, headers });
-      const responseStatusCheck = expect(response.statusCode, response.body);
-      responseStatusCheck.toBe(200);
-      const responseCheck = expect(response.body);
-      responseCheck.not.toMatch(/child_requested|initialJoins|allowanceBoundCents/u);
+      expect(response.statusCode, response.body).toBe(200);
+      expect(response.body).not.toMatch(/child_requested|initialJoins|allowanceBoundCents/u);
       const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws`, { headers });
       const received: string[] = [];
       function receive(raw: Buffer)
@@ -358,8 +326,7 @@ async function parentReaders(conversationId: string)
           return frames.includes('"type":"ready"');
         }
         await until(ready);
-        const receivedJoinCheck = expect(received.join(''));
-        receivedJoinCheck.not.toMatch(/child_requested|initialJoins|allowanceBoundCents/u);
+        expect(received.join('')).not.toMatch(/child_requested|initialJoins|allowanceBoundCents/u);
       } finally {
         socket.terminate();
       }
@@ -368,10 +335,8 @@ async function parentReaders(conversationId: string)
       const posted = await app.inject({ method: Method.Post,
         url: `/api/conversations/${conversationId}/messages`,
         headers, payload });
-      const postedStatusCheck = expect(posted.statusCode, posted.body);
-      postedStatusCheck.toBe(200);
-      const logPositionCheck = expect(await nats.store.head());
-      logPositionCheck.toBe(before + 1);
+      expect(posted.statusCode, posted.body).toBe(200);
+      expect(await nats.store.head()).toBe(before + 1);
     }
   } finally {
     wss.close();
@@ -385,10 +350,8 @@ async function refusesForeignAndMissingPermission()
   const input = await parent();
   const foreign = { ...options, silo: 'foreign' };
   const before = await nats.store.head();
-  const otherSiloCheck = expect(requestChild(foreign, 'alice', input));
-  await otherSiloCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(requestChild(foreign, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
   const data = { assistantId: 'without-permission', ownerId: ChatAccess.Owners,
     kind: ChatAccess.Team,
     payingGroupId: ChatAccess.Payer };
@@ -397,10 +360,8 @@ async function refusesForeignAndMissingPermission()
   await auth.handler.handle(wrongPermission, options.db);
   const position = await nats.store.head();
   const request = { ...input, assistantId: 'without-permission', participantIds: ['alice'] };
-  const permissionCheck = expect(requestChild(options, 'alice', request));
-  await permissionCheck.rejects.toThrow();
-  const finalPositionCheck = expect(await nats.store.head());
-  finalPositionCheck.toBe(position);
+  await expect(requestChild(options, 'alice', request)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(position);
 }
 it('refuses a foreign silo and missing assistant permission', refusesForeignAndMissingPermission);
 

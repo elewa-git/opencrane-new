@@ -121,15 +121,11 @@ function request(actor = administratorId)
 async function result(status: ReturnType<typeof memberDepartureSchema.parse>['routines']['status'])
 {
   const response = await request();
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
-  const cachePolicy = expect(response.headers['cache-control']);
-  cachePolicy.toBe('no-store');
-  const review = expect(response.json());
-  review.toMatchObject({ routines: { status },
+  expect(response.statusCode).toBe(200);
+  expect(response.headers['cache-control']).toBe('no-store');
+  expect(response.json()).toMatchObject({ routines: { status },
     permissions: { remove: status === HistoryStatus.Absent } });
-  const privateData = expect(response.body + logs.join(''));
-  privateData.not.toMatch(/orders|ciphertext|private-canary/u);
+  expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
   return response;
 }
 function legacy(index = 0): EventEnvelope
@@ -165,8 +161,7 @@ async function volume(count: number)
   const originalRead = nats.store.readStream.bind(nats.store);
   async function* boundedRead(subject: string, from?: number, deadline?: number)
   {
-    const routineStream = expect(subject.startsWith('routine-'));
-    routineStream.toBe(false);
+    expect(subject.startsWith('routine-')).toBe(false);
     yield* originalRead(subject, from, deadline);
   }
   const reads = vi.spyOn(nats.store, 'readStream');
@@ -180,32 +175,23 @@ async function volume(count: number)
     const read = await originalQuery<Row>(sql, values, options);
     if (/FROM routines\b/u.test(sql)) {
       lookups++;
-      const lookupTable = expect(sql);
-      lookupTable.toMatch(/SELECT position\s+FROM routines/iu);
-      const lookupOrder = expect(sql);
-      lookupOrder.toMatch(/WHERE silo = \$1\s+ORDER BY position DESC LIMIT 1/iu);
-      const rowCount = expect(read.rows);
-      rowCount.toHaveLength(1);
-      const selectedColumns = expect(Object.keys(read.rows[0]!));
-      selectedColumns.toEqual(['position']);
+      expect(sql).toMatch(/SELECT position\s+FROM routines/iu);
+      expect(sql).toMatch(/WHERE silo = \$1\s+ORDER BY position DESC LIMIT 1/iu);
+      expect(read.rows).toHaveLength(1);
+      expect(Object.keys(read.rows[0]!)).toEqual(['position']);
     }
     return read;
   }
   const querySpy = vi.spyOn(db, 'query');
   querySpy.mockImplementation(boundedQuery);
   const response = await result('unsupported_history');
-  const blockedSections = expect(response.json());
-  blockedSections.toMatchObject({ unavailableSections: ['routine'] });
-  const routineLookups = expect(lookups);
-  routineLookups.toBe(1);
+  expect(response.json()).toMatchObject({ unavailableSections: ['routine'] });
+  expect(lookups).toBe(1);
   const cleanup = await readInventoryReferences(db, 'test', 'alice');
-  const cleanupReady = expect(cleanup.complete);
-  cleanupReady.toBe(false);
-  const reference = expect(cleanup.references[0]?.subject);
-  reference.toMatch(/^routine-/u);
+  expect(cleanup.complete).toBe(false);
+  expect(cleanup.references[0]?.subject).toMatch(/^routine-/u);
   for (const [subject] of reads.mock.calls) {
-    const routineRead = expect(subject.startsWith('routine-'));
-    routineRead.toBe(false);
+    expect(subject.startsWith('routine-')).toBe(false);
   }
 }
 it.each([101, 2001])('prepares a bounded departure review for %i routine streams', volume, 120_000);
@@ -217,10 +203,8 @@ async function emptyAndReplay()
   await result('absent_on_version');
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
   await result('absent_on_version');
-  const writes = expect(append);
-  writes.not.toHaveBeenCalled();
-  const latestPosition = expect(await nats.store.head());
-  latestPosition.toBe(before);
+  expect(append).not.toHaveBeenCalled();
+  expect(await nats.store.head()).toBe(before);
 }
 it('proves empty history before and after replay without effects', emptyAndReplay);
 
@@ -237,14 +221,11 @@ async function recorded(kind: string)
   const append = vi.spyOn(nats.store, 'append');
   await result('unsupported_history');
   const cleanup = await readInventoryReferences(db, 'test', 'alice');
-  const references = expect(cleanup.references);
-  references.toContainEqual({ subject: saved.subject, position: String(before) });
+  expect(cleanup.references).toContainEqual({ subject: saved.subject, position: String(before) });
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
   await result('unsupported_history');
-  const writes = expect(append);
-  writes.not.toHaveBeenCalled();
-  const latestPosition = expect(await nats.store.head());
-  latestPosition.toBe(before);
+  expect(append).not.toHaveBeenCalled();
+  expect(await nats.store.head()).toBe(before);
 }
 const histories = Object.values(historyKinds);
 it.each(histories)(
@@ -334,17 +315,13 @@ async function racing(kind: string, failure: string = Preparation.Ready)
   querySpy.mockImplementation(race);
   if (kind === DuringRead.Removed || kind === DuringRead.Demoted) {
     const response = await request();
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(403);
-    const refusal = expect(response.json());
-    refusal.toEqual({ status: MemberReply.Refused });
-    const privateData = expect(response.body + logs.join(''));
-    privateData.not.toMatch(/orders|ciphertext|private-canary/u);
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ status: MemberReply.Refused });
+    expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
   } else {
     await result(kind === DuringRead.Chat ? HistoryStatus.Absent : HistoryStatus.Unavailable);
   }
-  const changedDuringPreparation = expect(changed);
-  changedDuringPreparation.toBe(true);
+  expect(changed).toBe(true);
 }
 async function changedDuringRead(kind: string)
 {
@@ -371,8 +348,7 @@ it.each(failures)(
 async function laterChange(kind: string)
 {
   const inventory = await memberInventory(memberReads, 'alice', performance.now() + 10_000);
-  const prepared = expect(inventory.complete);
-  prepared.toBe(true);
+  expect(inventory.complete).toBe(true);
   const response = await request();
   const review = memberDepartureSchema.parse(response.json());
   if (kind === DuringRead.Rebuild) {
@@ -381,18 +357,14 @@ async function laterChange(kind: string)
     await nats.seed([legacy()]);
     await project();
   }
-  const stillCurrent = expect(await inventory.checkCurrent(performance.now() + 2_000, false));
-  stillCurrent.toBe(false);
+  expect(await inventory.checkCurrent(performance.now() + 2_000, false)).toBe(false);
   const after = await memberInventory(memberReads, 'alice', performance.now() + 10_000);
-  const reviewRevision = expect(after.reviewRevision);
-  reviewRevision.not.toBe(inventory.reviewRevision);
+  expect(after.reviewRevision).not.toBe(inventory.reviewRevision);
   const input = { commandId: 'remove-alice', expectedSequence: review.memberSequence,
     reviewRevision: review.reviewRevision };
   const before = await nats.store.head();
-  const removal = expect(removalCommand(memberReads, administratorId, 'alice', input));
-  await removal.rejects.toThrow();
-  const latestPosition = expect(await nats.store.head());
-  latestPosition.toBe(before);
+  await expect(removalCommand(memberReads, administratorId, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
 }
 it.each(['routine', DuringRead.Rebuild])('refuses an old review after a later %s change', laterChange);
 
@@ -422,8 +394,7 @@ async function latePreparation(kind: string)
   const querySpy = vi.spyOn(db, 'query');
   querySpy.mockImplementation(race);
   await result('unavailable');
-  const contentReadCount = expect(contentChecks);
-  contentReadCount.toBe(3);
+  expect(contentChecks).toBe(3);
 }
 it.each(['routine', DuringRead.Rebuild])(
   'refuses absence after a %s change during the final content check', latePreparation);

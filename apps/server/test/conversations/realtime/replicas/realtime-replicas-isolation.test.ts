@@ -48,10 +48,8 @@ async function refusesUpgrade(fixture: Fixture, headers: Record<string, string>,
   const connection = await fixture.connect(fixture.second, headers);
   await connection.waitClosed();
   const body = status === 401 ? MemberExample.Unauthenticated : MemberExample.Forbidden;
-  const upgradeCheck = expect(connection.upgrade);
-  upgradeCheck.toEqual({ status, body });
-  const repliesCheck = expect(connection.replies);
-  repliesCheck.toEqual([]);
+  expect(connection.upgrade).toEqual({ status, body });
+  expect(connection.replies).toEqual([]);
   const sentCookie = headers['cookie'] ?? canary;
   const logs = fixture.second.stdout();
   assert.equal(logs.includes(sentCookie), false);
@@ -94,14 +92,12 @@ async function survivingAccess(fixture: Fixture, connection: Connection)
   try {
     const existingCode = await connection.waitClosed();
     // Allow the existing read-error or access-poll outcome when both are active.
-    const originalCloseCodes = expect([1011, 1013]);
-    originalCloseCodes.toContain(existingCode);
+    expect([1011, 1013]).toContain(existingCode);
     checkClosure(connection.messages.slice(accepted), existingCode, existingCode);
     const outage = await fixture.connect(fixture.second);
     outage.subscribe();
     const code = await outage.waitClosed();
-    const resumedCloseCodes = expect([1011, 1013]);
-    resumedCloseCodes.toContain(code);
+    expect([1011, 1013]).toContain(code);
     checkClosure(outage.messages, code, code);
   } finally {
     await fixture.fga.resume();
@@ -114,8 +110,7 @@ async function survivingAccess(fixture: Fixture, connection: Connection)
   assert.equal((await fixture.authz.check(ActorId.Alice, AccessRole.Admin)).allowed, true);
   const rows = await fixture.dbs.queue.query(
     "SELECT role, status FROM members WHERE member_id = 'alice'");
-  const rowsCheck = expect(rows.rows);
-  rowsCheck.toEqual([{ role: AccessRole.Admin, status: MemberExample.Joined }]);
+  expect(rows.rows).toEqual([{ role: AccessRole.Admin, status: MemberExample.Joined }]);
   const code = await recovered.waitClosed();
   checkClosure(recovered.messages.slice(count), code, 1008, SessionFrame.Refused);
   const refused = await fixture.connect(fixture.second);
@@ -142,8 +137,7 @@ async function checksRebuiltSilo(local: Fixture, foreign: Fixture, cursor: Deliv
   const stale = await local.connect(local.second);
   stale.subscribe(cursor.position, cursor.generation);
   checkClosure(stale.messages, await stale.waitClosed(), 1013, MemberExample.Reset, 1);
-  const repliesCheck = expect(stale.replies);
-  repliesCheck.toEqual([
+  expect(stale.replies).toEqual([
     { version: 1, topic: MemberExample.Topic, type: MemberExample.Reset, position: 0, generation: 1 },
   ]);
   await refusesForeignBrowser(local, foreign, 'org-a');
@@ -152,8 +146,7 @@ async function checksRebuiltSilo(local: Fixture, foreign: Fixture, cursor: Deliv
   await rebuilt.waitFor(SessionFrame.Ready);
   await local.second.stop();
   assert.equal(await rebuilt.waitClosed(), 1001);
-  const rebuiltReplies = expect(rebuilt.replies);
-  rebuiltReplies.toEqual([member('silo-b', ActorId.Alice, 1, 1),
+  expect(rebuilt.replies).toEqual([member('silo-b', ActorId.Alice, 1, 1),
     member('silo-b', ActorId.Alice, 2, 1), member('silo-b', ActorId.Bob, 3, 1),
     member('silo-b', 'carol', 4, 1),
     { version: 1, topic: MemberExample.Topic, type: SessionFrame.Ready, position: 4, generation: 1 },

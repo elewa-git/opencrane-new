@@ -108,8 +108,7 @@ async function longDirectChatStatus()
         url: `/api/conversations/pair/changes/${commandId}`, headers: context.headers(),
       });
       assert.equal(response.statusCode, 200);
-      const jsonCheck = expect(chatChangeSchema.parse(response.json()));
-      jsonCheck.toMatchObject({
+      expect(chatChangeSchema.parse(response.json())).toMatchObject({
         status: WorkStatus.Appended, commandId, type: SharedEvent.MessagePosted,
         projection: { content: 'current', iam: 'current' },
       });
@@ -193,8 +192,7 @@ async function listDuringStreaming()
         const sessionIndex = Number(row.conversationId.slice('session-'.length));
         assert.ok(sessionIndex < 30);
       }
-      const bodyCheck = expect(response.body);
-      bodyCheck.not.toContain('Secret session-30');
+      expect(response.body).not.toContain('Secret session-30');
     }
     const streamed = await streaming.stop();
     assert.ok(streamed > 0);
@@ -282,12 +280,10 @@ async function participationVolume(sharedChild = false)
         url: '/api/conversations/volume/messages', headers: context.headers(readerId),
       });
       assert.equal(response.statusCode, 200, response.body);
-      const bodyCheck = expect(response.body);
-      bodyCheck.toContain('Hello');
+      expect(response.body).toContain('Hello');
       assert.ok(performance.now() - started < removalWindowMs);
       if (!sharedChild) {
-        const desktop = expect(viewAccess(context.options, ActorId.Alice, 'volume'));
-        await desktop.resolves.toMatchObject({
+        await expect(viewAccess(context.options, ActorId.Alice, 'volume')).resolves.toMatchObject({
           computerId: 'desktop',
         });
       }
@@ -297,8 +293,7 @@ async function participationVolume(sharedChild = false)
       assert.equal(fileResponse.statusCode, 200, fileResponse.body);
       if (sharedChild) {
         const files = listedFiles.parse(fileResponse.json()).rows;
-        const availableFiles = expect(files);
-        availableFiles.toContainEqual(expect.objectContaining({
+        expect(files).toContainEqual(expect.objectContaining({
           path: 'uploads/volume/bob-readable/shared.png',
         }));
         const fileDownload = await context.app.inject({

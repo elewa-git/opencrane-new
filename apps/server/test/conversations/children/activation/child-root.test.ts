@@ -89,36 +89,27 @@ async function allocatesOnce()
       return call[0] === `conversation-${conversationId}`;
     }
     const index = reads.mock.calls.findIndex(matches);
-    const indexCheck = expect(index);
-    indexCheck.toBeGreaterThanOrEqual(0);
-    const readsMockIndexCheck = expect(reads.mock.invocationCallOrder[index]);
-    readsMockIndexCheck.toBeLessThan(heads.mock.invocationCallOrder[0]!);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(reads.mock.invocationCallOrder[index]).toBeLessThan(heads.mock.invocationCallOrder[0]!);
   }
   for (const [subject] of heads.mock.calls) {
     if (subject) {
-      const subjectCheck = expect(subject);
-      subjectCheck.not.toMatch(/^conversation-/u);
+      expect(subject).not.toMatch(/^conversation-/u);
     }
   }
-  const rootCheck = expect(root);
-  rootCheck.toMatchObject({ requesterId: 'alice', assistantId: 'helper',
+  expect(root).toMatchObject({ requesterId: 'alice', assistantId: 'helper',
     conversationId: saved.data.childConversationId, turnId: saved.data.firstInputId,
     threadId: 'selected-thread', computerId: 'selected-computer', generation: 1,
     payingGroupId: ChatAccess.Payer, allowanceCents: 1000 });
-  const spendingCheck = expect(rootTotals(actor.state, root.rootId));
-  spendingCheck.toEqual({
+  expect(rootTotals(actor.state, root.rootId)).toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before + 1);
+  expect(await context.nats.store.head()).toBe(before + 1);
   const rows = await history(context.nats.store, 'budget-test', 'test');
-  const rowsLastTypeCheck = expect(rows.at(-1)?.event.type);
-  rowsLastTypeCheck.toBe('budget.root_allowance_set');
-  const allocationCheck = expect(await allocateChildRoot(context.options,
-    actor, 'alice', saved.input, 1, selected));
-  allocationCheck
+  expect(rows.at(-1)?.event.type).toBe('budget.root_allowance_set');
+  expect(await allocateChildRoot(context.options,
+    actor, 'alice', saved.input, 1, selected))
     .toEqual(root);
-  const nextPositionCheck = expect(await context.nats.store.head());
-  nextPositionCheck.toBe(before + 1);
+  expect(await context.nats.store.head()).toBe(before + 1);
 }
 it('allocates the reviewed child root once without holding or spending cents', allocatesOnce);
 
@@ -130,10 +121,8 @@ async function concurrentAndLostReply()
     allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected),
     allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected),
   ]);
-  const resultsEntryCheck = expect(results[0]);
-  resultsEntryCheck.toEqual(results[1]);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before + 1);
+  expect(results[0]).toEqual(results[1]);
+  expect(await context.nats.store.head()).toBe(before + 1);
   const lost = await prepare(777);
   const append = context.nats.store.append.bind(context.nats.store);
   async function lose(command: Parameters<typeof append>[0])
@@ -143,15 +132,13 @@ async function concurrentAndLostReply()
   }
   const appendSpy = vi.spyOn(context.nats.store, 'append');
   appendSpy.mockImplementationOnce(lose);
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', lost.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', lost.input, 1, selected))
     .rejects.toThrow();
   vi.restoreAllMocks();
   const rows = await history(context.nats.store, 'budget-test', 'test');
   const recorded = rows.at(-1)!;
-  const recordedEventTypeCheck = expect(recorded.event.type);
-  recordedEventTypeCheck.toBe('budget.root_allowance_set');
+  expect(recorded.event.type).toBe('budget.root_allowance_set');
   await waitForDuplicateWindow(context.nats);
   actor = new BudgetActor(context.nats.store, 'test');
   await actor.start();
@@ -159,21 +146,15 @@ async function concurrentAndLostReply()
   const recovered = await allocateChildRoot(context.options, actor, 'alice', lost.input, 1,
     selected);
   const recordedBinding = savedEventFields.parse(recorded.event.data);
-  const recoveredCheck = expect(recovered);
-  recoveredCheck.toMatchObject(recordedBinding);
-  const recoveredAllowanceCentsCheck = expect(recovered.allowanceCents);
-  recoveredAllowanceCentsCheck.toBe(777);
+  expect(recovered).toMatchObject(recordedBinding);
+  expect(recovered.allowanceCents).toBe(777);
   await context.runner.initialise(budgets);
   await context.runner.rebuild(budgets);
   await context.runner.rebuild(conversations);
-  const readBudgetDbTestCheck = expect(await readBudget(context.db, 'test'));
-  readBudgetDbTestCheck.toEqual(actor.state);
-  const nextPositionCheck = expect(await context.nats.store.head());
-  nextPositionCheck.toBe(afterRestart);
-  const actorStateReservationsCheck = expect(actor.state.reservations);
-  actorStateReservationsCheck.toEqual([]);
-  const actorStateDispatchesCheck = expect(actor.state.dispatches);
-  actorStateDispatchesCheck.toEqual([]);
+  expect(await readBudget(context.db, 'test')).toEqual(actor.state);
+  expect(await context.nats.store.head()).toBe(afterRestart);
+  expect(actor.state.reservations).toEqual([]);
+  expect(actor.state.dispatches).toEqual([]);
 }
 it('recovers concurrent calls and a lost reply after deduplication, restart and replay',
   concurrentAndLostReply);
@@ -186,29 +167,24 @@ async function changedBindings()
   for (const patch of [{ threadId: 'other' }, { computerId: 'other' }, { generation: 2 }]) {
     const changed = { ...selected, ...patch };
     const reason = 'threadId' in patch ? AllocationError.Conflict : AllocationError.ComputerChanged;
-    const changedRootCheck = expect(allocateChildRoot(context.options, actor,
-      'alice', saved.input, 1, changed));
-    await changedRootCheck
+    await expect(allocateChildRoot(context.options, actor,
+      'alice', saved.input, 1, changed))
       .rejects.toThrow(reason);
   }
   for (const patch of [{ payingGroupId: ChatAccess.Owners }, { allowanceBoundCents: 999 }]) {
     const changed = { ...saved.input, ...patch };
-    const allocationCheck = expect(allocateChildRoot(context.options, actor,
-      'alice', changed, 1, selected));
-    await allocationCheck
+    await expect(allocateChildRoot(context.options, actor,
+      'alice', changed, 1, selected))
       .rejects.toThrow('Child request changed');
   }
   const changedRequest = { ...saved.input, requestId: 'other' };
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', changedRequest, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', changedRequest, 1, selected))
     .rejects.toThrow('Child activation unavailable');
-  const retryRootCheck = expect(allocateChildRoot(context.options, actor,
-    'bob', saved.input, 1, selected));
-  await retryRootCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'bob', saved.input, 1, selected))
     .rejects.toThrow('Child request unavailable');
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('refuses changed requester, payer, reviewed allowance and execution choices', changedBindings);
 
@@ -226,18 +202,15 @@ async function unavailableActivation(kind: string)
     }
   }
   const before = await context.nats.store.head();
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', saved.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', saved.input, 1, selected))
     .rejects.toThrow(/Child (activation unavailable|request failed)/u);
   if (kind === BudgetChange.Superseded) {
-    const allocationCheck = expect(allocateChildRoot(context.options, actor,
-      'alice', saved.input, 2, selected));
-    await allocationCheck
+    await expect(allocateChildRoot(context.options, actor,
+      'alice', saved.input, 2, selected))
       .rejects.toThrow('Child request changed');
   }
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([BudgetChange.Missing, BudgetChange.Failed,
   BudgetChange.Superseded])('refuses %s activation', unavailableActivation);
@@ -260,12 +233,10 @@ async function forgedActivation(field: string)
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(altered);
   const before = await context.nats.store.head();
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', saved.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', saved.input, 1, selected))
     .rejects.toThrow('Child request changed');
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each(['intentEventId', 'creationEventId', CreationField.Input, 'requestedBy', 'payingGroupId',
   'attempt'])(
@@ -287,12 +258,10 @@ async function missingRecord(type: string)
   const readStreamSpy = vi.spyOn(context.nats.store, 'readStream');
   readStreamSpy.mockImplementation(omitted);
   const before = await context.nats.store.head();
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', saved.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', saved.input, 1, selected))
     .rejects.toThrow(/Child (request|activation)/u);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([ChildEvent.Requested, ChatEvent.Created, ChatEvent.Posted])(
   'refuses allocation without saved %s', missingRecord);
@@ -304,12 +273,10 @@ async function closedConversation(parent: boolean)
   await context.append(`participation-${conversationId}`, ChatEvent.Closed,
     { conversationId, closedBy: 'alice' }, false);
   const before = await context.nats.store.head();
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', saved.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', saved.input, 1, selected))
     .rejects.toThrow('Conversation closed');
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it.each([true, false])('refuses a closed conversation, parent=%s', closedConversation);
 
@@ -320,8 +287,7 @@ async function acceptsAllowance(allowance: number)
     ceilingCents: 1, setBy: 'alice' });
   try {
     const root = await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
-    const rootAllowanceCentsCheck = expect(root.allowanceCents);
-    rootAllowanceCentsCheck.toBe(allowance);
+    expect(root.allowanceCents).toBe(allowance);
   } finally {
     await actor.configure({ scope: Allowance.Global, dailyCeilingCents: 10_000,
       ceilingCents: 10_000, setBy: 'alice' });
@@ -342,12 +308,9 @@ async function stoppedRoot()
   await actor.stopRoot(root.rootId, 'turn_ended', ended.subject, position);
   const before = await context.nats.store.head();
   const retried = await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
-  const retriedStopCheck = expect(retried.stop);
-  retriedStopCheck.toMatchObject({ reason: Allowance.Ended });
-  const retriedAllowanceCentsCheck = expect(retried.allowanceCents);
-  retriedAllowanceCentsCheck.toBe(777);
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(retried.stop).toMatchObject({ reason: Allowance.Ended });
+  expect(retried.allowanceCents).toBe(777);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('returns an existing stopped root without reopening or resizing it', stoppedRoot);
 
@@ -408,15 +371,13 @@ async function queueChange(kind: string)
     }
     release.resolve();
     if (kind === BudgetChange.Deadline) {
-      const blockingCheck = expect(blocking);
-      await blockingCheck.rejects.toThrow('Budget append unavailable');
+      await expect(blocking).rejects.toThrow('Budget append unavailable');
     } else {
       await blocking;
     }
     const before = await context.nats.store.head();
     await refused;
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(await context.nats.store.head()).toBe(before);
   } finally {
     release.resolve();
     vi.restoreAllMocks();
@@ -447,11 +408,9 @@ async function deadlineAtAppend()
   const nowSpy = vi.spyOn(actor, 'now');
   nowSpy.mockImplementationOnce(expire);
   const before = await context.nats.store.head();
-  const allocationCheck = expect(allocateChildRoot(context.options, actor,
-    'alice', saved.input, 1, selected));
-  await allocationCheck
+  await expect(allocateChildRoot(context.options, actor,
+    'alice', saved.input, 1, selected))
     .rejects.toThrow('Authority snapshot expired');
-  const logPositionCheck = expect(await context.nats.store.head());
-  logPositionCheck.toBe(before);
+  expect(await context.nats.store.head()).toBe(before);
 }
 it('checks the original deadline again immediately before the actor append', deadlineAtAppend);

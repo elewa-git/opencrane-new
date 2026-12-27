@@ -96,10 +96,8 @@ async function refusesReplacement()
     for (const proof of attempts) {
       const options = { method: 'POST', headers: { 'x-bridge-token': proof }, body };
       const response = await fetch(`${computer.url}/credentials`, options);
-      const accepted = expect(response.ok, 'public replacement must be refused');
-      accepted.toBe(false);
-      const responseBody = expect(await response.text());
-      responseBody.not.toContain(replacement.value);
+      expect(response.ok, 'public replacement must be refused').toBe(false);
+      expect(await response.text()).not.toContain(replacement.value);
     }
     for (const uid of credentialUsers) {
       const code = `process.setgroups([]); process.setgid(${uid}); process.setuid(${uid});
@@ -108,20 +106,17 @@ async function refusesReplacement()
           body: ${JSON.stringify(body)} });
         console.log(response.status);`;
       const status = await computer.exec('node', '--input-type=module', '-e', code);
-      const localStatus = expect(Number(status));
-      localStatus.toBe(404);
+      expect(Number(status)).toBe(404);
     }
     const forgedOptions = { headers: { 'x-bridge-token': replacement.value } };
     const forged = new WebSocket(`${computer.url.replace('http:', 'ws:')}/bridge`, forgedOptions);
     forged.on('error', ignoresError);
     try {
       const response = await refusedUpgrade(forged);
-      const upgrade = expect(response);
-      upgrade.toHaveLength(2);
+      expect(response).toHaveLength(2);
       live.ping();
       await once(live, 'pong');
-      const connection = expect(live.readyState);
-      connection.toBe(WebSocket.OPEN);
+      expect(live.readyState).toBe(WebSocket.OPEN);
     } finally {
       forged.terminate();
     }
@@ -143,29 +138,23 @@ async function protectsStoredCredential()
   const path = credentialPath;
   try {
     for (const uid of credentialUsers) {
-      const install = expect(computer.install(computer.credential, uid));
-      await install.rejects.toThrow();
+      await expect(computer.install(computer.credential, uid)).rejects.toThrow();
     }
     const options = { method: 'POST', body: JSON.stringify(computer.credential) };
     const unauthenticated = await fetch(`${computer.url}/credentials`, options);
-    const publicStatus = expect(unauthenticated.status);
-    publicStatus.toBe(404);
+    expect(unauthenticated.status).toBe(404);
     await computer.install(computer.credential);
     const original = await computer.read(path);
-    const contents = expect(original);
-    contents.not.toContain(computer.credential.value);
+    expect(original).not.toContain(computer.credential.value);
     const stored = savedCredential.parse(JSON.parse(original));
-    const identity = expect(stored);
-    identity.toMatchObject({
+    expect(stored).toMatchObject({
       verifier: computer.credential.verifier, issuer: 'fixture', silo: 'test',
       computer: 'computer', assistant: 'assistant', generation: 1, podUid: 'fixture',
     });
-    const permissions = expect(await computer.exec('stat', '-c', '%u:%g:%a', path));
-    permissions.toBe('0:1000:440');
+    expect(await computer.exec('stat', '-c', '%u:%g:%a', path)).toBe('0:1000:440');
     const readAsCodex = `process.setgroups([]); process.setgid(1000); process.setuid(1000);
       process.stdout.write(require('fs').readFileSync('${path}', 'utf8'));`;
-    const readBack = expect(await computer.exec('node', '-e', readAsCodex));
-    readBack.toBe(original);
+    expect(await computer.exec('node', '-e', readAsCodex)).toBe(original);
     const other = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const wrongCurve = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const invalidKeys = [
@@ -175,14 +164,11 @@ async function protectsStoredCredential()
     ];
     for (const verifier of invalidKeys) {
       const altered = { ...computer.credential, verifier };
-      const install = expect(computer.install(altered));
-      await install.rejects.toThrow('Test credential refused');
-      const retained = expect(await computer.read(path));
-      retained.toBe(original);
+      await expect(computer.install(altered)).rejects.toThrow('Test credential refused');
+      expect(await computer.read(path)).toBe(original);
     }
     for (const uid of credentialUsers) {
-      const install = expect(computer.install(computer.credential, uid));
-      await install.rejects.toThrow();
+      await expect(computer.install(computer.credential, uid)).rejects.toThrow();
       const code = `const fs = require('fs');
         process.setgroups([]); process.setgid(${uid}); process.setuid(${uid});
         function write() { fs.writeFileSync('${path}', '{}'); }
@@ -191,17 +177,14 @@ async function protectsStoredCredential()
           require('assert').throws(action, { code: 'EACCES' });
         }`;
       await computer.exec('node', '-e', code);
-      const retained = expect(await computer.read(path));
-      retained.toBe(original);
+      expect(await computer.read(path)).toBe(original);
     }
     const expiries = [Date.now() - 1, Date.now() + 601_000,
       computer.credential.expiresAt + 1000];
     for (const expiresAt of expiries) {
       const altered = { ...computer.credential, expiresAt };
-      const install = expect(computer.install(altered));
-      await install.rejects.toThrow();
-      const retained = expect(await computer.read(path));
-      retained.toBe(original);
+      await expect(computer.install(altered)).rejects.toThrow();
+      expect(await computer.read(path)).toBe(original);
     }
   } finally {
     await computer.close();
@@ -221,8 +204,7 @@ async function rotatesWithStubProvider()
     // Use a different fixture pass even when both issues happen in the same second.
     if (replacement.value === computer.credential.value)
       throw new Error('Repeated fixture');
-    const previous = expect(connect(computer.url, computer.credential.value));
-    await previous.rejects.toThrow();
+    await expect(connect(computer.url, computer.credential.value)).rejects.toThrow();
     socket.ping();
     await once(socket, 'pong');
     socket.terminate();
@@ -259,19 +241,15 @@ async function rotatesWithStubProvider()
     }
     await until(completed, turnTimeoutMs);
     const terminal = reports.find(isTerminal);
-    const outcome = expect(terminal?.type);
-    outcome.toBe(BridgeFrame.Completed);
-    const requests = expect(await computer.requests());
-    requests.toContain('Reply with the fixture.');
+    expect(terminal?.type).toBe(BridgeFrame.Completed);
+    expect(await computer.requests()).toContain('Reply with the fixture.');
     const short = await computer.issue(undefined, shortLifetimeSeconds);
     await computer.install(short);
     socket.terminate();
     socket = await connect(computer.url, short.value);
     await once(socket, 'close');
-    const expired = expect(connect(computer.url, short.value));
-    await expired.rejects.toThrow();
-    const replayed = expect(computer.install(short));
-    await replayed.rejects.toThrow();
+    await expect(connect(computer.url, short.value)).rejects.toThrow();
+    await expect(computer.install(short)).rejects.toThrow();
     // Recover through the same trusted delivery path after the old pass expires.
     await computer.install(replacement);
     socket = await connect(computer.url, replacement.value);
@@ -359,12 +337,10 @@ print(json.dumps(opened))
     const inspected = probeResult.parse(JSON.parse(result));
     const opened = expect.soft(inspected, 'no inspector port after SIGUSR1');
     opened.toBe(false);
-    const forged = expect(connect(computer.url, 'forged-computer'));
-    await forged.rejects.toThrow();
+    await expect(connect(computer.url, 'forged-computer')).rejects.toThrow();
     live.ping();
     await once(live, 'pong');
-    const connection = expect(live.readyState);
-    connection.toBe(WebSocket.OPEN);
+    expect(live.readyState).toBe(WebSocket.OPEN);
   } finally {
     live.terminate();
     await computer.close();
@@ -383,8 +359,7 @@ async function acceptsLegacyCredential()
     await computer.install(legacy);
     const saved = await computer.read(credentialPath);
     const stored = savedCredential.parse(JSON.parse(saved));
-    const identity = expect(stored);
-    identity.not.toHaveProperty('verifier');
+    expect(stored).not.toHaveProperty('verifier');
     const socket = await connect(computer.url, legacy.value);
     socket.terminate();
   } finally {

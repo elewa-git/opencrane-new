@@ -27,42 +27,35 @@ async function retryDirectChat()
     const create = {
       id: 'create', conversationId: 'direct', mode: ConversationMode.Colleague, colleagueId: 'bob',
     };
-    const invalidParticipantCheck = expect(chatCommand(nats.store, alice, {
+    await expect(chatCommand(nats.store, alice, {
       ...create, id: 'self', colleagueId: 'alice',
-    }));
-    await invalidParticipantCheck.rejects.toBeInstanceOf(z.ZodError);
+    })).rejects.toBeInstanceOf(z.ZodError);
     const original = await chatCommand(nats.store, alice, create);
-    const retriedCreationCheck = expect(await chatCommand(nats.store, alice, create));
-    retriedCreationCheck.toEqual(original);
+    expect(await chatCommand(nats.store, alice, create)).toEqual(original);
     const changedParticipantCheck = expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'alice' }));
     await changedParticipantCheck.rejects.toThrow('Id reused');
     const send = { id: 'hello', conversationId: 'direct', text: 'Hello @agent' };
     const posted = await chatCommand(nats.store, bob, send);
-    const retriedSendCheck = expect(await chatCommand(nats.store, bob, send));
-    retriedSendCheck.toEqual(posted);
+    expect(await chatCommand(nats.store, bob, send)).toEqual(posted);
     const rows = await chatHistory(nats.store, 'test', 'direct');
     // Pin the saved spelling independently of the command's mode.
     assert.strictEqual(ConversationMode.Colleague, 'direct');
-    const participantsCheck = expect(rows[0]?.event.data);
-    participantsCheck.toEqual({
+    expect(rows[0]?.event.data).toEqual({
       conversationId: 'direct', createdBy: 'alice', mode: ConversationMode.Colleague,
       participantIds: ['alice', 'bob'],
     });
-    const postedMessagesCheck = expect(rows.map(eventType));
-    postedMessagesCheck.toEqual(['conversation.created', 'message.posted']);
+    expect(rows.map(eventType)).toEqual(['conversation.created', 'message.posted']);
     assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data), 'Hello @agent');
     const differentRecipientCheck = expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'carol' }));
     await differentRecipientCheck.rejects.toThrow('Id reused');
     const differentTextCheck = expect(chatCommand(nats.store, bob, { ...send, text: 'Changed' }));
     await differentTextCheck.rejects.toThrow('Id reused');
-    const outsiderSendCheck = expect(chatCommand(nats.store, { silo: 'test', memberId: 'carol' }, {
+    await expect(chatCommand(nats.store, { silo: 'test', memberId: 'carol' }, {
       id: 'intrusion', conversationId: 'direct', text: 'Third person',
-    }));
-    await outsiderSendCheck.rejects.toThrow();
-    const assistantTurnCheck = expect(chatCommand(nats.store, bob, {
+    })).rejects.toThrow();
+    await expect(chatCommand(nats.store, bob, {
       id: 'stop', conversationId: 'direct', stopTurnId: 'hello',
-    }));
-    await assistantTurnCheck.rejects.toThrow();
+    })).rejects.toThrow();
   } finally {
     await nats.close();
     await rm(directory, { recursive: true, force: true });
@@ -101,15 +94,12 @@ async function refuseAssistantTurn(mode: (typeof humanModes)[number])
       assistantId: 'assistant', type: ComputerReportType.TurnStarted,
     };
     const humanConversation = 'Human conversation';
-    const reportCheck = expect(recordReport(nats.store, computer, report));
-    await reportCheck.rejects.toThrow(humanConversation);
+    await expect(recordReport(nats.store, computer, report)).rejects.toThrow(humanConversation);
     const turn = {
       conversationId: 'direct', turnId: 'message', threadId: 'thread', status: TurnStatus.Started,
     };
-    const turnCheck = expect(turnCommand(nats.store, computer, turn));
-    await turnCheck.rejects.toThrow(humanConversation);
-    const position = expect(await nats.store.head());
-    position.toBe(2);
+    await expect(turnCommand(nats.store, computer, turn)).rejects.toThrow(humanConversation);
+    expect(await nats.store.head()).toBe(2);
   } finally {
     await nats.close();
     await rm(directory, { recursive: true, force: true });

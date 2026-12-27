@@ -142,8 +142,7 @@ async function replayAcrossDisconnect()
       };
     }
     await until(twoReports(BridgeExample.MessageDelta));
-    const firstResume = expect(approvalResume);
-    firstResume.toHaveBeenLastCalledWith(true);
+    expect(approvalResume).toHaveBeenLastCalledWith(true);
     const settlement = { type: ChannelEvent.Settled, approvalId: 'a'.repeat(64), state: approvalGranted };
     socket.send(JSON.stringify(settlement));
     function approvalFinished()
@@ -151,8 +150,7 @@ async function replayAcrossDisconnect()
       return approvalSettled.mock.calls.length === 1;
     }
     await until(approvalFinished);
-    const settlementCalls = expect(approvalSettled);
-    settlementCalls.toHaveBeenCalledWith(settlement.approvalId, approvalGranted);
+    expect(approvalSettled).toHaveBeenCalledWith(settlement.approvalId, approvalGranted);
     assert.strictEqual(calls, 2);
     assert.deepEqual(turnModels, ['gpt-6.1-sol', 'gpt-6.1-sol']);
     channel.notification({
@@ -196,8 +194,7 @@ async function replayAcrossDisconnect()
     });
     socket = await connect(last);
     await until(twoReports(BridgeExample.Completed));
-    const secondResume = expect(approvalResume);
-    secondResume.toHaveBeenLastCalledWith(false);
+    expect(approvalResume).toHaveBeenLastCalledWith(false);
     function sequence(report: typeof reports[number])
     {
       return report.sequence;

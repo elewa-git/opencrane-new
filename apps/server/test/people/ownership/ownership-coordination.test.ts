@@ -111,21 +111,17 @@ async function coordinates(order: typeof Order[keyof typeof Order])
     const second = await start();
     const removed = { ...event('remove-bob', 'member-bob', MemberRecord.Removed),
       data: { memberId: 'bob', removedBy: 'alice' } };
-    const prepared = expect(await call(second, 'prepare_removal', removed));
-    prepared.toEqual({ result: 'prepared' });
+    expect(await call(second, 'prepare_removal', removed)).toEqual({ result: 'prepared' });
     const appointment = { action: OwnershipAction.Transfer, successorId: 'bob', commandId: 'appoint-bob',
       expectedSequence: await nats.store.head('ownership-test') };
     const savedAppointment = expect(await call(first, 'command', appointment));
     savedAppointment.toMatchObject({ result: { status: MemberReply.Appended } });
-    const originalRole = expect((await currentMembership(nats.store, 'test', 'bob')).role);
-    originalRole.toBe('member');
+    expect((await currentMembership(nats.store, 'test', 'bob')).role).toBe('member');
     await project();
-    const accessBeforeConfirmation = expect((await auth.check('bob', 'owner')).allowed);
-    accessBeforeConfirmation.toBe(false);
+    expect((await auth.check('bob', 'owner')).allowed).toBe(false);
     const stepDown = { action: OwnershipAction.StepDown, commandId: 'down-alice',
       expectedSequence: await nats.store.head('ownership-test') };
-    const prematureStepDown = expect(await call(first, 'command', stepDown));
-    prematureStepDown.toEqual({ error: 'last_owner' });
+    expect(await call(first, 'command', stepDown)).toEqual({ error: 'last_owner' });
     const rows = await history(nats.reader, 'ownership-test', 'test');
     const request = rows.at(-1)!.event;
     first.kill('SIGKILL');
@@ -136,27 +132,21 @@ async function coordinates(order: typeof Order[keyof typeof Order])
       await append('member-bob', MemberRecord.RoleChanged, roleData);
     }
     if (order === Order.RemovalFirst) {
-      const removal = expect(await call(second, 'remove'));
-      removal.toMatchObject({ result: { status: MemberReply.Appended } });
+      expect(await call(second, 'remove')).toMatchObject({ result: { status: MemberReply.Appended } });
       await call(first, 'confirm', request);
-      const blockedStepDown = expect(await call(first, 'command', stepDown));
-      blockedStepDown.toEqual({ error: 'last_owner' });
+      expect(await call(first, 'command', stepDown)).toEqual({ error: 'last_owner' });
     } else {
-      const recoveredConfirmation = expect(await call(first, 'lost_confirmation', request));
-      recoveredConfirmation.toEqual({ result: 'confirmed' });
-      const staleRemoval = expect(await call(second, 'remove'));
-      staleRemoval.toMatchObject({ result: { status: conflict } });
+      expect(await call(first, 'lost_confirmation', request)).toEqual({ result: 'confirmed' });
+      expect(await call(second, 'remove')).toMatchObject({ result: { status: conflict } });
       if (order === Order.RoleLast) {
         const role = await append('member-bob', MemberRecord.RoleChanged, roleData);
         await auth.handler.handle(role, db);
       }
       await project();
-      const accessAfterConfirmation = expect((await auth.check('bob', 'owner')).allowed);
-      accessAfterConfirmation.toBe(true);
+      expect((await auth.check('bob', 'owner')).allowed).toBe(true);
       const releasedRole = expect(await call(first, 'command', stepDown));
       releasedRole.toMatchObject({ result: { status: MemberReply.Appended } });
-      const repeatedRemoval = expect(await call(second, 'remove'));
-      repeatedRemoval.toMatchObject({ result: { status: conflict } });
+      expect(await call(second, 'remove')).toMatchObject({ result: { status: conflict } });
     }
     await call(first, 'confirm', request);
     const memberRows = await history(nats.reader, 'member-bob', 'test');
@@ -164,20 +154,16 @@ async function coordinates(order: typeof Order[keyof typeof Order])
     {
       return row.event.type === OwnershipEventType.Confirmed;
     }
-    const confirmationCount = expect(memberRows.filter(isConfirmation));
-    confirmationCount.toHaveLength(order === Order.RemovalFirst ? 0 : 1);
+    expect(memberRows.filter(isConfirmation)).toHaveLength(order === Order.RemovalFirst ? 0 : 1);
     await project();
     const expectedOwners = order === Order.RemovalFirst ? ['alice'] : ['bob'];
     const ownership = await currentOwnershipMembership(nats.store, 'test', 'alice');
-    const activeOwners = expect([...ownership.owners]);
-    activeOwners.toEqual(expectedOwners);
+    expect([...ownership.owners]).toEqual(expectedOwners);
     const before = await db.query('SELECT * FROM members ORDER BY member_id');
     await runner.rebuild(members);
-    const rebuiltMembers = expect((await db.query('SELECT * FROM members ORDER BY member_id')).rows);
-    rebuiltMembers.toEqual(before.rows);
+    expect((await db.query('SELECT * FROM members ORDER BY member_id')).rows).toEqual(before.rows);
     const rebuilt = await rebuildMembers(fga.apiUrl, 'test', nats.reader, { verifyAgainst: binding });
-    const rebuiltAccess = expect((await rebuilt.check(expectedOwners[0]!, 'owner')).allowed);
-    rebuiltAccess.toBe(true);
+    expect((await rebuilt.check(expectedOwners[0]!, 'owner')).allowed).toBe(true);
   } finally {
     for (const child of children) child.kill('SIGKILL');
     await dbs.close();

@@ -51,12 +51,10 @@ async function runsOnlyMemberReaders()
       const viewer = await fixture.connect(server);
       viewer.subscribe();
       await viewer.waitFor('ready');
-      const output = expect(server.stdout());
-      output.toContain('test chat cleanup fault installed');
+      expect(server.stdout()).toContain('test chat cleanup fault installed');
       await server.stop();
       const exit = await server.exited;
-      const status = expect(exit.code);
-      status.toBe(0);
+      expect(exit.code).toBe(0);
     }
   } finally {
     vi.unstubAllEnvs();

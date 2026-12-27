@@ -127,14 +127,12 @@ async function startsOnlyOnce()
     1, saved.selected, bridge.send);
   assert.equal(first.rootId, repeated.rootId);
   assert.equal(first.turnId, saved.data.firstInputId);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
   const computer = await history(context.nats.store, computerStream, installation);
   const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
   const starts = computer.filter(matchesStart);
   assert.equal(starts.length, 1);
-  const funds = expect(rootTotals(actor.state, rootIdentifier.parse(first.rootId)));
-  funds.toEqual({
+  expect(rootTotals(actor.state, rootIdentifier.parse(first.rootId))).toEqual({
     settledCents: 0, heldCents: 0, availableCents: allowanceCents });
 }
 it('starts the saved first input with one root and one computer start', startsOnlyOnce);
@@ -159,8 +157,7 @@ async function lostSendReply()
   const recovered = await startActivatedChild(context.options, second, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
   assert.equal(recovered.turnId, saved.data.firstInputId);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
 it('uses the same start after a lost send reply and actor restart', lostSendReply);
 
@@ -173,8 +170,7 @@ async function revokedBeforeStart()
     { conversationId: saved.input.conversationId, participantId: ActorId.Alice, removedBy: ActorId.Bob });
   await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send), Error);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([]);
+  expect(bridge.sent).toEqual([]);
 }
 it('does not start after parent access is removed', revokedBeforeStart);
 
@@ -199,15 +195,13 @@ async function twoWorkers()
   }
   assert.ok(results.some(succeeded));
   await start();
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
   const before = await context.nats.store.head();
   await context.runner.rebuild(conversations);
   await context.runner.initialise(budgets);
   await context.runner.rebuild(budgets);
   assert.equal(await context.nats.store.head(), before);
-  const afterReplay = expect(bridge.sent);
-  afterReplay.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
 it('admits one start across concurrent workers and projection replay', twoWorkers);
 
@@ -224,8 +218,7 @@ async function refusesChangedRequest()
     await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, changed,
       1, saved.selected, bridge.send), Error);
   }
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([]);
+  expect(bridge.sent).toEqual([]);
 }
 it('refuses changed source, parent and payer without sending', refusesChangedRequest);
 
@@ -238,8 +231,7 @@ async function closedBeforeStart()
     { conversationId: saved.input.conversationId, closedBy: ActorId.Alice }, false);
   await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send), Error);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([]);
+  expect(bridge.sent).toEqual([]);
 }
 it('does not start after the parent closes', closedBeforeStart);
 
@@ -258,8 +250,7 @@ async function stoppedBeforeStart()
   await actor.stopRoot(root.rootId, turnEnded, ended.subject, position);
   await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send), Error);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([]);
+  expect(bridge.sent).toEqual([]);
 }
 it('does not send from a stopped root', stoppedBeforeStart);
 
@@ -332,8 +323,7 @@ async function signedDecisionRoute()
     const response = await fetch(url, { method: 'POST', headers, body });
     assert.equal(response.status, 200);
     assert.equal(await response.text(), JSON.stringify(admitted));
-    const seenCheck = expect(seen);
-    seenCheck.toEqual([{ conversationId: 'child', turnId: 'input', threadId: 'thread',
+    expect(seen).toEqual([{ conversationId: 'child', turnId: 'input', threadId: 'thread',
       assistantId: helperAssistant, computerId: selected.computerId, generation: 1 }]);
     const refused = await fetch(url, { method: 'POST', body });
     assert.equal(refused.status, 503);
@@ -356,8 +346,7 @@ async function signedDecisionRoute()
     const accepted = await fetch(url, { method: 'POST', headers, body: JSON.stringify(longest) });
     assert.equal(accepted.status, 200);
     assert.equal(seen.length, 2);
-    const responseCheck = expect(seen[1]);
-    responseCheck.toMatchObject(longest);
+    expect(seen[1]).toMatchObject(longest);
   } finally {
     await decision.close();
   }
@@ -374,8 +363,7 @@ async function queuedForCapacity()
   try {
     await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
       1, saved.selected, bridge.send), Error);
-    const sentCheck = expect(bridge.sent);
-    sentCheck.toEqual([]);
+    expect(bridge.sent).toEqual([]);
     const pending = await history(context.nats.store, computerStream, installation);
     const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
     assert.equal(pending.some(matchesStart), false);
@@ -386,8 +374,7 @@ async function queuedForCapacity()
   const admitted = await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
   assert.equal(admitted.turnId, saved.data.firstInputId);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
 it('keeps the original ids queued while the ceiling is zero', queuedForCapacity);
 
@@ -407,8 +394,7 @@ async function refusesCeilingLoweredAfterAllocation(scope: typeof ceilingScopes[
   try {
     await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
       1, saved.selected, bridge.send), Error);
-    const sentCheck = expect(bridge.sent);
-    sentCheck.toEqual([]);
+    expect(bridge.sent).toEqual([]);
     const computer = await history(context.nats.store, computerStream, installation);
     const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
     assert.equal(computer.some(matchesStart), false);
@@ -426,8 +412,7 @@ async function startsWithOneCent()
   const bridge = recordingBridge();
   await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([saved.data.firstInputId]);
+  expect(bridge.sent).toEqual([saved.data.firstInputId]);
 }
 it('starts a child with a one-cent allowance', startsWithOneCent);
 
@@ -440,7 +425,6 @@ async function lostGeneration()
     { assistantId: helperAssistant, computerId: selected.computerId }, false);
   await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send), Error);
-  const sentCheck = expect(bridge.sent);
-  sentCheck.toEqual([]);
+  expect(bridge.sent).toEqual([]);
 }
 it('does not send after the computer generation is lost', lostGeneration);

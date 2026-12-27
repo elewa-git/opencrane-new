@@ -74,22 +74,16 @@ async function carriesAssistantChoice(choice: typeof assistantChoices[number])
 {
   await invite({ personalAssistant: choice });
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const joinedStatus = expect(response.json<JoinResult>().status);
-  joinedStatus.toBe(MemberReply.Joined);
+  expect(response.statusCode).toBe(200);
+  expect(response.json<JoinResult>().status).toBe(MemberReply.Joined);
   const records = await history();
-  const recordCount = expect(records);
-  recordCount.toHaveLength(2);
-  const savedChoice = expect(records[1]?.event.data);
-  savedChoice.toMatchObject({
+  expect(records).toHaveLength(2);
+  expect(records[1]?.event.data).toMatchObject({
     memberId: 'alice', personalAssistant: choice ?? provisionAssistant,
   });
   const replayedResponse = await accept();
-  const retryStatus = expect(replayedResponse.json<JoinResult>().status);
-  retryStatus.toBe(MemberReply.Retried);
-  const streamAfterRetry = expect(await history());
-  streamAfterRetry.toEqual(records);
+  expect(replayedResponse.json<JoinResult>().status).toBe(MemberReply.Retried);
+  expect(await history()).toEqual(records);
 }
 it.each(assistantChoices)('stores the invitation assistant choice (%s) in one join',
   carriesAssistantChoice);
@@ -99,12 +93,10 @@ async function refusesAssistantOverride()
   await invite({ personalAssistant: 'none' });
   const body = { ...input, personalAssistant: 'provision' };
   const response = await accept(body);
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(400);
+  expect(response.statusCode).toBe(400);
   const refusedBody = expect(response.json<JoinResult>());
   refusedBody.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it('refuses an assistant choice supplied by the accepting person', refusesAssistantOverride);
 
@@ -115,8 +107,7 @@ async function keepsChoiceAfterLostReply()
   async function loseReply(command: Parameters<typeof append>[0])
   {
     const result = await append(command);
-    const appendStatus = expect(result.status);
-    appendStatus.toBe(MemberReply.Appended);
+    expect(result.status).toBe(MemberReply.Appended);
     return { status: MemberReply.Unavailable, cause: new Error('Reply lost') };
   }
   const transport = {
@@ -127,24 +118,19 @@ async function keepsChoiceAfterLostReply()
   };
   await app.close();
   useAcceptanceServer(server(transport));
-  const lostStatus = expect((await accept()).statusCode);
-  lostStatus.toBe(503);
+  expect((await accept()).statusCode).toBe(503);
   const saved = await history();
-  const recordCount = expect(saved);
-  recordCount.toHaveLength(2);
-  const savedChoice = expect(saved[1]?.event.data);
-  savedChoice.toMatchObject({ personalAssistant: 'none' });
+  expect(saved).toHaveLength(2);
+  expect(saved[1]?.event.data).toMatchObject({ personalAssistant: 'none' });
   await app.close();
   await nats.stop();
   await nats.restart();
   useAcceptanceServer(server(nats.store));
   const restoredResponse = await accept();
-  const retryStatus = expect(restoredResponse.json<JoinResult>());
-  retryStatus.toEqual({
+  expect(restoredResponse.json<JoinResult>()).toEqual({
     status: MemberReply.Retried, memberId: 'alice', sequence: saved[1]?.sequence,
   });
-  const streamAfterRetry = expect(await history());
-  streamAfterRetry.toEqual(saved);
+  expect(await history()).toEqual(saved);
 }
 it('keeps the saved assistant choice after a lost join reply and restart', keepsChoiceAfterLostReply);
 
@@ -173,14 +159,11 @@ async function rebuildAcceptedMember()
     pendingRows.toEqual([{ status: MemberReply.Invited }]);
     const append = vi.spyOn(nats.store, 'append');
     const response = await accept();
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(200);
+    expect(response.statusCode).toBe(200);
     const joinedBody = expect(response.json<JoinResult>());
     joinedBody.toEqual({ status: MemberReply.Joined, memberId: 'alice', sequence: 3 });
-    const appendCount = expect(append);
-    appendCount.toHaveBeenCalledTimes(1);
-    const appendSequence = expect(append.mock.calls[0]?.[0].expectedSequence);
-    appendSequence.toBe(2);
+    expect(append).toHaveBeenCalledTimes(1);
+    expect(append.mock.calls[0]?.[0].expectedSequence).toBe(2);
     // Leave writes to the background worker; acceptance only reads the database.
     const beforeProjection = expect((await pool.query('SELECT status FROM members WHERE member_id = \'alice\'')).rows);
     beforeProjection.toEqual([{ status: MemberReply.Invited }]);
@@ -192,18 +175,14 @@ async function rebuildAcceptedMember()
     await pool.end();
     pool = open();
     runner = new ProjectionRunner(pgDb(pool), nats.reader, createLogger('test'));
-    const checkpoint = expect(await runner.checkpoint(members));
-    checkpoint.toBe(3);
+    expect(await runner.checkpoint(members)).toBe(3);
     await runner.rebuild(members);
     const rebuiltRows = expect((await pool.query('SELECT * FROM members WHERE member_id = \'alice\'')).rows);
     rebuiltRows.toEqual(expected);
-    const appliedEvents = expect((await pool.query('SELECT * FROM projection_events')).rows);
-    appliedEvents.toHaveLength(3);
+    expect((await pool.query('SELECT * FROM projection_events')).rows).toHaveLength(3);
     const stored = await history();
-    const streamLength = expect(stored);
-    streamLength.toHaveLength(2);
-    const savedEvent = expect(stored[1]?.event);
-    savedEvent.toMatchObject({ commandId: input.commandId, silo: 'acme',
+    expect(stored).toHaveLength(2);
+    expect(stored[1]?.event).toMatchObject({ commandId: input.commandId, silo: 'acme',
       principal: { id: session.sub, kind: PrincipalKind.Human }, subject: invitedStream,
       data: { invitationId: input.invitationId, role: MemberRole.Admin, email: 'alice@example.test' } });
   } finally {
@@ -218,8 +197,7 @@ async function retryAfterRestart()
 {
   await invite();
   const firstJoinResponse = await accept();
-  const firstStatus = expect(firstJoinResponse.json<JoinResult>().status);
-  firstStatus.toBe(MemberReply.Joined);
+  expect(firstJoinResponse.json<JoinResult>().status).toBe(MemberReply.Joined);
   await nats.stop();
   await nats.restart();
   setAcceptanceTime(new Date('2026-10-03T12:00:00Z'));
@@ -227,10 +205,8 @@ async function retryAfterRestart()
   const retryResponse = await accept();
   const secondReply = expect(retryResponse.json<JoinResult>());
   secondReply.toEqual({ status: MemberReply.Retried, memberId: 'alice', sequence: 3 });
-  const appendCount = expect(append);
-  appendCount.not.toHaveBeenCalled();
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(append).not.toHaveBeenCalled();
+  expect(await history()).toHaveLength(2);
 }
 it('recognises the same command after NATS restart and invitation expiry without another append', retryAfterRestart);
 
@@ -241,8 +217,7 @@ async function refuseForeignOrganisation()
   const foreignJoinResponse = await accept(input, external);
   const refusalBody = expect(foreignJoinResponse.json<JoinResult>());
   refusalBody.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.WrongSilo });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it('refuses an allowlisted identity from another organisation for membership', refuseForeignOrganisation);
 
@@ -320,8 +295,7 @@ async function raceAcceptances(sameCommand: boolean)
   } else {
     outcomes.toEqual([MemberReply.Joined, MemberReply.Refused]);
   }
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(await history()).toHaveLength(2);
 }
 it.each([false, true])('concurrent accepts have exactly one durable winner (same command: %s)', raceAcceptances);
 
@@ -339,14 +313,11 @@ async function refuseInvitation({ identity, patch, silo, reason }: typeof invali
   await invite(patch, silo);
   const append = vi.spyOn(nats.store, 'append');
   const declinedResponse = await accept(input, identity);
-  const refusalBody = expect(declinedResponse.json<JoinResult>());
-  refusalBody.toMatchObject({ status: MemberReply.Refused, reason });
+  expect(declinedResponse.json<JoinResult>()).toMatchObject({ status: MemberReply.Refused, reason });
   for (const [command] of append.mock.calls) {
-    const savedRefusal = expect(command.event);
-    savedRefusal.toMatchObject({ type: MemberRecord.Refused });
+    expect(command.event).toMatchObject({ type: MemberRecord.Refused });
   }
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it.each(invalidInvitations)('refuses $name without joining', refuseInvitation);
 
@@ -355,8 +326,7 @@ async function refuseMissingMember()
   const missingResponse = await accept();
   const missingRecord = expect(missingResponse.json<JoinResult>());
   missingRecord.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.UnknownInvitation });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(0);
+  expect(await history()).toHaveLength(0);
 }
 it('refuses a member stream that does not exist without joining', refuseMissingMember);
 
@@ -366,8 +336,7 @@ async function refuseInconsistentRecord()
   const inconsistentResponse = await accept();
   const inconsistentHistory = expect(inconsistentResponse.json<JoinResult>());
   inconsistentHistory.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.History });
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
 }
 it('refuses inconsistent member ids in stored history', refuseInconsistentRecord);
 
@@ -383,12 +352,9 @@ async function requireConfiguration(missing: string)
     useAcceptanceServer(buildServer(unpinned, { membership }));
   }
   const response = await accept();
-  const unavailableStatus = expect(response.statusCode);
-  unavailableStatus.toBe(503);
-  const unavailableReply = expect(response.json<JoinResult>());
-  unavailableReply.toEqual({ status: MemberReply.Unavailable });
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(response.statusCode).toBe(503);
+  expect(response.json<JoinResult>()).toEqual({ status: MemberReply.Unavailable });
+  expect(await nats.store.head()).toBe(2);
 }
 it.each(Object.values(MissingSetting))('fails closed without the configured %s', requireConfiguration);
 
@@ -397,8 +363,7 @@ async function requireMatchingPrincipal()
   await invite();
   await accept();
   const impersonatedResponse = await accept(input, { ...session, sub: 'mallory' });
-  const otherIdentity = expect(impersonatedResponse.json<JoinResult>());
-  otherIdentity
+  expect(impersonatedResponse.json<JoinResult>())
     .toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity });
   await app.close();
   const otherIssuer = { ...config, issuerUrl: 'https://other.example.test' };
@@ -408,8 +373,7 @@ async function requireMatchingPrincipal()
     headers: { origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(otherIssuer, session)}` } });
   const otherIssuerCheck = expect(response.json<JoinResult>());
   otherIssuerCheck.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(await history()).toHaveLength(2);
 }
 it('does not recognise another identity or issuer as the successful command principal', requireMatchingPrincipal);
 
@@ -420,12 +384,10 @@ async function requireSession(kind: string)
     : tamperCookie(encodeSession(config, session));
   const response = await app.inject({ method: 'POST', url: '/members/join', payload: input,
     headers: { origin: 'https://app.example.test', ...(kind === SessionFailure.Missing ? {} : { cookie: `${config.cookieName}=${cookie}` }) } });
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(401);
+  expect(response.statusCode).toBe(401);
   const missingSession = expect(response.json<JoinResult>());
   missingSession.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.NoSession });
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
 }
 it.each(Object.values(SessionFailure))('refuses a %s session without appending', requireSession);
 
@@ -438,12 +400,9 @@ async function joinWithStaleCookie(staleFirst: boolean)
   const cookies = staleFirst ? [stale, headers.cookie] : [headers.cookie, stale];
   headers.cookie = cookies.join('; ');
   const response = await app.inject({ method: 'POST', url: '/members/join', payload: input, headers });
-  const acceptedBody = expect(response.json<JoinResult>());
-  acceptedBody.toMatchObject({ status: MemberReply.Joined });
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(response.json<JoinResult>()).toMatchObject({ status: MemberReply.Joined });
+  expect(response.statusCode).toBe(200);
+  expect(await history()).toHaveLength(2);
 }
 
 it.each([true, false])('joins with a valid cookie beside a stale cookie (stale first: %s)',
@@ -454,25 +413,19 @@ async function rejectChangedRequests()
   await invite();
   await accept();
   const modifiedResponse = await accept({ ...input, displayName: 'Different' });
-  const changedRequest = expect(modifiedResponse.json<JoinResult>());
-  changedRequest
+  expect(modifiedResponse.json<JoinResult>())
     .toEqual({ status: MemberReply.Refused, reason: MemberRefusal.Reused });
   const repeatedResponse = await accept({ ...input, commandId: secondCommandId });
-  const newCommand = expect(repeatedResponse.json<JoinResult>());
-  newCommand
+  expect(repeatedResponse.json<JoinResult>())
     .toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.NotPending });
   await nats.store.append({ expectedSequence: 3, event: { ...event('removed', invitedStream, MemberRecord.Removed), silo: 'acme' } });
   const afterRemovalResponse = await accept({ ...input, commandId: 'third' });
-  const afterRemoval = expect(afterRemovalResponse.json<JoinResult>());
-  afterRemoval
+  expect(afterRemovalResponse.json<JoinResult>())
     .toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.Removed });
   const replay = await accept();
-  const replayStatus = expect(replay.statusCode);
-  replayStatus.toBe(403);
-  const replayBody = expect(replay.json());
-  replayBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.Removed });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(3);
+  expect(replay.statusCode).toBe(403);
+  expect(replay.json()).toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.Removed });
+  expect(await history()).toHaveLength(3);
 }
 it('refuses command-id reuse with changed arguments, a second acceptance, and acceptance after removal', rejectChangedRequests);
 
@@ -488,8 +441,7 @@ async function rejectInvalidCommand(body: typeof invalidCommands[number])
   const malformedResponse = await accept(body);
   const invalidReply = expect(malformedResponse.json<JoinResult>());
   invalidReply.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest });
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
 }
 it.each(invalidCommands)(
   'rejects invalid input %j without appending', rejectInvalidCommand,
@@ -501,8 +453,7 @@ async function checkRequestOrigin(origin: string | undefined)
     headers: { cookie: `${config.cookieName}=${encodeSession(config, session)}`, ...(origin ? { origin } : {}) } });
   const wrongOrigin = expect(response.json<JoinResult>());
   wrongOrigin.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.WrongOrigin });
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
 }
 it.each([undefined, 'https://evil.example.test'])('refuses origin %s', checkRequestOrigin);
 
@@ -511,16 +462,12 @@ async function retryAfterReadFailure()
   await invite();
   await nats.stop();
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(503);
-  const unavailableReply = expect(response.json<JoinResult>());
-  unavailableReply.toEqual({ status: MemberReply.Unavailable });
+  expect(response.statusCode).toBe(503);
+  expect(response.json<JoinResult>()).toEqual({ status: MemberReply.Unavailable });
   await nats.restart();
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
   const retriedResponse = await accept();
-  const retryStatus = expect(retriedResponse.json<JoinResult>().status);
-  retryStatus.toBe(MemberReply.Joined);
+  expect(retriedResponse.json<JoinResult>().status).toBe(MemberReply.Joined);
 }
 it('reports unavailable when real NATS cannot be read, then safely retries', retryAfterReadFailure);
 
@@ -543,13 +490,10 @@ async function stopBeforeAppend()
   };
   useAcceptanceServer(server(stoppingStore));
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(503);
-  const unavailableReply = expect(response.json<JoinResult>());
-  unavailableReply.toEqual({ status: MemberReply.Unavailable });
+  expect(response.statusCode).toBe(503);
+  expect(response.json<JoinResult>()).toEqual({ status: MemberReply.Unavailable });
   await nats.restart();
-  const currentPosition = expect(await nats.store.head());
-  currentPosition.toBe(2);
+  expect(await nats.store.head()).toBe(2);
 // EventStore still stops retrying after ten seconds. This limit also covers
 // stopping and restarting the real NATS process on a busy machine.
 }
@@ -563,10 +507,8 @@ async function joinThroughProcessConnection()
     useAcceptanceServer(server(connected.store));
     await invite();
     const connectedResponse = await accept();
-    const admittedStatus = expect(connectedResponse.json<JoinResult>().status);
-    admittedStatus.toBe(MemberReply.Joined);
-    const currentPosition = expect(await nats.store.head());
-    currentPosition.toBe(3);
+    expect(connectedResponse.json<JoinResult>().status).toBe(MemberReply.Joined);
+    expect(await nats.store.head()).toBe(3);
   } finally {
     await connected.close();
   }
@@ -585,10 +527,8 @@ async function emailRefusal({ identity }: typeof emailRefusals[number])
   await invite();
   const response = await accept(input, identity);
   const reason = identity.emailVerified === undefined ? MemberRefusal.SignInAgain : MemberRefusal.WrongIdentity;
-  const refusedBody = expect(response.json());
-  refusedBody.toMatchObject({ status: MemberReply.Refused, reason });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(response.json()).toMatchObject({ status: MemberReply.Refused, reason });
+  expect(await history()).toHaveLength(1);
 }
 it.each(emailRefusals)('refuses $name and saves no join', emailRefusal);
 
@@ -597,10 +537,8 @@ async function matchingEmail()
   await invite();
   const identity = { ...session, email: ' ALICE@Example.test ' };
   const acceptedResponse = await accept(input, identity);
-  const joinedBody = expect(acceptedResponse.json());
-  joinedBody.toMatchObject({ status: MemberReply.Joined });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(acceptedResponse.json()).toMatchObject({ status: MemberReply.Joined });
+  expect(await history()).toHaveLength(2);
 }
 it('accepts a verified email after trimming and ignoring case', matchingEmail);
 
@@ -616,15 +554,12 @@ async function inviterEnded(type: string, emailOnly = false)
   const changed = { ...event(randomUUID(), adminStream, type), silo: 'acme', data };
   const position = await nats.store.head(adminStream);
   const command = { event: changed, expectedSequence: position };
-  const appendStatus = expect((await nats.store.append(command)).status);
-  appendStatus.toBe(MemberReply.Appended);
+  expect((await nats.store.append(command)).status).toBe(MemberReply.Appended);
   const blockedResponse = await accept();
-  const refusedBody = expect(blockedResponse.json());
-  refusedBody.toMatchObject({
+  expect(blockedResponse.json()).toMatchObject({
     status: MemberReply.Refused, reason: MemberRefusal.InviterEnded,
   });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 const inviterChanges = [MemberRecord.RoleChanged, MemberRecord.Removed];
 async function boundInviterEnded(type: string)
@@ -646,14 +581,12 @@ async function invalidAdmission(kind: string)
   } else if (kind === InvalidAdmission.Rebound) {
     earlier = invitation({ invitedIdentity: { issuer: config.issuerUrl, sub: 'other' } });
   }
-  const previousStatus = expect((await nats.store.append({ event: earlier, expectedSequence: 0 })).status);
-  previousStatus
+  expect((await nats.store.append({ event: earlier, expectedSequence: 0 })).status)
     .toBe(MemberReply.Appended);
   const previous = await nats.store.head(invitedStream);
   const patch: InvitationPatch = kind === InvalidAdmission.Owner ? { role: MemberRole.Owner } : {};
   const next = invitation(patch);
-  const invitationStatus = expect((await nats.store.append({ event: next, expectedSequence: previous })).status);
-  invitationStatus
+  expect((await nats.store.append({ event: next, expectedSequence: previous })).status)
     .toBe(MemberReply.Appended);
   const response = await accept();
   let reason: typeof MemberRefusal[keyof typeof MemberRefusal] = MemberRefusal.NotPending;
@@ -663,10 +596,8 @@ async function invalidAdmission(kind: string)
     reason = MemberRefusal.WrongIdentity;
   if (kind === InvalidAdmission.Owner)
     reason = MemberRefusal.OwnershipRequired;
-  const refusedBody = expect(response.json());
-  refusedBody.toMatchObject({ status: MemberReply.Refused, reason });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(response.json()).toMatchObject({ status: MemberReply.Refused, reason });
+  expect(await history()).toHaveLength(2);
 }
 const admissionRefusals = Object.values(InvalidAdmission);
 it.each(admissionRefusals)('refuses a %s admission', invalidAdmission);
@@ -679,25 +610,21 @@ async function lostReply(emailOnly = false)
   async function appendWithoutReply(command: Parameters<JoinStore['append']>[0]): Promise<never>
   {
     const result = await append(command);
-    const appendStatus = expect(result.status);
-    appendStatus.toBe(MemberReply.Appended);
+    expect(result.status).toBe(MemberReply.Appended);
     throw new Error('Reply lost');
   }
   const interception = vi.spyOn(nats.store, 'append');
   interception.mockImplementationOnce(appendWithoutReply);
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(503);
+  expect(response.statusCode).toBe(503);
   interception.mockRestore();
   await nats.stop();
   await nats.restart();
   const refusalResponse = await accept();
-  const deniedReply = expect(refusalResponse.json());
-  deniedReply.toEqual({
+  expect(refusalResponse.json()).toEqual({
     status: MemberReply.Retried, memberId: 'alice', sequence: 3,
   });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(await history()).toHaveLength(2);
 }
 it.each([false, true])('recovers a lost append reply after reconnecting (email-only %s)',
   lostReply);
@@ -707,22 +634,18 @@ async function refusesBodyIdentity()
   await invite();
   const mismatched = { ...input, memberId: 'other' };
   const wrongMemberResponse = await accept(mismatched);
-  const mismatchedMember = expect(wrongMemberResponse.json());
-  mismatchedMember.toMatchObject({
+  expect(wrongMemberResponse.json()).toMatchObject({
     status: MemberReply.Refused, reason: MemberRefusal.UnknownInvitation,
   });
   const forged = { ...input, email: session.email, emailVerified: true };
   const forgedIdentityResponse = await accept(forged);
-  const forgedEmail = expect(forgedIdentityResponse.json());
-  forgedEmail.toEqual({
+  expect(forgedIdentityResponse.json()).toEqual({
     status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest,
   });
   const oversized = { ...input, displayName: 'x'.repeat(1100) };
   const response = await accept(oversized);
-  const oversizedStatus = expect(response.statusCode);
-  oversizedStatus.toBe(413);
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(response.statusCode).toBe(413);
+  expect(await history()).toHaveLength(1);
 }
 it('rejects a different member id, body email claims and a body larger than 1 KiB',
   refusesBodyIdentity);
@@ -742,19 +665,16 @@ async function refusesChangedAuthority()
     const data = { memberId: 'admin', removedBy: 'owner' };
     const removal = { ...event(randomUUID(), subject, MemberRecord.Removed), silo: 'acme', data };
     const command = { event: removal, expectedSequence: position };
-    const appendStatus = expect((await nats.store.append(command)).status);
-    appendStatus.toBe(MemberReply.Appended);
+    expect((await nats.store.append(command)).status).toBe(MemberReply.Appended);
   }
   const interception = vi.spyOn(nats.store, 'readStream');
   interception.mockImplementation(changeDuringRead);
   try {
     const response = await accept();
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(403);
+    expect(response.statusCode).toBe(403);
     const refusedBody = expect(response.json());
     refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.InviterEnded });
-    const recordCount = expect(await history());
-    recordCount.toHaveLength(1);
+    expect(await history()).toHaveLength(1);
   } finally {
     interception.mockRestore();
   }
@@ -780,8 +700,7 @@ async function expiryAfterAuthority(emailOnly = false)
     const response = await accept();
     const expiredBody = expect(response.json());
     expiredBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.Expired });
-    const recordCount = expect(await history());
-    recordCount.toHaveLength(1);
+    expect(await history()).toHaveLength(1);
   } finally {
     interception.mockRestore();
   }
@@ -800,8 +719,7 @@ async function identityBeforeState({ state, claim }: typeof identityOrderingCase
   const patch = state === InvitationState.Expired ? { expiresAt: clock.toISOString() } : {};
   await invite(patch);
   if (state === InvitationState.Accepted) {
-    const initialStatus = expect((await accept()).statusCode);
-    initialStatus.toBe(200);
+    expect((await accept()).statusCode).toBe(200);
   }
   const identity = { ...session };
   if (claim === Conflict.Account)
@@ -812,8 +730,7 @@ async function identityBeforeState({ state, claim }: typeof identityOrderingCase
   const response = await accept(command, identity);
   const refusedBody = expect(response.json());
   refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity });
-  const retainedRecords = expect(await history());
-  retainedRecords.toEqual(before);
+  expect(await history()).toEqual(before);
 }
 it.each(identityOrderingCases)(
   'checks the $claim before revealing an $state invitation', identityBeforeState);
@@ -826,11 +743,9 @@ async function noStoreReplies()
   const refused = await accept(input, { ...session, sub: 'another-account' });
   const missing = await app.inject({ method: 'POST', url: '/members/join', payload: input });
   for (const response of [joined, retry, refused, missing]) {
-    const cachePolicy = expect(response.headers['cache-control']);
-    cachePolicy.toBe('no-store');
+    expect(response.headers['cache-control']).toBe('no-store');
   }
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(await history()).toHaveLength(2);
 }
 it('marks acceptance, retry and refusal replies as no-store', noStoreReplies);
 
@@ -839,12 +754,10 @@ async function inviterRefusalStatus(emailOnly = false)
   await invite({ invitedBy: 'absent-inviter',
     ...(emailOnly ? { invitedIdentity: undefined } : {}) });
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(403);
+  expect(response.statusCode).toBe(403);
   const refusedBody = expect(response.json());
   refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.InviterEnded });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it.each([false, true])('returns 403 when inviter authority ended (email-only %s)',
   inviterRefusalStatus);
@@ -856,8 +769,7 @@ async function missingEmailClaim()
   const response = await accept(input, identity);
   const refusedBody = expect(response.json());
   refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.SignInAgain });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it('requires sign-in again when verified is true but the email claim is missing',
   missingEmailClaim);
@@ -867,22 +779,17 @@ async function ownerInviter(emailOnly = false)
   const roleChange = { ...event(randomUUID(), adminStream, MemberRecord.RoleChanged),
     silo: 'acme', data: { memberId: 'admin', previousRole: MemberRole.Admin, newRole: MemberRole.Member,
       changedBy: 'owner' } };
-  const roleStatus = expect((await nats.store.append({ event: roleChange, expectedSequence: 1 })).status);
-  roleStatus
+  expect((await nats.store.append({ event: roleChange, expectedSequence: 1 })).status)
     .toBe(MemberReply.Appended);
   const ownership = { ...event(randomUUID(), 'ownership-acme', MemberRecord.Seeded),
     silo: 'acme', data: { ownerIds: ['admin'] } };
-  const ownershipStatus = expect((await nats.store.append({ event: ownership, expectedSequence: 0 })).status);
-  ownershipStatus
+  expect((await nats.store.append({ event: ownership, expectedSequence: 0 })).status)
     .toBe(MemberReply.Appended);
   await invite(emailOnly ? { invitedIdentity: undefined } : {});
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const joinedBody = expect(response.json());
-  joinedBody.toMatchObject({ status: MemberReply.Joined });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(2);
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ status: MemberReply.Joined });
+  expect(await history()).toHaveLength(2);
 }
 it.each([false, true])('accepts an invitation from a recorded Owner (email-only %s)',
   ownerInviter);
@@ -893,15 +800,12 @@ async function recentSignIn(age: number)
   const identity = { ...session, authTime: clock.getTime() / 1000 - age };
   const response = await accept(input, identity);
   if (age >= 0 && age <= 3600) {
-    const joinedBody = expect(response.json());
-    joinedBody.toMatchObject({ status: MemberReply.Joined });
-    const recordCount = expect(await history());
-    recordCount.toHaveLength(2);
+    expect(response.json()).toMatchObject({ status: MemberReply.Joined });
+    expect(await history()).toHaveLength(2);
   } else {
     const refusedBody = expect(response.json());
     refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.SignInAgain });
-    const recordCount = expect(await history());
-    recordCount.toHaveLength(1);
+    expect(await history()).toHaveLength(1);
   }
 }
 it.each([3599, 3600, 3601, -1, 1790856000])('requires a sign-in within 60 minutes (age %s)', recentSignIn);
@@ -913,8 +817,7 @@ async function nonAsciiEmail(email: string)
   const response = await accept(input, identity);
   const refusedBody = expect(response.json());
   refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.UnsupportedEmail });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it.each(['Kelvin@example.test', 'kelvin@éxample.test'])(
   'refuses the non-ASCII session email %s', nonAsciiEmail);
@@ -924,15 +827,11 @@ async function acceptsEmailInvitation()
   await invite({ invitedIdentity: undefined, personalAssistant: 'none' });
   const identity = { ...session, email: ' ALICE@Example.test ' };
   const response = await accept(input, identity);
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(200);
-  const joinedBody = expect(response.json());
-  joinedBody.toEqual({ status: MemberReply.Joined, memberId: 'alice', sequence: 3 });
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toEqual({ status: MemberReply.Joined, memberId: 'alice', sequence: 3 });
   const records = await history();
-  const recordCount = expect(records);
-  recordCount.toHaveLength(2);
-  const savedIdentity = expect(records[1]?.event.data);
-  savedIdentity.toMatchObject({
+  expect(records).toHaveLength(2);
+  expect(records[1]?.event.data).toMatchObject({
     memberId: 'alice', personalAssistant: 'none',
     identity: { issuer: config.issuerUrl, sub: session.sub },
   });
@@ -943,18 +842,15 @@ it('binds an email-only invitation to the verified account using its member id',
 async function retriesEmailInvitation()
 {
   await invite({ invitedIdentity: undefined });
-  const initialStatus = expect((await accept()).statusCode);
-  initialStatus.toBe(200);
+  expect((await accept()).statusCode).toBe(200);
   const saved = await history();
   setAcceptanceTime(new Date('2026-10-03T12:00:00Z'));
   const identity = { ...session, emailVerified: false };
   const response = await accept(input, identity);
-  const replayBody = expect(response.json());
-  replayBody.toEqual({
+  expect(response.json()).toEqual({
     status: MemberReply.Retried, memberId: 'alice', sequence: 3,
   });
-  const retainedRecords = expect(await history());
-  retainedRecords.toEqual(saved);
+  expect(await history()).toEqual(saved);
 }
 it('returns the saved email-only join after expiry without checking email again',
   retriesEmailInvitation);
@@ -980,15 +876,13 @@ async function refusesActiveIdentity(kind: string)
       memberId: 'existing', email: session.email, role: MemberRole.Member, invitedBy: 'admin',
       invitationId: 'earlier', invitedIdentity: identity,
     } };
-    const previousStatus = expect((await nats.store.append({ event: earlier, expectedSequence: 0 })).status);
-    previousStatus
+    expect((await nats.store.append({ event: earlier, expectedSequence: 0 })).status)
       .toBe(MemberReply.Appended);
     const { identity: _omitted, ...legacy } = data;
     record = { ...record, data: legacy };
   }
   const position = await nats.store.head(record.subject);
-  const appendStatus = expect((await nats.store.append({ event: record, expectedSequence: position })).status);
-  appendStatus
+  expect((await nats.store.append({ event: record, expectedSequence: position })).status)
     .toBe(MemberReply.Appended);
   if (kind === ExistingIdentity.Departed) {
     const removal = { ...event(randomUUID(), record.subject, MemberRecord.Removed),
@@ -1000,18 +894,14 @@ async function refusesActiveIdentity(kind: string)
   const before = await nats.store.head();
   const response = await accept();
   if (availableIdentities.includes(kind)) {
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(200);
-    const savedPosition = expect(await nats.store.head());
-    savedPosition.toBe(before + 1);
+    expect(response.statusCode).toBe(200);
+    expect(await nats.store.head()).toBe(before + 1);
     return;
   }
-  const refusedStatus = expect(response.statusCode);
-  refusedStatus.toBe(409);
+  expect(response.statusCode).toBe(409);
   const refusedBody = expect(response.json());
   refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.AlreadyMember });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it.each(Object.values(ExistingIdentity))(
   'checks current issuer and subject across the silo (%s) while the read table is delayed',
@@ -1042,10 +932,8 @@ async function refusesEmailInvitation({ identity, reason }: typeof emailInvitati
 {
   await invite({ invitedIdentity: undefined });
   const response = await accept(input, identity);
-  const refusedBody = expect(response.json());
-  refusedBody.toMatchObject({ status: MemberReply.Refused, reason });
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(response.json()).toMatchObject({ status: MemberReply.Refused, reason });
+  expect(await history()).toHaveLength(1);
 }
 it.each(emailInvitationRefusals)('refuses an email-only invitation for $name',
   refusesEmailInvitation);
@@ -1054,8 +942,7 @@ async function acceptsSignInBoundary()
 {
   await invite({ invitedIdentity: undefined });
   const identity = { ...session, authTime: 1790852400 };
-  const acceptedStatus = expect((await accept(input, identity)).statusCode);
-  acceptedStatus.toBe(200);
+  expect((await accept(input, identity)).statusCode).toBe(200);
 }
 it('accepts an email-only invitation at exactly 60 minutes since sign-in',
   acceptsSignInBoundary);
@@ -1068,26 +955,22 @@ async function emailInvitationState(kind: string)
   await invite(patch);
   let reason: typeof MemberRefusal[keyof typeof MemberRefusal] = MemberRefusal.Expired;
   if (kind === InvitationState.Accepted) {
-    const initialStatus = expect((await accept()).statusCode);
-    initialStatus.toBe(200);
+    expect((await accept()).statusCode).toBe(200);
     reason = MemberRefusal.NotPending;
   }
   if (kind === InvitationState.Removed) {
     const data = { memberId: 'alice', removedBy: 'admin' };
     const removal = { ...event(randomUUID(), invitedStream, MemberRecord.Removed),
       silo: 'acme', data };
-    const removalStatus = expect((await nats.store.append({ event: removal, expectedSequence: 2 })).status);
-    removalStatus
+    expect((await nats.store.append({ event: removal, expectedSequence: 2 })).status)
       .toBe(MemberReply.Appended);
     reason = MemberRefusal.Removed;
   }
   const before = await history();
   const body = { ...input, commandId: 'second-join' };
   const response = await accept(body);
-  const refusedBody = expect(response.json());
-  refusedBody.toMatchObject({ status: MemberReply.Refused, reason });
-  const retainedRecords = expect(await history());
-  retainedRecords.toEqual(before);
+  expect(response.json()).toMatchObject({ status: MemberReply.Refused, reason });
+  expect(await history()).toEqual(before);
 }
 it.each(Object.values(InvitationState))(
   'refuses an email-only invitation that is %s', emailInvitationState);
@@ -1125,8 +1008,7 @@ async function racesEmailAccounts(sameCommand: boolean)
     }
     const statuses = responses.map(responseStatus);
     statuses.sort();
-    const statusCodes = expect(statuses);
-    statusCodes.toEqual([200, 409]);
+    expect(statuses).toEqual([200, 409]);
     for (const response of responses) {
       if (response.statusCode === 409) {
         const refusedBody = expect(response.json());
@@ -1134,11 +1016,9 @@ async function racesEmailAccounts(sameCommand: boolean)
       }
     }
     const records = await history();
-    const recordCount = expect(records);
-    recordCount.toHaveLength(2);
+    expect(records).toHaveLength(2);
     const joined = records[1]!;
-    const savedIdentity = expect(joined.event.data);
-    savedIdentity.toMatchObject({
+    expect(joined.event.data).toMatchObject({
       identity: { issuer: config.issuerUrl, sub: joined.event.principal?.id },
     });
   } finally {
@@ -1164,8 +1044,7 @@ async function refusesAccountJoinedDuringAccessCheck()
         identity: { issuer: config.issuerUrl, sub: otherAccount } };
       const joined = { ...event(randomUUID(), subject, MemberRecord.Joined), silo: 'acme',
         principal: { kind: PrincipalKind.Human, id: otherAccount }, data };
-      const appendStatus = expect((await nats.store.append({ event: joined, expectedSequence: position })).status);
-      appendStatus
+      expect((await nats.store.append({ event: joined, expectedSequence: position })).status)
         .toBe(MemberReply.Appended);
       return head(subject, deadline);
     }
@@ -1175,12 +1054,10 @@ async function refusesAccountJoinedDuringAccessCheck()
   interception.mockImplementation(competingJoin);
   try {
     const response = await accept();
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(409);
+    expect(response.statusCode).toBe(409);
     const refusedBody = expect(response.json());
     refusedBody.toMatchObject({ status: MemberReply.Refused, reason: MemberRefusal.WrongIdentity });
-    const recordCount = expect(await history());
-    recordCount.toHaveLength(2);
+    expect(await history()).toHaveLength(2);
   } finally {
     interception.mockRestore();
   }
@@ -1197,17 +1074,14 @@ it.each(inviterChanges)('refuses an email-only invitation after inviter %s', ema
 async function refusesChangedSavedInvitation(emailOnly: boolean)
 {
   await invite(emailOnly ? { invitedIdentity: undefined } : {});
-  const initialStatus = expect((await accept()).statusCode);
-  initialStatus.toBe(200);
+  expect((await accept()).statusCode).toBe(200);
   const saved = await history();
   const changed = { ...input, invitationId: 'another-invitation' };
   const replayResponse = await accept(changed);
-  const refusedBody = expect(replayResponse.json());
-  refusedBody.toEqual({
+  expect(replayResponse.json()).toEqual({
     status: MemberReply.Refused, reason: MemberRefusal.Reused,
   });
-  const retainedRecords = expect(await history());
-  retainedRecords.toEqual(saved);
+  expect(await history()).toEqual(saved);
 }
 it.each([false, true])('refuses a changed invitation id on a saved command (email-only %s)',
   refusesChangedSavedInvitation);
@@ -1217,12 +1091,9 @@ async function refusesNonAsciiInvitation()
   const record = invitation({ email: 'alKce@example.test' });
   const before = await nats.store.head();
   const command = { event: record, expectedSequence: 0 };
-  const appendStatus = expect((await nats.store.append(command)).status);
-  appendStatus.toBe('rejected');
-  const unchangedPosition = expect(await nats.store.head());
-  unchangedPosition.toBe(before);
-  const historyEntries = expect(await history());
-  historyEntries.toEqual([]);
+  expect((await nats.store.append(command)).status).toBe('rejected');
+  expect(await nats.store.head()).toBe(before);
+  expect(await history()).toEqual([]);
 }
 it('refuses a non-ASCII invitation before it enters the event log', refusesNonAsciiInvitation);
 
@@ -1238,19 +1109,15 @@ async function refusesMissingAcceptanceDatabase()
   useAcceptanceServer(buildServer(config, { membership }));
   const heads = vi.spyOn(nats.store, 'head');
   const response = await accept();
-  const responseStatus = expect(response.statusCode);
-  responseStatus.toBe(503);
-  const unavailableReply = expect(response.json());
-  unavailableReply.toEqual({ status: MemberReply.Unavailable });
+  expect(response.statusCode).toBe(503);
+  expect(response.json()).toEqual({ status: MemberReply.Unavailable });
   function isIdentitySearch(call: Parameters<JoinStore['head']>)
   {
     return call[0] === allMembers;
   }
-  const checkedIdentity = expect(heads.mock.calls.some(isIdentitySearch));
-  checkedIdentity.toBe(false);
+  expect(heads.mock.calls.some(isIdentitySearch)).toBe(false);
   heads.mockRestore();
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it('refuses email acceptance without the database before searching account history',
   refusesMissingAcceptanceDatabase);
@@ -1270,16 +1137,13 @@ async function refusesExpiredAppendDeadline(emailOnly: boolean)
   interception.mockImplementation(expireBeforeAppend);
   try {
     const response = await accept();
-    const responseStatus = expect(response.statusCode);
-    responseStatus.toBe(503);
-    const unavailableReply = expect(response.json());
-    unavailableReply.toEqual({ status: MemberReply.Unavailable });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: MemberReply.Unavailable });
   } finally {
     interception.mockRestore();
     vi.restoreAllMocks();
   }
-  const recordCount = expect(await history());
-  recordCount.toHaveLength(1);
+  expect(await history()).toHaveLength(1);
 }
 it.each([false, true])('refuses an append after the access deadline (email-only %s)',
   refusesExpiredAppendDeadline);
@@ -1295,19 +1159,14 @@ async function refusesForgedJoinIdentity(kind: string)
   const record = { ...event(randomUUID(), invitedStream, MemberRecord.Joined),
     silo: 'acme', principal, data };
   const command = { event: record, expectedSequence: await nats.store.head(invitedStream) };
-  const appendStatus = expect((await nats.store.append(command)).status);
-  appendStatus.toBe(MemberReply.Appended);
+  expect((await nats.store.append(command)).status).toBe(MemberReply.Appended);
   const runner = new ProjectionRunner(pgDb(dbs.queue), nats.reader, createLogger('test'));
-  const projectionFailure = expect(runner.run(members));
-  await projectionFailure.rejects.toThrow('Join identity mismatch');
+  await expect(runner.run(members)).rejects.toThrow('Join identity mismatch');
   const projected = await dbs.queue.query("SELECT status FROM members WHERE member_id = 'alice'");
-  const memberRows = expect(projected.rows);
-  memberRows.toEqual([{ status: MemberReply.Invited }]);
+  expect(projected.rows).toEqual([{ status: MemberReply.Invited }]);
   const bindings = await dbs.queue.query("SELECT sub FROM member_identities WHERE member_id = 'alice'");
-  const identityRows = expect(bindings.rows);
-  identityRows.toEqual([]);
-  const checkpoint = expect(await runner.checkpoint(members));
-  checkpoint.toBe(2);
+  expect(bindings.rows).toEqual([]);
+  expect(await runner.checkpoint(members)).toBe(2);
 }
 it.each(Object.values(Forgery))('refuses and rolls back a saved join with a forged %s',
   refusesForgedJoinIdentity);

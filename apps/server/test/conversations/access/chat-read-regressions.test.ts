@@ -193,15 +193,13 @@ async function readsPastStalePublication(query: string)
 {
   const response = await request(HttpMethod.Read, `/api/conversations/stale-publication/messages${query}`,
     undefined, 'alice');
-  const responseStatusCodeCheck = expect(response.statusCode, response.body);
-  responseStatusCodeCheck.toBe(200);
+  expect(response.statusCode, response.body).toBe(200);
   const feed = chatFeedSchema.parse(response.json());
   function rowType(row: (typeof feed.rows)[number])
   {
     return row.type;
   }
-  const eventTypesCheck = expect(feed.rows.map(rowType));
-  eventTypesCheck.toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
+  expect(feed.rows.map(rowType)).toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
   assert.equal(feed.rows[1]?.data.text, 'Keep this message readable.');
   assert.equal(feed.position, stalePublicationPosition);
   const responseBodyCheck = expect(response.body);
@@ -219,8 +217,7 @@ async function listsSixtySessions()
     const conversationId = `personal-${index}`;
     const input = { id: `create-${index}`, conversationId, assistantId: 'personal' };
     const response = await request(HttpMethod.Write, '/api/conversations', input, 'alice');
-    const responseStatusCodeCheck = expect(response.statusCode, response.body);
-    responseStatusCodeCheck.toBe(200);
+    expect(response.statusCode, response.body).toBe(200);
     const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
   }
@@ -232,19 +229,15 @@ async function listsSixtySessions()
     if (nextCursor)
       url += `?cursor=${encodeURIComponent(nextCursor)}`;
     const response = await request(HttpMethod.Read, url, undefined, 'alice');
-    const responseStatusCodeCheck = expect(response.statusCode, response.body);
-    responseStatusCodeCheck.toBe(200);
+    expect(response.statusCode, response.body).toBe(200);
     const result = response.json<{ rows: { conversationId: string }[];
       nextCursor: string | null }>();
-    const resultRowsCheck = expect(result.rows);
-    resultRowsCheck.toHaveLength(20);
+    expect(result.rows).toHaveLength(20);
     rows.push(...result.rows);
-    const rowsLengthCheck = expect(rows.length);
-    rowsLengthCheck.toBeLessThanOrEqual(60);
+    expect(rows.length).toBeLessThanOrEqual(60);
     nextCursor = result.nextCursor;
   } while (nextCursor);
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(60);
+  expect(rows).toHaveLength(60);
   function conversationId(row: typeof rows[number])
   {
     return row.conversationId;
@@ -280,8 +273,7 @@ async function readsDuringTurnChanges()
     for (let index = 0; index < 20; index++) {
       const response = await request(HttpMethod.Read, '/api/conversations/personal-0/messages',
         undefined, 'alice');
-      const responseStatusCodeCheck = expect(response.statusCode, response.body);
-      responseStatusCodeCheck.toBe(200);
+      expect(response.statusCode, response.body).toBe(200);
     }
   } finally {
     stopped = true;
@@ -396,8 +388,7 @@ async function usesLongPersonalConversation()
     throw new Error('Missing chat fixture');
   const posted = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-message', text: 'A long answer' }, 'alice');
-  const postedStatusCodeCheck = expect(posted.statusCode, posted.body);
-  postedStatusCodeCheck.toBe(200);
+  expect(posted.statusCode, posted.body).toBe(200);
   const events: ReturnType<typeof envelope>[] = [];
   for (let index = 0; index < 1500; index++) {
     const data = { conversationId: 'personal-2', turnId: 'long-message', messageId: 'answer',
@@ -419,12 +410,10 @@ async function usesLongPersonalConversation()
   assert.equal(admitted?.turnId, 'long-message');
   const followUp = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-follow-up', text: 'Another question' }, 'alice');
-  const followUpStatusCodeCheck = expect(followUp.statusCode, followUp.body);
-  followUpStatusCodeCheck.toBe(200);
+  expect(followUp.statusCode, followUp.body).toBe(200);
   const stopped = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-stop', stopTurnId: 'long-message' }, 'alice');
-  const stoppedStatusCodeCheck = expect(stopped.statusCode, stopped.body);
-  stoppedStatusCodeCheck.toBe(200);
+  expect(stopped.statusCode, stopped.body).toBe(200);
 }
 it('admits, posts and stops a personal conversation with 1500 events',
   usesLongPersonalConversation, 120_000);
@@ -435,14 +424,12 @@ async function admitsWhilePostingFollowUp()
   await completeWelcome(nats.store);
   const created = await request(HttpMethod.Write, '/api/conversations',
     { id: 'create-follow-up', conversationId: 'follow-up', assistantId: 'personal' }, 'alice');
-  const createdStatusCodeCheck = expect(created.statusCode, created.body);
-  createdStatusCodeCheck.toBe(200);
+  expect(created.statusCode, created.body).toBe(200);
   const rows = await history(nats.store, 'conversation-follow-up', 'test');
   await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
   const message = await request(HttpMethod.Write, '/api/conversations/follow-up/messages',
     { id: 'initial-message', text: 'Start work' }, 'alice');
-  const messageStatusCodeCheck = expect(message.statusCode, message.body);
-  messageStatusCodeCheck.toBe(200);
+  expect(message.statusCode, message.body).toBe(200);
   const original = nats.store.readStream.bind(nats.store);
   let injected = false;
   async function* readWithFollowUp(subject: string, from?: number, deadline?: number)
@@ -451,8 +438,7 @@ async function admitsWhilePostingFollowUp()
       injected = true;
       const followUp = await request(HttpMethod.Write, '/api/conversations/follow-up/messages',
         { id: 'concurrent-follow-up', text: 'And also this' }, 'alice');
-      const followUpStatusCodeCheck = expect(followUp.statusCode, followUp.body);
-      followUpStatusCodeCheck.toBe(200);
+      expect(followUp.statusCode, followUp.body).toBe(200);
     }
     yield* original(subject, from, deadline);
   }

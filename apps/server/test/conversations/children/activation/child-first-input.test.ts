@@ -42,8 +42,7 @@ const sourceText = '  Reviewed **source**\nwith exact spacing.  ';
 async function append(saved: StoredEvent['event'], apply = true)
 {
   const command = { event: saved, expectedSequence: await nats.store.head(saved.subject) };
-  const natsStoreStatusCheck = expect((await nats.store.append(command)).status);
-  natsStoreStatusCheck.toBe(Reply.Appended);
+  expect((await nats.store.append(command)).status).toBe(Reply.Appended);
   if (apply && auth.handler.eventTypes.includes(saved.type)) {
     await auth.handler.handle(saved, options.db);
   }
@@ -138,19 +137,15 @@ async function copiesAfterReceipt()
   const { input, data, creation } = prepared;
   const parentBefore = await chatHistory(nats.store, 'test', input.conversationId);
   const before = await nats.store.head();
-  const firstMessageCheck = expect(addChildFirstInput(options, 'alice', input));
-  await firstMessageCheck.rejects.toThrow(ParticipationApplying);
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(addChildFirstInput(options, 'alice', input)).rejects.toThrow(ParticipationApplying);
+  expect(await nats.store.head()).toBe(before);
   await applyCreation(prepared);
   const heads = vi.spyOn(nats.store, 'head');
   const reads = vi.spyOn(nats.store, 'readStream');
   const appends = vi.spyOn(nats.store, 'append');
   const first = await addChildFirstInput(options, 'alice', input);
-  const appendsCheck = expect(appends);
-  appendsCheck.toHaveBeenCalledTimes(1);
-  const appendsMockEntryCheck = expect(appends.mock.calls[0]![0]);
-  appendsMockEntryCheck.toMatchObject({ expectedSequence: creation!.sequence,
+  expect(appends).toHaveBeenCalledTimes(1);
+  expect(appends.mock.calls[0]![0]).toMatchObject({ expectedSequence: creation!.sequence,
     event: { type: ChatEvent.Posted } });
   const firstHead = heads.mock.invocationCallOrder[0]!;
   const subjects = [`conversation-${input.conversationId}`,
@@ -161,43 +156,33 @@ async function copiesAfterReceipt()
       return call[0] === subject;
     }
     const index = reads.mock.calls.findIndex(matchesSubject);
-    const readsMockIndexCheck = expect(reads.mock.invocationCallOrder[index]);
-    readsMockIndexCheck.toBeLessThan(firstHead);
-    const readsMockEntryCheck = expect(reads.mock.calls[index]![2]);
-    readsMockEntryCheck.toBeGreaterThan(performance.now() + 5000);
+    expect(reads.mock.invocationCallOrder[index]).toBeLessThan(firstHead);
+    expect(reads.mock.calls[index]![2]).toBeGreaterThan(performance.now() + 5000);
   }
   const watched = new Set<string>();
   for (const [subject] of heads.mock.calls) {
     if (subject)
       watched.add(subject);
   }
-  const watchedCheck = expect(watched);
-  watchedCheck.toEqual(new Set(['member-alice', 'assistant-assistant', 'team-owners',
+  expect(watched).toEqual(new Set(['member-alice', 'assistant-assistant', 'team-owners',
     'team-payer', `participation-${input.conversationId}`,
       `participation-${data.childConversationId}`]));
-  const firstEventCheck = expect(first.event);
-  firstEventCheck.toMatchObject({ id: data.firstInputId, commandId: data.firstInputId,
+  expect(first.event).toMatchObject({ id: data.firstInputId, commandId: data.firstInputId,
     source: 'opencrane-server', principal: { kind: Content.Human, id: 'alice' },
     data: { authorId: 'alice', authorKind: Content.Human, contentType: MessageField.Markdown } });
-  const firstEventDataCheck = expect(first.event.data);
-  firstEventDataCheck.not.toHaveProperty('executionMode');
+  expect(first.event.data).not.toHaveProperty('executionMode');
   assert.strictEqual(conversationUtteranceSchema.parse(first.event.data), sourceText);
-  const childHistoryCheck = expect(await chatHistory(nats.store, 'test',
-    data.childConversationId));
-  childHistoryCheck.toEqual([creation, first]);
-  const parentHistoryCheck = expect(await chatHistory(nats.store, 'test',
-    input.conversationId));
-  parentHistoryCheck.toEqual(parentBefore);
-  const stringifyFirstCheck = expect(JSON.stringify(first));
-  stringifyFirstCheck.not.toMatch(/canary/u);
+  expect(await chatHistory(nats.store, 'test',
+    data.childConversationId)).toEqual([creation, first]);
+  expect(await chatHistory(nats.store, 'test',
+    input.conversationId)).toEqual(parentBefore);
+  expect(JSON.stringify(first)).not.toMatch(/canary/u);
   appends.mockClear();
   await runner.rebuild(conversations);
   const rebuilt = await rebuildMembers(fga.apiUrl, 'test', nats.reader,
     { verifyAgainst: options.binding });
-  const rebuiltVerifiedCheck = expect(rebuilt.verified);
-  rebuiltVerifiedCheck.toBe(true);
-  const replayWritesCheck = expect(appends);
-  replayWritesCheck.not.toHaveBeenCalled();
+  expect(rebuilt.verified).toBe(true);
+  expect(appends).not.toHaveBeenCalled();
 }
 
 it('copies only the exact source after the receipt, with short access checks and quiet rebuilds',
@@ -234,10 +219,8 @@ async function refusesChangedState(kind: string)
     await post(data.childConversationId, 'alice', 'unrelated input');
   }
   const before = await nats.store.head();
-  const firstMessageCheck = expect(addChildFirstInput(options, 'alice', input));
-  await firstMessageCheck.rejects.toThrow();
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(addChildFirstInput(options, 'alice', input)).rejects.toThrow();
+  expect(await nats.store.head()).toBe(before);
   if (kind === Change.SiloRemoved) {
     await auth.handler.handle(removal!, options.db);
     await save('member-alice', 'member.joined', { memberId: 'alice', role: ChatAccess.Member,
@@ -252,10 +235,8 @@ async function refusesChoices(patch: object)
   await applyCreation(prepared);
   const before = await nats.store.head();
   const input = { ...prepared.input, ...patch };
-  const firstMessageCheck = expect(addChildFirstInput(options, 'alice', input));
-  await firstMessageCheck.rejects.toThrow(ChatConflict);
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(addChildFirstInput(options, 'alice', input)).rejects.toThrow(ChatConflict);
+  expect(await nats.store.head()).toBe(before);
 }
 it.each([{ assistantId: 'other' }, { payingGroupId: 'other' },
   { participantIds: ['alice'] }, { allowanceBoundCents: 999 }])(
@@ -286,19 +267,16 @@ async function retriesLostReplyAfterExpiry()
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementationOnce(losesReply);
-  const preparedMessageCheck = expect(addChildFirstInput(options, 'alice',
-    prepared.input));
-  await preparedMessageCheck.rejects.toThrow('Lost reply');
+  await expect(addChildFirstInput(options, 'alice',
+    prepared.input)).rejects.toThrow('Lost reply');
   appendSpy.mockRestore();
   const rows = await chatHistory(nats.store, 'test', prepared.data.childConversationId);
   await waitForDuplicateWindow(nats);
   const retry = { ...prepared.input, requestId: 'another-request' };
-  const retryMessageCheck = expect(await addChildFirstInput(options, 'alice',
-    retry));
-  retryMessageCheck.toEqual(rows[1]);
-  const childHistoryCheck = expect(await chatHistory(nats.store, 'test',
-    prepared.data.childConversationId));
-  childHistoryCheck.toEqual(rows);
+  expect(await addChildFirstInput(options, 'alice',
+    retry)).toEqual(rows[1]);
+  expect(await chatHistory(nats.store, 'test',
+    prepared.data.childConversationId)).toEqual(rows);
 }
 it('returns the saved id, position and prose after a lost reply beyond deduplication',
   retriesLostReply);
@@ -326,18 +304,14 @@ async function concurrentCalls()
   spy.mockImplementation(together);
   const results = await Promise.all([addChildFirstInput(options, 'alice', prepared.input),
     addChildFirstInput(options, 'alice', prepared.input)]);
-  const resultsEntryCheck = expect(results[0]);
-  resultsEntryCheck.toEqual(results[1]);
-  const spyCheck = expect(spy);
-  spyCheck.toHaveBeenCalledTimes(2);
+  expect(results[0]).toEqual(results[1]);
+  expect(spy).toHaveBeenCalledTimes(2);
   for (const [command] of spy.mock.calls) {
-    const commandEventCheck = expect(command.event);
-    commandEventCheck.toMatchObject({ type: ChatEvent.Posted });
+    expect(command.event).toMatchObject({ type: ChatEvent.Posted });
   }
   spy.mockRestore();
-  const childHistoryCheck = expect(await chatHistory(nats.store, 'test',
-    prepared.data.childConversationId));
-  childHistoryCheck
+  expect(await chatHistory(nats.store, 'test',
+    prepared.data.childConversationId))
     .toEqual([prepared.creation, results[0]]);
 }
 it('returns one identical saved input to two concurrent calls', concurrentCalls);
@@ -379,10 +353,8 @@ async function refusesDifferentInput(patch: string)
   }
   await append(saved, false);
   const before = await nats.store.head();
-  const firstMessageCheck = expect(addChildFirstInput(options, 'alice', input));
-  await firstMessageCheck.rejects.toThrow(ChatConflict);
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(addChildFirstInput(options, 'alice', input)).rejects.toThrow(ChatConflict);
+  expect(await nats.store.head()).toBe(before);
 }
 it.each([InputField.Text, InputField.Author, InputField.Authorship, InputField.Format, InputField.Execution,
   InputField.CommandId, InputField.Principal, InputField.Source, InputField.Correlation,
@@ -418,18 +390,15 @@ async function refusesChangedCreation(field: string)
   }
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementationOnce(changeOrigin);
-  const creationCheck = expect(createRequestedChild(options, 'alice',
-    prepared.input));
-  await creationCheck.rejects.toThrow(ChatConflict);
+  await expect(createRequestedChild(options, 'alice',
+    prepared.input)).rejects.toThrow(ChatConflict);
   spy.mockRestore();
   const rows = await chatHistory(nats.store, 'test', prepared.data.childConversationId);
   await auth.handler.handle(rows[0]!.event, options.db);
   const before = await nats.store.head();
-  const preparedMessageCheck = expect(addChildFirstInput(options, 'alice',
-    prepared.input));
-  await preparedMessageCheck.rejects.toThrow(ChatConflict);
-  const logPositionCheck = expect(await nats.store.head());
-  logPositionCheck.toBe(before);
+  await expect(addChildFirstInput(options, 'alice',
+    prepared.input)).rejects.toThrow(ChatConflict);
+  expect(await nats.store.head()).toBe(before);
 }
 it.each([CreationField.Input, CreationField.Assistant, CreationField.Payer, CreationField.Audience,
   CreationField.Intent])(

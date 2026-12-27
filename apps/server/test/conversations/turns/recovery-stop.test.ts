@@ -174,8 +174,7 @@ function compareReplies(testCase: StopOrderCase, liveRows: ChatRow[], reloadRows
 {
   const live = replayConversation(liveRows, person.memberId, 'message');
   const reloaded = replayConversation(reloadRows, person.memberId);
-  const reloadedTurns = expect(reloaded.turns);
-  reloadedTurns.toEqual(live.turns);
+  expect(reloaded.turns).toEqual(live.turns);
   const expectedTurn = { state: testCase.state, text: partialText, reason: testCase.reason };
   const label = testCase.reason === EndReason.Model ? 'Reply incomplete' : 'Reply failed';
   const failedTools = [{ label, detail: 'Run interrupted', failed: true }];

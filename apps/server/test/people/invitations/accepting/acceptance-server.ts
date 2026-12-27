@@ -142,8 +142,7 @@ export function invitation(patch: InvitationPatch = {}, silo = testSilo)
 export async function invite(patch: InvitationPatch = {}, silo = testSilo)
 {
   const result = await nats.store.append({ event: invitation(patch, silo), expectedSequence: 0 });
-  const inviteStatus = expect(result.status);
-  inviteStatus.toBe(MemberReply.Appended);
+  expect(result.status).toBe(MemberReply.Appended);
 }
 
 /** Read every saved event for a member to check retries and refusals. */
@@ -175,7 +174,6 @@ async function seedInviter()
     memberId: 'admin', displayName: 'Admin', email: 'admin@example.test', role: MemberRole.Admin,
   };
   const joined = { ...event(randomUUID(), 'member-admin', MemberRecord.Joined), silo: testSilo, data };
-  const seedStatus = expect((await nats.store.append({ event: joined, expectedSequence: 0 })).status);
-  seedStatus
+  expect((await nats.store.append({ event: joined, expectedSequence: 0 })).status)
     .toBe(MemberReply.Appended);
 }

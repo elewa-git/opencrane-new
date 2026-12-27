@@ -100,8 +100,7 @@ async function acceptsSavedFailure()
   const response = await context.request(request.input.conversationId, request.path, request.payload);
   assert.equal(response.statusCode, 202, response.body);
   const receipt = childRetryRequestedDataSchema.parse(response.json());
-  const jsonCheck = expect(receipt);
-  jsonCheck.toMatchObject({ requestId: request.input.requestId,
+  expect(receipt).toMatchObject({ requestId: request.input.requestId,
     retryId: request.payload.retryId, failureEventId: request.payload.failureEventId, attempt: 2 });
   const rows = await chatHistory(context.nats.store, 'test', request.input.conversationId);
   // Pin the saved id for the known silo, parent, request and retry references in this fixture.
@@ -128,8 +127,7 @@ async function resumesMissingInput(created: boolean)
   const indexed = await context.db.query(
     'SELECT failed_attempt FROM child_requests_v4 WHERE parent_id = $1',
     [request.input.conversationId]);
-  const rowsCheck = expect(indexed.rows);
-  rowsCheck.toEqual([{ failed_attempt: null }]);
+  expect(indexed.rows).toEqual([{ failed_attempt: null }]);
   const savedReference = reference(request);
   if (!created) {
     await assert.rejects(recoverChildRequest(context.options, savedReference), Error);
@@ -141,28 +139,22 @@ async function resumesMissingInput(created: boolean)
   const rows = await chatHistory(context.nats.store, 'test', request.intent.childConversationId);
   assert.equal(rows.length, 3);
   assert.equal(rows[1]!.event.id, request.intent.firstInputId);
-  const eventCheck = expect(rows[2]!.event);
-  eventCheck.toMatchObject({ type: childActivated,
+  expect(rows[2]!.event).toMatchObject({ type: childActivated,
     data: { attempt: 2, payingGroupId: request.intent.payingGroupId,
       assistantId: request.intent.assistantId, requestedBy: request.intent.createdBy } });
-  const dataCheck = expect(rows[0]!.event.data);
-  dataCheck.toMatchObject({ initialJoins: request.intent.initialJoins });
-  const intentCheck = expect(await context.intent(request.input.conversationId));
-  intentCheck.toEqual(request.intent);
+  expect(rows[0]!.event.data).toMatchObject({ initialJoins: request.intent.initialJoins });
+  expect(await context.intent(request.input.conversationId)).toEqual(request.intent);
   const creation = rows[0]!.event.data;
   const withoutGateway = await childRequestHeld(context.options, creation);
-  const queued = expect(withoutGateway);
-  queued.toBe(true);
+  expect(withoutGateway).toBe(true);
   const connected = { ...context.options, gatewayCommandUrl: 'http://127.0.0.1:1' };
   const withGateway = await childRequestHeld(connected, creation);
-  const released = expect(withGateway);
-  released.toBe(false);
+  expect(withGateway).toBe(false);
   await context.runner.run(childRequests);
   const live = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
   await context.runner.rebuild(childRequests);
   const rebuilt = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
-  const responseCheck = expect(rebuilt.rows);
-  responseCheck.toEqual(live.rows);
+  expect(rebuilt.rows).toEqual(live.rows);
   await context.runner.run(conversations);
   const feed = await context.request(request.input.conversationId, 'messages');
   assert.equal(feed.statusCode, 200);
@@ -379,10 +371,8 @@ async function lostReply()
   const response = await context.request(request.input.conversationId, request.path, request.payload);
   assert.equal(response.statusCode, 202);
   const receipt = childRetryRequestedDataSchema.parse(response.json());
-  const jsonCheck = expect(receipt);
-  jsonCheck.toEqual(before.at(-1)!.event.data);
-  const chatHistoryCheck = expect(await chatHistory(context.nats.store, 'test', request.input.conversationId));
-  chatHistoryCheck.toEqual(before);
+  expect(receipt).toEqual(before.at(-1)!.event.data);
+  expect(await chatHistory(context.nats.store, 'test', request.input.conversationId)).toEqual(before);
 }
 it('reuses a lost reply after deduplication expires and restart', lostReply);
 
@@ -441,8 +431,7 @@ async function hidesClosedParentFromRemovedRequester()
   assert.equal(missingRequest.statusCode, 403);
   assert.equal(response.statusCode, missingRequest.statusCode);
   assert.equal(response.body, missingRequest.body);
-  const jsonCheck = expect(safeRefusal.parse(response.json()));
-  jsonCheck.toEqual({ status: refusal });
+  expect(safeRefusal.parse(response.json())).toEqual({ status: refusal });
   assert.equal(await context.nats.store.head(), before);
 }
 it('hides a closed parent from its removed requester', hidesClosedParentFromRemovedRequester);
@@ -461,8 +450,7 @@ async function ignoresOldWorkerAfterExpiry()
   const status = await context.request(request.input.conversationId,
     `children/${request.input.requestId}`);
   const progress = childRequestStatusSchema.parse(status.json());
-  const jsonCheck = expect(progress);
-  jsonCheck.toEqual({ requestId: request.input.requestId, state: waitingForStart });
+  expect(progress).toEqual({ requestId: request.input.requestId, state: waitingForStart });
 }
 it('ignores an old worker after NATS deduplication expires', ignoresOldWorkerAfterExpiry);
 
@@ -487,8 +475,7 @@ async function keepsHistoryOutsideDeadline()
   const receipt = await retryChildRequest(context.options, ActorId.Alice, request.input.conversationId,
     request.input.requestId, request.payload);
   assert.equal(completed, 2);
-  const receiptCheck = expect(receipt);
-  receiptCheck.toMatchObject({ attempt: 2, retryId: request.payload.retryId });
+  expect(receipt).toMatchObject({ attempt: 2, retryId: request.payload.retryId });
 }
 it('loads both slow histories before starting the authority deadline', keepsHistoryOutsideDeadline);
 
@@ -550,8 +537,7 @@ async function ignoresOtherRequestReceipt()
   const response = await context.request(request.input.conversationId, request.path, request.payload);
   assert.equal(response.statusCode, 202);
   const receipt = childRetryRequestedDataSchema.parse(response.json());
-  const jsonCheck = expect(receipt);
-  jsonCheck.toMatchObject({ requestId: request.input.requestId, attempt: 2 });
+  expect(receipt).toMatchObject({ requestId: request.input.requestId, attempt: 2 });
 }
 it('ignores another request receipt with the same retry id', ignoresOtherRequestReceipt);
 
@@ -595,8 +581,7 @@ async function refusesClosedParentForCurrentRequester()
   const before = await context.nats.store.head();
   const response = await context.request(conversationId, request.path, request.payload);
   assert.equal(response.statusCode, 409);
-  const jsonCheck = expect(safeRefusal.parse(response.json()));
-  jsonCheck.toEqual({ status: conflict });
+  expect(safeRefusal.parse(response.json())).toEqual({ status: conflict });
   assert.equal(await context.nats.store.head(), before);
 }
 it('still refuses a legacy closed parent for its current requester',

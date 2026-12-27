@@ -155,19 +155,13 @@ const createsGroupOnce = async () =>
   const spy = vi.spyOn(nats.store, 'append');
   const input = { commandId: 'create-sales', groupId: 'sales', name: 'Sales' };
   const response = await request('POST', '/api/groups', input);
-  const createdStatus = expect(response.statusCode);
-  createdStatus.toBe(200);
-  const groupReply = expect(response.json());
-  groupReply.toMatchObject({ status: MemberReply.Appended, groupId: 'sales' });
-  const firstWrite = expect(spy);
-  firstWrite.toHaveBeenCalledTimes(1);
-  const initialSequence = expect(spy.mock.calls[0]?.[0].expectedSequence);
-  initialSequence.toBe(0);
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toMatchObject({ status: MemberReply.Appended, groupId: 'sales' });
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(spy.mock.calls[0]?.[0].expectedSequence).toBe(0);
   const replay = await request(actions.Write, groupsPath, input);
-  const retry = expect(replay.json());
-  retry.toEqual(response.json());
-  const savedOnce = expect(spy);
-  savedOnce.toHaveBeenCalledTimes(1);
+  expect(replay.json()).toEqual(response.json());
+  expect(spy).toHaveBeenCalledTimes(1);
   spy.mockRestore();
 };
 it('an owner creates a flat group with one durable event and retries the same command', createsGroupOnce);
@@ -180,8 +174,7 @@ const listsMembershipWithoutPrivateAccess = async () =>
   await runner.run(members);
   await runner.run(groups);
   const response = await request('GET', '/api/groups/support');
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
+  expect(response.statusCode).toBe(200);
   const membership = expect(response.json());
   membership.toMatchObject({ rows: [{ groupId: 'support', name: 'Support', membershipSource: 'local',
     members: [{ memberId: 'bob', displayName: 'bob', membershipSource: 'local' }],
@@ -223,28 +216,21 @@ const rebuildsRemovedMembership = async () =>
       await auth.handler.handle(row.event, pgDb(dbs.queue));
     }
   }
-  const lostAccess = expect((await auth.team('bob', 'support')).allowed);
-  lostAccess.toBe(false);
+  expect((await auth.team('bob', 'support')).allowed).toBe(false);
   const rebuilt = await rebuildMembers(fga.apiUrl, 'acme', nats.reader, { verifyAgainst: auth.binding });
-  const replayedLoss = expect((await rebuilt.team('bob', 'support')).allowed);
-  replayedLoss.toBe(false);
-  const directoryAccess = expect((await auth.team('bob', 'directory')).allowed);
-  directoryAccess.toBe(true);
-  const replayedDirectory = expect((await rebuilt.team('bob', 'directory')).allowed);
-  replayedDirectory.toBe(true);
+  expect((await rebuilt.team('bob', 'support')).allowed).toBe(false);
+  expect((await auth.team('bob', 'directory')).allowed).toBe(true);
+  expect((await rebuilt.team('bob', 'directory')).allowed).toBe(true);
   const before = await savedGroup('/api/groups/support');
   await rebuildGroupProjection(pgDb(dbs.queue), nats.reader, createLogger('group-replay', { level: 'silent' }), { verify: true });
-  const sameGroup = expect(await savedGroup('/api/groups/support'));
-  sameGroup.toEqual(before);
+  expect(await savedGroup('/api/groups/support')).toEqual(before);
 };
 it('rebuilds the same group view and OpenFGA membership after removal', rebuildsRemovedMembership);
 const refusesInvalidGroupCommand = async (_name: string, sub: string, orgId: string, input: CreateGroupExample, code: number) =>
 {
   const before = await nats.store.head();
-  const refused = expect((await request('POST', '/api/groups', input, sub, orgId)).statusCode);
-  refused.toBe(code);
-  const noWrite = expect(await nats.store.head());
-  noWrite.toBe(before);
+  expect((await request('POST', '/api/groups', input, sub, orgId)).statusCode).toBe(code);
+  expect(await nats.store.head()).toBe(before);
 };
 it.each([
   ['non-admin', 'idp-bob', 'org-acme', { commandId: 'member-create', groupId: 'forbidden', name: 'No' }, 403],
@@ -273,8 +259,7 @@ it('refuses inactive targets and a revoked administrator before IAM catches up',
 const reconcilesGroupChange = async () =>
 {
   const response = await request('GET', '/api/groups/sales/changes/create-sales');
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(200);
+  expect(response.statusCode).toBe(200);
   const receipt = expect(response.json());
   receipt.toMatchObject({ status: MemberReply.Appended, groupId: 'sales', projection: { content: 'current', iam: 'current' } });
 };
@@ -326,12 +311,10 @@ const serialisesGroupCommands = async (same: boolean) =>
     }
     const codes = responses.map(responseCode);
     codes.sort();
-    const responseCodes = expect(codes);
-    responseCodes.toEqual(same ? [200, 200] : [200, 409]);
+    expect(codes).toEqual(same ? [200, 200] : [200, 409]);
     const rows: StoredEvent[] = [];
     for await (const row of original(`team-${groupId}`)) rows.push(row);
-    const eventCount = expect(rows);
-    eventCount.toHaveLength(2);
+    expect(rows).toHaveLength(2);
     if (!same) {
       function isConflict(response: (typeof responses)[number])
       {
@@ -339,8 +322,7 @@ const serialisesGroupCommands = async (same: boolean) =>
       }
       const loserIndex = responses.findIndex(isConflict);
       const loser = commands[loserIndex]!;
-      const retryStatus = expect((await request('POST', `/api/groups/${groupId}`, loser)).statusCode);
-      retryStatus.toBe(200);
+      expect((await request('POST', `/api/groups/${groupId}`, loser)).statusCode).toBe(200);
       const ordered: StoredEvent[] = [];
       for await (const row of original(`team-${groupId}`)) ordered.push(row);
       function eventType(row: (typeof ordered)[number])
@@ -351,8 +333,7 @@ const serialisesGroupCommands = async (same: boolean) =>
       const expected = loser.action === GroupAction.Add
         ? ['team.created', 'team.member_removed', 'team.member_added']
         : ['team.created', 'team.member_added', 'team.member_removed'];
-      const replayedTypes = expect(eventTypes);
-      replayedTypes.toEqual(expected);
+      expect(eventTypes).toEqual(expected);
     }
   } finally { spy.mockRestore(); }
 };
@@ -366,12 +347,10 @@ const refusesUnavailableOrForeignAuthority = async () =>
   const before = await nats.store.head();
   const foreignAction = expect((await request('POST', '/api/groups/foreign', { action: GroupAction.Add, commandId: 'foreign-add', memberId: 'owner' })).statusCode);
   foreignAction.toBe(503);
-  const noWrite = expect(await nats.store.head());
-  noWrite.toBe(before);
+  expect(await nats.store.head()).toBe(before);
   await fga.pause();
   try {
-    const offlineStatus = expect((await request(actions.Read)).statusCode);
-    offlineStatus.toBe(503);
+    expect((await request(actions.Read)).statusCode).toBe(503);
   } finally {
     await fga.resume();
   }
@@ -395,14 +374,11 @@ const usesExistingPayingGroupCeiling = async () =>
   await actor.start(2000, 20000, 'personal-default');
   const ceiling = { scope: BudgetScope.PayingGroup, scopeId: 'finance', ceilingCents: 0, setBy: 'owner' };
   const configured = await actor.configure(ceiling);
-  const configuredStatus = expect(configured.status);
-  configuredStatus.toBe('appended');
+  expect(configured.status).toBe('appended');
   const overLimit = expect(actor.beginCall({ model: 'gpt-6-luna', payingGroupId: 'finance', priceTableId, computerId: 'computer', assistantId: 'assistant', requesterId: 'owner', conversationId: 'conversation', turnId: 'turn', threadId: 'thread', contextDigest: 'a'.repeat(64) }, fresh));
   await overLimit.rejects.toThrow('Paying group spending cap reached');
-  const defaultPayer = expect(actor.state.defaultPayingGroupId);
-  defaultPayer.toBe('personal-default');
-  const reservations = expect(actor.state.reservations);
-  reservations.toHaveLength(0);
+  expect(actor.state.defaultPayingGroupId).toBe('personal-default');
+  expect(actor.state.reservations).toHaveLength(0);
 };
 it('links a created group to the existing paying-group ceiling without changing the personal default', usesExistingPayingGroupCeiling);
 const refusesUntrustedOrAlteredRequests = async () =>
@@ -410,12 +386,10 @@ const refusesUntrustedOrAlteredRequests = async () =>
   const cookie = `${config.cookieName}=${encodeSession(config, { sub: 'idp-owner', orgId: 'org-acme', roles: [], authTime: 1, exp: 2000000000 })}`;
   const input = { commandId: 'create-sales', groupId: 'sales', name: 'Sales' };
   const before = await nats.store.head();
-  const anonymous = expect((await app.inject({ method: 'GET', url: '/api/groups' })).statusCode);
-  anonymous.toBe(401);
+  expect((await app.inject({ method: 'GET', url: '/api/groups' })).statusCode).toBe(401);
   const foreignOrigin = expect((await app.inject({ method: 'POST', url: '/api/groups', payload: input, headers: { cookie, origin: 'https://foreign.test' } })).statusCode);
   foreignOrigin.toBe(403);
-  const changedCommand = expect((await request('POST', '/api/groups', { ...input, name: 'Different' })).statusCode);
-  changedCommand.toBe(409);
+  expect((await request('POST', '/api/groups', { ...input, name: 'Different' })).statusCode).toBe(409);
   const changedAction = expect((await request('POST', '/api/groups', { ...input, action: GroupAction.Remove })).statusCode);
   changedAction.toBe(400);
   const changedGroup = expect((await request('POST', '/api/groups/sales', { action: GroupAction.Add, groupId: 'finance', commandId: 'override', memberId: 'owner' })).statusCode);
@@ -424,8 +398,7 @@ const refusesUntrustedOrAlteredRequests = async () =>
   longName.toBe(400);
   const nulName = expect((await request('POST', '/api/groups', { commandId: 'nul-name', groupId: 'nul-name', name: 'Sales\u0000' })).statusCode);
   nulName.toBe(400);
-  const noWrite = expect(await nats.store.head());
-  noWrite.toBe(before);
+  expect(await nats.store.head()).toBe(before);
 };
 it('requires the verified session and Origin and refuses altered command bodies', refusesUntrustedOrAlteredRequests);
 const replaysDistinctGroupGrants = async () =>
@@ -441,14 +414,12 @@ const replaysDistinctGroupGrants = async () =>
   });
   await runner.run(groups);
   const before = await savedGroup('/api/groups/finance');
-  const grantSources = expect(before);
-  grantSources.toMatchObject({ rows: [{ access: { grants: [
+  expect(before).toMatchObject({ rows: [{ access: { grants: [
     { resourceType: assistantResource, resourceId: 'shared', relation: 'acts_for' },
     { resourceType: assistantResource, resourceId: 'shared', relation: 'use' },
   ] } }] });
   await rebuildGroupProjection(pgDb(dbs.queue), nats.reader, createLogger('group-replay', { level: 'silent' }), { verify: true });
-  const rebuiltGroup = expect(await savedGroup('/api/groups/finance'));
-  rebuiltGroup.toEqual(before);
+  expect(await savedGroup('/api/groups/finance')).toEqual(before);
 };
 it('keeps assistant authority and a resource grant distinct through group replay', replaysDistinctGroupGrants);
 
@@ -481,18 +452,14 @@ async function acceptsEmailWithoutClaimingIdentity()
   for (const email of ['invitee@example.test', 'unknown@example.test']) {
     const response = await checkEmail('idp-identity-owner', 'org-acme',
       'https://app.example.test', { email });
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(200);
-    const cachePolicy = expect(response.headers['cache-control']);
-    cachePolicy.toBe('no-store');
-    const confirmationLater = expect(response.json());
-    confirmationLater.toEqual({
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.json()).toEqual({
       status: AdmissionReply.ConfirmLater, email,
       message: 'The person is confirmed when they accept the invitation.',
     });
   }
-  const originalPosition = expect(await nats.store.head());
-  originalPosition.toBe(before);
+  expect(await nats.store.head()).toBe(before);
 }
 it('accepts an email without claiming existence, verification or organisation membership',
   acceptsEmailWithoutClaimingIdentity);
@@ -503,26 +470,21 @@ async function rejectsUntrustedRequests()
     displayName: 'Member', role: MemberRole.Member }, true);
   for (const args of [['idp-member'], ['pending'], ['idp-identity-owner', 'another-org'],
     ['idp-identity-owner', 'org-acme', 'https://foreign.test']] as const) {
-    const forbidden = expect((await checkEmail(...args)).statusCode);
-    forbidden.toBe(403);
+    expect((await checkEmail(...args)).statusCode).toBe(403);
   }
-  const suppliedMember = expect((await checkEmail('idp-identity-owner', 'org-acme', 'https://app.example.test',
-    { email: 'invitee@example.test', memberId: 'client-choice' })).statusCode);
-  suppliedMember.toBe(400);
+  expect((await checkEmail('idp-identity-owner', 'org-acme', 'https://app.example.test',
+    { email: 'invitee@example.test', memberId: 'client-choice' })).statusCode).toBe(400);
   for (const email of ['invalid', `${'a'.repeat(255)}@example.test`]) {
     const response = await checkEmail('idp-identity-owner', 'org-acme',
       'https://app.example.test', { email });
-    const invalidAddress = expect(response.statusCode);
-    invalidAddress.toBe(400);
+    expect(response.statusCode).toBe(400);
   }
   const oversized = await checkEmail('idp-identity-owner', 'org-acme',
     'https://app.example.test', { email: 'invitee@example.test', extra: 'a'.repeat(1024) });
-  const oversizedStatus = expect(oversized.statusCode);
-  oversizedStatus.toBe(413);
+  expect(oversized.statusCode).toBe(413);
   const anonymous = await app.inject({ method: 'POST', url: '/api/invitations/identity',
     payload: { email: 'invitee@example.test' } });
-  const anonymousStatus = expect(anonymous.statusCode);
-  anonymousStatus.toBe(401);
+  expect(anonymous.statusCode).toBe(401);
 }
 it('refuses stale elevated cookies, absent membership, foreign organisation and Origin',
   rejectsUntrustedRequests);
@@ -535,8 +497,7 @@ async function refusesMissingOrigin()
     payload: { email: 'invitee@example.test' }, headers: {
       cookie: `${config.cookieName}=${cookie}`,
     } });
-  const missingOrganisation = expect(response.statusCode);
-  missingOrganisation.toBe(403);
+  expect(response.statusCode).toBe(403);
 }
 it('refuses the invitation email request when Origin is missing', refusesMissingOrigin);
 
@@ -554,8 +515,7 @@ async function refusesWhenOrganisationIsNotConfigured()
         origin: 'https://app.example.test',
         cookie: `${unconfigured.cookieName}=${cookie}`,
       } });
-    const missingIdentity = expect(response.statusCode);
-    missingIdentity.toBe(403);
+    expect(response.statusCode).toBe(403);
   } finally {
     await unconfiguredApp.close();
   }
@@ -594,8 +554,7 @@ async function refusesCallerWithoutMemberId()
         origin: 'https://app.example.test',
         cookie: `${config.cookieName}=${cookie}`,
       } });
-    const deniedAdmin = expect(response.statusCode);
-    deniedAdmin.toBe(403);
+    expect(response.statusCode).toBe(403);
   } finally {
     readStreamSpy.mockRestore();
     await noMemberApp.close();
@@ -617,8 +576,7 @@ async function refusesWhenOpenFgaDeniesAnEventAdmin()
         origin: 'https://app.example.test',
         cookie: `${config.cookieName}=${cookie}`,
       } });
-    const removedCaller = expect(response.statusCode);
-    removedCaller.toBe(403);
+    expect(response.statusCode).toBe(403);
   } finally {
     await deniedApp.close();
   }
@@ -646,38 +604,30 @@ async function keepsAdmissionsSeparate()
       await appendIdentity(memberId, 'member.invited', { ...invited, memberId,
         invitedIdentity: { issuer: config.issuerUrl, sub } });
     }
-    const beforeBinding = expect(await admissionForInvitee());
-    beforeBinding.toEqual({ status: AdmissionReply.Mismatch });
+    expect(await admissionForInvitee()).toEqual({ status: AdmissionReply.Mismatch });
     await appendIdentity(memberId, 'member.removed', { memberId, removedBy: 'owner' });
   }
   await appendIdentity('legacy', 'member.invited', invited);
-  const legacyInvitation = expect(await admissionForInvitee());
-  legacyInvitation.toMatchObject({ memberId: 'legacy', membership: 'pending' });
+  expect(await admissionForInvitee()).toMatchObject({ memberId: 'legacy', membership: 'pending' });
   await appendIdentity('legacy', 'member.joined', { memberId: 'legacy', email: invited.email,
     displayName: 'Invitee', role: MemberRole.Member });
-  const existingMember = expect(await admissionForInvitee());
-  existingMember.toMatchObject({ memberId: 'legacy', membership: 'joined' });
+  expect(await admissionForInvitee()).toMatchObject({ memberId: 'legacy', membership: 'joined' });
   await appendIdentity('duplicate', 'member.invited', { ...invited, memberId: 'duplicate' });
-  const competingMembers = expect(await admissionForInvitee());
-  competingMembers.toEqual({ status: AdmissionReply.Ambiguous });
+  expect(await admissionForInvitee()).toEqual({ status: AdmissionReply.Ambiguous });
   await appendIdentity('duplicate', 'member.removed', { memberId: 'duplicate', removedBy: 'owner' });
   await appendIdentity('legacy', 'member.removed', { memberId: 'legacy', removedBy: 'owner' });
-  const initialAdmission = expect(await admissionForInvitee());
-  initialAdmission.toMatchObject({ memberId: first, memberSequence: 0 });
+  expect(await admissionForInvitee()).toMatchObject({ memberId: first, memberSequence: 0 });
   await appendIdentity(first, 'member.invited', { ...invited, memberId: first });
   await appendIdentity(first, 'member.removed', { memberId: first, removedBy: 'owner' });
   const nextResult = await admissionForInvitee();
   if (!('memberId' in nextResult))
     throw new Error('Expected the next admission');
   const next = nextResult.memberId;
-  const newerAdmission = expect(next);
-  newerAdmission.not.toBe(first);
-  const reassigned = expect(await admissionForInvitee());
-  reassigned.toMatchObject({ memberId: next, memberSequence: 0 });
+  expect(next).not.toBe(first);
+  expect(await admissionForInvitee()).toMatchObject({ memberId: next, memberSequence: 0 });
   await appendIdentity(next, 'member.invited', { ...invited, memberId: next,
     invitedIdentity: { issuer: config.issuerUrl, sub: 'different-person' } });
-  const wrongIdentity = expect(await admissionForInvitee());
-  wrongIdentity.toEqual({ status: AdmissionReply.Mismatch });
+  expect(await admissionForInvitee()).toEqual({ status: AdmissionReply.Mismatch });
 }
 it('uses older bound ids and skips removed admissions when deriving the next id',
   keepsAdmissionsSeparate);
@@ -695,12 +645,9 @@ async function refusesWrongSiloAndMissingServices()
     } };
   const before = await nats.store.head();
   try {
-    const wrongOrganisation = expect((await wrongSilo.inject(input)).statusCode);
-    wrongOrganisation.toBe(403);
-    const unavailableStatus = expect((await missingServices.inject(input)).statusCode);
-    unavailableStatus.toBe(503);
-    const originalPosition = expect(await nats.store.head());
-    originalPosition.toBe(before);
+    expect((await wrongSilo.inject(input)).statusCode).toBe(403);
+    expect((await missingServices.inject(input)).statusCode).toBe(503);
+    expect(await nats.store.head()).toBe(before);
   } finally {
     await wrongSilo.close();
     await missingServices.close();
@@ -727,12 +674,9 @@ async function reportsBrokenAccessAsUnavailable()
   const before = await nats.store.head();
   try {
     const response = await errorApp.inject(input);
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(503);
-    const failure = expect(response.json());
-    failure.toEqual({ status: MemberReply.Unavailable });
-    const originalPosition = expect(await nats.store.head());
-    originalPosition.toBe(before);
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: MemberReply.Unavailable });
+    expect(await nats.store.head()).toBe(before);
   } finally {
     await errorApp.close();
   }
@@ -764,12 +708,9 @@ async function timesOutSlowAccessWithoutIdentityClaims()
   const before = await nats.store.head();
   try {
     const response = await slowApp.inject(input);
-    const statusCode = expect(response.statusCode);
-    statusCode.toBe(503);
-    const failure = expect(response.json());
-    failure.toEqual({ status: MemberReply.Unavailable });
-    const originalPosition = expect(await nats.store.head());
-    originalPosition.toBe(before);
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: MemberReply.Unavailable });
+    expect(await nats.store.head()).toBe(before);
   } finally {
     release('identity-owner');
     await slowApp.close();
@@ -782,10 +723,8 @@ async function deniesRemovedManager()
 {
   await appendIdentity('identity-owner', 'member.removed', { memberId: 'identity-owner', removedBy: 'admin' });
   const response = await checkEmail();
-  const statusCode = expect(response.statusCode);
-  statusCode.toBe(403);
-  const refusal = expect(response.json());
-  refusal.toEqual({ status: MemberReply.Refused });
+  expect(response.statusCode).toBe(403);
+  expect(response.json()).toEqual({ status: MemberReply.Refused });
 }
 it('removal refuses the email check while the identity mapping and IAM still grant admin access',
   deniesRemovedManager);
@@ -804,10 +743,8 @@ async function refusesAdmissionLimits()
   const before = await nats.store.head();
   const result = await deriveAdmission(nats.store, 'acme', account, new Date(),
     performance.now() + 10_000);
-  const rejectedLimit = expect(result);
-  rejectedLimit.toEqual({ status: AdmissionReply.Limit });
-  const originalPosition = expect(await nats.store.head());
-  originalPosition.toBe(before);
+  expect(result).toEqual({ status: AdmissionReply.Limit });
+  expect(await nats.store.head()).toBe(before);
 }
 it('refuses a twenty-first admission without reusing a removed member stream', refusesAdmissionLimits);
 
@@ -826,8 +763,7 @@ async function refusesIncompleteAdmissionHistory()
   spy.mockImplementation(bulkHistory);
   try {
     const pending = admissionForInvitee();
-    const incompleteStream = expect(pending);
-    await incompleteStream.rejects.toThrow('Identity history unavailable');
+    await expect(pending).rejects.toThrow('Identity history unavailable');
   } finally {
     spy.mockRestore();
   }
@@ -835,8 +771,7 @@ async function refusesIncompleteAdmissionHistory()
     subject: 'member-foreign-admission', type: MemberRecord.Removed,
     data: { memberId: 'foreign-admission', removedBy: 'owner' }, apply: false, silo: 'foreign',
   });
-  const interruptedRead = expect(admissionForInvitee());
-  await interruptedRead.rejects.toThrow('Identity history unavailable');
+  await expect(admissionForInvitee()).rejects.toThrow('Identity history unavailable');
 }
 it('refuses an incomplete member search and member events from another silo',
   refusesIncompleteAdmissionHistory);

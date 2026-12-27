@@ -189,8 +189,7 @@ async function cancelsPrivateWorkBeforeShutdownWaits()
       return frame.type === SharedEvent.TurnFailed;
     }
     await until(failed, 3000);
-    const messagesSent = expect(JSON.stringify(frames));
-    messagesSent.not.toMatch(/private-before-shutdown|private-after-shutdown/u);
+    expect(JSON.stringify(frames)).not.toMatch(/private-before-shutdown|private-after-shutdown/u);
     assert.equal(executed, 1);
     const saved = await chatHistory(fixture.store, 'test', ActorId.Alice);
 

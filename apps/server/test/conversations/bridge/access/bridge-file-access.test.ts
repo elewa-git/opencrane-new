@@ -67,8 +67,7 @@ async function refusesQueuedFileAfterRemoval()
     url: `ws://127.0.0.1:${address.port}/bridge` };
   const link = await connectBridge(options, input);
   try {
-    const delivery = expect(link.deliver(file, bytes));
-    await delivery.rejects.toMatchObject({ kind: conversationRefused });
+    await expect(link.deliver(file, bytes)).rejects.toMatchObject({ kind: conversationRefused });
     assert.strictEqual(deliveredBytes, 0);
     assert.strictEqual(await nats.store.head('conversation-chat'), before);
   } finally {

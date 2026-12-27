@@ -61,8 +61,7 @@ async function acknowledgeDuplicates(closed: boolean)
     }
     await until(isReceiving, 1_000);
     const expectedResume = { type: SessionFrame.Resume, since: 0, approvalWaiting: true };
-    const messagesCheck = expect(fixture.messages);
-    messagesCheck.toEqual([expectedResume]);
+    expect(fixture.messages).toEqual([expectedResume]);
     for (const report of [alice, start, completed])
       link.peer.send(JSON.stringify(report));
 
@@ -90,22 +89,18 @@ async function acknowledgeDuplicates(closed: boolean)
       return fixture.messages.length === 5;
     }
     await until(hasRecovered, 1_000);
-    const atCheck = expect(fixture.messages.at(-1));
-    atCheck.toEqual({ type: SessionFrame.Ack, sequence: 4 });
+    expect(fixture.messages.at(-1)).toEqual({ type: SessionFrame.Ack, sequence: 4 });
     const lifecycle: StoredEvent[] = [];
     for await (const row of fixture.store.readStream(computerStream))
       lifecycle.push(row);
-    const mapCheck = expect(lifecycle.map(reportType));
-    mapCheck.toEqual([SharedEvent.ComputerClosed]);
+    expect(lifecycle.map(reportType)).toEqual([SharedEvent.ComputerClosed]);
     const bob = await chatHistory(fixture.store, 'test', ActorId.Bob);
     const reports = bob.filter(reported);
-    const filterCheck = expect(reports.map(sequenceOf));
-    filterCheck.toEqual([2, 3]);
+    expect(reports.map(sequenceOf)).toEqual([2, 3]);
     const refused = socketClose(link.peer);
     link.peer.send(JSON.stringify({ ...start, threadId: 'forged' }));
     const [code, reason] = await refused;
-    const refusedCheck = expect({ code, reason: reason.toString() });
-    refusedCheck.toEqual({ code: 1008, reason: alreadyUsed });
+    expect({ code, reason: reason.toString() }).toEqual({ code: 1008, reason: alreadyUsed });
     assert.equal(fixture.messages.length, 5);
   } finally {
     link?.socket.terminate();
@@ -153,11 +148,9 @@ async function replaysOlderJournal()
 
   try {
     await until(journalReceived, 2000);
-    const before = expect(link.socket.readyState);
-    before.toBe(link.socket.OPEN);
+    expect(link.socket.readyState).toBe(link.socket.OPEN);
     const position = await reportPosition(fixture.store, 'test', computerIdExample);
-    const finalSequence = expect(position);
-    finalSequence.toBe(4);
+    expect(position).toBe(4);
     link.socket.terminate();
     await once(link.socket, 'close');
     await link.settled();
@@ -167,11 +160,9 @@ async function replaysOlderJournal()
       const history = await chatHistory(fixture.store, 'test', conversationId);
       const reports = history.filter(reported);
       const saved = reports.map(sequenceOf);
-      const actual = expect(saved);
-      actual.toEqual(sequences);
+      expect(saved).toEqual(sequences);
     }
-    const after = expect(link.socket.readyState);
-    after.toBe(link.socket.OPEN);
+    expect(link.socket.readyState).toBe(link.socket.OPEN);
   } finally {
     link.socket.terminate();
     await link.settled();
@@ -220,11 +211,9 @@ async function deliversAfterExpiry()
     const rows = await chatHistory(fixture.store, 'test', ActorId.Alice);
     const reports = rows.filter(reported);
     const eventTypes = reports.map(reportType);
-    const types = expect(eventTypes);
-    types.toEqual([BridgeExample.Started, BridgeExample.Completed]);
+    expect(eventTypes).toEqual([BridgeExample.Started, BridgeExample.Completed]);
     const log = loggerLines.join('');
-    const messages = expect(log);
-    messages.not.toContain('Bridge recovery stopped');
+    expect(log).not.toContain('Bridge recovery stopped');
   } finally {
     stop.abort();
     await work;
@@ -307,14 +296,11 @@ async function rejectsPermanentGap()
     stop.signal, logger);
   try {
     await until(hasClosed, 2_000);
-    const responseCheck = expect(closed[0]);
-    responseCheck.toEqual({ code: 1008, reason: missingReport });
+    expect(closed[0]).toEqual({ code: 1008, reason: missingReport });
     await delay(800); // More than three watcher polls: a permanent refusal must not reconnect.
     assert.equal(connections, 1);
-    const joinCheck = expect(loggerLines.join(''));
-    joinCheck.toContain(missingReport);
-    const joinCheckAgain = expect(loggerLines.join(''));
-    joinCheckAgain.not.toContain('Private rejected content');
+    expect(loggerLines.join('')).toContain(missingReport);
+    expect(loggerLines.join('')).not.toContain('Private rejected content');
   } finally {
     stop.abort();
     await work;

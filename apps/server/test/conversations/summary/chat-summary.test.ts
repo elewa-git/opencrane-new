@@ -111,10 +111,8 @@ async function warmReportReadsOnlyNewRows()
     if (call.subject === subject)
       rows += call.rows;
   }
-  const rowsCheck = expect(rows);
-  rowsCheck.toBeLessThanOrEqual(3);
-  const appendCheck = expect(append);
-  appendCheck.toHaveBeenCalledWith(expect.objectContaining({ historyChecked: true }));
+  expect(rows).toBeLessThanOrEqual(3);
+  expect(append).toHaveBeenCalledWith(expect.objectContaining({ historyChecked: true }));
 }
 it('records a warm report on a 500-event chat with at most three rows and no whole reads',
   warmReportReadsOnlyNewRows);
@@ -124,15 +122,12 @@ async function reportReplayMakesNoAppend()
   await setup();
   const append = vi.spyOn(nats.store, 'append');
   assert.equal(await record(1, 0), 'recorded');
-  const appendCheck = expect(append);
-  appendCheck.toHaveBeenCalledWith(expect.objectContaining({ historyChecked: true }));
+  expect(append).toHaveBeenCalledWith(expect.objectContaining({ historyChecked: true }));
   append.mockClear();
   assert.equal(await record(1, 0), 'duplicate');
-  const replayAppendCheck = expect(append);
-  replayAppendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
   const rows = await chatHistory(nats.store, 'test', 'chat');
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(3);
+  expect(rows).toHaveLength(3);
 }
 it('checks report repeats before an append that opts into historyChecked', reportReplayMakesNoAppend);
 
@@ -150,11 +145,9 @@ async function savesMaskedPreview()
     return row.event.type === SharedEvent.CommandRan;
   }
   const saved = history.find(isCommand);
-  const savedCheck = expect(saved);
-  savedCheck.toBeDefined();
+  expect(saved).toBeDefined();
   const data = agentCommandRanDataSchema.parse(saved?.event.data);
-  const dataViewCheck = expect(data.view);
-  dataViewCheck.toEqual({ preview });
+  expect(data.view).toEqual({ preview });
   const display = chatDisplayData(SharedEvent.CommandRan, data);
   const displayCheck = expect(display);
   displayCheck.toMatchObject({ preview });
@@ -168,10 +161,8 @@ async function recordsLargePreview()
 {
   await setup();
   const preview = `echo ${'••• '.repeat(4_000)}…`;
-  const previewLengthCheck = expect(preview.length);
-  previewLengthCheck.toBeLessThanOrEqual(16_384);
-  const previewCheck = expect(preview);
-  previewCheck.toMatch(/^echo (?:••• )+…$/u);
+  expect(preview.length).toBeLessThanOrEqual(16_384);
+  expect(preview).toMatch(/^echo (?:••• )+…$/u);
   const command = { sequence: 1, previousSequence: 0, conversationId: 'chat',
     turnId: 'message', assistantId: 'assistant', type: SharedEvent.CommandRan,
     commandDigest: 'a'.repeat(64), exitCode: 0, activityLabel: 'Ran a command',
@@ -184,10 +175,9 @@ it('accepts a large masked preview and records it as a redacted view', recordsLa
 async function refusesUnexpectedPreview()
 {
   await setup();
-  const reportCheck = expect(recordReport(nats.store, context, {
+  await expect(recordReport(nats.store, context, {
     ...report, sequence: 1, previousSequence: 0, preview: 'rg ••• •••',
-  }));
-  await reportCheck.rejects.toThrow('Command preview report mismatch');
+  })).rejects.toThrow('Command preview report mismatch');
 }
 it('refuses a command preview on a different report kind', refusesUnexpectedPreview);
 
@@ -206,12 +196,10 @@ async function refusesAClaimedSharedClassOnAPrivateSession()
     sharingClass: 'shared_only',
     type: SharedEvent.TurnStarted,
   };
-  const reportCheck = expect(recordReport(nats.store, context, forged));
-  await reportCheck
+  await expect(recordReport(nats.store, context, forged))
     .rejects.toThrow('Turn context class mismatch');
   const rows = await chatHistory(nats.store, 'test', 'chat');
-  const rowsCheck = expect(rows);
-  rowsCheck.toHaveLength(2);
+  expect(rows).toHaveLength(2);
 }
 it('refuses a forged shared context class on a private session',
   refusesAClaimedSharedClassOnAPrivateSession);
@@ -241,25 +229,20 @@ async function turnReplayMakesNoAppend()
   const first = await turnCommand(nats.store, context, start);
   const firstCommand = append.mock.calls[0]?.[0];
   append.mockClear();
-  const turnCheck = expect(await turnCommand(nats.store, context, { ...start, replay: true }));
-  turnCheck.toEqual(first);
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
-  const firstCommandCheck = expect(firstCommand);
-  firstCommandCheck.toMatchObject({ historyChecked: true });
+  expect(await turnCommand(nats.store, context, { ...start, replay: true })).toEqual(first);
+  expect(append).not.toHaveBeenCalled();
+  expect(firstCommand).toMatchObject({ historyChecked: true });
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('computer-assistant')) rows.push(row);
   function isStart(row: (typeof rows)[number])
   {
     return row.event.type === SharedEvent.ComputerStarted;
   }
-  const startedTurnsCheck = expect(rows.filter(isStart));
-  startedTurnsCheck.toHaveLength(1);
+  expect(rows.filter(isStart)).toHaveLength(1);
   await turnCommand(nats.store, context, { ...start, status: WorkStatus.Completed });
   append.mockClear();
   assert.equal(await turnCommand(nats.store, context, { ...start, status: WorkStatus.Completed }), undefined);
-  const replayAppendCheck = expect(append);
-  replayAppendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
 }
 it('checks turn repeats before an append that opts into historyChecked', turnReplayMakesNoAppend);
 
@@ -287,8 +270,7 @@ async function warmTurnReadsOnlyNewChatRows()
   expectNoWholeReads(chatReads);
   let rows = 0;
   for (const call of chatReads) rows += call.rows;
-  const rowsCheck = expect(rows);
-  rowsCheck.toBeLessThanOrEqual(1);
+  expect(rows).toBeLessThanOrEqual(1);
 }
 it('starts, replays and closes a turn without rereading a warm 500-event chat',
   warmTurnReadsOnlyNewChatRows);
@@ -300,18 +282,14 @@ async function keepsReplayAndGapRules()
   const append = vi.spyOn(nats.store, 'append');
   const lost = { ...report, sequence: 1, previousSequence: 0, type: SharedEvent.OutputLost };
   assert.equal(await recordReport(nats.store, context, lost), 'duplicate');
-  const reportCheck = expect(recordReport(nats.store, context, {
+  await expect(recordReport(nats.store, context, {
     ...report, sequence: 1, previousSequence: 0, text: 'Changed',
-  }));
-  await reportCheck.rejects.toThrow('Report sequence reused');
-  const secondReportCheck = expect(record(2, 0));
-  await secondReportCheck.rejects.toThrow('Report sequence gap');
-  const lateReportCheck = expect(recordReport(nats.store, context, {
+  })).rejects.toThrow('Report sequence reused');
+  await expect(record(2, 0)).rejects.toThrow('Report sequence gap');
+  await expect(recordReport(nats.store, context, {
     ...report, sequence: 2, previousSequence: 1, requesterId: 'bob',
-  }));
-  await lateReportCheck.rejects.toThrow('Requester mismatch');
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  })).rejects.toThrow('Requester mismatch');
+  expect(append).not.toHaveBeenCalled();
   assert.equal(await recordReport(nats.store, context, {
     ...report, sequence: 2,
   }), 'recorded');
@@ -335,8 +313,7 @@ async function picksUpPostsAndClosure()
     ...next, sequence: 3, previousSequence: 2, type: SharedEvent.TurnCompleted,
   });
   const nextStart = { ...start, turnId: 'new-message' };
-  const turnCheck = expect(turnCommand(nats.store, context, nextStart));
-  await turnCheck.rejects.toThrow('Turn is closed');
+  await expect(turnCommand(nats.store, context, nextStart)).rejects.toThrow('Turn is closed');
   assert.equal(await turnCommand(nats.store, context, { ...nextStart, replay: true }), undefined);
 }
 it('picks up a user post between reports and refuses a start after its final report',
@@ -363,8 +340,7 @@ async function refusesIncorrectReportReadBack(position: typeof ReadBack[keyof ty
   }
   const write = vi.spyOn(nats.store, 'append');
   write.mockImplementation(wrongPosition);
-  const reportCheck = expect(recordReport(nats.store, context, value));
-  await reportCheck.rejects.toThrow(
+  await expect(recordReport(nats.store, context, value)).rejects.toThrow(
     'Report sequence reused');
 }
 const invalidReadBack = it.each([ReadBack.Missing, ReadBack.Different] as const);
@@ -394,21 +370,17 @@ async function keepsConditionalAppend(operation: typeof ConcurrentWrite[keyof ty
   writes.mockImplementationOnce(writeAfterHistory);
   if (operation === ConcurrentWrite.Report) {
     assert.equal(await record(1, 0), 'recorded');
-    const writesCheck = expect(writes);
-    writesCheck.toHaveBeenCalledTimes(2);
+    expect(writes).toHaveBeenCalledTimes(2);
     const first = writes.mock.calls[0]![0];
     const retry = writes.mock.calls[1]![0];
-    const retryExpectedSequenceCheck = expect(retry.expectedSequence);
-    retryExpectedSequenceCheck.toBeGreaterThan(first.expectedSequence);
+    expect(retry.expectedSequence).toBeGreaterThan(first.expectedSequence);
     assert.equal(retry.historyChecked, true);
     const concurrent = await readEventAt(nats.store, subject, retry.expectedSequence, Infinity);
     assert.equal(concurrent?.event.id, 'concurrent');
     assert.equal(await record(1, 0), 'duplicate');
-    const replayedWritesCheck = expect(writes);
-    replayedWritesCheck.toHaveBeenCalledTimes(2);
+    expect(writes).toHaveBeenCalledTimes(2);
   } else {
-    const turnCheck = expect(turnCommand(nats.store, context, start));
-    await turnCheck.rejects.toThrow(
+    await expect(turnCommand(nats.store, context, start)).rejects.toThrow(
       'Turn append conflict or unavailable');
   }
 }
@@ -423,22 +395,17 @@ async function keepsSecondComputerStarts()
   const first = await turnCommand(nats.store, context, start);
   const secondContext = { ...context, computerId: 'second-computer' };
   const append = vi.spyOn(nats.store, 'append');
-  const turnCheck = expect(await turnCommand(nats.store, secondContext, start));
-  turnCheck.toEqual(first);
-  const appendCheck = expect(append);
-  appendCheck.toHaveBeenCalledTimes(1);
+  expect(await turnCommand(nats.store, secondContext, start)).toEqual(first);
+  expect(append).toHaveBeenCalledTimes(1);
   append.mockClear();
-  const replayedTurnCheck = expect(await turnCommand(nats.store, secondContext, { ...start, replay: true }));
-  replayedTurnCheck.toEqual(first);
-  const replayAppendCheck = expect(append);
-  replayAppendCheck.not.toHaveBeenCalled();
+  expect(await turnCommand(nats.store, secondContext, { ...start, replay: true })).toEqual(first);
+  expect(append).not.toHaveBeenCalled();
   const starts: StoredEvent[] = [];
   for await (const row of nats.store.readStream('computer-assistant')) {
     if (row.event.type === SharedEvent.ComputerStarted)
       starts.push(row);
   }
-  const startsCheck = expect(starts);
-  startsCheck.toHaveLength(2);
+  expect(starts).toHaveLength(2);
 }
 it('keeps a second computer start and checks that computer\'s own repeat', keepsSecondComputerStarts);
 
@@ -456,8 +423,7 @@ async function checksRegroupedReplay(partlySaved: boolean)
     await recordReports(nats.store, context, originals.slice(2));
   const append = vi.spyOn(nats.store, 'append');
   assert.equal(await recordReports(nats.store, context, originals.slice(1, 3)), 'duplicate');
-  const appendCheck = expect(append);
-  appendCheck.toHaveBeenCalledTimes(partlySaved ? 1 : 0);
+  expect(append).toHaveBeenCalledTimes(partlySaved ? 1 : 0);
   assert.equal(await reportPosition(nats.store, 'test', 'computer'), partlySaved ? 3 : 4);
   const rows = await chatHistory(nats.store, 'test', 'chat');
   let text = '';
@@ -487,11 +453,9 @@ async function refusesChangedBatchOriginal(change: typeof BatchChange[keyof type
     submitted[1] = originalReport(2, originals[0]!.text);
   }
   const append = vi.spyOn(nats.store, 'append');
-  const submittedBatchCheck = expect(recordReports(nats.store, context, submitted));
-  await submittedBatchCheck
+  await expect(recordReports(nats.store, context, submitted))
     .rejects.toThrow('Report sequence reused');
-  const appendCheck = expect(append);
-  appendCheck.not.toHaveBeenCalled();
+  expect(append).not.toHaveBeenCalled();
 }
 const changedOriginals = it.each([BatchChange.Earlier, BatchChange.Later, BatchChange.Reordered] as const);
 changedOriginals(
@@ -527,10 +491,8 @@ async function savesStopWithoutRereadingStreamedReports()
   const commandContext = { silo: 'test', memberId: 'admin' };
   const saved = await chatCommand(nats.store, commandContext, input);
   assert.equal(saved.status, 'appended');
-  const elapsedTimeCheck = expect(performance.now() - startedAt);
-  elapsedTimeCheck.toBeLessThan(2000);
-  const messageResultCheck = expect(await chatCommand(nats.store, commandContext, input));
-  messageResultCheck.toEqual(saved);
+  expect(performance.now() - startedAt).toBeLessThan(2000);
+  expect(await chatCommand(nats.store, commandContext, input)).toEqual(saved);
 }
 it('saves Stop within two seconds without rereading an already consumed reply',
   savesStopWithoutRereadingStreamedReports);
@@ -560,8 +522,7 @@ async function keepsChatCommandsSeparateFromInvalidMemoryEvidence()
   const stopped = await chatCommand(nats.store, commandContext, stop);
   assert.equal(stopped.status, 'appended');
   const reading = readChatFacts(nats.store, 'test', 'chat', 'message');
-  const readingCheck = expect(reading);
-  await readingCheck.rejects.toThrow('Memory evidence arrived after the turn closed');
+  await expect(reading).rejects.toThrow('Memory evidence arrived after the turn closed');
 }
 it('allows chat and Stop commands while strict memory reads still reject late evidence',
   keepsChatCommandsSeparateFromInvalidMemoryEvidence);
@@ -600,34 +561,27 @@ async function bindsOnlyCleanOwnUploadsToTheMessage()
     return row.event.id === input.id;
   }
   const posted = rows.find(wasPosted);
-  const postedEventDataCheck = expect(posted?.event.data);
-  postedEventDataCheck.toMatchObject({ attachmentIds: ['clean-file'] });
-  const messageResultCheck = expect(await chatCommand(nats.store, commandContext, input));
-  messageResultCheck.toEqual(saved);
+  expect(posted?.event.data).toMatchObject({ attachmentIds: ['clean-file'] });
+  expect(await chatCommand(nats.store, commandContext, input)).toEqual(saved);
   const changed = { ...input, attachmentIds: ['other-file'] };
-  const changedFileCheck = expect(chatCommand(nats.store, commandContext, changed));
-  await changedFileCheck
+  await expect(chatCommand(nats.store, commandContext, changed))
     .rejects.toThrow('Id reused');
-  const missingFileCheck = expect(chatCommand(nats.store, commandContext, {
+  await expect(chatCommand(nats.store, commandContext, {
     id: 'foreign-file', conversationId: 'chat', text: '', attachmentIds: ['missing'],
-  }));
-  await missingFileCheck.rejects.toThrow('Attachment unavailable');
+  })).rejects.toThrow('Attachment unavailable');
   for (const fileId of ['foreign-file', 'rejected-file', 'other-chat-file',
     'assistant-file', 'screen-file']) {
     const refused = { id: `refused-${fileId}`, conversationId: 'chat', text: '',
       attachmentIds: [fileId] };
-    const refusedFileCheck = expect(chatCommand(nats.store, commandContext, refused));
-    await refusedFileCheck
+    await expect(chatCommand(nats.store, commandContext, refused))
       .rejects.toThrow('Attachment unavailable');
   }
   const duplicated = { id: 'duplicate-files', conversationId: 'chat', text: '',
     attachmentIds: ['clean-file', 'clean-file'] };
-  const duplicateFileCheck = expect(chatCommand(nats.store, commandContext, duplicated));
-  await duplicateFileCheck
+  await expect(chatCommand(nats.store, commandContext, duplicated))
     .rejects.toThrow('Duplicate attachment');
   const empty = { id: 'empty-message', conversationId: 'chat', text: '' };
-  const emptyMessageCheck = expect(chatCommand(nats.store, commandContext, empty));
-  await emptyMessageCheck
+  await expect(chatCommand(nats.store, commandContext, empty))
     .rejects.toThrow();
   const finalRows = await chatHistory(nats.store, 'test', 'chat');
   function isMessage(row: StoredEvent)
@@ -635,8 +589,7 @@ async function bindsOnlyCleanOwnUploadsToTheMessage()
     return row.event.type === SharedEvent.MessagePosted;
   }
   const messages = finalRows.filter(isMessage);
-  const messagesCheck = expect(messages);
-  messagesCheck.toHaveLength(2);
+  expect(messages).toHaveLength(2);
 }
 it('saves files-only messages with their clean own upload ids and checks retries',
   bindsOnlyCleanOwnUploadsToTheMessage);
@@ -659,10 +612,8 @@ async function refusesAnOldReportId(operation: typeof UserCommand[keyof typeof U
   } else {
     input = { id: oldReport.id, conversationId: 'chat', text: 'Next request' };
   }
-  const messageResultCheck = expect(chatCommand(nats.store, commandContext, input));
-  await messageResultCheck.rejects.toThrow('Id reused');
-  const unchangedHistoryCheck = expect(await chatHistory(nats.store, 'test', 'chat'));
-  unchangedHistoryCheck.toEqual(before);
+  await expect(chatCommand(nats.store, commandContext, input)).rejects.toThrow('Id reused');
+  expect(await chatHistory(nats.store, 'test', 'chat')).toEqual(before);
 }
 const coldCommands = it.each([UserCommand.Message, UserCommand.Stop] as const);
 coldCommands(
@@ -691,8 +642,7 @@ async function keepsTheFirstCommandPosition()
   });
   await nats.connection.request(wireSubject(subject), JSON.stringify(repeated));
   const warm = await readChatCommandFacts(nats.store, 'test', 'chat', 'message');
-  const warmSequenceCheck = expect(warm.sequence);
-  warmSequenceCheck.toBeGreaterThan(original.sequence);
+  expect(warm.sequence).toBeGreaterThan(original.sequence);
   assert.equal(warm.position, original.position);
   const cold = await readChatCommandFacts(nats.reader, 'test', 'chat', 'message');
   assert.equal(cold.position, original.position);

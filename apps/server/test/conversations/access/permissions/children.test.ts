@@ -72,8 +72,7 @@ async function deniesInheritedChild(removal: string)
     const downloadPath = await seedReadableScreenshot(context);
     const bobFiles = await childRead(context, filesRoute);
     assert.equal(bobFiles.statusCode, 200, bobFiles.body);
-    const listedDownloads = expect(listedFiles.parse(bobFiles.json()).rows);
-    listedDownloads.toContainEqual(
+    expect(listedFiles.parse(bobFiles.json()).rows).toContainEqual(
       expect.objectContaining({ path: 'uploads/child/bob-readable/shared.png' }));
     const bobDownload = await childRead(context, downloadPath);
     assert.equal(bobDownload.statusCode, 200, bobDownload.body);
@@ -87,8 +86,7 @@ async function deniesInheritedChild(removal: string)
     assert.equal(files.statusCode, 200, files.body);
     const firstRead = await childRead(context, messagesRoute);
     assert.equal(firstRead.statusCode, 200, firstRead.body);
-    const bodyCheck = expect(firstRead.body);
-    bodyCheck.toContain('Hello shared history');
+    expect(firstRead.body).toContain('Hello shared history');
     client = await openChatSocket(context, Conversation.Child, true, ActorId.Bob);
     pause = pauseFirstHistoryRead(context);
     const encrypted = ({ utterance: 'Never deliver child content' });
@@ -115,8 +113,7 @@ async function deniesInheritedChild(removal: string)
     await until(closed, 1900);
     assert.ok(performance.now() - started < removalWindowMs);
     assert.equal(client.closeCode(), 1008);
-    const stringifyCheck = expect(JSON.stringify(client.received));
-    stringifyCheck.not.toContain('Never deliver child content');
+    expect(JSON.stringify(client.received)).not.toContain('Never deliver child content');
     // Leave OpenFGA unchanged so its old answer cannot restore inherited access.
     assert.equal((await context.auth.conversation(ActorId.Bob, Conversation.Child,
       readChoice)).allowed, true);
@@ -136,8 +133,7 @@ async function deniesInheritedChild(removal: string)
     const listRequest = { url: '/api/conversations', headers: context.headers(ActorId.Bob) };
     const list = await context.app.inject(listRequest);
     assert.equal(list.statusCode, 200, list.body);
-    const bodyCheckAgain = expect(list.body);
-    bodyCheckAgain.not.toContain('Hello shared history');
+    expect(list.body).not.toContain('Hello shared history');
     assert.equal(list.body.includes('child-assistant'), false);
     if (removal !== creatorMembership) {
       const addition = { conversationId: Conversation.Parent, participantId: removal,
@@ -225,13 +221,10 @@ async function explicitChildJoin()
     await context.runner.run(conversations);
     const messages = await childRead(context, messagesRoute);
     assert.equal(messages.statusCode, 200, messages.body);
-    const bodyCheck = expect(messages.body);
-    bodyCheck.not.toContain('Earlier shared child message');
-    const bodyCheckAgain = expect(messages.body);
-    bodyCheckAgain.toContain('Hello shared history');
+    expect(messages.body).not.toContain('Earlier shared child message');
+    expect(messages.body).toContain('Hello shared history');
     for (const hidden of ['origin', 'initialJoins', 'hidden-source', 'parentJoinEventId']) {
-      const bodyCheck = expect(messages.body);
-      bodyCheck.not.toContain(hidden);
+      expect(messages.body).not.toContain(hidden);
     }
     const listRequest = { url: '/api/conversations', headers: context.headers(ActorId.Bob) };
     const list = await context.app.inject(listRequest);
@@ -248,10 +241,8 @@ async function explicitChildJoin()
     {
       return card.approvalId;
     }
-    const mapCheck = expect(approvalCards.map(approvalId));
-    mapCheck.not.toContain('b'.repeat(64));
-    const mapCheckAgain = expect(approvalCards.map(approvalId));
-    mapCheckAgain.toContain(laterApprovalId);
+    expect(approvalCards.map(approvalId)).not.toContain('b'.repeat(64));
+    expect(approvalCards.map(approvalId)).toContain(laterApprovalId);
     const files = await childRead(context, filesRoute, ActorId.Bob);
     assert.equal(files.statusCode, 200, files.body);
     const fileRows = listedFiles.parse(files.json()).rows;
@@ -262,10 +253,8 @@ async function explicitChildJoin()
       return row.path;
     }
     const listedPaths = fileRows.map(filePath);
-    const listedPathsCheck = expect(listedPaths);
-    listedPathsCheck.not.toContain('uploads/child/before-creation/shared.png');
-    const listedPathsCheckAgain = expect(listedPaths);
-    listedPathsCheckAgain.toContain('uploads/child/bob-readable/shared.png');
+    expect(listedPaths).not.toContain('uploads/child/before-creation/shared.png');
+    expect(listedPaths).toContain('uploads/child/bob-readable/shared.png');
     const earlierDownload = await childRead(context,
       'files/view?path=uploads%2Fchild%2Fbefore-creation%2Fshared.png');
     assert.equal(earlierDownload.statusCode, 403, earlierDownload.body);
@@ -280,20 +269,16 @@ async function explicitChildJoin()
           AND data->>'utterance' IS NOT NULL ORDER BY position DESC LIMIT 1`,
       ['test', Conversation.Child]);
     const laterMessageId = laterMessage.rows[0]?.event_id;
-    const laterMessageIdResult = expect(laterMessageId);
-    laterMessageIdResult.toBeDefined();
+    expect(laterMessageId).toBeDefined();
     const laterMessageReceipt = await childRead(context, `changes/${laterMessageId}`);
     assert.equal(laterMessageReceipt.statusCode, 200, laterMessageReceipt.body);
     const receipt = await childRead(context, `changes/${creation.id}`);
     assert.equal(receipt.statusCode, 200, receipt.body);
     await delay(300);
     assert.equal(client.socket.readyState, WebSocket.OPEN);
-    const queriedPositions = expect(selectionStarts);
-    queriedPositions.toContainEqual({ kind: messagesRoute, position: creationSequence - 1 });
-    const filePositions = expect(selectionStarts);
-    filePositions.toContainEqual({ kind: filesRoute, position: creationSequence });
-    const changePositions = expect(selectionStarts);
-    changePositions.toContainEqual({ kind: changesRoute, position: creationSequence });
+    expect(selectionStarts).toContainEqual({ kind: messagesRoute, position: creationSequence - 1 });
+    expect(selectionStarts).toContainEqual({ kind: filesRoute, position: creationSequence });
+    expect(selectionStarts).toContainEqual({ kind: changesRoute, position: creationSequence });
 
     /** Check that reviews from before the side conversation started remain hidden. */
     function startsAtCreation(position: number)
@@ -310,8 +295,7 @@ async function explicitChildJoin()
     }
     assert.equal(hasReceivedText('Earlier shared child message'), false);
     assert.equal(hasReceivedText('Hello shared history'), true);
-    const stringifyCheck = expect(JSON.stringify(client.received));
-    stringifyCheck.not.toContain('hidden-source');
+    expect(JSON.stringify(client.received)).not.toContain('hidden-source');
   } finally {
     await client?.close();
     await context.close();
@@ -330,8 +314,7 @@ async function refusesStaleInheritedAccess()
     const permission = await context.auth.conversation(ActorId.Bob, Conversation.Child, readChoice);
     assert.equal(permission.allowed, true);
     const read = conversationParticipationReader(context.options, ActorId.Bob);
-    const readPermission = expect(read(Conversation.Child));
-    await readPermission.rejects.toThrow('Conversation refused');
+    await expect(read(Conversation.Child)).rejects.toThrow('Conversation refused');
   } finally {
     await context.close();
   }
@@ -385,8 +368,7 @@ async function refusesUnrecognisedDisplayEvent()
     const request = { url: '/api/conversations/parent/messages', headers: context.headers(ActorId.Bob) };
     const response = await context.app.inject(request);
     assert.equal(response.statusCode, 503, response.body);
-    const jsonCheck = expect(messageObjectSchema.parse(response.json()));
-    jsonCheck.toEqual({ status: Reply.Unavailable });
+    expect(messageObjectSchema.parse(response.json())).toEqual({ status: Reply.Unavailable });
   } finally {
     await context.close();
   }
@@ -416,16 +398,13 @@ async function hidesOtherRequesterReview()
     await context.append(`approval-${approvalId}`, 'approval.expired', expired, false);
     const otherReader = await childRead(context, 'approvals');
     assert.equal(otherReader.statusCode, 200, otherReader.body);
-    const jsonCheck = expect(reviews.parse(otherReader.json()));
-    jsonCheck.toMatchObject({ cards: [] });
+    expect(reviews.parse(otherReader.json())).toMatchObject({ cards: [] });
     await context.runner.run(auditTrail);
     const requester = await childRead(context, 'approvals', ActorId.Alice);
     assert.equal(requester.statusCode, 200, requester.body);
-    const bodyCheck = expect(requester.body);
-    bodyCheck.toContain('private-arguments');
+    expect(requester.body).toContain('private-arguments');
     const hidden = await childRead(context, 'approvals');
-    const bodyCheckAgain = expect(hidden.body);
-    bodyCheckAgain.not.toContain('private-arguments');
+    expect(hidden.body).not.toContain('private-arguments');
   } finally {
     await context.close();
   }
@@ -455,8 +434,7 @@ async function readClosedHistory(context: Fixture, memberId: string)
     if (result.rows.length < 100)
       return rows;
     const next = result.rows.at(-1)!.position;
-    const nextResult = expect(next);
-    nextResult.toBeGreaterThan(since);
+    expect(next).toBeGreaterThan(since);
     since = next;
   }
   throw new Error('History paging did not finish');
@@ -611,11 +589,9 @@ async function frozenChildOutput(memberId: string)
     historyReads.query.mockRestore();
     assert.ok(scans.length > 2);
     assert.equal(new Set(scans).size, scans.length);
-    const mapCheck = expect(rows.map(chatRowId));
-    mapCheck.toEqual(expected);
+    expect(rows.map(chatRowId)).toEqual(expected);
     for (const hiddenId of [decision.id, dispatch.id, publication.id, ...latePostIds]) {
-      const mapCheck = expect(rows.map(chatRowId));
-      mapCheck.not.toContain(hiddenId);
+      expect(rows.map(chatRowId)).not.toContain(hiddenId);
     }
     assert.equal(rows.find(isBefore)?.data.text, 'Partial answer');
 
@@ -629,19 +605,16 @@ async function frozenChildOutput(memberId: string)
       if (message.row)
         delivered.push(message.row.id);
     }
-    const deliveredCheck = expect(delivered);
-    deliveredCheck.toEqual(expected);
+    expect(delivered).toEqual(expected);
     for (const hiddenId of [decision.id, dispatch.id, publication.id, ...latePostIds]) {
-      const deliveredCheck = expect(delivered);
-      deliveredCheck.not.toContain(hiddenId);
+      expect(delivered).not.toContain(hiddenId);
     }
     assert.equal(client.socket.readyState, WebSocket.OPEN);
     const list = await context.app.inject({ url: '/api/conversations?limit=1',
       headers: context.headers(memberId) });
     assert.equal(list.statusCode, 200);
     const listed = chatListSchema.parse(list.json());
-    const rowsCheck = expect(listed.rows);
-    rowsCheck.toEqual([expect.objectContaining({ conversationId: Conversation.Child,
+    expect(listed.rows).toEqual([expect.objectContaining({ conversationId: Conversation.Child,
       status: closedChat })]);
     assert.notEqual(listed.nextCursor, null);
     const next = await context.app.inject({
@@ -690,12 +663,10 @@ async function frozenChildOutput(memberId: string)
     await restarted.run(conversations);
     await restarted.rebuild(conversations);
     const replayedRows = await readClosedHistory(context, memberId);
-    const responseCheck = expect(replayedRows.map(chatRowId));
-    responseCheck.toEqual(expected);
+    expect(replayedRows.map(chatRowId)).toEqual(expected);
     const rebuilt = await context.app.inject({ url: '/api/conversations?limit=1',
       headers: context.headers(memberId) });
-    const jsonCheckAgain = expect(chatListSchema.parse(rebuilt.json()));
-    jsonCheckAgain.toMatchObject({ rows: [{ status: closedChat,
+    expect(chatListSchema.parse(rebuilt.json())).toMatchObject({ rows: [{ status: closedChat,
       throughPosition: humanPosition, throughEventId: human.id }] });
     const evidence = await context.db.query<{ event_id: string }>(
       'SELECT event_id FROM conversation_feed WHERE event_id=$1', [late.id]);
@@ -722,8 +693,7 @@ async function closedParentKeepsChildOutput()
     const output = await appendCloseOutput(context, SharedEvent.MessageCompleted, 'Child continues');
     await context.runner.run(conversations);
     const rows = await readClosedHistory(context, ActorId.Bob);
-    const mapCheck = expect(rows.map(chatRowId));
-    mapCheck.toContain(output.id);
+    expect(rows.map(chatRowId)).toContain(output.id);
   } finally {
     await context.close();
   }

@@ -84,14 +84,12 @@ async function publishesOnce(kind: string)
     const input = await savedResult(context, kind);
     const before = await context.nats.store.head();
     const review = await request(context, 'publication-review', input);
-    const reviewStatusCheck = expect(review.statusCode, review.body);
-    reviewStatusCheck.toBe(200);
+    expect(review.statusCode, review.body).toBe(200);
     const reviewReplyCheck = expect(messageJsonSchema.parse(review.json()));
     reviewReplyCheck.toMatchObject({ status: ReviewReply.Reviewed, text: 'Reviewed answer',
       publicationKind, parentConversationId: Conversation.Parent,
       audience: [Person.Alice, Person.Bob], publishedBy: Person.Alice });
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(await context.nats.store.head()).toBe(before);
     const payload = { id: ReviewFixture.Submission, review: review.json<{ review: string }>().review,
       text: 'Reviewed answer' };
     const unrelated = { conversationId: Conversation.Parent, authorId: Person.Alice,
@@ -111,36 +109,28 @@ async function publishesOnce(kind: string)
       }
       context.nats.store.append = loseReply;
       const lost = await request(context, 'publications', payload);
-      const lostStatusCheck = expect(lost.statusCode, lost.body);
-      lostStatusCheck.toBe(503);
+      expect(lost.statusCode, lost.body).toBe(503);
       context.nats.store.append = append;
     }
     const concurrent = [request(context, 'publications', payload),
       request(context, 'publications', payload)];
     const [sent, duplicate] = await Promise.all(concurrent);
-    const sentStatusCheck = expect(sent!.statusCode, sent!.body);
-    sentStatusCheck.toBe(200);
-    const duplicateReplyCheck = expect(messageJsonSchema.parse(duplicate!.json()));
-    duplicateReplyCheck.toEqual(sent!.json());
+    expect(sent!.statusCode, sent!.body).toBe(200);
+    expect(messageJsonSchema.parse(duplicate!.json())).toEqual(sent!.json());
     const sequence = sent!.json<{ sequence: number }>().sequence;
-    const sequenceCheck = expect(sequence);
-    sequenceCheck.toBe(before + 3);
+    expect(sequence).toBe(before + 3);
     const changed = { ...payload, text: 'Different answer' };
-    const publicationResponseCheck = expect((await request(context, 'publications',
-      changed)).statusCode);
-    publicationResponseCheck.toBe(409);
+    expect((await request(context, 'publications',
+      changed)).statusCode).toBe(409);
     const nowSpy = vi.spyOn(Date, 'now');
     nowSpy.mockReturnValue(Date.now() + 600_001);
     const retry = await request(context, 'publications', payload);
-    const retryReplyCheck = expect(messageJsonSchema.parse(retry.json()));
-    retryReplyCheck.toEqual(sent!.json());
-    const retryPositionCheck = expect(await context.nats.store.head());
-    retryPositionCheck.toBe(sequence);
+    expect(messageJsonSchema.parse(retry.json())).toEqual(sent!.json());
+    expect(await context.nats.store.head()).toBe(sequence);
     await context.runner.run(conversations);
     const receipt = await request(context, 'changes/publication', undefined, Person.Alice,
       Conversation.Parent);
-    const receiptReplyCheck = expect(messageJsonSchema.parse(receipt.json()));
-    receiptReplyCheck.toMatchObject({ status: Reply.Appended, sequence });
+    expect(messageJsonSchema.parse(receipt.json())).toMatchObject({ status: Reply.Appended, sequence });
     await context.append(ChatStream.ChildAudience, ChatEvent.ParticipantRemoved,
       { conversationId: Conversation.Child, participantId: Person.Bob, removedBy: Person.Alice },
         false);
@@ -150,20 +140,17 @@ async function publishesOnce(kind: string)
     {
       return row.id === ReviewFixture.Submission;
     }
-    const publishedDataCheck = expect(rows.find(isPublication)?.data);
-    publishedDataCheck.toEqual({ text: 'Reviewed answer', authorId: Person.Alice,
+    expect(rows.find(isPublication)?.data).toEqual({ text: 'Reviewed answer', authorId: Person.Alice,
       publicationKind, contentType: Content.Text });
     await context.runner.rebuild(conversations);
     const replay = await request(context, 'messages', undefined, Person.Bob, Conversation.Parent);
-    const replayRowsCheck = expect(publicationHistory.parse(replay.json()).rows);
-    replayRowsCheck.toEqual(rows);
+    expect(publicationHistory.parse(replay.json()).rows).toEqual(rows);
     await socketPublication(context, publicationKind);
     await context.append(ChatStream.ParentAudience, ChatEvent.ParticipantRemoved,
       { conversationId: Conversation.Parent, participantId: Person.Bob, removedBy: Person.Alice },
         false);
     const repeated = await request(context, 'publications', payload);
-    const repeatedReplyCheck = expect(messageJsonSchema.parse(repeated.json()));
-    repeatedReplyCheck.toEqual(sent!.json());
+    expect(messageJsonSchema.parse(repeated.json())).toEqual(sent!.json());
   } finally {
     vi.restoreAllMocks();
     await context.close();
@@ -191,8 +178,7 @@ async function refusesChangedReview(change: string, kind: string = Publication.F
   try {
     const input = await savedResult(context, kind);
     const reviewed = await request(context, 'publication-review', input);
-    const reviewedStatusCheck = expect(reviewed.statusCode, reviewed.body);
-    reviewedStatusCheck.toBe(200);
+    expect(reviewed.statusCode, reviewed.body).toBe(200);
     const payload = { id: 'refused-publication', text: 'Reviewed answer',
       review: reviewed.json<{ review: string }>().review };
     let status: string = ReviewReply.Stale;
@@ -256,16 +242,12 @@ async function refusesChangedReview(change: string, kind: string = Publication.F
     if (change === ReviewChange.Outage) {
       expected = 503;
       status = Reply.Unavailable;
-      const warningsCheck = expect(warnings);
-      warningsCheck.toEqual([[{ operation: ReviewFixture.SigningPurpose },
+      expect(warnings).toEqual([[{ operation: ReviewFixture.SigningPurpose },
         'Publication unavailable']]);
     }
-    const sentStatusCheck = expect(sent.statusCode, sent.body);
-    sentStatusCheck.toBe(expected);
-    const sentReplyCheck = expect(messageJsonSchema.parse(sent.json()));
-    sentReplyCheck.toEqual({ status });
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(sent.statusCode, sent.body).toBe(expected);
+    expect(messageJsonSchema.parse(sent.json())).toEqual({ status });
+    expect(await context.nats.store.head()).toBe(before);
   } finally {
     vi.restoreAllMocks();
     await context.close();
@@ -329,22 +311,17 @@ async function refusesUniformly(denial: string, kind: string = Publication.Final
     }
     const before = await context.nats.store.head();
     const sent = await request(context, 'publications', payload, member, child);
-    const sentStatusCheck = expect(sent.statusCode, sent.body);
-    sentStatusCheck.toBe(403);
-    const sentReplyCheck = expect(messageJsonSchema.parse(sent.json()));
-    sentReplyCheck.toEqual({ status: Reply.Refused });
+    expect(sent.statusCode, sent.body).toBe(403);
+    expect(messageJsonSchema.parse(sent.json())).toEqual({ status: Reply.Refused });
     const review = await request(context, 'publication-review', input, member, child);
     const publicationOnly: string[] = [
       AccessChange.Signature, AccessChange.AnotherPublisher, AccessChange.OtherChild,
     ];
     if (!publicationOnly.includes(denial)) {
-      const reviewStatusCheck = expect(review.statusCode, review.body);
-      reviewStatusCheck.toBe(403);
-      const reviewReplyCheck = expect(messageJsonSchema.parse(review.json()));
-      reviewReplyCheck.toEqual({ status: Reply.Refused });
+      expect(review.statusCode, review.body).toBe(403);
+      expect(messageJsonSchema.parse(review.json())).toEqual({ status: Reply.Refused });
     }
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(await context.nats.store.head()).toBe(before);
   } finally {
     await context.close();
   }
@@ -364,18 +341,13 @@ async function refusesFiles(fileIds: string[], kind: string = Publication.Final)
       headers: { ...context.headers(), 'content-type': 'application/json' },
       payload: '{"text":"private-body' };
     const invalid = await context.app.inject(malformed);
-    const invalidReplyCheck = expect(messageJsonSchema.parse(invalid.json()));
-    invalidReplyCheck.toEqual({ status: Reply.Refused });
-    const invalidHeadersControlCheck = expect(invalid.headers['cache-control']);
-    invalidHeadersControlCheck.toBe('no-store');
+    expect(messageJsonSchema.parse(invalid.json())).toEqual({ status: Reply.Refused });
+    expect(invalid.headers['cache-control']).toBe('no-store');
     const before = await context.nats.store.head();
     const response = await request(context, 'publication-review', input);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(409);
-    const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-    responseReplyCheck.toEqual({ status: ReviewReply.FilesUnavailable });
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(response.statusCode, response.body).toBe(409);
+    expect(messageJsonSchema.parse(response.json())).toEqual({ status: ReviewReply.FilesUnavailable });
+    expect(await context.nats.store.head()).toBe(before);
   } finally {
     await context.close();
   }
@@ -405,8 +377,7 @@ async function socketPublication(context: Fixture, publicationKind: string)
     socket.on('message', receive);
     socket.send(JSON.stringify({ type: SocketCommand.Subscribe, topic: 'conversation',
       conversationId: Conversation.Parent, since: 0 }));
-    const receivedPromiseCheck = expect(await received.promise);
-    receivedPromiseCheck.toEqual({ text: 'Reviewed answer', authorId: Person.Alice,
+    expect(await received.promise).toEqual({ text: 'Reviewed answer', authorId: Person.Alice,
       publicationKind, contentType: Content.Text });
   } finally {
     socket.terminate();
@@ -447,12 +418,9 @@ async function closesDuringHistory()
     const before = await context.nats.store.head();
     released.resolve();
     const response = await sending;
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(409);
-    const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-    responseReplyCheck.toEqual({ status: ReviewReply.ParentClosed });
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(response.statusCode, response.body).toBe(409);
+    expect(messageJsonSchema.parse(response.json())).toEqual({ status: ReviewReply.ParentClosed });
+    expect(await context.nats.store.head()).toBe(before);
   } finally {
     released.resolve();
     await context.close();
@@ -476,8 +444,7 @@ async function changesAfterChildHistory(change: string)
   try {
     const input = await savedResult(context);
     const review = await request(context, 'publication-review', input);
-    const reviewStatusCheck = expect(review.statusCode, review.body);
-    reviewStatusCheck.toBe(200);
+    expect(review.statusCode, review.body).toBe(200);
     const payload = { id: 'result-race', text: 'Reviewed answer',
       review: review.json<{ review: string }>().review };
     const parentBefore = await parentHistory(context);
@@ -524,17 +491,12 @@ async function changesAfterChildHistory(change: string)
       responseStatusCheck.toBe(409);
       const responseReplyCheck = expect.soft(messageJsonSchema.parse(response.json()));
       responseReplyCheck.toEqual({ status: ReviewReply.Stale });
-      const parentAfterCheck = expect(parentAfter);
-      parentAfterCheck.toEqual(parentBefore);
+      expect(parentAfter).toEqual(parentBefore);
     } else {
-      const responseStatusCheck = expect(response.statusCode, response.body);
-      responseStatusCheck.toBe(200);
-      const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-      responseReplyCheck.toMatchObject({ status: Reply.Appended });
-      const parentAfterCheck = expect(parentAfter);
-      parentAfterCheck.toHaveLength(parentBefore.length + 1);
-      const parentAfterLastIdCheck = expect(parentAfter.at(-1)?.event.id);
-      parentAfterLastIdCheck.toBe('result-race');
+      expect(response.statusCode, response.body).toBe(200);
+      expect(messageJsonSchema.parse(response.json())).toMatchObject({ status: Reply.Appended });
+      expect(parentAfter).toHaveLength(parentBefore.length + 1);
+      expect(parentAfter.at(-1)?.event.id).toBe('result-race');
     }
   } finally {
     released.resolve();
@@ -552,8 +514,7 @@ async function verifyPublicationWindow(kind: string, caseName: string)
   try {
     const input = await savedResult(context, kind);
     const review = await request(context, 'publication-review', input);
-    const reviewStatusCheck = expect(review.statusCode, review.body);
-    reviewStatusCheck.toBe(200);
+    expect(review.statusCode, review.body).toBe(200);
     const payload = { id: 'verify-window', text: 'Reviewed answer',
       review: review.json<{ review: string }>().review };
     const parentBefore = await parentHistory(context);
@@ -624,32 +585,25 @@ async function verifyPublicationWindow(kind: string, caseName: string)
     }
     context.nats.store.head = recordHead;
     const response = await request(context, 'publications', payload);
-    const watchedSortCheck = expect([...watched].sort());
-    watchedSortCheck.toEqual([
+    expect([...watched].sort()).toEqual([
       'member-alice', ChatStream.ChildAudience, ChatStream.ParentAudience,
     ]);
     const parentAfter = await parentHistory(context);
     const childAfter: StoredEvent[] = [];
     for await (const row of read(ChatStream.Child)) childAfter.push(row);
-    const injectedCheck = expect(injected);
-    injectedCheck.toBe(true);
+    expect(injected).toBe(true);
     const lastChild = childAfter.at(-1)!;
-    const lastChildSequenceCheck = expect(lastChild.sequence);
-    lastChildSequenceCheck.toBeGreaterThan(childPosition);
+    expect(lastChild.sequence).toBeGreaterThan(childPosition);
     if (change === ReviewChange.Lost || change === ReviewChange.Failed) {
       const responseStatusCheck = expect.soft(response.statusCode, response.body);
       responseStatusCheck.toBe(409);
       const responseReplyCheck = expect.soft(messageJsonSchema.parse(response.json()));
       responseReplyCheck.toEqual({ status: ReviewReply.Stale });
-      const parentAfterCheck = expect(parentAfter);
-      parentAfterCheck.toEqual(parentBefore);
+      expect(parentAfter).toEqual(parentBefore);
     } else {
-      const responseStatusCheck = expect(response.statusCode, response.body);
-      responseStatusCheck.toBe(200);
-      const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-      responseReplyCheck.toMatchObject({ status: Reply.Appended });
-      const parentAfterCheck = expect(parentAfter);
-      parentAfterCheck.toHaveLength(parentBefore.length + 1);
+      expect(response.statusCode, response.body).toBe(200);
+      expect(messageJsonSchema.parse(response.json())).toMatchObject({ status: Reply.Appended });
+      expect(parentAfter).toHaveLength(parentBefore.length + 1);
     }
   } finally {
     await context.close();
@@ -721,12 +675,9 @@ async function refusesInterimSource(change: string)
     }
     const before = await parentHistory(context);
     const response = await request(context, 'publication-review', input);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(409);
-    const responseReplyCheck = expect(messageJsonSchema.parse(response.json()));
-    responseReplyCheck.toEqual({ status: ReviewReply.Stale });
-    const parentHistoryCheck = expect(await parentHistory(context));
-    parentHistoryCheck.toEqual(before);
+    expect(response.statusCode, response.body).toBe(409);
+    expect(messageJsonSchema.parse(response.json())).toEqual({ status: ReviewReply.Stale });
+    expect(await parentHistory(context)).toEqual(before);
   } finally {
     await context.close();
   }
@@ -740,13 +691,11 @@ async function conflictsWithSavedId(change: string)
   try {
     const input = await savedResult(context, Publication.Interim);
     const review = await request(context, 'publication-review', input);
-    const reviewStatusCheck = expect(review.statusCode, review.body);
-    reviewStatusCheck.toBe(200);
+    expect(review.statusCode, review.body).toBe(200);
     const payload = { id: 'same-id', text: 'Reviewed answer',
       review: review.json<{ review: string }>().review };
-    const publicationResponseCheck = expect((await request(context, 'publications',
-      payload)).statusCode);
-    publicationResponseCheck.toBe(200);
+    expect((await request(context, 'publications',
+      payload)).statusCode).toBe(200);
     if (change === ReviewChange.AnswerCategory) {
       await context.append(ChatStream.Child, ChatEvent.TurnCompleted,
         { conversationId: Conversation.Child, turnId: ReviewFixture.SavedTurn }, false);
@@ -758,15 +707,12 @@ async function conflictsWithSavedId(change: string)
       input.resultEventId = undefined;
     }
     const changed = await request(context, 'publication-review', input);
-    const changedStatusCheck = expect(changed.statusCode, changed.body);
-    changedStatusCheck.toBe(200);
+    expect(changed.statusCode, changed.body).toBe(200);
     payload.review = changed.json<{ review: string }>().review;
     const before = await parentHistory(context);
     const response = await request(context, 'publications', payload);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(409);
-    const parentHistoryCheck = expect(await parentHistory(context));
-    parentHistoryCheck.toEqual(before);
+    expect(response.statusCode, response.body).toBe(409);
+    expect(await parentHistory(context)).toEqual(before);
   } finally {
     await context.close();
   }
@@ -781,8 +727,7 @@ async function refusesSignedChanges(change: string)
   try {
     const input = await savedResult(context, Publication.Interim);
     const review = await request(context, 'publication-review', input);
-    const reviewStatusCheck = expect(review.statusCode, review.body);
-    reviewStatusCheck.toBe(200);
+    expect(review.statusCode, review.body).toBe(200);
     const signed = review.json<{ review: string }>().review;
     const receiptBytes = Buffer.from(signed.split('.')[0]!, 'base64url');
     const decoded = receiptBytes.toString();
@@ -804,10 +749,8 @@ async function refusesSignedChanges(change: string)
     const payload = { id: 'forged', text: 'Reviewed answer', review: `${encoded}.${signature}` };
     const before = await parentHistory(context);
     const response = await request(context, 'publications', payload);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(change === SignedField.Turn ? 409 : 403);
-    const parentHistoryCheck = expect(await parentHistory(context));
-    parentHistoryCheck.toEqual(before);
+    expect(response.statusCode, response.body).toBe(change === SignedField.Turn ? 409 : 403);
+    expect(await parentHistory(context)).toEqual(before);
   } finally {
     await context.close();
   }
@@ -821,8 +764,7 @@ async function removesAccessAfterHistory(change: string)
   try {
     const input = await savedResult(context, Publication.Interim);
     const reviewed = await request(context, 'publication-review', input);
-    const reviewedStatusCheck = expect(reviewed.statusCode, reviewed.body);
-    reviewedStatusCheck.toBe(200);
+    expect(reviewed.statusCode, reviewed.body).toBe(200);
     const payload = { id: 'access-race', text: 'Reviewed answer',
       review: reviewed.json<{ review: string }>().review };
     let injected = false;
@@ -879,17 +821,13 @@ async function removesAccessAfterHistory(change: string)
     context.nats.store.readStream = interceptHistory;
     const before = await parentHistory(context);
     const response = await request(context, 'publications', payload);
-    const injectedCheck = expect(injected);
-    injectedCheck.toBe(true);
-    const responseStatusCheck = expect(response.statusCode, response.body);
-    responseStatusCheck.toBe(change === AccessChange.Close ? 409 : 403);
+    expect(injected).toBe(true);
+    expect(response.statusCode, response.body).toBe(change === AccessChange.Close ? 409 : 403);
     const after = await parentHistory(context);
     if (change === AccessChange.Close) {
-      const afterCheck = expect(after);
-      afterCheck.toHaveLength(before.length + 1);
+      expect(after).toHaveLength(before.length + 1);
     } else {
-      const afterCheck = expect(after);
-      afterCheck.toEqual(before);
+      expect(after).toEqual(before);
     }
   } finally {
     await context.close();
@@ -912,18 +850,13 @@ async function refusesInvalidPublicationBody()
     for (const path of paths)
     {
       const hidden = await request(context, path, malformed, Person.Alice, ReviewChange.Missing);
-      const hiddenStatusCheck = expect(hidden.statusCode, hidden.body);
-      hiddenStatusCheck.toBe(403);
-      const hiddenReplyCheck = expect(messageJsonSchema.parse(hidden.json()));
-      hiddenReplyCheck.toEqual(refusal);
+      expect(hidden.statusCode, hidden.body).toBe(403);
+      expect(messageJsonSchema.parse(hidden.json())).toEqual(refusal);
       const visible = await request(context, path, malformed);
-      const visibleStatusCheck = expect(visible.statusCode, visible.body);
-      visibleStatusCheck.toBe(400);
-      const visibleReplyCheck = expect(messageJsonSchema.parse(visible.json()));
-      visibleReplyCheck.toEqual(refusal);
+      expect(visible.statusCode, visible.body).toBe(400);
+      expect(messageJsonSchema.parse(visible.json())).toEqual(refusal);
     }
-    const logPositionCheck = expect(await context.nats.store.head());
-    logPositionCheck.toBe(before);
+    expect(await context.nats.store.head()).toBe(before);
   }
   finally
   {

@@ -71,8 +71,7 @@ async function refusesRemovalAfterPermission(testCase: (typeof removalsAfterPerm
     positions.mockImplementation(removeBeforeFinalPosition);
     try {
       const started = performance.now();
-      const readPermission = expect(read('agent'));
-      await readPermission.rejects.toThrow(testCase.message);
+      await expect(read('agent')).rejects.toThrow(testCase.message);
       assert.equal(positionReads, 2);
       assert.ok(performance.now() - started < removalWindowMs);
     } finally {
@@ -128,8 +127,7 @@ async function readsApprovalsDuringToolProgress(type: string)
     const response = await context.app.inject(request);
     assert.equal(injected, true);
     assert.equal(response.statusCode, 200, response.body);
-    const jsonCheck = expect(reviews.parse(response.json()));
-    jsonCheck.toMatchObject({ cards: [] });
+    expect(reviews.parse(response.json())).toMatchObject({ cards: [] });
   } finally {
     context.options.store.readStream = originalRead;
     await context.close();
@@ -442,8 +440,7 @@ async function slowHistoryRead()
     pause.release();
     const response = await reading;
     assert.equal(response.statusCode, 200);
-    const bodyCheck = expect(response.body);
-    bodyCheck.toContain('Hello');
+    expect(response.body).toContain('Hello');
   } finally {
     pause?.release();
     await context.close();
@@ -531,17 +528,13 @@ async function projectedNativeRefusal(replay: boolean)
       url: '/api/conversations/native-audit/messages', headers: context.headers(),
     });
     assert.equal(response.statusCode, 200, response.body);
-    const bodyCheck = expect(response.body);
-    bodyCheck.toContain('Hello');
-    const bodyCheckAgain = expect(response.body);
-    bodyCheckAgain.not.toContain(refusal.id);
+    expect(response.body).toContain('Hello');
+    expect(response.body).not.toContain(refusal.id);
     assert.equal(response.body.includes('native_request_refused'), false);
     client = await openChatSocket(context, 'native-audit');
     const frames = JSON.stringify(client.received);
-    const framesCheck = expect(frames);
-    framesCheck.toContain('Hello');
-    const framesCheckAgain = expect(frames);
-    framesCheckAgain.not.toContain(refusal.id);
+    expect(frames).toContain('Hello');
+    expect(frames).not.toContain(refusal.id);
     assert.equal(frames.includes('native_request_refused'), false);
     assert.equal(client.socket.readyState, WebSocket.OPEN);
   } finally {

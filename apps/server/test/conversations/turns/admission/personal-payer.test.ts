@@ -67,12 +67,10 @@ async function usesLatestMatchingDefaultWithoutOldBudgetReads()
   }
   events.push(ceiling('second', wholeOrganisation, 'second'), ceiling('group', payingGroup));
   await nats.seed(events);
-  const first = expect(await start('warm'));
-  first.toMatchObject({ payingGroupId: 'second' });
+  expect(await start('warm')).toMatchObject({ payingGroupId: 'second' });
   await nats.seed([ceiling('third', wholeOrganisation, 'third'), ceiling('no-default', wholeOrganisation)]);
   const reads = countReads(nats.store);
-  const measured = expect(await start('measured'));
-  measured.toMatchObject({ payingGroupId: 'third' });
+  expect(await start('measured')).toMatchObject({ payingGroupId: 'third' });
   /** Count only reads used to find the current payer. */
   function isBudgetRead(call: (typeof reads.calls)[number])
   {

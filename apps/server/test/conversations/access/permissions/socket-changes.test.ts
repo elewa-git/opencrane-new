@@ -47,8 +47,7 @@ async function directChatRejectsParticipants()
     await context.append('conversation-direct', ChatEvent.ParticipantRemoved, {
       conversationId: StartWire.Direct, participantId: ActorId.Alice, removedBy: ActorId.Bob,
     }, false);
-    const projectionResult = expect(context.runner.run(conversations));
-    await projectionResult.rejects.toThrow(
+    await expect(context.runner.run(conversations)).rejects.toThrow(
       'Direct conversation is immutable');
   } finally {
     await context.close();

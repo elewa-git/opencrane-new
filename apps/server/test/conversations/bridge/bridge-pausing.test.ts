@@ -146,8 +146,7 @@ async function savesBoundOutcome(phase: PauseOutcome, fromPausing: boolean)
   }
   const reason = phase === ControlPhase.Failed ? controlTimeout : controlRequested;
   const rebuilt = await readComputerControl(test.reader, 'test', 'assistant');
-  const outcome = expect(rebuilt);
-  outcome.toMatchObject({ phase, reason });
+  expect(rebuilt).toMatchObject({ phase, reason });
   const ended = await readComputerControl(test.store, 'test', 'assistant');
   if (!ended || ended.phase === ControlPhase.Unverified)
     throw new Error('Missing outcome');
@@ -196,8 +195,7 @@ async function refusesMismatchedFold(phase: PauseOutcome)
   const event = phase === ControlPhase.Paused ? TakeoverRecord.Paused : TakeoverRecord.Failed;
   await test.seed([envelope('test', computerSubject, event, data)]);
   const rebuilt = await readComputerControl(test.store, 'test', 'assistant');
-  const outcome = expect(rebuilt);
-  outcome.toMatchObject({ phase: ControlPhase.Unverified });
+  expect(rebuilt).toMatchObject({ phase: ControlPhase.Unverified });
 }
 it.each([ControlPhase.Paused, ControlPhase.Failed] as const)('keeps a mismatched %s fold unverified',
   refusesMismatchedFold);
@@ -210,8 +208,7 @@ async function failsOversizedRequest()
   const test = await setup(turns);
   await saveFailed(test.store, 'test', test.requested, test.position);
   const rebuilt = await readComputerControl(test.store, 'test', 'assistant');
-  const outcome = expect(rebuilt);
-  outcome.toMatchObject({ phase: ControlPhase.Failed, affectedTurnIds: turns });
+  expect(rebuilt).toMatchObject({ phase: ControlPhase.Failed, affectedTurnIds: turns });
 }
 it('can fail a saved request that exceeds the signed gate cap', failsOversizedRequest);
 
