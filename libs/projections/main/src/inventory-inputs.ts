@@ -2,10 +2,12 @@
 
 import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 import type { Query } from './db.ts';
 
+/** List the histories whose latest position can change a member’s departure review. */
 export const inventoryCategories = [
   'team', 'assistant', 'grant', 'routine', 'connection', 'computer',
 ];
@@ -18,7 +20,9 @@ const computerLifecycleEvents = new Set([
   'computer.retired',
 ]);
 
-export async function createInventoryInputs(db: Query, table: string) {
+/** Prepare the link index and its replay checkpoint before processing members. */
+export async function createInventoryInputs(db: Query, table: string)
+{
   await db.query(`CREATE TABLE IF NOT EXISTS ${table} (
     silo TEXT NOT NULL, subject TEXT NOT NULL, category TEXT NOT NULL,
     link_kind TEXT NOT NULL, link_id TEXT NOT NULL, event_type TEXT NOT NULL,
@@ -35,18 +39,22 @@ export async function createInventoryInputs(db: Query, table: string) {
     ON ${table} (silo, link_id, subject) WHERE link_kind = 'history'`);
 }
 
-function field(data: unknown, name: string) {
+/** Reject a required inventory link if the saved field is absent or has the wrong type. */
+function field(data: EventPayload, name: string): string
+{
   if (typeof data !== 'object' || data === null) {
     throw new Error('Inventory data unavailable');
   }
-  const value: unknown = Reflect.get(data, name);
+  const value = Reflect.get(data, name);
   if (typeof value !== 'string') {
     throw new Error('Inventory link unavailable');
   }
   return value;
 }
 
-function links(event: EventEnvelope): [string, string][] {
+/** Retain each affected history so a later departure review can find previous owners. */
+function links(event: EventEnvelope): [string, string][]
+{
   const data = event.data;
   if (typeof data !== 'object' || data === null) {
     throw new Error('Inventory data unavailable');
@@ -57,7 +65,9 @@ function links(event: EventEnvelope): [string, string][] {
     if (created.mode === 'group') {
       participants = created.participantIds;
     }
-    function historyLink(memberId: string): [string, string] {
+    /** Associate each original participant with this conversation. */
+    function historyLink(memberId: string): [string, string]
+    {
       return ['history', memberId];
     }
     return participants.map(historyLink);
@@ -77,7 +87,7 @@ function links(event: EventEnvelope): [string, string][] {
   }
   if (event.type.startsWith('grant.')) {
     const granteeId = field(data, 'granteeId');
-    const granteeKind: unknown = Reflect.get(data, 'granteeKind');
+    const granteeKind = Reflect.get(data, 'granteeKind');
     if (typeof granteeKind === 'string') {
       return [[granteeKind, granteeId]];
     }
@@ -90,14 +100,16 @@ function links(event: EventEnvelope): [string, string][] {
   return [];
 }
 
+/** Index a saved change once per subject and update each affected membership link. */
 export async function applyInventoryInput(db: Query, table: string,
-  event: EventEnvelope, position: number) {
+  event: EventEnvelope, position: number)
+{
   let category = event.subject.slice(0, event.subject.indexOf('-'));
   if (event.subject.startsWith('chat-state-')) {
     category = 'chat-state';
   }
   // Count each saved subject once. Ordinary messages do not change this count.
-  const inserted = await db.query(`INSERT INTO ${table}
+  const inserted = await db.query<{ subject: string }>(`INSERT INTO ${table}
     VALUES ($1, $2, $3, 'stream', '', $4, $5, $6)
     ON CONFLICT DO NOTHING RETURNING subject`,
   [event.silo, event.subject, category, event.type, position, event.id]);
@@ -123,22 +135,30 @@ export async function applyInventoryInput(db: Query, table: string,
 
 type Reference = { subject: string; position: string };
 
+/** Find a member’s direct and inherited histories with one extra row to detect overflow. */
 async function linkedSubjects(db: Query, silo: string, category: string,
-  memberId: string, groupIds: string[], assistantIds: string[]) {
+  memberId: string, groupIds: string[], assistantIds: string[])
+{
   const result = await db.query<{ subject: string }>(`SELECT DISTINCT subject
     FROM inventory_inputs WHERE silo = $1 AND category = $2 AND (
       (link_kind = 'member' AND link_id = $3) OR
       (link_kind = 'team' AND link_id = ANY($4::text[])) OR
       (link_kind = 'assistant' AND link_id = ANY($5::text[])))
     ORDER BY subject LIMIT 101`, [silo, category, memberId, groupIds, assistantIds]);
-  function subject(row: { subject: string }) {
+  /** Return the stream name needed to find its full history. */
+  function subject(row: { subject: string })
+  {
     return row.subject;
   }
   return result.rows.map(subject);
 }
 
-function entityIds(subjects: string[], prefix: string) {
-  function id(subject: string) {
+/** Remove a known stream prefix to look up resources linked to the same owners. */
+function entityIds(subjects: string[], prefix: string)
+{
+  /** Take only the identifier that follows this stream’s prefix. */
+  function id(subject: string)
+  {
     return subject.slice(prefix.length);
   }
   return subjects.map(id);
@@ -167,7 +187,8 @@ async function expandedPeopleWithinLimit(db: Query, silo: string, subjects: stri
 
 /** Keep removed memberships and revoked grants discoverable when the visible list is empty. */
 export async function readInventoryReferences(db: Query, silo: string, memberId: string,
-  options: { excludeRoutines?: boolean } = {}) {
+  options: { excludeRoutines?: boolean } = {})
+{
   const empty: Reference[] = [];
   const teams = await linkedSubjects(db, silo, 'team', memberId, [], []);
   if (teams.length > 100) {
@@ -195,7 +216,8 @@ export async function readInventoryReferences(db: Query, silo: string, memberId:
   }
   const subjects = [...teams, ...assistants, ...grants, ...computers];
   const unsupportedCategories = ['connection'];
-  if (!options.excludeRoutines) unsupportedCategories.push('routine');
+  if (!options.excludeRoutines)
+    unsupportedCategories.push('routine');
   const result = await db.query<Reference & { category: string }>(`SELECT subject, position, category
     FROM inventory_inputs WHERE silo = $1 AND link_kind = 'stream'
       AND (subject = ANY($2::text[]) OR category = ANY($3::text[]))
@@ -217,7 +239,9 @@ export async function readInventoryReferences(db: Query, silo: string, memberId:
   return { references, complete: true };
 }
 
-export async function inventoryIndexState(db: Query) {
+/** Refuse a review without the current replay generation and a record of its progress. */
+export async function inventoryIndexState(db: Query)
+{
   const result = await db.query<{ generation: string; backfilled: boolean;
     subject_count: string; participation_position: string }>(`SELECT g.generation,
     b.completed AS backfilled, b.subject_count, b.participation_position
@@ -233,10 +257,14 @@ export async function inventoryIndexState(db: Query) {
     participationPosition: Number(metadata.participation_position) };
 }
 
+/** Return the latest saved position per category alongside the current replay state. */
 export async function inventoryCategoryPositions(db: Query, silo: string,
-  options: { excludeRoutines?: boolean } = {}) {
+  options: { excludeRoutines?: boolean } = {})
+{
   const metadata = await inventoryIndexState(db);
-  function included(category: string) {
+  /** Respect the caller’s separate check for routine history. */
+  function included(category: string)
+  {
     return category !== 'routine' || !options.excludeRoutines;
   }
   const categories = inventoryCategories.filter(included);
@@ -251,7 +279,9 @@ export async function inventoryCategoryPositions(db: Query, silo: string,
   return { positions, ...metadata };
 }
 
-export async function inventoryHistoryInputs(db: Query, silo: string, memberId: string) {
+/** Find the latest participation records for a person, with one extra row to detect overflow. */
+export async function inventoryHistoryInputs(db: Query, silo: string, memberId: string)
+{
   const result = await db.query<{ event_id: string; position: string }>(`SELECT event_id, position
     FROM inventory_inputs WHERE silo = $1 AND link_kind = 'history' AND link_id = $2
     ORDER BY subject LIMIT 10001`, [silo, memberId]);
