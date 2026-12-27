@@ -60,9 +60,13 @@ second read or write even if OpenFGA still reports the old role. The installed
 routes still run in [Server](apps/server/src/server.ts). The separate listener
 does not yet receive ingress traffic.
 
-The [website permission test](infra/dev-stack/test/website-permission.ts) connects
-the three operations in one process. The installed listener still checks access
-locally. The test follows one administrator changing the allowed websites.
+The [website permission test](apps/admin-api/test/permission-setter.test.ts) starts
+three listeners in one process. [Admin API](apps/admin-api/src/permission-setter/website-client.ts)
+connects to [Agent Gateway](apps/agent-gateway/src/permissions/website-listener.ts),
+which connects to [Approver](apps/approver/src/permissions/website-listener.ts).
+Each connection uses mutual TLS, so both ends check the other service's
+certificate. The test uses temporary certificates and local sockets.
+Installed website changes still use the local access check.
 
 ```mermaid
 sequenceDiagram
@@ -71,8 +75,8 @@ sequenceDiagram
     participant Approver
     participant Log as Silo event log
     Admin->>Log: Read member and ownership positions
-    Admin->>Gateway: Member, silo, operation, change digest and request ID
-    Gateway->>Approver: Check this request
+    Admin->>Gateway: Mutual TLS · member, silo, operation, change digest and request ID
+    Gateway->>Approver: Mutual TLS · check this request
     Approver->>Log: Read current membership and ownership
     Approver-->>Gateway: Refusal or approval with both positions
     Gateway-->>Admin: Return the matching answer
@@ -88,7 +92,9 @@ sequenceDiagram
 role in OpenFGA. [Admin API](libs/computers/destinations/src/index.ts) refuses
 a late answer, a different request or a changed position. Removing and restoring
 the same role changes the position, so the administrator must try again.
-An exact replay returns the saved result only after a fresh check.
+An exact replay on another Admin API listener returns the saved result only
+after a fresh check. If either private listener is down, the replay fails and
+the event log stays unchanged.
 
 The [private launcher](infra/dev-stack/private-services.ts) supplies
 [Budget](apps/budget/README.md), Approver and [Agent Gateway](apps/agent-gateway/README.md)

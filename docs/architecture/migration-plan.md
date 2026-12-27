@@ -335,11 +335,14 @@ now defines an independent replica count, a private Service and a policy allowin
 Web to connect. Backup and restore check every writer.
 
 The [website permission fixture](../../infra/dev-stack/test/website-permission.ts)
-connects Admin API to Gateway and Approver in one process. An approved write needs
-the same member and ownership positions at both ends. Keep the original deadline
-while checking them. Next, authenticate the two service connections and verify
-the same refusal and replay cases across Pods before routing admin traffic.
-Model and tool grants still use their existing local checks.
+starts Gateway and Approver alongside the test's Admin API in one process.
+Each of the two private connections uses mutual TLS and a separate pair of roles.
+An approved write needs the same member and ownership positions at both ends.
+Keep the original deadline while checking them. The [listener tests](../../apps/admin-api/test/permission-setter.test.ts)
+repeat a saved change through a second Admin API listener and refuse the retry
+if either private service stops. Verify both service names, certificate rotation,
+refusal and replay across Pods before routing admin traffic. Installed website,
+model and tool settings still use their existing local checks.
 
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
