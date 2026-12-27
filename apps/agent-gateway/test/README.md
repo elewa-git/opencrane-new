@@ -17,7 +17,9 @@ and refusal of untrusted amounts before a request leaves the Gateway.
 [Private HTTP](private-http.test.ts) checks that shutdown waits for a saved night to finish.
 A failed handler must send an empty error reply or interrupt a partial response.
 The test also runs each command on the private port with just four functions.
-It needs no writer, account details or verification keys.
+The command test needs no writer, account details or verification keys.
+A separate test checks that both HTTP commands and HTTPS key checks
+bind only to loopback. It uses disposable certificates.
 [Installation](discovery/README.md) checks that the listener also owns discovery and stops polling.
 [Launch checks](launch.test.ts) prevent an unreviewed binary from receiving
 a configuration file. [Startup checks](gateway-start.test.ts) exercise both

@@ -1,13 +1,15 @@
 /** @file Check how the private gateway drains work and closes failed responses. */
 import nodeAssert from 'node:assert/strict';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Server } from 'node:net';
 
-import { assert, it } from 'vitest';
+import { assert, it, onTestFinished, vi } from 'vitest';
 
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 
+import { identities } from '../../../infra/dev-stack/test/key-check.ts';
 import { startCommands } from '../src/commands/listener.ts';
-import { startPrivateHttp } from '../src/private-http.ts';
+import { startPrivateHttp, startPrivateHttps } from '../src/private-http.ts';
 import { startMaintenance } from '../src/maintenance-listener.ts';
 
 const prepared = 'prepared';
@@ -168,3 +170,34 @@ async function commandOperations()
 }
 
 it('routes signed commands with only the four operations from their owners', commandOperations);
+
+/** Record the actual listen addresses independently of the URLs shown to other services. */
+async function privateLoopback()
+{
+  const { gateway } = await identities();
+  const sockets: { listen(port: number, address: string): Server } = Server.prototype;
+  const calls = vi.spyOn(sockets, 'listen');
+  function unused()
+  {
+    return Promise.resolve();
+  }
+
+  try
+  {
+    const command = await startPrivateHttp(0, unused);
+    onTestFinished(command.close);
+    const keys = await startPrivateHttps(0, unused, gateway);
+    onTestFinished(keys.close);
+    const loopback = '127.0.0.1';
+    const expected: [number, string][] = [[0, loopback], [0, loopback]];
+    assert.deepEqual(calls.mock.calls, expected);
+    assert.equal(new URL(command.url).hostname, loopback);
+    assert.equal(new URL(keys.url).hostname, loopback);
+  }
+  finally
+  {
+    calls.mockRestore();
+  }
+}
+
+it('binds the existing command and key check listeners only to loopback', privateLoopback);
