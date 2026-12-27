@@ -223,7 +223,7 @@ apps/server/src/memory/detail-sources.ts,Move,libs/memory/history/src/,Memory / 
 apps/server/src/memory/forget.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
 apps/server/src/memory/initial-access.ts,Move,libs/memory/changes/src/,Memory / Changes,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/memory/initial-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
-apps/server/src/memory/initial-refusal.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/initial-refusal.ts,Move,libs/memory/operations/src/,Memory / Recall,0,Report fixed refusal reasons and operation timings without private text.
 apps/server/src/memory/invalidation.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/journal.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
 apps/server/src/memory/maintenance-preparation.ts,Move,libs/memory/maintenance/src/,Memory / Changes,2,Share preparation for a nightly memory run across process entry points.
@@ -428,7 +428,7 @@ libs/models/src/memory-lineage.ts,Move,libs/memory/recall/src/,Memory / Recall,0
 libs/models/src/memory-policy.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep policy and publication together. Review enforcement separately.
 libs/models/src/memory-preparation.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
 libs/models/src/memory-prepare-request.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
-libs/models/src/memory-timing.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own recall, reference checks, preparation, timing and the use of loaded facts."
+libs/models/src/memory-timing.ts,Move,libs/memory/operations/src/,Memory / Recall,0,Time the checks that prepare Memory for a turn without logging identifiers or private facts.
 libs/models/src/model-request.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Prepare the model request for the selected provider.
 libs/models/src/native-call-check.ts,Split,libs/conversations/main/src/turns/children/ + libs/models/main/src/admission/,Conversations / Turns + Models and spending / Call admission,0,Separate child turn checks from reserving a model call.
 libs/models/src/oauth-attempt.ts,Move,libs/tools/accounts/src/oauth/,Tools and accounts / Account selection,0,"Own the authorisation flow for a tool account and the recorded results of connecting, refreshing and revoking it."

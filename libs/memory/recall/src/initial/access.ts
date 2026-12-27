@@ -5,7 +5,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { measureMemoryOperation } from '@opencrane/memory/operations';
+import { measureMemoryOperation } from '@opencrane/memory-operations/operations';
 
 import type { PermissionArguments } from './initial.types.ts';
 

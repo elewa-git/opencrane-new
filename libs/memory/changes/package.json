@@ -26,6 +26,7 @@
     "@opencrane/memory-command-recovery": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-maintenance": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",

@@ -200,6 +200,7 @@
                 "@opencrane/memory-history",
                 "@opencrane/memory-maintenance",
                 "@opencrane/memory-maintenance-history",
+                "@opencrane/memory-operations",
                 "@opencrane/memory-preparation",
                 "@opencrane/memory-recall",
                 "@opencrane/memory-recorded-facts",

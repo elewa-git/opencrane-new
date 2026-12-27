@@ -14,6 +14,7 @@ This is the shared package for [Memory](../README.md).
 For an agent's tool request, Server first uses the [signature verifier](../tools/README.md)
 to match the request to the signed turn.
 [Models](../../models/main/README.md) checks access history before a call.
+[Operation logs](../operations/README.md) measure that work without identifying the requester.
 [Recorded facts](../recorded-facts/README.md) checks the revisions that
 an assistant received for that turn.
 Each caller supplies its own connections. The package runs no service or job.
@@ -22,6 +23,7 @@ Each caller supplies its own connections. The package runs no service or job.
 flowchart LR
   server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
   models["libs/models<br/>access history"] -.-> memory
+  memory -.-> timings["libs/memory/operations<br/>read timings"]
   memory -.-> people["libs/people<br/>group membership"]
   memory -.-> authz["libs/authz<br/>applied grants"]
   memory -.-> log["libs/event-store<br/>saved events"]
@@ -30,8 +32,6 @@ flowchart LR
 
 ## What it is responsible for
 
-- Report failures and elapsed time for Memory reads and writes without logging
-  the contents of a fact or the requester's identity.
 - Match a scope id to its owner within the current silo.
 - Check personal ownership, group membership and the active assistant's settings.
 - Check [saved grants](../../events/grants/README.md) and whether OpenFGA has applied them.

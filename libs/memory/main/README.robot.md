@@ -19,9 +19,8 @@ check on assistant notes does not grant permission to read text.
   64 streams with a total budget of 72 MiB. Check the silo and deadline,
   copy the returned rows and include only events up to the requested
   position. Conversation streams are refused. Callers recheck permissions.
-- [Timings](src/memory-timing.ts) expose `measureMemoryStep` through
-  `@opencrane/memory/timing`. Keep the logger name `models-memory` and event
-  `memory.preparation_step`. Report the step, outcome and duration in milliseconds.
+- [Operation timings](../operations/README.robot.md#timings) measure each read
+  without keeping its subject or contents.
 
 Use [recorded facts](../recorded-facts/README.robot.md) to check a revision
 or replay facts already supplied to a turn.
@@ -54,17 +53,6 @@ OpenFGA binding. An optional scope database supplies projection checkpoints.
 The optional chat settings use [People's participation settings](../../people/main/src/membership/groups/options.ts).
 Conversations uses the same four fields. A source check needs no chat provider settings.
 No new environment variables, credentials, storage or replay steps are required.
-
-## Operation logs
-
-Import from `@opencrane/memory/operations`. The initial load, tools and writes
-share [operations.ts](src/operations.ts) so a refusal has the same meaning
-on every path. The logger name stays `server-memory`. Resolve at most eight
-causes and report only a known reason or `unexpected_error`. Never pass
-the error, a credential or user input to the logger. A timed operation
-returns its original value or throws its original error. The
-[Server guide](../../../apps/server/src/memory/README.robot.md) lists
-the measured stages.
 
 ## Tests
 

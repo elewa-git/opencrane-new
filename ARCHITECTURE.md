@@ -154,6 +154,8 @@ request for preparation. [Gateway alone](libs/tools/dispatch/src/memory.ts)
 sends it and refuses redirects. Server checks the [signed request](libs/memory/tools/README.md)
 before loading history for preparation. Executing the tool still needs a
 separate permission check and a single-use permit.
+[Memory operation logs](libs/memory/operations/README.md) report the duration
+and outcome of those checks without naming the member or copying private text.
 The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.

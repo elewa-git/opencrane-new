@@ -12,7 +12,7 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { listFacts } from '@opencrane/memory-history';
 import { readRecallContext } from './recall-delivery.ts';
 import { recallProofBytes } from './recall-proof.ts';
-import { measureMemoryOperation } from '@opencrane/memory/operations';
+import { measureMemoryOperation } from '@opencrane/memory-operations/operations';
 
 /** Tie the saved preparation to this turn, tool, scope and request body. */
 function binding(context: MemoryContext) {

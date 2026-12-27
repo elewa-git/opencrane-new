@@ -29,7 +29,7 @@ import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './preview.ts';
-import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
+import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory-operations/operations';
 
 import type { ThreadIdentity as InitialIdentity } from '@opencrane/memory-tools/tool-context.types';
 import type { ContextRecord, InitialSelection } from './initial.types.ts';

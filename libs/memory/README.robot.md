@@ -3,7 +3,7 @@
 ## Packages
 
 `@opencrane/memory` is the [shared scope and access package](main/README.robot.md).
-Its operations module reports timings and fixed reasons for refusals.
+[Operation logs](operations/README.robot.md) report timings and fixed reasons for refusals.
 Its [shared readers](main/README.robot.md#shared-readers) check access history.
 It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
 The [request verifier](tools/README.robot.md) checks the signature on a Memory

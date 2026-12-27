@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
 import { memoryRights } from '@opencrane/models/memory-context';
-import * as memoryOperations from '@opencrane/memory/operations';
+import * as memoryOperations from '@opencrane/memory-operations/operations';
 
 import type { TurnCredentials } from '../../../../src/chat/credentials/turn-credentials.types.ts';
 import { seedMemoryHistory } from '../../../support/memory/facts/memory-history-seed.ts';

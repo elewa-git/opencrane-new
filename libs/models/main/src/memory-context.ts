@@ -1,6 +1,6 @@
 /** @file Check the active turn and current grants before the gateway sends a private Memory call. */
 
-import { measureMemoryStep } from '@opencrane/memory/timing';
+import { measureMemoryStep } from '@opencrane/memory-operations/timing';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
 import type {

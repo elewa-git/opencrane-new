@@ -1,5 +1,5 @@
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
-import { measureMemoryStep } from '@opencrane/memory/timing';
+import { measureMemoryStep } from '@opencrane/memory-operations/timing';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

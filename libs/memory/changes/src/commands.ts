@@ -32,7 +32,7 @@ import { commandReference, commandHistory } from '@opencrane/memory-command-reco
 import { JournalStage, type PrincipalKind } from '@opencrane/memory-command-recovery/command-history.types';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from '@opencrane/memory-write-admission/admission';
-import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
+import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory-operations/operations';
 
 const identifier = recordIdSchema;
 /** Check the scope and command identifiers before looking up a saved Memory change. */

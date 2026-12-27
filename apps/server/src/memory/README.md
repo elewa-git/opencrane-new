@@ -11,7 +11,7 @@ This folder lets people review, save, correct and forget information the assista
 - Checks current access before reading private text or saving a change.
 - Matches each agent request to the [signed turn](../../../../libs/memory/tools/README.robot.md#signed-tool-requests)
   before checking current permissions.
-- Uses [Memory operations](../../../../libs/memory/main/src/operations.ts) to
+- Uses [Memory operations](../../../../libs/memory/operations/src/operations.ts) to
   report refusal reasons without logging private facts or tokens.
 - Checks the facts behind each Recall result, including links saved before a correction.
 - Records which facts an assistant loaded before returning their text.

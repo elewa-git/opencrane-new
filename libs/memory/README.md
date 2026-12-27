@@ -78,6 +78,7 @@ The [test guide](main/README.robot.md) lists the services they use.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/memory-tools
+nice -n 10 npm run typecheck -w @opencrane/memory-operations
 nice -n 10 npm run typecheck -w @opencrane/memory-recorded-facts
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
@@ -94,7 +95,8 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 
 ## Where to read more
 
-- [Main package](main/README.md) explains permissions and safe operation logs.
+- [Main package](main/README.md) explains scope ownership and permissions.
+- [Operation logs](operations/README.md) report durations and reasons safe to share.
 - [The request verifier](tools/README.md) checks the fields that bind a tool call to a live turn.
 - [History](history/README.md) explains search, paging and links to messages.
 - [Recall](recall/README.md) explains which facts may support a later change.

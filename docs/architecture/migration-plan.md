@@ -584,12 +584,14 @@ flowchart LR
   changes --> access["Memory access"]
   recall --> access
   history --> access
+  changes -->|reports timings| operations["Operation logs"]
+  recall -->|reports timings| operations
+  access -->|times history reads| operations
 ```
 
-The inventory placed `initial-refusal.ts` in Recall. Commands also measure
-history reads, locks and appends through that file. [Memory operations](../../libs/memory/main/src/operations.ts)
-belongs in the shared package so Changes and Recall can report timings
-without making the reporting code depend on either package.
+[Memory operations](../../libs/memory/operations/README.md) measures history
+reads, locks and appends. It also reports the reason for a refusal. Changes
+and Recall share the same labels without either depending on the other for logging.
 
 Keep source conversation checks in Conversations. Supply the four fields
 shared with People. Server's chat provider settings stay in Server.

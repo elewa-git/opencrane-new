@@ -17,7 +17,7 @@ import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { Db } from '@opencrane/projections/db';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import * as refusalLog from '@opencrane/memory/operations';
+import * as refusalLog from '@opencrane/memory-operations/operations';
 import * as memoryContext from '@opencrane/models/memory-context';
 
 import { seedMemoryHistory } from '../../support/memory/facts/memory-history-seed.ts';

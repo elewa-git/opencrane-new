@@ -9,9 +9,7 @@
   "types": "./src/access.ts",
   "exports": {
     ".": "./src/access.ts",
-    "./operations": "./src/operations.ts",
     "./access-history": "./src/memory-history.ts",
-    "./timing": "./src/memory-timing.ts",
     "./access/types": "./src/access.types.ts"
   },
   "scripts": {
@@ -24,8 +22,7 @@
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
-    "@opencrane/memory-tools": "0.1.0",
-    "@opencrane/observability": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "jose": "6.2.12",

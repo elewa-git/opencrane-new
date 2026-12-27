@@ -36,6 +36,7 @@
     "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-tools": "0.1.0",
     "@opencrane/models": "0.1.0",

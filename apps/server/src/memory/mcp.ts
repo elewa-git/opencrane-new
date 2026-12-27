@@ -16,7 +16,7 @@ import { memoryPreparations } from '@opencrane/memory-recall/preparation';
 import { checkAgentChange } from '@opencrane/memory-agent-evidence/lineage';
 import type { AgentChangeAdmission } from '@opencrane/memory-agent-evidence/admission.types';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
-import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
+import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory-operations/operations';
 import { rememberToolResult } from '@opencrane/memory-tool-writes/remember';
 import type { ChangeReceipt } from '@opencrane/memory-tool-writes/tool-receipts.types';
 import type { MemoryCallReply } from './mcp.types.ts';
