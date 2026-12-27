@@ -32,6 +32,7 @@ export function isEventStoreUnavailable(error: unknown): boolean {
 
 /** Require TLS before starting the NATS connection. */
 export async function connectNats(env: NodeJS.ProcessEnv = process.env) {
+  /** Read a setting that the connection cannot work without. */
   function required(name: string): string {
     const value = env[name]?.trim();
     if (!value) {

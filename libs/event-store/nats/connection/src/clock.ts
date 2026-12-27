@@ -13,10 +13,12 @@ export interface Clock {
   sleep(milliseconds: number, signal?: AbortSignal): Promise<void>;
 }
 
+/** Read a clock that never moves backwards. */
 function now(): number {
   return performance.now();
 }
 
+/** Wait for the given time, or stop early when the caller cancels. */
 async function sleep(milliseconds: number, signal?: AbortSignal): Promise<void> {
   const options = signal ? { signal } : undefined;
   await setTimeout(milliseconds, undefined, options);

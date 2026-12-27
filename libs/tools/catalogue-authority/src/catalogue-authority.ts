@@ -29,6 +29,7 @@ export async function prepareCatalogueHistory(store: EventStore, silo: string,
   }
 }
 
+/** Copy the saved registration so that callers cannot change the summary. */
 function savedCatalogueState(summary: PolicySummary) {
   const policy = currentPolicy(summary);
   const registration = structuredClone(summary.registration);
@@ -41,6 +42,7 @@ function savedCatalogueState(summary: PolicySummary) {
  */
 export function readCatalogueState(store: EventStore, silo: string, serverId: string,
   deadline: number) {
+  /** Read the state through the shared summary. */
   function read() {
     return readStreamSummary(store, silo, `mcp-${serverId}`, catalogueAuthoritySummary,
       deadline, savedCatalogueState);

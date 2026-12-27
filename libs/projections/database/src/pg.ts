@@ -12,16 +12,19 @@ import { logMemoryLockStep } from './memory-lock-log.ts';
 /** Run a projection’s work on the one connection that holds its lock. */
 function clientDb(client: PoolClient): Db {
   return {
+    /** Run one statement, within the caller's deadline when there is one. */
     query(sql, parameters, options) {
       if (!options) return client.query(sql, parameters);
       const query = { text: sql, values: parameters ?? [],
         query_timeout: remainingQueryTime(options.deadline) };
       return client.query(query);
     },
+    /** Keep the work's changes only if all of it succeeds. */
     async transaction(work) {
       try {
         await client.query("BEGIN");
         const result = await work({
+          /** Run each statement on the connection that holds the transaction. */
           query: (sql, parameters) => client.query(sql, parameters),
         });
         await client.query("COMMIT");
@@ -37,6 +40,7 @@ function clientDb(client: PoolClient): Db {
         throw error;
       }
     },
+    /** Run the work directly: this connection already holds the lock. */
     lock: (_name, work) => work(clientDb(client)),
   };
 }
@@ -44,16 +48,19 @@ function clientDb(client: PoolClient): Db {
 /** The caller owns the pool, TLS settings and pool error listener. */
 export function pgDb(pool: Pool): Db {
   return {
+    /** Run one statement, within the caller's deadline when there is one. */
     query(sql, parameters, options) {
       if (options) return queryBeforeDeadline(pool, sql, parameters, options.deadline);
       return pool.query(sql, parameters);
     },
+    /** Keep the work's changes only if all of it succeeds. */
     async transaction(work) {
       const client = await pool.connect();
       let released = false;
       try {
         await client.query("BEGIN");
         const result = await work({
+          /** Run each statement on the connection that holds the transaction. */
           query: (sql, parameters) => client.query(sql, parameters),
         });
         await client.query("COMMIT");
@@ -78,9 +85,11 @@ export function pgDb(pool: Pool): Db {
         }
       }
     },
+    /** Hold a named lock on one connection until the work has stopped. */
     async lock(name, work, options) {
       const client = await acquireProjectionLock(pool, name, options);
       let lost = false;
+      /** Note a lost connection, because the lock is lost with it. */
       function failed() {
         lost = true;
       }
@@ -288,7 +297,11 @@ export function connectProjectionDb(
   };
   const pool = new PgPool(poolOptions);
   pool.on("error", onError);
-  return { db: pgDb(pool), close: () => pool.end() };
+  return {
+    db: pgDb(pool),
+    /** Close every connection in the pool. */
+    close: () => pool.end(),
+  };
 }
 
 /** LISTEN is ready before callers read, so a commit during catch-up cannot be missed. */
@@ -298,7 +311,9 @@ export async function connectMemberFeed(connectionString: string) {
   const pool = new PgPool(poolOptions);
   const listeners = new Set<() => void>();
   let failed = false;
+  /** Tell each listener that members may have changed. */
   const wake = () => { for (const listener of listeners) listener(); };
+  /** Refuse later reads and wake listeners so that they notice. */
   const fail = () => { failed = true; wake(); };
   pool.on('error', fail);
   const client = await pool.connect();
@@ -311,12 +326,15 @@ export async function connectMemberFeed(connectionString: string) {
     await pool.end();
     throw error;
   }
+  /** Refuse to answer once the feed has lost its connection. */
   function check() { if (failed) throw new Error('Members feed unavailable'); }
   return {
+    /** Call the listener after each change until the returned function is called. */
     listen(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
+    /** Find the joined member who uses this sign-in account. */
     async memberId(silo: string, issuer: string, sub: string) {
       check();
       const result = await pool.query<{ member_id: string }>(`SELECT i.member_id FROM member_identities i
@@ -325,12 +343,14 @@ export async function connectMemberFeed(connectionString: string) {
       // Ambiguous bindings are refused too; never choose a person's identity by row order.
       return result.rows.length === 1 ? result.rows[0]?.member_id : undefined;
     },
+    /** Give the position of the newest member change in this silo. */
     async head(silo: string) {
       check();
       const result = await pool.query<{ position: string }>(
         'SELECT COALESCE(MAX(position), 0) AS position FROM member_changes WHERE silo = $1', [silo]);
       return Number(result.rows[0]?.position);
     },
+    /** Say which rebuild of the members table is being read. */
     async generation() {
       check();
       const result = await pool.query<{ generation: string }>(
@@ -340,12 +360,14 @@ export async function connectMemberFeed(connectionString: string) {
       if (!Number.isSafeInteger(generation)) throw new Error('Members generation unavailable');
       return generation;
     },
+    /** Read up to 100 member changes after the given position. */
     async read(silo: string, since: number) {
       check();
       const result = await pool.query<{ position: string; member: unknown }>(
         'SELECT position, member FROM member_changes WHERE silo = $1 AND position > $2 ORDER BY position LIMIT 100', [silo, since]);
       return result.rows.map((row) => ({ position: Number(row.position), member: memberStateSchema.parse(row.member) }));
     },
+    /** Stop the feed and close its connections. */
     async close() {
       failed = true;
       listeners.clear();
@@ -365,10 +387,12 @@ export function connectMcpCatalogue(connectionString: string) {
   const pool = new PgPool(poolOptions);
   pool.on('error', () => undefined);
   return {
+    /** Read one server's current tool policy. */
     async tools(silo: string, serverId: string) {
       const result = await pool.query<{ policy: unknown }>('SELECT policy FROM mcp_catalogue WHERE silo = $1 AND server_id = $2', [silo, serverId]);
       return toolPolicySchema.parse(result.rows[0]?.policy);
     },
+    /** List the servers and tool modes registered in this silo. */
     async rows(silo: string) {
       const result = await pool.query<McpCatalogueRow>(`SELECT c.*,
         ARRAY_REMOVE(ARRAY_AGG(m.mode), NULL) AS modes
@@ -376,6 +400,7 @@ export function connectMcpCatalogue(connectionString: string) {
         WHERE c.silo = $1 GROUP BY c.silo, c.server_id ORDER BY c.position, c.server_id`, [silo]);
       return mapMcpCatalogueRows(result.rows);
     },
+    /** Close every connection in the pool. */
     close: () => pool.end(),
   };
 }
@@ -390,11 +415,13 @@ export function connectComputers(connectionString: string) {
   const pool = new PgPool(poolOptions);
   pool.on('error', () => undefined);
   return {
+    /** List the Computers in this silo. */
     async rows(silo: string) {
       const result = await pool.query<ComputerDbRow>(`SELECT assistant_id, owner_id, kind, computer_id,
         generation, status, changed_at FROM computers WHERE silo = $1 ORDER BY position, assistant_id`, [silo]);
       return mapComputerRows(result.rows);
     },
+    /** Close every connection in the pool. */
     close: () => pool.end(),
   };
 }

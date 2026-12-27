@@ -5,6 +5,7 @@
  */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
+/** Say whether the subject had a later event by the time of the snapshot. */
 async function advancedAtSnapshot(store: EventStore, subject: string, position: number,
   snapshot: number, deadline: number) {
   if (!Number.isSafeInteger(position) || position < 0 || position > snapshot) {

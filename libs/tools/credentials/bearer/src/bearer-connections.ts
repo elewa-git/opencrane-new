@@ -94,6 +94,7 @@ export async function identityTarget(store: EventStore, reference: IdentityLooku
   return { reviewDigest, locator, toolName, catalogueRevision, expiresAt };
 }
 
+/** Refuse a change based on an older version of the connection. */
 function requireCurrent(state: State, input: Command) {
   if (input.expectedSequence !== state.sequence) {
     throw new Error('Connection conflict');
@@ -119,6 +120,7 @@ export async function saveBearerConnection(store: EventStore, binding: Binding,
   const input = parsed.data;
   const profile = { siloId: binding.silo, userId: memberId,
     serverId: input.serverId, profileId: input.profileId };
+  /** Save while this profile is locked. */
   async function save() {
     return saveLocked(store, binding, memberId, custody, input, material);
   }
@@ -131,6 +133,7 @@ async function saveLocked(store: EventStore, binding: Binding, memberId: string,
   const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
   const state = foldConnection(rows);
   const operationId = connectionOperationId(binding.silo, subject, input.changeRef);
+  /** Find the event saved by an earlier attempt at this change. */
   function originalOperation(row: StoredEvent) {
     return row.event.id === operationId;
   }
@@ -220,6 +223,7 @@ export async function changePersonalConnection(store: EventStore, binding: Bindi
   return { status, sequence, changeRef: input.changeRef };
 }
 
+/** Load any earlier attempt, or check that the change still fits the saved history. */
 async function prepareControl(store: EventStore, silo: string,
   input: z.infer<typeof controlSchema>, profileSubject: string, subject: string,
   operationId: string) {
@@ -229,6 +233,7 @@ async function prepareControl(store: EventStore, silo: string,
     if (subject !== profileSubject) {
       rows = await history(store, subject, silo, performance.now() + 10_000);
     }
+    /** Find the event saved by an earlier attempt at this change. */
     function originalOperation(row: StoredEvent) {
       return row.event.id === operationId;
     }
@@ -249,6 +254,7 @@ async function prepareControl(store: EventStore, silo: string,
   }
 }
 
+/** Require the saved key named by the request. */
 function requireControlTarget(rows: StoredEvent[], input: z.infer<typeof controlSchema>) {
   const state = foldConnection(rows);
   if (state.status !== 'saved_unverified' || state.data?.userId !== input.userId ||
@@ -257,6 +263,7 @@ function requireControlTarget(rows: StoredEvent[], input: z.infer<typeof control
   }
 }
 
+/** Return an earlier result, or save the change while access still holds. */
 async function appendControl(store: EventStore, event: EventEnvelope, expectedSequence: number,
   fresh: Awaited<ReturnType<typeof authorityFence>>, original?: StoredEvent) {
   if (original) {

@@ -22,6 +22,7 @@ export async function rebuildAuditProjection(db: Db, source: EventSource, logger
       const before = (await tx.query('SELECT * FROM audit_entries ORDER BY silo, event_id')).rows;
       await tx.query('TRUNCATE audit_entries');
       await tx.query('DELETE FROM projection_events WHERE projection = $1', [auditTrail.name]);
+      /** Apply one range of events so the rebuild can pause at the live position and compare. */
       const apply = async (from: number, to: number) => {
         for await (const row of readEvents(source, from, to)) {
           await auditTrail.apply(tx, row.event, row.sequence);

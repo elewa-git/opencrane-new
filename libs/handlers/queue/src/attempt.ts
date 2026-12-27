@@ -52,7 +52,8 @@ export async function withinAttempt<T>(
   };
   let abort!: () => void;
   const aborted = new Promise<never>((_resolve, reject) => {
-    abort = () =>
+    abort = /** Stop waiting for the handler as soon as its attempt is cancelled. */
+      () =>
       reject(new Error("Handler attempt aborted", { cause: signal.reason }));
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) {

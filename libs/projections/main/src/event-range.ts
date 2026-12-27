@@ -27,7 +27,9 @@ export class EventReadTimeoutError extends Error {
 
 /** Interrupt a read that has waited too long for its next event. */
 function readTimeout(signal: AbortSignal) {
-  return new Promise<never>(function rejectOnTimeout(_resolve, reject) {
+  return new Promise<never>(
+    /** Turn the time limit into an error that the read can race against. */
+    function rejectOnTimeout(_resolve, reject) {
     /** Fail the read when its time limit passes. */
     function expired() {
       reject(new EventReadTimeoutError(signal.reason));

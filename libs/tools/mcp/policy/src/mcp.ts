@@ -94,6 +94,7 @@ async function savedToolPolicy(store: EventStore, silo: string, selected: Checke
     policy, revision: tool?.revision, name, args, ...review };
 }
 
+/** Read the server's policy with the events that support it. */
 async function readPolicyEvidence(store: EventStore, silo: string, server: string,
   deadline: number) {
   if (server === 'memory') {
@@ -104,6 +105,7 @@ async function readPolicyEvidence(store: EventStore, silo: string, server: strin
   return { rows, policy };
 }
 
+/** Read Memory's policy from its shorter saved history. */
 async function readMemoryPolicyEvidence(store: EventStore, silo: string, deadline: number) {
   const state = await readCatalogueState(store, silo, 'memory', deadline);
   if (state.policy.publication === undefined) {
@@ -119,6 +121,7 @@ async function readMemoryPolicyEvidence(store: EventStore, silo: string, deadlin
   return { rows, policy };
 }
 
+/** Check that the personal connection is the one this policy was reviewed for. */
 function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
   personal: PersonalToolContext | undefined, server: string, connection: string) {
   if (policy.accountMode !== 'personal' || !personal) return false;
@@ -144,6 +147,7 @@ export function toolDecision(
   }
   return { outcome: 'allow', reason: 'policy_allow' } as const;
 }
+/** Gather the reviewed details shown to the person who approves the call. */
 function reviewMetadata(rows: StoredEvent[], name: string,
   catalogue: ReturnType<typeof mcpServerDiscoveredDataSchema.parse> | null) {
   const discovery = mcpServerDiscoveredDataSchema.parse(catalogue);
@@ -277,6 +281,7 @@ function requireOfferedMode(mode: IncomingHttpHeaders['x-opencrane-tool-mode']) 
     throw new Error('MCP turn mode refused');
   }
 }
+/** Read the approval id from the request, refusing one that is malformed. */
 function expectedApprovalId(headers: IncomingHttpHeaders) {
   const value = headers['x-opencrane-approval-id'];
   if (value === undefined || value === '') return undefined;

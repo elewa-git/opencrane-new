@@ -34,6 +34,7 @@ export type FirstEventRead = {
 type FirstPosition = { sequence: number; eventId: string };
 const positions = new WeakMap<object, Map<string, FirstPosition>>();
 
+/** Give each store its own saved first positions, so stores never share them. */
 function firstPositions(store: object) {
   let entries = positions.get(store);
   if (!entries) {
@@ -43,6 +44,7 @@ function firstPositions(store: object) {
   return entries;
 }
 
+/** Save this position as the newest and drop the oldest once 64 are held. */
 function remember(entries: Map<string, FirstPosition>, key: string, row: StoredEvent) {
   entries.delete(key);
   const position = { sequence: row.sequence, eventId: row.event.id };
@@ -84,6 +86,7 @@ export async function readFirstEvent(store: Pick<EventStore, 'readStream'>,
   return creation;
 }
 
+/** Refuse a row that is not the creation event this request expects. */
 function requireCreation(row: StoredEvent, request: FirstEventRead,
   saved: FirstPosition | undefined, through: number | undefined) {
   if (row.event.silo !== request.silo || row.event.subject !== request.subject ||

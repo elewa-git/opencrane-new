@@ -49,6 +49,7 @@ type KindEntries = Map<string, Entry<unknown>>;
 const stores = new WeakMap<object, Map<string, KindEntries>>();
 const logRebuild = debuglog('opencrane-summary');
 
+/** Give each store and kind of summary its own saved entries. */
 function entriesFor(store: object, name: string): KindEntries {
   let kinds = stores.get(store);
   if (!kinds) {
@@ -63,6 +64,7 @@ function entriesFor(store: object, name: string): KindEntries {
   return entries;
 }
 
+/** Find or start the summary for one stream and mark it as the most recently used. */
 function entryFor<Summary>(store: object, silo: string, subject: string,
   kind: SummaryKind<Summary>): Entry<Summary> {
   const entries = entriesFor(store, kind.name);
@@ -84,6 +86,7 @@ function entryFor<Summary>(store: object, silo: string, subject: string,
   return entry;
 }
 
+/** Drop old summaries when this kind holds more than its size limit. */
 function applyBudget<Summary>(store: object, kind: SummaryKind<Summary>, entry: Entry<Summary>) {
   if (!kind.budget) return;
   entry.size = kind.budget.size(entry.summary);
@@ -106,6 +109,7 @@ function applyBudget<Summary>(store: object, kind: SummaryKind<Summary>, entry: 
   }
 }
 
+/** Let the next read start even when this one fails. */
 function finished(): void {
   // Always release the queue, and let the caller receive the original error.
 }
@@ -121,6 +125,7 @@ export function readStreamSummary<Summary, Result>(
   take: (summary: Summary, sequence: number) => Result,
 ): Promise<Result> {
   const entry = entryFor(store, silo, subject, kind);
+  /** Read the events saved since the last call and add them to the summary. */
   async function catchUp() {
     if (entry.sequence === 0) {
       logRebuild('Rebuilding %s summary for %s in silo %s', kind.name, subject, silo);
@@ -144,6 +149,7 @@ export function readStreamSummary<Summary, Result>(
   const result = entry.queue.then(catchUp);
   entry.queue = result.then(finished, finished);
   if (deadline === Infinity) return result;
+  /** Return the facts already chosen by the caller. */
   function readResult() {
     return result;
   }

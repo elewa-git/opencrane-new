@@ -77,6 +77,7 @@ function validEventWrite(event: EventEnvelope): boolean {
   return validMcpSnapshot(event);
 }
 
+/** Refuse a chat event whose ids do not match its stream. */
 function validConversationWrite(event: EventEnvelope): boolean {
   const stream = getEventDefinition(event.type)?.stream;
   if (stream !== 'conversation' && stream !== 'participation') {
@@ -112,6 +113,7 @@ function validConversationWrite(event: EventEnvelope): boolean {
   return true;
 }
 
+/** Accept a listed subject, or the wildcard for the event's own kind of stream. */
 function validExpectedSubject(command: AppendCommand, event: EventEnvelope): boolean {
   const expected = command.expectedSubject;
   if (expected === undefined || expected === event.subject) {
@@ -124,6 +126,7 @@ function validExpectedSubject(command: AppendCommand, event: EventEnvelope): boo
   return expected === category;
 }
 
+/** Refuse a Memory entry whose owner does not match its scope. */
 function validCurrentMemoryWrite(event: EventEnvelope): boolean {
   if (event.type !== 'memory.written' && event.type !== 'memory.corrected') {
     return true;
@@ -145,6 +148,7 @@ function validCurrentMemoryWrite(event: EventEnvelope): boolean {
   return value.data.keyId === expectedKeyId;
 }
 
+/** Accept only an explicit history check and a usable deadline. */
 function validHistoryCheck(command: AppendCommand): boolean {
   if (command.historyChecked !== undefined && command.historyChecked !== true) return false;
   const deadline = command.deadline;
@@ -152,6 +156,7 @@ function validHistoryCheck(command: AppendCommand): boolean {
   return Number.isFinite(deadline) && deadline >= 0;
 }
 
+/** Allow a position across the whole log only for the few events that depend on it. */
 function validGlobalPosition(command: AppendCommand, event: EventEnvelope) {
   const sequence = command.expectedGlobalSequence;
   if (sequence === undefined) {

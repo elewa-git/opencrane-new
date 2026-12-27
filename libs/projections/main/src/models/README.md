@@ -10,4 +10,4 @@ These files describe what the runner needs from its callers. They contain no rul
 - [event-source.model.ts](event-source.model.ts) — Where events come from and how a failed read is
   retried
 
-[Verification](../../README.robot.md#verification)
+[Test dependencies](../../README.robot.md#test-dependencies)

@@ -38,6 +38,7 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
   };
 }
 
+/** Decide which kind of session this turn belongs to. */
 function sessionKind(input: SessionConfigurationInput): SessionConfiguration['kind'] {
   if (input.conversation.routinePreparation !== undefined) {
     return 'routine';
@@ -51,6 +52,7 @@ function sessionKind(input: SessionConfigurationInput): SessionConfiguration['ki
   return 'personal';
 }
 
+/** Decide whether the turn may use Memory. Shared and routine turns stay restricted. */
 function sessionExecutionMode(input: SessionConfigurationInput,
   kind: SessionConfiguration['kind']): SessionConfiguration['executionMode'] {
   if (input.requestedMode === 'memory_free') {
@@ -62,6 +64,7 @@ function sessionExecutionMode(input: SessionConfigurationInput,
   return 'memory_free';
 }
 
+/** Decide whose budget pays for this kind of session. */
 function sessionPayer(kind: SessionConfiguration['kind']): SessionConfiguration['payer'] {
   if (kind === 'routine' || kind === 'shared_child') {
     return 'root_allowance';
@@ -87,6 +90,7 @@ function sessionContext(kind: SessionConfiguration['kind'],
   return SessionContext.Thread;
 }
 
+/** Decide whether the turn may use reviewed tools. */
 function sessionTools(kind: SessionConfiguration['kind'],
   personal: boolean): SessionConfiguration['tools'] {
   if (kind === 'routine') {
