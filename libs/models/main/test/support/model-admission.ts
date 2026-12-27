@@ -16,7 +16,7 @@ import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveC
   from '../../src/decision-activity.ts';
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
 import { modelPermission } from '../../src/admission/providers/decision-provider.ts';
-import { providerSecretRef } from '../../src/selection/providers/providers.ts';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz-turns/binding';
 
 const silo = 'one';

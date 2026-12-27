@@ -2947,7 +2947,7 @@ use the last returned id as the optional `after` cursor. Member choices include
 active members only. Group counts use current joined membership rows. Assistant
 choices use assistant creation events and contain no private conversation data.
 After checking access, Server captures the latest event position. Both lists use
-[Models](../../libs/models/main/src/admission/access-projection.ts) to show
+[Models](../../libs/models/access/src/access-projection.ts) to show
 whether the member, group and model access tables have all reached it. A missing
 checkpoint counts as zero. Server checks access once before loading each list.
 
@@ -3068,7 +3068,7 @@ may still be running. Every reply uses `cache-control: no-store`.
 [Admin](../../libs/admin/requests/README.robot.md) checks session, silo, Origin
 and current member identity for all ten [settings routes](../../libs/admin/permissions/src/models/access-routes.ts).
 Its grant responses use the same
-[error classes](../../libs/models/main/src/admission/access-change-errors.ts)
+[error classes](../../libs/models/access/src/access-change-errors.ts)
 for model and tool grants. A target conflict returns 409.
 An uncertain change returns 503. The caller can check the original command reference.
 
@@ -4247,7 +4247,7 @@ renewed pass cannot reopen the stopped turn. Native execution remains disabled.
 
 The provider route table exposes the [switch-on command](../../docs/api/providers.md#switching-on-managed-calls).
 It uses the existing session, organisation, Origin and error handling.
-[Models](../../libs/models/main/src/selection/providers/provider-change.ts) also
+[Models](../../libs/models/providers/changes/src/provider-change.ts) also
 looks up the saved marker on the silo budget stream and checks provider management
 permission and its creation receipt. The status route checks current administrator
 access again before returning a saved result or a missing receipt. A missing receipt

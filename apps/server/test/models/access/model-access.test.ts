@@ -7,7 +7,7 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAccessReceiptSchema } from '@opencrane/protocol-models-access';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { models } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { groups, readGroups } from '@opencrane/projections-people-groups';

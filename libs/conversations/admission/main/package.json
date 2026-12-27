@@ -30,7 +30,7 @@
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/isolation-workloads-readiness": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-groups": "0.1.0",
     "@opencrane/people-ownership": "0.1.0",

@@ -15,7 +15,7 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 ## Grant changes
 
 After an Owner or Admin asks to see grants or candidates, Server checks access
-and records the latest event position. [List progress](access-projection.ts)
+and records the latest event position. [List progress](../../../access/src/access-projection.ts)
 uses the smallest checkpoint across `members`, `groups` and `model-access`, or
 zero if a checkpoint is missing. The list shows `applying` until every table
 has reached the recorded position. Each grant compares its own position with
@@ -23,7 +23,7 @@ the same checkpoint. The grant source is `direct`, `group` or `assistant`.
 
 [Admin](../../../../admin/permissions/src/models/access-routes.ts) handles both
 model and tool grants. Its error checks use the same
-[classes](access-change-errors.ts) as the operations that save them.
+[classes](../../../access/src/access-change-errors.ts) as the operations that save them.
 A `TargetConflict` gives a reason for refusal. `ChangeUnknown` means the
 server cannot confirm the outcome, so the administrator needs the original
 command reference to check the result.
@@ -801,7 +801,7 @@ owners. Removed members get no grants from older creation events. Existing grant
 and revocations remain unchanged. Tests are `actor.test.ts`, `loss-backfill.test.ts`
 and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.test.ts`.
 
-[Provider bindings](../selection/providers/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
+[Provider bindings](../../../providers/changes/src/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
 It shares [the routine presence check](../../../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)

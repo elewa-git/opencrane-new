@@ -22,7 +22,7 @@ import { providerRoutinePresence } from '@opencrane/projections/provider-routine
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerSecretRef, providerStatus,
-} from './providers.ts';
+} from '@opencrane/models-providers-registry';
 
 const sequence = z.int().nonnegative();
 const automaticDefaultCommandId = 'system:seed-provider-default';

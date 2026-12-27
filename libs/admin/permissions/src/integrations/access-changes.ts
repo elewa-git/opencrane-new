@@ -7,13 +7,13 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
-  from '@opencrane/models/providers';
+  from '@opencrane/models-providers-registry';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
-import { TargetConflict } from '@opencrane/models/access-change-errors';
+import { TargetConflict } from '@opencrane/models-access/errors';
 import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';
 

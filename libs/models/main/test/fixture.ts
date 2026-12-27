@@ -36,7 +36,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { reviewToolPolicy } from '@opencrane/tools-review/policy';
-import { modelGrantHandler } from '../src/grants.ts';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { budgets } from '@opencrane/budgets-accounting';
 import { ingestUsage } from '../src/admission/gateway.ts';

@@ -11,7 +11,7 @@ import {
 } from '@opencrane/events-egress/domains';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
-import { ProviderConflict } from '@opencrane/models/providers';
+import { ProviderConflict } from '@opencrane/models-providers-registry';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
 } from '@opencrane/people-access/member-authority';

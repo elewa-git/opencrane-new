@@ -67,7 +67,7 @@ or whether one was created.
 
 [Computers](../../computers/lifecycle/src/lifecycle.ts) checks the saved choice
 and membership before creating the assistant. [Welcome](../../agents/personal/onboarding/welcome/src/welcome.ts)
-verifies the saved creation record. [Models](../../models/main/src/grants.ts)
+verifies the saved creation record. [Models](../../models/access/src/grants.ts)
 checks membership, completion and the assistant's owner before granting the
 assistant access to personal Memory.
 

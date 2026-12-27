@@ -6,10 +6,11 @@ import { sameToolChanges } from './catalogue-grant-move.mjs';
 import { eventWriters } from './event-writers.mjs';
 import { hasExactImports, sameDeclarations, sameToolReads } from './whole-stream-moves.mjs';
 
-const modelErrors = 'libs/models/main/src/admission/access-change-errors.ts';
-const modelsManifest = 'libs/models/main/package.json';
+const modelErrors = 'libs/models/access/src/access-change-errors.ts';
+const accessManifest = 'libs/models/access/package.json';
+const registryManifest = 'libs/models/providers/registry/package.json';
 const errorNames = new Set(['ChangeUnknown', 'TargetReason', 'TargetConflict']);
-const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';";
+const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models-access/errors';";
 const modelImports = `import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -19,7 +20,7 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models-providers-registry';
 import { models } from '@opencrane/models-pricing';
 ${importErrors}
 import { readActiveMember } from '@opencrane/people-access/member-authority';
@@ -35,12 +36,14 @@ function sameModelChanges(original, handler)
 {
   if (!existsSync(modelErrors) || readAtBase(modelErrors) !== undefined)
     return false;
-  if (!existsSync(modelsManifest))
+  if (!existsSync(accessManifest) || !existsSync(registryManifest))
     return false;
-  const manifest = JSON.parse(readFileSync(modelsManifest, 'utf8'));
-  if (manifest.name !== '@opencrane/models' ||
-      manifest.exports?.['./access-change-errors'] !== './src/admission/access-change-errors.ts' ||
-      manifest.exports?.['./providers'] !== './src/selection/providers/providers.ts')
+  const access = JSON.parse(readFileSync(accessManifest, 'utf8'));
+  const registry = JSON.parse(readFileSync(registryManifest, 'utf8'));
+  if (access.name !== '@opencrane/models-access' ||
+      access.exports?.['./errors'] !== './src/access-change-errors.ts' ||
+      registry.name !== '@opencrane/models-providers-registry' ||
+      registry.exports?.['.'] !== './src/providers.ts')
     return false;
 
   const errors = readFileSync(modelErrors, 'utf8');

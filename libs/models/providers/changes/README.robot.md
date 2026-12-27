@@ -1,7 +1,27 @@
-# Provider selection contracts
+# Provider Lifecycle Changes
 
-For people, read [README.md](README.md) first.
-See the [Models contracts](../../../README.robot.md) for related topics and [test setup](../../../README.robot.md#run-and-test).
+[Provider Lifecycle Changes](README.md)
+
+## Public imports
+
+| Import | Source |
+| --- | --- |
+| `@opencrane/models-providers-changes/bindings` | [src/provider-bindings.ts](src/provider-bindings.ts) |
+| `@opencrane/models-providers-changes/change` | [src/provider-change.ts](src/provider-change.ts) |
+| `@opencrane/models-providers-changes/retirement` | [src/provider-retirement-preview.ts](src/provider-retirement-preview.ts) |
+| `@opencrane/models-providers-changes/switch-on` | [src/provider-switch-on.ts](src/provider-switch-on.ts) |
+
+## Contract
+
+- Command handlers such as `providerBindingCommand`, `providerRetirementPreview` and
+  `providerSwitchOn` rebuild authoritative state from saved event history alongside read
+  projections.
+- Recovery prefers a saved switch to managed calls when another change reused the same command
+  ID and reports permission and content reader progress separately.
+- Replacement checks in `providerRetirementPreview` are bounded by count and elapsed time and
+  detect changes to the reviewed payer or spending limits.
+
+See the [Models contracts](../../main/README.robot.md) for related topics and [test setup](../../main/README.robot.md#run-and-test).
 
 ## Reading a saved provider change
 
@@ -10,14 +30,14 @@ an append receipt. Compare the checked fields independently of their order in
 the stored object. A missing reservation on a free check can appear as an
 omitted field. Keep the order of selected models and reject different values.
 
-Use the [file reference](../../../../../secrets/files/src/reference.ts) when
+Use the [file reference](../../../secrets/files/src/reference.ts) when
 validating a key command. The digest still covers the silo, provider and command
 in that order. Server creates the reference after checking the member.
 
-[The provider reader](provider-change.ts) looks up the provider history and
+[The provider reader](src/provider-change.ts) looks up the provider history and
 a saved switch to managed calls using the same deadline. Prefer that switch
 if a later edit reused the command id. Check management permission before
-returning a switch receipt. [Server](../../../../../../apps/server/src/providers/routes.ts)
+returning a switch receipt. [Server](../../../../apps/server/src/providers/routes.ts)
 checks administrator access again before replying.
 
 Compare the read table position with the receipt position. Report permission
@@ -47,3 +67,10 @@ marks assistant dependencies unavailable if that work is incomplete. Pages
 carry provider and routine positions. Routine absence is checked again after
 candidate work. Current admin access is checked again before the reply. The
 retirement command remains later work.
+
+## Verification
+
+```sh
+nice -n 10 npm run typecheck -w libs/models/providers/changes
+nice -n 10 npx vitest run libs/models/providers/changes/test
+```

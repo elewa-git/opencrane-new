@@ -25,7 +25,7 @@ prices each category of tokens.
 Model selection reads the active list, while the spending code uses earlier lists to check
 older receipts.
 
-[Model selection](../../main/src/selection/README.md) uses the active list.
+[Model selection](../../routing/README.md) uses the active list.
 [Spending](../../main/src/budgets/README.md) checks earlier receipts.
 Both import [model pricing](../README.md) directly.
 

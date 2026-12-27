@@ -1,0 +1,44 @@
+{
+  "name": "@opencrane/models-providers-changes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which assignments a provider change affects before applying it.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./bindings": "./src/provider-bindings.ts",
+    "./retirement": "./src/provider-retirement-preview.ts",
+    "./switch-on": "./src/provider-switch-on.ts",
+    "./change": "./src/provider-change.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-budgets-records": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-models-providers": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-chat-default": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

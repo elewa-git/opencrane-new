@@ -5,10 +5,10 @@ import { assert, it } from 'vitest';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-import { commandBody } from '../src/selection/providers/provider-change.ts';
+import { commandBody } from '../src/provider-change.ts';
 import {
   ProviderConflict, providerCommandSchema, providerSecretRef, reconcileProvider,
-} from '../src/selection/providers/providers.ts';
+} from '@opencrane/models-providers-registry';
 
 /** Keep the recorded examples independent of changes to the command and event definitions. */
 const ProviderExample = {

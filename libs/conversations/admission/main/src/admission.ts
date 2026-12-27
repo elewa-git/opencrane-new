@@ -9,7 +9,7 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import { turnBudgetStop } from '@opencrane/budgets-stops/turn';
-import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { MemberAccessRefused, activeMember } from '@opencrane/people-access/member-authority';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { currentMembership } from '@opencrane/people-ownership/state';

@@ -9,7 +9,7 @@ import {
   providerHistory,
   providerSecretRef,
   ProviderRefused,
-} from '../src/selection/providers/providers.ts';
+} from '@opencrane/models-providers-registry';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

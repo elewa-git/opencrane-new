@@ -37,7 +37,7 @@ import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import {
   appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission,
-} from '../../selection/providers/providers.ts';
+} from '@opencrane/models-providers-registry';
 import type {
   ApprovedCheck, AttemptOutcome, CheckResult, FailureOutcome, PaidOutcome, PricedCheck,
   ProviderCommand, ProviderDispatch, UnsentOutcome, Verification,

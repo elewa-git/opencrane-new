@@ -24,7 +24,7 @@ import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people-ownership/state';
 import { createLogger } from '@opencrane/observability';

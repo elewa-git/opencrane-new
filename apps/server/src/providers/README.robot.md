@@ -34,7 +34,7 @@ See [hosted configuration](../../../../libs/models/main/README.robot.md#chatgpt-
 ## Saved provider changes
 
 [Server](routes.ts) passes the provider, command id, member and a ten-second
-history deadline to [Models](../../../../libs/models/main/src/selection/providers/provider-change.ts).
+history deadline to [Models](../../../../libs/models/providers/changes/src/provider-change.ts).
 Check current administrator access again before sending a 200 or a 404.
 A later key change can make a saved verification invalid. Keep that result
 separate from the progress of the provider table and of permission updates.
@@ -84,7 +84,7 @@ describes the positions, cancellation and receipt handling.
 `POST /api/org/providers/:providerId/switch-on` checks the session and origin,
 then the provider id and [switch-on command](../../../../libs/protocol/models/chat-default/src/chat-default.ts).
 A malformed command returns HTTP 400 without reading provider history.
-[Models](../../../../libs/models/main/src/admission/providers/provider-switch-on.ts)
+[Models](../../../../libs/models/providers/changes/src/provider-switch-on.ts)
 checks the saved positions, outstanding charges and current permissions before saving a change.
 
 ## Retirement preview

@@ -13,7 +13,7 @@ import type { BudgetActor } from '../../budgets/actor.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import {
   ProviderConflict, ProviderRefused, ProviderUnpriced,
-} from '../../selection/providers/providers.ts';
+} from '@opencrane/models-providers-registry';
 import { verifyProviderCapability } from './provider-permission.ts';
 import type { ProviderRouteOptions } from './provider-routes.types.ts';
 import { admitProviderVerification, runProviderVerification } from './provider-verification.ts';

@@ -11,7 +11,7 @@ import type { Query } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
-import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
+import { queuedPersonalPayer } from '@opencrane/models-providers-turns';
 import { applyBudget, budgetStopId } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';

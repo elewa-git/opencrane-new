@@ -346,12 +346,12 @@
       "count": 1
     }
   },
-  "libs/models/main/src/selection/providers/provider-retirement-preview.ts": {
+  "libs/models/providers/changes/src/provider-retirement-preview.ts": {
     "max-params": {
       "count": 8
     }
   },
-  "libs/models/main/src/selection/providers/providers.ts": {
+  "libs/models/providers/registry/src/providers.ts": {
     "max-params": {
       "count": 1
     }

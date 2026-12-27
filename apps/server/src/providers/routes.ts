@@ -23,12 +23,12 @@ import {
   providerHistory,
   providerSecretRef,
   providerPermission,
-} from '@opencrane/models/providers';
-import { readChange, commandBody, providerRow } from '@opencrane/models/provider-change';
-import { providerDrainCommand, providerDrainStatus } from '@opencrane/models/provider-drain';
-import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
-import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
-import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
+} from '@opencrane/models-providers-registry';
+import { readChange, commandBody, providerRow } from '@opencrane/models-providers-changes/change';
+import { providerDrainCommand, providerDrainStatus } from '@opencrane/models-providers-turns/drain';
+import { providerSwitchOn } from '@opencrane/models-providers-changes/switch-on';
+import { providerBindingCommand, providerDependencies } from '@opencrane/models-providers-changes/bindings';
+import { providerRetirementPreview } from '@opencrane/models-providers-changes/retirement';
 import { requestProviderVerification } from '@opencrane/models/provider-verification';
 import { verificationReply } from '@opencrane/protocol-models-provider-checks';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';

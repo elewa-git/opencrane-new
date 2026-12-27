@@ -23,6 +23,8 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/memory-preparation": "0.1.0",
+    "@opencrane/models-access": "0.1.0",
+    "@opencrane/models-providers-changes": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/people-ownership": "0.1.0",
     "@opencrane/agents-personal-onboarding-completion": "0.1.0",

@@ -45,9 +45,9 @@ Check permission again before making the connection and while it stays open.
   budget or provider service has checked the signature.
 - [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
 - [private-callers.ts](../../../../computers/private-callers/src/private-callers.ts) keeps a private turn tied to its computer thread.
-- [Grant lists](access-projection.ts) show where each permission came from and
+- [Grant lists](../../../access/src/access-projection.ts) show where each permission came from and
   whether the tables include the latest changes.
-- [Grant errors](access-change-errors.ts) distinguish a conflict from an uncertain change.
+- [Grant errors](../../../access/src/access-change-errors.ts) distinguish a conflict from an uncertain change.
 - [Provider checks](providers/README.md) check readiness and the payer for each turn.
 - [Personal ChatGPT plans](chatgpt/README.md) check the account, offer and provider reply.
 - [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.

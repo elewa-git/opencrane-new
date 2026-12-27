@@ -45,6 +45,7 @@
     "@opencrane/handlers-recovery": "0.1.0",
     "@opencrane/isolation-workloads-kubernetes": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",

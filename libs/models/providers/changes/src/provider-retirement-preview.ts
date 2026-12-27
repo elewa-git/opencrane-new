@@ -16,7 +16,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { ProviderConflict, ProviderRefused, providerPermission,
-  providerSecretRef } from './providers.ts';
+  providerSecretRef } from '@opencrane/models-providers-registry';
 import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';
 
 const sequence = z.int().nonnegative();

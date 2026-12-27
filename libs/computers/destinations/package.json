@@ -24,7 +24,7 @@
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/isolation-network-egress": "0.1.0",
-    "@opencrane/models": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-ownership": "0.1.0",
     "@opencrane/protocol-computers-destinations": "0.1.0"

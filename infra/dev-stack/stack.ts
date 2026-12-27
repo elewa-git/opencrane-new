@@ -24,7 +24,7 @@ import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz/client';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
+import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';

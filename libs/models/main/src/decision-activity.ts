@@ -11,7 +11,7 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import { invalidatesApproval } from './approval-invalidation.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz-checks/authority';
-import { managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
+import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { decisionChatSummary } from './admission/decision-summary.ts';

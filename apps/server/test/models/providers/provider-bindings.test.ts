@@ -16,9 +16,9 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { createLogger } from '@opencrane/observability';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
-import { providerSecretRef } from '@opencrane/models/providers';
-import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { providerDefaultHandler } from '@opencrane/models-providers-changes/bindings';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
+import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { modelBindingSchema } from '@opencrane/protocol-models-usage';
 import {
   providerBindingPositionsSchema,

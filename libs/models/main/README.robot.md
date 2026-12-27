@@ -13,11 +13,11 @@ append cannot produce a permit or a second denial record.
 ## Checking grant results
 
 For lists, use `projectionCheckpoint`, `projectionStatus` and `publicGrantRow`
-from `@opencrane/models/access-projection`. [Grant progress](src/admission/access-projection.ts)
+from `@opencrane/models-access/projection`. [Grant progress](../access/src/access-projection.ts)
 compares table updates with a saved event position. Server checks access first.
 
-Use the [shared errors](src/admission/access-change-errors.ts) through
-`@opencrane/models/access-change-errors`. The [grant routes](../../admin/requests/src/permission-routes.ts)
+Use the [shared errors](../access/src/access-change-errors.ts) through
+`@opencrane/models-access/errors`. The [grant routes](../../admin/requests/src/permission-routes.ts)
 match the same classes for both models and tools, so an uncertain write
 does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
 
@@ -28,7 +28,7 @@ This guide covers [tool access](#per-tool-policy-p3-1), [catalogue updates](#pub
 and [hosted tools](#hosted-image-admission-receipts).
 
 - [Model admission](src/admission/README.robot.md) covers turn access, Memory and web connections.
-- [Provider selection](src/selection/providers/README.robot.md) covers saved changes,
+- [Provider selection](../providers/changes/README.robot.md) covers saved changes,
   the last key check and retirement previews.
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](../../budgets/accounting/README.md) describes the current charge shown in change history.

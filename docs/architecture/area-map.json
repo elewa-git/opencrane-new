@@ -325,7 +325,11 @@
         {
           "name": "Model selection",
           "paths": [
-            "libs/models/main/src/selection/",
+            "libs/models/access/src/",
+            "libs/models/providers/changes/src/",
+            "libs/models/providers/registry/src/",
+            "libs/models/providers/turns/src/",
+            "libs/models/routing/src/",
             "libs/models/pricing/src/"
           ]
         },
@@ -334,6 +338,7 @@
           "paths": [
             "libs/models/decision-audit/src/",
             "libs/models/decision-request/src/",
+            "libs/models/requests/src/",
             "libs/models/main/src/admission/"
           ]
         },

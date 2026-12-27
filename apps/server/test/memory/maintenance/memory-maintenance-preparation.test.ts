@@ -19,7 +19,7 @@ import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { providerSecretRef } from '@opencrane/models/providers';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';

@@ -28,7 +28,7 @@ import { applyProvider, retirementBinding, type ProviderState } from '@opencrane
 import { models } from '@opencrane/models-pricing';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
-  providerReceipt, reconcileProvider } from '../../selection/providers/providers.ts';
+  providerReceipt, reconcileProvider } from '@opencrane/models-providers-registry';
 
 type Choice = z.infer<typeof providerBindingSchema> & { automatic: boolean };
 type Configuration = {

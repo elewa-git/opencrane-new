@@ -97,7 +97,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
 ## What it is responsible for
 
 - Choose a model for the task and check that its provider can receive the request.
-- Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
+- Report [provider readiness and saved changes](../providers/changes/src/provider-change.ts)
   when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
 - Rebuild [profile history](../../tools/credentials/history/README.md) before replacing a key.
@@ -115,7 +115,7 @@ It waits for HTTPS to verify the site while the permission is still valid.
 - Ask [Budget accounting](../../budgets/accounting/README.md) to check the charge when
   resolving a disputed call.
 - Show [Admin](../../admin/permissions/src/models/access-routes.ts)
-  [where a grant came from](src/admission/access-projection.ts) and whether the
+  [where a grant came from](../access/src/access-projection.ts) and whether the
   list has caught up. Report a refused change or a result that still needs checking.
 - Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,
   one-use approvals and personal account before a call.

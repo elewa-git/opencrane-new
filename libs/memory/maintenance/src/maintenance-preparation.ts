@@ -24,7 +24,7 @@ import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { ProviderBindingState } from '@opencrane/events-models-providers/choices';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { PreparationOutcome } from '@opencrane/memory-preparation/request';
-import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { maintenanceDispatch } from '@opencrane/protocol-memory-receipts/values';
 
 import { admitMaintenanceRoot, MaintenanceRootRefused } from './maintenance-root.ts';

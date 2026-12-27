@@ -18,7 +18,7 @@ Choose a model, check access before sending and account for usage afterwards.
 
 ## Main files
 
-- [Selection](selection/README.md) covers the task default, saved model choices and prices.
+- [Selection](../../routing/README.md) covers the task default, saved model choices and prices.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
   to [decision.ts](decision.ts). It verifies the turn, prepares any private context

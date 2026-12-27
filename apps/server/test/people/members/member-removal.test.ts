@@ -9,7 +9,7 @@ import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz-fixture';
 import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { ownershipConfirmationHandler } from '@opencrane/people-ownership/confirmation';
 import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people-ownership/state';

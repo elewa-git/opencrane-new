@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
-import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { providerTurnAdmission } from '@opencrane/models-providers-turns';
 import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { directory, readEnv } from './config.ts';

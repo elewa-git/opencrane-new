@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
-import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
+import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';

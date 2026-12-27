@@ -12,7 +12,7 @@ import {
   publicGrantRow,
   projectionCheckpoint,
   projectionStatus,
-} from '@opencrane/models/access-projection';
+} from '@opencrane/models-access/projection';
 import { models } from '@opencrane/models-pricing';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';

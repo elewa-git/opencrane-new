@@ -3,8 +3,8 @@ import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler'
 import { scanConnections } from '@opencrane/tools-accounts-maintenance/scan';
 import { connectionCleanupHandler } from '@opencrane/tools-accounts-maintenance/cleanup';
 import { budgets } from '@opencrane/budgets-accounting';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
-import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
+import { providerDefaultHandler } from '@opencrane/models-providers-changes/bindings';
 import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { ownershipSeedHandler } from '@opencrane/people-ownership/state';

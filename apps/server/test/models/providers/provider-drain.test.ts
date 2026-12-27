@@ -14,7 +14,7 @@ import { providers } from '@opencrane/projections-models-providers';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { createLogger } from '@opencrane/observability';
-import { providerSecretRef } from '@opencrane/models/providers';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 import type { ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 import { testAuthConfig } from '@opencrane/auth-fixture';

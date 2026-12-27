@@ -18,8 +18,8 @@ import { routines } from '@opencrane/projections/routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';
 import { createLogger } from '@opencrane/observability';
-import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
-import { providerHistory, providerSecretRef } from '@opencrane/models/providers';
+import { providerDefaultHandler } from '@opencrane/models-providers-changes/bindings';
+import { providerHistory, providerSecretRef } from '@opencrane/models-providers-registry';
 import { providerForbiddenSchema } from '@opencrane/protocol-models-providers/refusals';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 

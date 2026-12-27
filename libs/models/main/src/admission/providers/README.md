@@ -24,9 +24,9 @@ managed calls. Refuse the change while earlier spending remains unsettled.
   [Verification types](provider-verification.types.ts) distinguish a skipped test from an unsent or paid attempt.
   The [verification agent](../../../../../agents/verification/README.md) sends the paid request.
   Both use the [same contract](../../../../../protocol/models/verification/README.md).
-- [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.
-- [provider-switch-on.ts](provider-switch-on.ts) checks open work and unsettled spending.
-- [provider-turns.ts](provider-turns.ts) finds the payer and provider choice for a turn.
+- [provider-drain.ts](../../../../providers/turns/src/provider-drain.ts) pauses new work before switch-on.
+- [provider-switch-on.ts](../../../../providers/changes/src/provider-switch-on.ts) checks open work and unsettled spending.
+- [provider-turns.ts](../../../../providers/turns/src/provider-turns.ts) finds the payer and provider choice for a turn.
 - [decision-provider.ts](decision-provider.ts) checks the connection again before a call.
 
 ## How it connects
@@ -37,7 +37,7 @@ saved provider choice to prepare each turn.
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
 the admin's switch-on request.
 [Conversations](../../../../../conversations/admission/main/src/admission.ts)
-uses the saved [provider choices](../../selection/providers/README.md) to prepare
+uses the saved [provider choices](../../../../providers/README.md) to prepare
 each turn. The [decision service](../../decision.ts) checks the call before using
 a provider key from [Secrets](../../../../../secrets/README.md).
 

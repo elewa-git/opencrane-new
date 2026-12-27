@@ -9,7 +9,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { providerSecretRef } from '../src/selection/providers/providers.ts';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { startTestDecision } from './support/test-decision.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';

@@ -5,7 +5,7 @@ import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';
 import { fga, fixture } from '@opencrane/models/testing';

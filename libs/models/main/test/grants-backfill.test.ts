@@ -2,7 +2,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { modelGrantHandler } from '../src/grants.ts';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';

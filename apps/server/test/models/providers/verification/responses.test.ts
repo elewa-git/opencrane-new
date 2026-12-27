@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
-import { providerSecretRef } from '@opencrane/models/providers';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

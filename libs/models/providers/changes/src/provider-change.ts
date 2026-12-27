@@ -10,8 +10,8 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { ProviderStatus, unconfirmedProviderCheck } from '@opencrane/protocol-models-providers/settings';
 
-import { providerSwitchOnChange } from '../../admission/providers/provider-switch-on.ts';
-import { providerReceipt, providerHistory, providerPermission, providerStatus } from './providers.ts';
+import { providerSwitchOnChange } from './provider-switch-on.ts';
+import { providerReceipt, providerHistory, providerPermission, providerStatus } from '@opencrane/models-providers-registry';
 
 const text = z.string();
 const outcomeSchema = providerChangeReceiptSchema.shape.outcome;

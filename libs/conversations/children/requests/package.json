@@ -36,6 +36,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/models-routing": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-groups": "0.1.0",

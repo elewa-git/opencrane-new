@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '@opencrane/authz-checks/authority';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { providerSecretRef } from '../src/selection/providers/providers.ts';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { envelope } from '@opencrane/event-store/model-event';
 
 function activityEvent(id: string, subject: string, type: string) {

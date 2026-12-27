@@ -5,13 +5,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
-  from '@opencrane/models/providers';
+  from '@opencrane/models-providers-registry';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models-access/errors';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 

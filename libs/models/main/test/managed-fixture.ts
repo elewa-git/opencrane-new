@@ -4,9 +4,9 @@ import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
-import { providerSecretRef } from '../src/selection/providers/providers.ts';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { startTestDecision } from './support/test-decision.ts';
-import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';
+import { providerSwitchOn } from '@opencrane/models-providers-changes/switch-on';
 import { envelope } from '@opencrane/event-store/model-event';
 
 export const choice = { providerId: 'primary', bindingSequence: 42 };

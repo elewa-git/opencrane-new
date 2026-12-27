@@ -20,7 +20,7 @@ import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { sessionCookie } from '@opencrane/auth-fixture';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz-fixture';
-import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { computers } from '@opencrane/projections-computers';

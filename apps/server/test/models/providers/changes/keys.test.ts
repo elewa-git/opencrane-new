@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
-import { providerSecretRef } from '@opencrane/models/providers';
+import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { event } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';

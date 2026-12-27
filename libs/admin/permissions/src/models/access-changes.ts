@@ -9,9 +9,9 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models-providers-registry';
 import { models } from '@opencrane/models-pricing';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models-access/errors';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,

@@ -16,7 +16,7 @@ import { managedProviderCallsEnabled } from './provider-turns.ts';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerStatus, reconcileProvider,
-} from '../../selection/providers/providers.ts';
+} from '@opencrane/models-providers-registry';
 
 const commandSchema = z.object({
   commandId: providerIdSchema, action: z.enum(['start', 'cancel']),

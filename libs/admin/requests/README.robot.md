@@ -54,7 +54,7 @@ bodies with 413 before the handler runs.
 - Return 503 `unknown` for `ChangeUnknown`. Check the original command id before retrying.
 - Return 503 `unavailable` for other failures. Leave private details out of the response.
 
-Import the original [grant error classes](../../models/main/src/admission/access-change-errors.ts)
+Import the original [grant error classes](../../models/access/src/access-change-errors.ts)
 so the same instances are recognised across applications.
 
 ## Verification

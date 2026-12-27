@@ -5,7 +5,7 @@ import { testBody, verificationAgentId } from '@opencrane/protocol-models-verifi
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 
 import type { BudgetActor } from '../../budgets/actor.ts';
-import { ProviderRefused } from '../../selection/providers/providers.ts';
+import { ProviderRefused } from '@opencrane/models-providers-registry';
 import type { DecisionIssuer } from '../decision-operations.types.ts';
 import type { Verification } from './provider-verification.types.ts';
 
