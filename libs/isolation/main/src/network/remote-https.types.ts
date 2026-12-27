@@ -11,6 +11,8 @@ export interface RemoteSendDeadline
   readonly deadline: number;
   /** Refuse to send at or after this UTC time in milliseconds since the Unix epoch. */
   readonly expiresAt: number;
+  /** Cancel an unsent request if the caller disconnects while TLS is pending. */
+  readonly signal?: AbortSignal;
 }
 
 /** Use the caller's resolver, HTTPS connection and time limit for one remote service. */
