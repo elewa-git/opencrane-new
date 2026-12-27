@@ -8,11 +8,9 @@ import { registerHandler } from '@opencrane/handlers/registration';
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
+import type { ConnectionCleanupStore } from './options.types.ts';
 import { reconcileConnectionStage } from './connection-reconciliation.ts';
-
-type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;
 
 /** Check the recorded change and its owner before considering earlier credentials. */
 function confirmedChange(rows: StoredEvent[], trigger: EventEnvelope) {
@@ -63,7 +61,7 @@ function savedStages(rows: StoredEvent[]) {
 
 /** Clean saved replacements in live workers. Replay only rebuilds the connection fold. */
 export function connectionCleanupHandler(store: EventStore, db: Pick<Db, 'lock'>,
-  custody: Custody, silo: string) {
+  custody: ConnectionCleanupStore, silo: string) {
   /** Ignore changes from another silo and leave provider revocation to its own worker. */
   async function cleanup(trigger: EventEnvelope) {
     try {

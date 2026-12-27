@@ -12,6 +12,12 @@ import type { PersonalKeyDependencies } from '@opencrane/tools-credentials-perso
 
 type Store = ReturnType<typeof connectionCustody>;
 
+/** Reconcile one private copy against its saved account without reading the credential. */
+export type ConnectionCleanupStore = Pick<Store, 'recover' | 'remove' | 'retire'>;
+
+/** Allow the scheduled scan to find private copies before applying the same cleanup rules. */
+export type ConnectionScanStore = ConnectionCleanupStore & Pick<Store, 'candidates'>;
+
 /** Bind the sign-in attempt to the member’s profile lock. */
 export interface PersonalOAuthDependencies
 {

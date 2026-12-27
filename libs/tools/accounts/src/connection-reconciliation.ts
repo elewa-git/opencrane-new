@@ -6,17 +6,16 @@ import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage, CustodyStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import type { ConnectionCleanupStore, ConnectionScanStore } from './options.types.ts';
 import { retireExpiredAccess } from './release/oauth-access-expiry.ts';
 
-type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;
 const retained = { status: 'retained' as const };
 
 /** Reconcile one private candidate during live maintenance, never during event replay. */
 export async function reconcileConnectionStage(store: EventStore, db: Pick<Db, 'lock'>,
-  custody: Custody, input: CustodyStage) {
+  custody: ConnectionCleanupStore, input: CustodyStage) {
   if (input.purpose === 'company') {
     return retained;
   }
@@ -157,7 +156,7 @@ function savedIdentity(rows: StoredEvent[], stage: ConnectionStage) {
 
 /** Advance one bounded live scan. Keep the continuation private and retry failed pages unchanged. */
 export async function reconcileConnectionPage(store: EventStore, db: Pick<Db, 'lock'>,
-  custody: Custody & Pick<ReturnType<typeof connectionCustody>, 'candidates'>,
+  custody: ConnectionScanStore,
   silo: string, continuation?: string) {
   try {
     const page = await custody.candidates(continuation);
