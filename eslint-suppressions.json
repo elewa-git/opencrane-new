@@ -341,16 +341,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/credential-broker.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/models/main/src/credential-release.ts": {
-    "max-params": {
-      "count": 4
-    }
-  },
   "libs/models/main/src/decision-activity.ts": {
     "max-params": {
       "count": 2

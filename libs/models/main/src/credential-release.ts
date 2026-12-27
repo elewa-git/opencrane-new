@@ -1,41 +1,73 @@
 /** @file Match the saved decision to current access and record each credential release. */
 
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store/jetstream';
+
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { ProfileAction } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner } from '@opencrane/events-tools-credentials/values';
-import { envelope } from '@opencrane/event-store/model-event';
-import { history } from '@opencrane/event-store/event-history';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { requireProfile, requireSelection } from '@opencrane/tools-credentials-release/account';
 import { requireDecision, requireLifetime } from '@opencrane/tools-credentials-release/decision';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
-import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
-import { routineCompanyAskFacts, routineCompanyReleaseFacts }
-  from './routine-company-release.ts';
+
 import type { SelectionDependencies } from './connection-selection.types.ts';
 import type {
   CredentialAccess, CredentialAuditRequest, PrepareCredentialAccess, PreparedCredentialRelease,
 } from './credential-release.types.ts';
-import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
+import {
+  routineCompanyAskFacts, routineCompanyReleaseFacts,
+} from './routine-company-release.ts';
+
+/** Allow two seconds for live permission checks, subject to earlier caller and account expiry. */
+export const credentialAccessMs = 2_000;
+
+/** Decide whether the caller can record, recover or claim a release for immediate use. */
+export const ReleaseAction = {
+  /** Record an audit or confirm an identical receipt already saved for this call. */
+  Append: 'append',
+  /** Read the original receipt without granting another send. */
+  Recover: 'recover',
+  /** Require a fresh append before custody may supply the credential. */
+  Claim: 'claim',
+} as const;
+
+/** Allow ten seconds to load the saved history before starting the live permission check. */
+const historyWindowMs = 10_000;
+
+/** Retry only a conflict that proves the previous attempt was never published. */
+const maximumConflictRetries = 2;
+
+/** Confirm the audit only after matching its identity and every saved field. */
+const confirmedReceipt = 'confirmed' as const;
+
+type AuditAction = (typeof ReleaseAction)[keyof typeof ReleaseAction];
 
 /** Collect current account and permission records with the positions to check before use. */
 export async function credentialReleaseEvidence(store: EventStore, silo: string,
   decisionId: string, release: Release, settings: SelectionDependencies = {},
-): Promise<PreparedCredentialRelease['evidence']> {
+): Promise<PreparedCredentialRelease['evidence']>
+{
   const { loadConfiguration, readCompanyProfile } = settings;
   requireLifetime(release);
-  const deadline = performance.now() + 10_000;
+  const deadline = performance.now() + historyWindowMs;
   const positions = new Map<string, number>();
+
   /** Keep the last position of each stream so the caller can check it again before use. */
-  async function read(subject: string) {
+  async function read(subject: string)
+  {
     const rows = await history(store, subject, silo, deadline);
     positions.set(subject, rows.at(-1)?.sequence ?? 0);
     return rows;
@@ -70,12 +102,10 @@ export async function credentialReleaseEvidence(store: EventStore, silo: string,
   const serverRows = await read(`mcp-${release.serverId}`);
   const server = connectionServer(serverRows, release.connectionId);
   let oauth: Awaited<ReturnType<typeof selectedPersonalAccount>> = null;
-  if (selection.selected?.action === 'select') {
+  if (selection.selected?.action === ProfileAction.Select) {
     oauth = await selectedPersonalAccount(profileRows, serverRows, selection.selected,
       loadConfiguration, release.toolName);
-    if ((loadConfiguration && !oauth) || (oauth && Date.now() >= oauth.expiresAt)) {
-      refuse();
-    }
+    requireCurrentAccount(oauth, loadConfiguration);
   }
   requireSelection(selection, controlPosition, release, oauth?.profileRevision);
   const assistantRows = await read(`assistant-${release.assistantId}`);
@@ -87,24 +117,43 @@ export async function credentialReleaseEvidence(store: EventStore, silo: string,
   return { decision, positions, receipts, profile: profile.data!, oauth,
     expiresAt: Math.min(server.expiresAt, oauth?.expiresAt ?? Infinity) };
 }
+
+/** Reject expired accounts and require verification when the caller supplies provider settings. */
+function requireCurrentAccount(
+  account: Awaited<ReturnType<typeof selectedPersonalAccount>>,
+  loadConfiguration: SelectionDependencies['loadConfiguration'],
+)
+{
+  if (loadConfiguration && !account)
+    refuse();
+  if (account && Date.now() >= account.expiresAt)
+    refuse();
+}
+
 /** Tie the release receipt to the original decision, turn and permit. */
-function auditEvent(silo: string, release: Release, decision: EventEnvelope) {
+function auditEvent(silo: string, release: Release, decision: EventEnvelope)
+{
   const eventId = `${decision.id}:release`;
-  const event = envelope(silo, `credential-${release.requestId}`, 'credential.released',
+
+  /** Record permission to release a credential before reading it from custody. */
+  const released = 'credential.released';
+  const event = envelope(silo, `credential-${release.requestId}`, released,
     release, eventId, new Date(release.issuedAt));
   event.correlation = { ...decision.correlation, request: decision.id,
     conversation: release.conversationId, turn: release.turnId, permit: release.permitId };
   return event;
 }
+
 /** Accept only one saved receipt with the exact expected event and a valid position. */
-function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
+function confirmed(rows: StoredEvent[], expected: EventEnvelope)
+{
   const row = rows[0];
   if (rows.length !== 1 || !row || row.sequence <= 0 ||
       !isDeepStrictEqual(row.event, expected)) {
     refuse();
   }
   // Return evidence only. A receipt cannot reconstruct a lease, even after a restart.
-  return { status: 'confirmed' as const, eventId: row.event.id, sequence: row.sequence };
+  return { status: confirmedReceipt, eventId: row.event.id, sequence: row.sequence };
 }
 
 /** Preserve a membership refusal even when a later audit or lock failure hides its cause. */
@@ -129,8 +178,10 @@ export function monitorCredentialAccess(
 /** Audit an already authorised call. The trusted caller supplies live dispatch checks. */
 export async function confirmCredentialRelease(store: EventStore, silo: string,
   request: CredentialAuditRequest, prepareAccess: PrepareCredentialAccess,
-  action: 'append' | 'recover' | 'claim' = 'append') {
+  action: AuditAction = ReleaseAction.Append)
+{
   let refusal: MemberAccessRefused | undefined;
+
   /** Keep the member's refusal even if the store later reports a write failure. */
   function remember(error: MemberAccessRefused)
   {
@@ -160,8 +211,10 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
     return refuse();
   }
 }
+
 /** Check the owner and gather history before the short access check starts. */
-async function prepareEvidence(store: EventStore, silo: string, request: CredentialAuditRequest) {
+async function prepareEvidence(store: EventStore, silo: string, request: CredentialAuditRequest)
+{
   try {
     const { requesterId, decisionId } = request;
     const release = credentialReleaseSchema.parse(request.release);
@@ -174,9 +227,11 @@ async function prepareEvidence(store: EventStore, silo: string, request: Credent
     return null;
   }
 }
+
 /** Check permission before disclosing whether the supplied release was valid. */
 async function confirm(store: EventStore, silo: string, request: CredentialAuditRequest,
-  prepareAccess: PrepareCredentialAccess, action: 'append' | 'recover' | 'claim') {
+  prepareAccess: PrepareCredentialAccess, action: AuditAction)
+{
   // Finish validation and history before the caller starts its two-second access check.
   const prepared = await prepareEvidence(store, silo, request);
   const access = await prepareAccess();
@@ -189,15 +244,18 @@ async function confirm(store: EventStore, silo: string, request: CredentialAudit
 
 /** Recheck live access and positions against facts prepared for this one request. */
 export async function confirmPreparedCredentialRelease(store: EventStore, silo: string,
-  prepared: PreparedCredentialRelease, access: CredentialAccess, action: 'append' | 'recover' | 'claim') {
+  prepared: PreparedCredentialRelease, access: CredentialAccess, action: AuditAction)
+{
   const { release, evidence } = prepared;
-  const deadline = Math.min(access.deadline, store.clock.now() + 2000,
+  const deadline = Math.min(access.deadline, store.clock.now() + credentialAccessMs,
     store.clock.now() + release.expiresAt - Date.now());
   if (!Number.isFinite(deadline)) {
     refuse();
   }
+
   /** Recheck rights, observed positions and expiry before accepting the release. */
-  async function checkAccess() {
+  async function checkAccess()
+  {
     await access.checkAccess();
     if ('company' in evidence) {
       await evidence.company.executionCurrent();
@@ -217,26 +275,29 @@ export async function confirmPreparedCredentialRelease(store: EventStore, silo: 
   const event = auditEvent(silo, release, evidence.decision);
   await checkAccess();
   if (evidence.receipts.length !== 0) {
-    if (action === 'claim') {
+    if (action === ReleaseAction.Claim) {
       refuse();
     }
     return confirmed(evidence.receipts, event);
   }
-  if (action === 'recover') {
+  if (action === ReleaseAction.Recover) {
     refuse();
   }
   const command = { event, expectedSequence: 0, historyChecked: true as const,
     checkAccess, deadline };
   let result = await store.append(command);
   // Another request can move the global position without changing this call's access.
-  // Retry only a proven unpublished conflict; a lost reply remains unknown.
-  for (let attempt = 0; attempt < 2 && result.status === 'conflict'; attempt += 1) {
+  // Retry a known conflict only when the write never reached the event log.
+  for (let attempt = 0;
+    attempt < maximumConflictRetries && result.status === AppendStatus.Conflict;
+    attempt += 1)
+  {
     result = await store.append(command);
   }
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable) {
     throw result.cause;
   }
-  if (action === 'claim' && result.outcome?.kind !== 'appended') {
+  if (action === ReleaseAction.Claim && result.outcome?.kind !== AppendStatus.Appended) {
     refuse();
   }
   // An ambiguous append returns no receipt. A later invocation reads the original id.

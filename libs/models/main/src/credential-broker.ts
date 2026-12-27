@@ -1,33 +1,58 @@
 /** @file Send a personal credential once after verifying the decision and saving its audit. */
 
 import { isDeepStrictEqual } from 'node:util';
+
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
+import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections/db';
+import { ActivationReason } from '@opencrane/events-connections/accounts';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
-import { CredentialOwner, maximumReleaseLifetimeMs }
-  from '@opencrane/events-tools-credentials/values';
-import { history } from '@opencrane/event-store/event-history';
+import {
+  CredentialOwner, maximumReleaseLifetimeMs,
+} from '@opencrane/events-tools-credentials/values';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
-  monitorCredentialAccess } from './credential-release.ts';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
+
+import {
+  confirmCredentialRelease, confirmPreparedCredentialRelease, credentialAccessMs,
+  credentialReleaseEvidence, monitorCredentialAccess, ReleaseAction,
+} from './credential-release.ts';
 import type {
   CredentialAccess, CredentialBrokerServices, CredentialDelivery,
-  CredentialSendRequest, PreparedCredentialRelease,
+  CredentialSendRequest, PrepareCredentialAccess, PreparedCredentialRelease,
 } from './credential-release.types.ts';
-import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
+/** Read the token format established when this personal account was verified. */
+const CredentialFormat = {
+  /** Read the access token saved by the OAuth sign-in. */
+  OAuth: 'oauth',
+  /** Read the key supplied directly by the account owner. */
+  Bearer: 'bearer',
+} as const;
+
+/** Remove the saved reference prefix before matching the account to its custody record. */
+const referencePrefix = 'secret:';
+
+/** Require a personal account even if a company profile has the same name. */
+const personalStage = 'personal';
+
+/** Require the authenticated request fields only, without accepting a supplied account choice. */
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,
   userId: true, assistantId: true, computerId: true, computerGeneration: true,
   conversationId: true, turnId: true, threadId: true, serverId: true, toolName: true,
   argumentsDigest: true, purpose: true });
+
+/** Compare the same fields on a saved release, which also includes the account details. */
 const savedContextSchema = contextSchema.strip();
+
 /** Keep only the fields the broker will compare with the authorised request. */
-export function credentialBrokerContext(release: PersonalCredentialRelease) {
+export function credentialBrokerContext(release: PersonalCredentialRelease)
+{
   return savedContextSchema.parse(release);
 }
 
@@ -37,7 +62,8 @@ type PersonalPreparedRelease = PreparedCredentialRelease & {
 type Custody = CredentialBrokerServices['custody'];
 
 /** Prevent the personal broker from using a company credential. */
-function personalEvidence(evidence: PreparedCredentialRelease['evidence']) {
+function personalEvidence(evidence: PreparedCredentialRelease['evidence'])
+{
   if ('company' in evidence) {
     refuse();
   }
@@ -46,10 +72,12 @@ function personalEvidence(evidence: PreparedCredentialRelease['evidence']) {
 
 /** Refuse a release unless the saved decision matches this member and request. */
 async function binding(store: EventStore, silo: string,
-  context: ReturnType<typeof contextSchema.safeParse>) {
+  context: ReturnType<typeof contextSchema.safeParse>)
+{
   if (!context.success) {
     refuse();
   }
+  // Read the saved decision within ten seconds, before starting the live access check.
   const rows = await history(store, `decision-${context.data.requestId}`, silo,
     performance.now() + 10_000);
   const release = decisionRecordedDataSchema.parse(rows[0]?.event.data).release;
@@ -64,51 +92,71 @@ async function binding(store: EventStore, silo: string,
   return release;
 }
 
+/** Share one access lookup per delivery or recovery, including when the decision read fails. */
+function accessForDelivery(
+  prepareAccess: PrepareCredentialAccess, remember: (error: MemberAccessRefused) => void,
+): PrepareCredentialAccess
+{
+  let permission: Promise<CredentialAccess> | undefined;
+
+  /** Preserve refusals during both the initial lookup and the final permission check. */
+  async function decide()
+  {
+    try {
+      const access = await prepareAccess();
+      return monitorCredentialAccess(access, remember);
+    } catch (error) {
+      if (error instanceof MemberAccessRefused)
+        remember(error);
+      throw error;
+    }
+  }
+
+  /** Share the permission decision across all paths for this request. */
+  function prepare()
+  {
+    permission ??= decide();
+    return permission;
+  }
+  return prepare;
+}
+
 /** Keep one request private. The caller supplies authenticated context and live dispatch checks. */
-export function credentialBroker(store: EventStore, silo: string, services: CredentialBrokerServices,
-  raw: ReturnType<typeof credentialBrokerContext>, delivery: CredentialDelivery) {
+export function credentialBroker(
+  store: EventStore, silo: string, services: CredentialBrokerServices,
+  raw: ReturnType<typeof credentialBrokerContext>, delivery: CredentialDelivery,
+)
+{
   const { db, custody, loadConfiguration } = services;
   const { decisionId, prepareAccess, sendAccess } = delivery;
   let used = false;
   let prepared: PersonalPreparedRelease | undefined;
   // Copy before any wait, so caller mutation cannot replace the authenticated request.
   const context = contextSchema.safeParse(raw);
+
   /** Hold the profile lock while sending once or recovering the original receipt. */
-  async function execute(recover: boolean) {
-    let permission: Promise<CredentialAccess> | undefined;
+  async function execute(recover: boolean)
+  {
     let refusal: MemberAccessRefused | undefined;
+
     /** Keep a membership refusal even when the lock fails after checking access. */
     function remember(error: MemberAccessRefused)
     {
       refusal = error;
     }
 
-    /** Preserve refusals during both the initial lookup and the final permission check. */
-    async function decide()
-    {
-      try {
-        const access = await prepareAccess();
-        return monitorCredentialAccess(access, remember);
-      } catch (error) {
-        if (error instanceof MemberAccessRefused)
-          remember(error);
-        throw error;
-      }
-    }
-    /** Share the permission decision across all paths for this request. */
-    function prepare() {
-      permission ??= decide();
-      return permission;
-    }
+    const prepare = accessForDelivery(prepareAccess, remember);
     try {
       const release = prepared?.release ?? await binding(store, silo, context);
       const profile = { siloId: silo, userId: release.userId,
         serverId: release.serverId, profileId: release.profileId };
+
       /** Keep the credential locked until the send or receipt check finishes. */
-      async function work(locked: Db) {
+      async function work(locked: Db)
+      {
         if (recover) {
           const audit = { requesterId: release.userId, decisionId, release, loadConfiguration };
-          return confirmCredentialRelease(store, silo, audit, prepare, 'recover');
+          return confirmCredentialRelease(store, silo, audit, prepare, ReleaseAction.Recover);
         }
         const request = { silo, decisionId, release, loadConfiguration,
           prepareAccess: prepare, sendAccess, prepared };
@@ -121,7 +169,7 @@ export function credentialBroker(store: EventStore, silo: string, services: Cred
       try {
         await prepare();
       } catch {
-        // Keep the typed refusal below; hide all other dependency details.
+        // Preserve the member refusal below and hide other dependency details.
       }
       if (refusal) {
         throw refusal;
@@ -129,24 +177,31 @@ export function credentialBroker(store: EventStore, silo: string, services: Cred
       return refuse();
     }
   }
+
   /** Gather evidence for this request before entering the spending queue. */
-  async function prepare() {
-    if (used) refuse();
+  async function prepare()
+  {
+    if (used)
+      refuse();
     const release = await binding(store, silo, context);
     const settings = { loadConfiguration };
     const evidence = await credentialReleaseEvidence(store, silo, decisionId, release, settings);
     prepared = { release, evidence };
   }
+
   /** Consume this broker before invoking the transport, even if it fails. */
-  async function send() {
+  async function send()
+  {
     if (used) {
       refuse();
     }
     used = true;
     await execute(false);
   }
+
   /** Read the original receipt without requesting a credential. */
-  async function recover() {
+  async function recover()
+  {
     // Recover only evidence. Neither this result nor a restarted instance permits another send.
     return execute(true);
   }
@@ -155,7 +210,8 @@ export function credentialBroker(store: EventStore, silo: string, services: Cred
 
 /** Save the release audit and recheck access before passing the secret to the caller. */
 async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
-  request: CredentialSendRequest) {
+  request: CredentialSendRequest)
+{
   const { silo, release, prepareAccess, sendAccess } = request;
   const profile = { siloId: silo, userId: release.userId,
     serverId: release.serverId, profileId: release.profileId };
@@ -163,38 +219,43 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   const saved = evidence.profile;
   const activation = saved.activation;
   const stage: ConnectionStage = { ...profile, connectionId: activation.connectionId,
-    purpose: 'personal', generation: activation.generation,
+    purpose: personalStage, generation: activation.generation,
     endpointDigest: activation.endpointDigest, operationId: activation.operationId,
     expectedSequence: activation.expectedSequence, appendUntil: activation.appendUntil };
-  const identity = { reference: saved.secretRef.slice('secret:'.length),
+  const identity = { reference: saved.secretRef.slice(referencePrefix.length),
     uid: activation.uid, resourceVersion: activation.resourceVersion };
   const until = performance.now() + Math.min(maximumReleaseLifetimeMs,
     release.expiresAt - Date.now());
   let material: string | undefined;
+
   /** Drop the private reference on timeout and after invoking the transport. */
-  function discard() {
+  function discard()
+  {
     material = undefined;
   }
   const timer = setTimeout(discard, Math.max(0, until - performance.now()));
   try {
     let access: CredentialAccess | undefined;
+
     /** Keep the same access deadline for the receipt and the final send. */
-    async function prepare() {
+    async function prepare()
+    {
       const current = await prepareAccess();
-      const deadline = Math.min(current.deadline, store.clock.now() + 2000, until);
+      const deadline = Math.min(current.deadline, store.clock.now() + credentialAccessMs, until);
       access = { ...current, deadline };
       return access;
     }
     const prepared = { release, evidence };
     const accessCheck = await prepare();
     const receipt = await confirmPreparedCredentialRelease(store, silo, prepared,
-      accessCheck, 'claim');
+      accessCheck, ReleaseAction.Claim);
     evidence.positions.set(`credential-${release.requestId}`, receipt.sequence);
     if (!access) {
       refuse();
     }
     // Save the release audit before reading any material, even if custody later fails.
-    const format = activation.reason === 'oauth_confirmed' ? 'oauth' : 'bearer';
+    const oauth = activation.reason === ActivationReason.OAuthConfirmed;
+    const format = oauth ? CredentialFormat.OAuth : CredentialFormat.Bearer;
     material = await custody.readAccessMaterial(stage, identity, format);
     if (material === undefined || performance.now() >= until) {
       refuse();
@@ -214,7 +275,7 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
         Date.now() >= Math.min(release.expiresAt, evidence.expiresAt)) {
       refuse();
     }
-    // Burn before invoking the callback. Drop our reference before waiting for its result.
+    // Release this reference before waiting for the transport to complete.
     try {
       const pending = sendAccess(material);
       discard();
@@ -231,7 +292,8 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
 }
 
 /** Reject expired accounts and any request that already has a release receipt. */
-async function readSendEvidence(store: EventStore, request: CredentialSendRequest) {
+async function readSendEvidence(store: EventStore, request: CredentialSendRequest)
+{
   const { silo, decisionId, release, loadConfiguration } = request;
   const settings = { loadConfiguration };
   const checked = request.prepared?.evidence ?? await credentialReleaseEvidence(store,
