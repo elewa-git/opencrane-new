@@ -58,6 +58,7 @@ import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatg
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
 import { chatListChangedSchema, chatMessageRefusalSchema } from '@opencrane/protocol/chat';
 
@@ -212,8 +213,9 @@ function chatRequestHandler(config: AuthConfig, chat?: ChatOptions)
           participantConversationId);
       }
       if (preferences) {
-        const result = await stateCommand(configured, memberId,
-          idSchema.parse(conversationId), request.body);
+        const preferenceConversationId = idSchema.parse(conversationId);
+        const choice = chatStateCommandSchema.parse(request.body);
+        const result = await stateCommand(configured, memberId, preferenceConversationId, choice);
         return sendChatReceipt(reply, result);
       }
       if (closing) {

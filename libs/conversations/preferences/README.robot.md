@@ -11,8 +11,9 @@ keeps the archive fields and the furthest confirmed read position for each join.
 
 ## Saving a command
 
-Check the [list command](../../protocol/conversations/list/README.robot.md#archive-and-read-commands)
-before looking up the saved join.
+Server checks the member and session before it validates the
+[list command](../../protocol/conversations/list/README.robot.md#archive-and-read-commands).
+Pass only its parsed result to `stateCommand`.
 Use the [member subject](../../events/conversations/main/README.robot.md#preferences)
 for reads, commands and retries. Require the current join. A read must
 refer to a visible event at or after the member's first visible position.

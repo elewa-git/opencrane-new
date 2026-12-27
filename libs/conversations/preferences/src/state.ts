@@ -16,7 +16,6 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationAccessFence } from '@opencrane/authz/checks/authority';
-import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import type { ListState } from '@opencrane/projections/conversation-list-state.types';
 import { isHiddenConversationRow } from '@opencrane/projections/conversations';
 import { activeChatMember, conversationParticipation } from '@opencrane/conversations/access';
@@ -188,10 +187,14 @@ async function preferenceWriteAccess(
   return fresh;
 }
 
-/** Save a personal choice once and retry only conflicts at the checked stream position. */
-export async function stateCommand(options: ChatOptions, memberId: string,
-  conversationId: string, value: unknown) {
-  const input = chatStateCommandSchema.parse(value);
+/** Save a validated preference for the signed-in member. Retry only stream conflicts. */
+export async function stateCommand(
+  options: ChatOptions,
+  memberId: string,
+  conversationId: string,
+  input: PreferenceCommand,
+)
+{
   const deadline = performance.now() + 10_000;
   const access = await conversationParticipation(options, memberId, conversationId, deadline);
   if (access.joinEventId !== input.joinEventId) throw new ChatConflict('Conversation join changed');
