@@ -7,6 +7,7 @@ import { commandRoutes } from '@opencrane/models/gateway-commands';
 import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/models/mcp-dispatch.types';
 import type { Db, Query } from '@opencrane/projections/db';
 
+import { personalDispatchOptions } from '../../apps/agent-gateway/src/credentials/personal-dispatch.ts';
 import { startDiscovery as startInstaller } from '../../apps/agent-gateway/src/discovery/main.ts';
 import { remoteCatalogueWatch as watchRemote } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
 import { startGateway } from '../../apps/agent-gateway/src/main.ts';
@@ -50,9 +51,10 @@ export function startToolListener(
   return startTools(actor, port, approve, options);
 }
 
-/** Keep the gateway process, private relay ports and catalogue checks under one lease. */
+/** Keep the gateway, personal dispatch, relay ports and catalogue checks under one lease. */
 export const gatewayServices = {
   startGateway,
+  personalDispatchOptions,
   startRelays,
   remoteCatalogueWatch,
 } satisfies GatewayServices;

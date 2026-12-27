@@ -12,7 +12,8 @@ single use, loss of access, expiry and failed startup.
 
 [Usage reports](commands/README.md) check the destination, port, TLS protocol
 and refusal of untrusted amounts before a request leaves the Gateway.
-[Personal verification](credentials/README.md) checks the private listener with real service certificates.
+[Credential tests](credentials/README.md) use real service certificates on
+the private listener and check the reader that dispatch receives.
 
 [Website listener tests](permissions/README.md) check that a partial configuration
 cannot open a socket or contact another installation.

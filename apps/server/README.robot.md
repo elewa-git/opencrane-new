@@ -6782,7 +6782,7 @@ An inactive member receives 403 and an active member receives 503. Both forms re
 503 if Server has no member directory. Renewal runs separately in the same process when
 configured and retains its previous access to stored generations.
 
-[Private dispatch](src/models/launch/personal-dispatch.ts) stays disabled without
+[Gateway dispatch](../agent-gateway/README.robot.md#personal-dispatch-startup) stays disabled without
 a configured custody file. Startup receives the profile lock bound to its
 separate database pool and the silo event store. It cannot use that lock to
 run an unrelated query outside a profile session. The budget writer stays

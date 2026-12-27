@@ -7,7 +7,7 @@ import { fixture } from '@opencrane/models/testing';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 
-import { personalDispatchOptions } from '../../../src/models/launch/personal-dispatch.ts';
+import { personalDispatchOptions } from '../../src/credentials/personal-dispatch.ts';
 
 /** Keep the full credential store, database and budget writer out of the dispatch contract. */
 function personalDispatchContract()

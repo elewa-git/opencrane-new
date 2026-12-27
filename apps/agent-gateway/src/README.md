@@ -13,7 +13,8 @@ permitted connection and stays reserved until the permit expires.
 
 ## Main files
 
-[Personal verification](credentials/README.md) accepts one member key over a dedicated TLS connection.
+[The credentials folder](credentials/README.md) handles verification over a
+dedicated TLS connection and prepares the reader for approved tool calls.
 
 [main.ts](main.ts) starts the process after Models verifies the executable.
 [Commands](commands/README.md) accepts signed requests from Server on a separate port.

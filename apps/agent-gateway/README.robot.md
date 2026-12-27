@@ -230,6 +230,28 @@ See the [limits and failure cases](../../libs/tools/catalogue/README.robot.md#ke
 Run [monitor tests](test/discovery/remote-catalogue-watch.test.ts) with the NATS binary
 and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 
+## Personal dispatch startup
+
+[The private launcher](../../infra/dev-stack/private-gateway.ts) supplies
+[personalDispatchOptions](src/credentials/personal-dispatch.ts) under the
+budget lease. Keep this operation separate from the key verification listener.
+If `CONNECTION_CUSTODY_FILE` is absent or yields no store, return no credential
+operations. Otherwise bind `readAccessMaterial` to its store for dispatch and
+use `MCP_OAUTH_CONFIGURATION_FILE` for the sign-in settings reader.
+[Renewal](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts) gets
+its own operations to update a saved account. Only the final MCP adapter
+attaches a credential to a request.
+
+Startup receives the profile lock bound to the separate pool and the
+[installation's event store](../../libs/event-store/main/src/jetstream.ts).
+The shared renewal code needs this store to check account history, access
+and expected stream positions, append refresh events and confirm uncertain
+writes. It requires the existing `EventStore` class, which also exposes
+stream setup and subscription methods. Renewal uses neither of those.
+The caller keeps the budget writer and the database's general query methods.
+[Dispatch tests](test/credentials/personal-dispatch.test.ts) check the exact
+reader and lock before and after a renewal check.
+
 ## Tool permits
 
 For a request under `/dispatch/mcp/`, take the permit before waiting for

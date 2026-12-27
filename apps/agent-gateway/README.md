@@ -52,6 +52,10 @@ The packaged launcher requires a [private approval client](src/credentials/appro
 Gateway checks the saved reference with Approver over mutual TLS, then reads
 the address from the same registration. A failed exchange cancels the request.
 
+[Personal dispatch](src/credentials/personal-dispatch.ts) prepares a separate
+reader for approved tool calls. Server keeps the forms and saves the key.
+Without access to the saved credential store, personal dispatch stays disabled.
+
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to
 the budget writer. For an outside connection, open a temporary port and hand the socket to

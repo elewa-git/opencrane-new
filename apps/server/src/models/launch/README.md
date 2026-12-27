@@ -14,10 +14,6 @@ Memory destination before starting the services.
   Personal account linking uses the [same installation setting](../../runtime/provider-mode.ts)
   as chat to decide when to require its dedicated grant directory.
 - [Memory route](models-memory.ts) checks the destination and generation together.
-- [Personal MCP dispatch](personal-dispatch.ts) gives the broker one credential reader
-  and a profile lock from the separate database pool. Startup receives the
-  bound lock and the silo event store. Only Budget keeps the writer.
-  The settings reader and renewal callback cannot return a key to the broker.
 - [Service types](models-main.types.ts) describe the Gateway, Budget and Approver
   services that the launcher supplies. Gateway starts the private relays
   under the current budget lease. The launcher binds spending commands
@@ -28,6 +24,10 @@ Memory destination before starting the services.
 
 The [private launcher](../../models-main.ts) uses these settings to start the
 services provided by the [development stack](../../../../../infra/dev-stack/private-services.ts).
+For [personal dispatch](../../../../agent-gateway/src/credentials/personal-dispatch.ts),
+supply the bound profile lock from a separate pool and the silo event store.
+The budget writer stays with the lease owner. Gateway prepares the reader
+and renewal callback for permitted tool calls.
 The [Server reference](../../../README.robot.md) lists the settings and limits.
 The route checks do not send model or tool requests.
 

@@ -36,7 +36,6 @@ import type {
 } from './models/launch/models-main.types.ts';
 import { memoryModelRoute } from './models/launch/models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models/launch/models-route.ts';
-import { personalDispatchOptions } from './models/launch/personal-dispatch.ts';
 import { readDeploymentQualification } from './qualification/reader.ts';
 import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
@@ -213,7 +212,7 @@ async function runAsLeader(
     await routineBudgetOwner.requireCurrent(performance.now() + routineLeaseTimeoutMs);
   }
   // Reuse the leadership session so a personal credential cannot starve catalogue reads.
-  const { startGateway, remoteCatalogueWatch } = gatewayServices;
+  const { startGateway, remoteCatalogueWatch, personalDispatchOptions } = gatewayServices;
   const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
   let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
   /** Read the last configuration accepted by the running gateway. */

@@ -1,4 +1,4 @@
-# Test a private key check
+# Test personal tool credentials
 
 Use disposable identities to check both ends of a Gateway connection.
 
@@ -6,6 +6,7 @@ Use disposable identities to check both ends of a Gateway connection.
 
 Confirm that foreign clients, a swapped role and an untrusted server cannot
 reach the verifier. A rejected check must never cause a second send.
+Check what the private dispatch service receives when storage is available.
 
 ## Main files
 
@@ -14,11 +15,17 @@ reach the verifier. A rejected check must never cause a second send.
 a key. They hold a connection open and check both expiry limits during the
 TLS handshake. They also check the exact MCP request, reply size and returned subject.
 
+[Personal dispatch](personal-dispatch.test.ts) checks the database and budget
+inputs and the operations exposed before and after renewal. Missing storage
+must leave dispatch disabled.
+
 ## How it connects
 
 The [test issuer](../../../../infra/dev-stack/key-check-certificates.ts) creates
 a new installation for each case. The [Gateway listener](../../src/credentials/README.md)
 and the Server client use the same files as a local installation.
+Dispatch uses a synthetic credential reader and the Models test installation.
+It needs local NATS, PostgreSQL and OpenFGA fixtures.
 
 ## How to run or test it
 
