@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
-import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { WebSocket } from 'ws';
+import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
 import { nextBinaryMessage, recordLeaseNotices } from '../../support/viewing/viewer-messages.ts';
 import * as crypto from 'node:crypto';
@@ -15,9 +15,31 @@ import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz/members';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
+import { auditResponseSchema } from '@opencrane/protocol-record-history';
+import { socketClose } from '../../support/sockets/socket-close.ts';
 import { buildServer, buildProductionServer } from '../../../src/server.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import { takeoverProbe } from '../../support/desktop/takeover-probe.ts';
+
+/** Keep private references optional so the tests can check precisely who can see them. */
+const statusReply = z.strictObject({
+  status: z.string(),
+  controlPosition: z.number(),
+  reason: z.string(),
+  scope: z.string(),
+  eligibleActions: z.array(z.string()),
+  commandId: z.optional(z.string()),
+  affectedTurnIds: z.optional(z.array(z.string())),
+  csrf: z.string(),
+  serverTime: z.optional(z.string()),
+});
+
+/** Compare command replies independently of the route that returns them. */
+const commandReply = z.union([
+  z.strictObject({ status: z.string(), controlPosition: z.number(), commandId: z.string() }),
+  z.strictObject({ status: z.string(), reason: z.optional(z.string()) }),
+]);
 
 let fixture: Awaited<ReturnType<typeof viewFixture>>;
 let app: ReturnType<typeof buildServer>;
@@ -128,20 +150,20 @@ async function readsEligibility() {
   const before = await fixture.nats.store.head();
   const alice = await get();
   expect(alice.statusCode).toBe(200);
-  expect(alice.json()).toMatchObject({ status: 'none', controlPosition: 0, reason: 'none',
+  expect(statusReply.parse(alice.json())).toMatchObject({ status: 'none', controlPosition: 0, reason: 'none',
     scope: 'this_conversation', eligibleActions: ['request'], csrf: headers()['x-csrf-token'] });
-  expect((await get('bob')).json()).toMatchObject({ eligibleActions: [] });
-  expect((await get('alice', 'chat', fixture.app)).json()).toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse((await get('bob')).json())).toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse((await get('alice', 'chat', fixture.app)).json())).toMatchObject({ eligibleActions: [] });
   expect(await fixture.nats.store.head()).toBe(before);
   expect(desktopCalls).toBe(0);
   const refused = await post(body, 'bob');
   expect(refused.statusCode).toBe(403);
-  expect(refused.json()).toEqual({ status: 'refused', reason: 'requester_only' });
+  expect(commandReply.parse(refused.json())).toEqual({ status: 'refused', reason: 'requester_only' });
   expect(await fixture.nats.store.head('computer-assistant')).toBeLessThan(before);
   await fixture.append('participation-chat', 'conversation.closed', {
     conversationId: 'chat', closedBy: 'alice',
   });
-  expect((await get()).json()).toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
 }
 it('offers request only to the latest human author when requests are enabled', readsEligibility);
 async function retriesAndLostReplies() {
@@ -150,16 +172,16 @@ async function retriesAndLostReplies() {
   const first = await post();
   expect(first.statusCode).toBe(202);
   const before = await fixture.nats.store.head();
-  expect((await post()).json()).toEqual(first.json());
+  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(first.json()));
   expect(await fixture.nats.store.head()).toBe(before);
   for (const changed of [{ ...body, commandId: 'second-tab' },
     { ...body, requesterEventId: 'changed' }, { ...body, generation: 2 }]) {
     expect((await post(changed)).statusCode).toBe(409);
   }
-  expect((await post()).json()).toEqual(first.json());
-  expect((await get()).json()).toMatchObject({ status: 'requested', commandId: body.commandId,
+  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(first.json()));
+  expect(statusReply.parse((await get()).json())).toMatchObject({ status: 'requested', commandId: body.commandId,
     affectedTurnIds: [], eligibleActions: [] });
-  const bob = (await get('bob')).json<Record<string, unknown>>();
+  const bob = statusReply.parse((await get('bob')).json());
   expect(bob['commandId']).toBeUndefined();
   expect(bob['affectedTurnIds']).toBeUndefined();
   expect((await get('outsider')).statusCode).toBe(403);
@@ -183,7 +205,7 @@ async function checksStateBeforeSaving() {
   });
   const suspended = await fixture.nats.store.head();
   expect((await post()).statusCode).toBe(503);
-  expect((await get()).json()).toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
   expect(await fixture.nats.store.head()).toBe(suspended);
   expect((await get('outsider')).body).toBe(hidden.body);
   expect(suspended).toBeGreaterThan(before);
@@ -191,7 +213,7 @@ async function checksStateBeforeSaving() {
     assistantId: 'assistant', computerId: 'desktop', generation: 1,
   });
   expect((await post()).statusCode).toBe(503);
-  expect((await get()).json()).toMatchObject({ eligibleActions: [] });
+  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
 }
 it('rejects stale generations and unavailable computers without intent', checksStateBeforeSaving);
 async function removedMember() {
@@ -199,10 +221,10 @@ async function removedMember() {
   await fixture.append('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
   await fixture.append('member-alice', 'member.invited', { memberId: 'alice',
     invitationId: 'again', email: 'a@example.test', role: 'member', invitedBy: 'owner' });
-  expect((await post()).json()).toEqual({ status: 'refused', reason: 'access_refused' });
+  expect(commandReply.parse((await post()).json())).toEqual({ status: 'refused', reason: 'access_refused' });
   const response = await get();
   expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused', reason: 'access_refused' });
+  expect(commandReply.parse(response.json())).toEqual({ status: 'refused', reason: 'access_refused' });
 }
 it('refuses removed then reinvited members without control fields', removedMember);
 async function otherChat() {
@@ -261,10 +283,10 @@ async function privateStatusAndRestart() {
   expect((await post()).statusCode).toBe(202);
   const before = await fixture.nats.store.head();
   const first = await get();
-  const expected = first.json<Record<string, unknown>>();
+  const expected = statusReply.parse(first.json());
   expect(expected['affectedTurnIds']).toEqual([body.requesterEventId]);
   const readOther = await get('bob', 'other');
-  expect(readOther.json()).toMatchObject({ status: 'requested', scope: 'other_work' });
+  expect(statusReply.parse(readOther.json())).toMatchObject({ status: 'requested', scope: 'other_work' });
   expect(readOther.body).not.toContain(body.requesterEventId);
   expect(readOther.body).not.toContain(body.commandId);
   expect((await get('bob')).body).toBe(hidden.body);
@@ -274,7 +296,7 @@ async function privateStatusAndRestart() {
     delete expected['serverTime'];
     for (const server of [app, second]) {
       const response = await get('alice', 'chat', server);
-      const actual = response.json<Record<string, unknown>>();
+      const actual = statusReply.parse(response.json());
       expect(response.headers['cache-control']).toBe('no-store');
       expect(actual['serverTime']).toEqual(expect.any(String));
       delete actual['serverTime'];
@@ -329,7 +351,7 @@ async function ordinaryChat(mode: 'direct' | 'group') {
   const details = { conversationId: 'ordinary', mode, createdBy: 'alice',
     participantIds: ['alice', 'bob'] };
   await fixture.append('conversation-ordinary', 'conversation.created', details, true);
-  expect((await get('alice', 'ordinary')).json()).toMatchObject({
+  expect(statusReply.parse((await get('alice', 'ordinary')).json())).toMatchObject({
     status: 'not_applicable', eligibleActions: [], controlPosition: 0,
   });
 }
@@ -341,7 +363,7 @@ async function revokedDesktop() {
   });
   const response = await post();
   expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused', reason: 'access_refused' });
+  expect(commandReply.parse(response.json())).toEqual({ status: 'refused', reason: 'access_refused' });
 }
 it('reports a saved desktop access revocation as forbidden', revokedDesktop);
 async function retryAfterStateChanged(field: 'requesterEventId' | 'generation') {
@@ -390,7 +412,7 @@ async function overlappingRetries() {
   const responses = await Promise.all([post(), post()]);
   expect(arrivals).toBe(2);
   for (const response of responses) expect(response.statusCode).toBe(202);
-  expect(responses[0].json()).toEqual(responses[1].json());
+  expect(commandReply.parse(responses[0].json())).toEqual(commandReply.parse(responses[1].json()));
   let intents = 0;
   for await (const row of fixture.nats.store.readStream('computer-assistant')) {
     if (row.event.type === 'takeover.requested') intents++;
@@ -463,7 +485,7 @@ async function terminalStatus(phase: 'paused' | 'failed') {
   const response = await get();
   expect(response.statusCode).toBe(200);
   const reason = phase === 'failed' ? 'pause_timeout' : 'requester_requested';
-  expect(response.json()).toMatchObject({ status: phase, reason, controlPosition: position,
+  expect(statusReply.parse(response.json())).toMatchObject({ status: phase, reason, controlPosition: position,
     scope: 'this_conversation', commandId: body.commandId, eligibleActions: [] });
 }
 it.each(['paused', 'failed'] as const)('returns saved %s status over HTTP', terminalStatus);
@@ -515,8 +537,8 @@ async function recordsSafeRefusal(controller: boolean) {
   expect(response.statusCode).toBe(controller ? 409 : 403);
   const expected = controller ? { status: 'conflict' }
     : { status: 'refused', reason: 'requester_only' };
-  expect(response.json()).toEqual(expected);
-  expect((await post(body, member)).json()).toEqual(expected);
+  expect(commandReply.parse(response.json())).toEqual(expected);
+  expect(commandReply.parse((await post(body, member)).json())).toEqual(expected);
   const rows = await refusalRows();
   expect(rows).toHaveLength(1);
   expect(rows[0]?.event).toMatchObject({ type: 'takeover.refused',
@@ -547,7 +569,7 @@ async function recordsSafeRefusal(controller: boolean) {
   expect(bridge.gate).not.toHaveBeenCalled();
   expect(bridge.send).not.toHaveBeenCalled();
   expect(bridge.stopExecution).not.toHaveBeenCalled();
-  const serialised = JSON.stringify([rows, audit.rows[0], response.json()]);
+  const serialised = JSON.stringify([rows, audit.rows[0], commandReply.parse(response.json())]);
   for (const forbidden of ['private-turn-canary', 'private-thread', 'private-chat',
     'affectedTurnIds', 'computerId', 'podUid', body.requesterEventId,
     headers(member).cookie, 'ciphertext']) {
@@ -603,7 +625,7 @@ async function uncertainRefusal(mode: 'lost' | 'append' | 'read') {
   const reply = await post(body, 'bob');
   expect(attempted).toBe(true);
   expect(reply.statusCode).toBe(mode === 'lost' ? 403 : 503);
-  expect(reply.json()).toEqual(mode === 'lost'
+  expect(commandReply.parse(reply.json())).toEqual(mode === 'lost'
     ? { status: 'refused', reason: 'requester_only' } : { status: 'unavailable' });
   vi.restoreAllMocks();
   expect(await refusalRows()).toHaveLength(mode === 'append' ? 0 : 1);
@@ -666,7 +688,7 @@ async function removalDuringRefusal(stage: 'read' | 'append') {
   vi.spyOn(store, 'append').mockImplementation(removeDuringAppend);
   const response = await post(body, 'bob');
   expect(removed).toBe(true);
-  expect(response.json()).not.toEqual({ status: 'refused', reason: 'requester_only' });
+  expect(commandReply.parse(response.json())).not.toEqual({ status: 'refused', reason: 'requester_only' });
   vi.restoreAllMocks();
   expect(await refusalRows()).toEqual([]);
 }
@@ -736,8 +758,8 @@ async function racesAcceptedAndRefused(first: 'requested' | 'refused') {
   expect(replies[0]?.statusCode).toBe(first === 'requested' ? 202 : 409);
   expect(replies[1]?.statusCode).toBe(409);
   const before = await fixture.nats.store.head();
-  expect((await post()).json()).toEqual(replies[0]?.json());
-  expect((await post(stale)).json()).toEqual(replies[1]?.json());
+  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(replies[0]?.json()));
+  expect(commandReply.parse((await post(stale)).json())).toEqual(commandReply.parse(replies[1]?.json()));
   expect(await fixture.nats.store.head()).toBe(before);
 }
 it.each(['requested', 'refused'] as const)(
@@ -755,14 +777,14 @@ async function refusalInConversationHistory() {
   }
   const response = await history('bob');
   expect(response.statusCode).toBe(200);
-  const expected = response.json<{ rows: unknown[] }>();
+  const expected = auditResponseSchema.parse(response.json());
   expect(expected.rows).toHaveLength(1);
   expect(expected.rows[0]).toMatchObject({ conversationId: 'chat', requesterId: 'bob',
     records: [{ type: 'takeover.refused', actor: { kind: 'person', id: 'bob' } }] });
   expect((await history('outsider')).statusCode).toBe(403);
-  expect((await history('alice')).json()).toMatchObject({ rows: [] });
+  expect(auditResponseSchema.parse((await history('alice')).json())).toMatchObject({ rows: [] });
   await fixture.runner.rebuild(auditTrail);
-  expect((await history('bob')).json()).toEqual(expected);
+  expect(auditResponseSchema.parse((await history('bob')).json())).toEqual(expected);
   await fixture.append('member-bob', 'member.removed', {
     memberId: 'bob', removedBy: 'alice',
   });
@@ -799,7 +821,7 @@ async function refusalKeepsPausedProofAndViewer() {
   const admission = await app.inject({ method: 'POST', url: '/api/conversations/chat/view',
     headers: admissionHeaders });
   expect(admission.statusCode).toBe(200);
-  const ticket = admission.json<{ ticket: string }>().ticket;
+  const { ticket } = liveViewAdmissionSchema.parse(admission.json());
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
   const socket = new WebSocket(url, ['binary', ticket], { headers: admissionHeaders });
@@ -807,12 +829,12 @@ async function refusalKeepsPausedProofAndViewer() {
   try {
     expect(await nextBinaryMessage(socket)).toEqual(greeting);
     body = { ...body, commandId: 'refused-while-paused' };
-    expect((await post(body, 'bob')).json()).toEqual({
+    expect(commandReply.parse((await post(body, 'bob')).json())).toEqual({
       status: 'refused', reason: 'requester_only',
     });
     expect(await refusalRows()).toHaveLength(1);
     expect(await computerState()).toEqual(before);
-    expect((await get()).json()).toMatchObject({ status: 'paused' });
+    expect(statusReply.parse((await get()).json())).toMatchObject({ status: 'paused' });
     const count = notices.length;
     function renewed() { return notices.length > count; }
     await until(renewed);
@@ -828,7 +850,7 @@ async function refusalKeepsPausedProofAndViewer() {
     expect(bridge.send).not.toHaveBeenCalled();
     expect(bridge.stopExecution).not.toHaveBeenCalled();
   } finally {
-    const closed = once(socket, 'close');
+    const closed = socketClose(socket);
     socket.terminate();
     await closed;
   }
