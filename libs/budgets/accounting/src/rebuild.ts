@@ -70,7 +70,11 @@ async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify
     try {
       await db.transaction(removeReplay);
     } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], 'Budget rebuild and cleanup failed');
+      throw new AggregateError(
+        [error, cleanupError],
+        'Budget rebuild and cleanup failed',
+        { cause: cleanupError },
+      );
     }
     throw error;
   }
