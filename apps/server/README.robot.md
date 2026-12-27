@@ -6764,6 +6764,13 @@ the profile lock. The OAuth handler receives the private attempt methods for
 sign-in. [Read options](../../libs/tools/accounts/src/personal-connection-setup.ts)
 contain neither store. Renewal still runs separately in the same process when
 configured and retains its previous access to stored generations.
+
+[Private dispatch](src/models/launch/personal-dispatch.ts) stays disabled without
+a configured custody file. When available, the launcher supplies a bound
+`readAccessMaterial` operation and the profile lock from the separate pool.
+It passes the settings reader and the
+[renewal callback](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)
+separately. Dispatch cannot stage, replace or retire credentials through that reader.
 [Server](src/integrations/personal/personal-oauth-context.ts) reads the consent cookie
 with the [Tools validator](../../libs/tools/accounts/src/oauth/personal-oauth-handoff.validator.ts)
 and checks the current session before accepting the saved attempt.

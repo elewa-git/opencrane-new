@@ -13,8 +13,9 @@ can still confirm the current Memory policy.
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
   and a short OAuth renewal. The renewal check removes the Server type annotations
   before checking which pool it supplies.
-- [Personal dispatch](personal-dispatch.test.ts) limits the launcher's database
-  and budget inputs and the operations available to a personal tool call.
+- [Personal dispatch](personal-dispatch.test.ts) checks the database and budget inputs.
+  It verifies that dispatch receives the same restricted reader and lock before
+  and after checking for renewal, and that missing storage disables dispatch.
 - [Catalogue checks](models-catalogue-capacity.test.ts) hold the spare connection while the
   catalogue watcher verifies a revision.
 
@@ -22,7 +23,9 @@ can still confirm the current Memory policy.
 
 The tests read the configuration from the [model service](../../../src/models-main.ts)
 and [Server](../../../src/main.ts). They run those expressions against temporary PostgreSQL
-databases. The catalogue test replays the Memory policy from NATS before taking the lock.
+databases. The [personal dispatch settings](../../../src/models/launch/personal-dispatch.ts)
+use a test store with no saved credentials. The catalogue test replays the Memory
+policy from NATS before taking the lock.
 
 ## How to run or test it
 
