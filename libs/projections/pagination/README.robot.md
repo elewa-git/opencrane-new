@@ -36,6 +36,7 @@ second a positive integer. Reject a mismatched or malformed token with
 
 ## Verification
 
+The [token tests](test/README.md) check both positions, list details and refusal shape.
 Use the [chat tests](../../../apps/server/test/conversations/direct/lists.test.ts),
 [profile cases](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts),
 [routine pages](../../../apps/server/test/routines/availability/routine-list.test.ts)

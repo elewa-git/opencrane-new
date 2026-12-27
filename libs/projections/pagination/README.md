@@ -41,10 +41,11 @@ invalidates the old position. The caller requests the first page again.
 
 ## How to run or test it
 
-Run the [Server checks](../../../apps/server/test/README.md) from the repository root.
+Run the [token tests](test/README.md) and [Server checks](../../../apps/server/test/README.md) from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-pagination
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/pagination/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct/lists.test.ts
 ```
 
