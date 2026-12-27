@@ -1,43 +1,14 @@
 /** @file Serve chat lists, histories and commands for the signed-in member. */
 
+import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
+import { z } from 'zod';
+
 import {
   requirePersonalWelcome,
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
-import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
-import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
-import { chatHistoryReply } from './live/history.ts';
-import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
-import { participantCommand, participantList } from '@opencrane/conversations/participants';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { PayingGroupRefused } from '@opencrane/people/paying-group';
-import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
-import { sharedAssistantAuthority,
-  writePrivateSession } from '@opencrane/conversations/private-session';
-import { childOrigin } from '@opencrane/conversations/children/origin';
-import {
-  ConversationListChanged,
-  ConversationListIncomplete }
-  from '@opencrane/conversations/list-cursor';
-import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
-import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
-import { conversationList } from './lists/conversation-list.ts';
-import {
-  writeChatAccess,
-  activeChatMember,
-  isChatRefused,
-} from '@opencrane/conversations/access';
-import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations/participation';
-import type { ChatOptions } from './options.ts';
-import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember } from '../members/guard.ts';
-import { colleagues, chatChange } from '@opencrane/conversations/reads';
-import { AppendStatus } from '@opencrane/event-store-receipts';
-import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import {
   chatCommandFields,
   InvalidChatRequest,
@@ -46,12 +17,54 @@ import {
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
-import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations/groups';
-import { personalContext } from '@opencrane/conversations/context';
-import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
-import { withPersonalSetup } from './commands/personal-chat-setup.ts';
-import { stateCommand, stateChange } from '@opencrane/conversations/state';
+import {
+  writeChatAccess,
+  activeChatMember,
+  isChatRefused,
+} from '@opencrane/conversations/access';
+import { childOrigin } from '@opencrane/conversations/children/origin';
 import { closeCommand } from '@opencrane/conversations/close';
+import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
+import { personalContext } from '@opencrane/conversations/context';
+import {
+  chatGroups,
+  chatGroupSnapshot,
+  reviewedGroup,
+  GroupSnapshotTooLarge,
+} from '@opencrane/conversations/groups';
+import {
+  ConversationListChanged,
+  ConversationListIncomplete,
+} from '@opencrane/conversations/list-cursor';
+import { participantCommand, participantList } from '@opencrane/conversations/participants';
+import {
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations/participation';
+import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
+import {
+  sharedAssistantAuthority,
+  writePrivateSession,
+} from '@opencrane/conversations/private-session';
+import { colleagues, chatChange } from '@opencrane/conversations/reads';
+import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
+import { stateCommand, stateChange } from '@opencrane/conversations/state';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
+import { chatListChangedSchema, chatMessageRefusalSchema } from '@opencrane/protocol/chat';
+
+import { requireMember } from '../members/guard.ts';
+import { withPersonalSetup } from './commands/personal-chat-setup.ts';
+import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
+import { conversationList } from './lists/conversation-list.ts';
+import { chatHistoryReply } from './live/history.ts';
+import type { ChatOptions } from './options.ts';
 
 type ChatMember = Awaited<ReturnType<typeof requireMember<ChatOptions>>>;
 type ChatParameters = z.infer<typeof parameters>;
@@ -59,6 +72,12 @@ type ReviewedGroup = Awaited<ReturnType<typeof reviewedGroup>>;
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const unrecognisedFailure = 'Unknown chat error';
 const historyUnavailable = 'Conversation history unavailable';
+const participantUnavailable = 'Other participant is no longer active';
+const planUnavailable = 'Personal plan confirmation unavailable';
+const chatUnavailable = 'Chat request unavailable';
+const planRefused = chatMessageRefusalSchema.shape.reason.enum.personal_plan_refused;
+const listIncomplete = 'list_incomplete';
+const postRelation = 'post';
 const creationLimitBytes = 32 * 1024;
 const changeLimitBytes = 4096;
 
@@ -287,7 +306,8 @@ async function read(
 async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   conversationId: string | undefined,
-) {
+)
+{
   const fields = chatCommandFields.parse(request.body);
   const { input, useChatGptPlan, offerId } = readChatCommand(fields, memberId, conversationId);
   const member = { silo: options.silo, memberId };
@@ -298,7 +318,8 @@ async function write(
   if ('text' in input) {
     const assistantId = await requirePersonalWelcome(options, memberId, input.conversationId);
     if (useChatGptPlan) {
-      if (!assistantId) throw new MemberRefusal(403, 'refused');
+      if (!assistantId)
+        throw new MemberRefusal(403, MemberAccessStatus.Refused);
       // The client must recheck chat access before restoring a refused personal draft.
       if (!offerId || !await canChoosePersonalPlan(options, memberId, assistantId)) {
         const refusal = new MemberAccessRefused();
@@ -314,7 +335,7 @@ async function write(
     if (operation === ChatWriteAction.Append && 'participantIds' in input) {
       snapshot = await reviewedGroup(options, memberId, input);
     }
-    const request = { memberId, conversationId, relation: 'post' as const };
+    const request = { memberId, conversationId, relation: postRelation } as const;
     const fresh = await writeChatAccess(options, request);
     await groupCreationAuthority(options, input, operation, fresh, snapshot);
     if ('assistantId' in input) {
@@ -322,19 +343,20 @@ async function write(
       await payerFresh?.();
     }
     let colleagueId = fresh.colleagueId;
-    if ('colleagueId' in input) colleagueId = input.colleagueId;
+    if ('colleagueId' in input)
+      colleagueId = input.colleagueId;
     // Allow retries to report a saved result; require both people for new messages.
     if (operation === ChatWriteAction.Append && colleagueId) {
       try {
         await activeChatMember(options, colleagueId, fresh);
       } catch (error) {
         if (isChatRefused(error) && !('colleagueId' in input)) {
-          throw new ChatConflict('Other participant is no longer active');
+          throw new ChatConflict(participantUnavailable);
         }
         throw error;
       }
     }
-    if (!('mode' in input) && fresh.mode === 'agent_session' && conversationId) {
+    if (!('mode' in input) && fresh.mode === ConversationMode.Assistant && conversationId) {
       const teamFresh = await writePrivateSession(
         options, memberId, conversationId, 'stopTurnId' in input);
       await teamFresh?.();
@@ -352,16 +374,19 @@ async function write(
  */
 async function groupCreationAuthority(options: ChatOptions,
   input: ChatCommand, operation: ChatWriteOperation, fresh: Fresh,
-  snapshot: ReviewedGroup) {
+  snapshot: ReviewedGroup)
+{
   if (operation === ChatWriteAction.Retry || !('participantIds' in input))
     return;
   /** Check each proposed member under the same deadline as the group write. */
-  function activeParticipant(participantId: string) {
+  function activeParticipant(participantId: string)
+  {
     return activeChatMember(options, participantId, fresh);
   }
   const checks = input.participantIds.map(activeParticipant);
   await Promise.all(checks);
-  if (!snapshot) return;
+  if (!snapshot)
+    return;
   const subject = `team-${snapshot.groupId}`;
   fresh.include(subject);
   if (await options.store.head(subject, fresh.deadline) !== snapshot.position) {
@@ -370,7 +395,8 @@ async function groupCreationAuthority(options: ChatOptions,
 }
 
 /** Ask for a new group review if access changed before the write. */
-async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
+async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean)
+{
   try {
     await fresh();
   } catch (error) {
@@ -388,56 +414,88 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
 async function assistantCreation(
   options: ChatOptions, memberId: string,
   input: Extract<ChatCommand, { assistantId: string }>, fresh: Fresh,
-) {
+)
+{
   fresh.include(`assistant-${input.assistantId}`);
   const details = await assistantCreationDetails(options, memberId, input, fresh.deadline);
-  if (details.kind !== 'team') return undefined;
-  await sharedAssistantAuthority(options, memberId, input.assistantId,
-    z.string().parse(details.payingGroupId), fresh);
+  if (details.kind !== AssistantKind.Team)
+    return undefined;
+  const groupId = z.string();
+  const payer = groupId.parse(details.payingGroupId);
+  await sharedAssistantAuthority(options, memberId, input.assistantId, payer, fresh);
   return fresh;
 }
 
 /** Give the caller a safe refusal without disclosing private plan or chat details. */
-function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: Error) {
+function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: Error)
+{
+  const refused = { status: MemberAccessStatus.Refused };
   if (error instanceof PersonalPlanFailure) {
     const reason = error.reason;
-    if (reason === 'personal_plan_refused') {
-      return reply.code(403).send({ status: 'refused', reason });
+    if (reason === planRefused) {
+      const refusal = { ...refused, reason };
+      reply.code(403);
+      return reply.send(refusal);
     }
-    request.log.warn({ reason }, 'Personal plan confirmation unavailable');
-    return reply.code(503).send({ status: 'unavailable', reason });
+    const details = { reason };
+    request.log.warn(details, planUnavailable);
+    const unavailable = { status: MemberAccessStatus.Unavailable, reason };
+    reply.code(503);
+    return reply.send(unavailable);
   }
   if (error instanceof MemberRefusal) {
-    return reply.code(error.statusCode).send({ status: error.status });
+    const refusal = { status: error.status };
+    reply.code(error.statusCode);
+    return reply.send(refusal);
   }
   if (error instanceof ConversationListIncomplete) {
-    return reply.code(503).send({ status: 'list_incomplete' });
+    const incomplete = { status: listIncomplete };
+    reply.code(503);
+    return reply.send(incomplete);
   }
   if (error instanceof ConversationListChanged) {
-    return reply.code(409).send({ status: 'list_changed' });
+    const changed = { status: chatListChangedSchema.shape.status.value };
+    reply.code(409);
+    return reply.send(changed);
   }
   if (error instanceof ChatAccessApplying) {
-    return reply.code(425).send({ status: 'access_applying' });
+    const applying = { status: MemberAccessStatus.Applying };
+    reply.code(425);
+    return reply.send(applying);
   }
   if (error instanceof WelcomeRequired) {
-    return reply.code(409).send({ status: 'refused', reason: error.reason });
+    const refusal = { ...refused, reason: error.reason };
+    reply.code(409);
+    return reply.send(refusal);
   }
   if (error instanceof PayingGroupRefused) {
-    return reply.code(403).send({ status: 'refused', error: error.message });
+    const refusal = { ...refused, error: error.message };
+    reply.code(403);
+    return reply.send(refusal);
   }
   const accessRefused: boolean = isChatRefused(error);
-  if (accessRefused)
-    return reply.code(403).send({ status: 'refused' });
+  if (accessRefused) {
+    reply.code(403);
+    return reply.send(refused);
+  }
   if (error instanceof z.ZodError || error instanceof InvalidChatRequest) {
-    return reply.code(400).send({ status: 'refused' });
+    reply.code(400);
+    return reply.send(refused);
   }
   if (error instanceof GroupSnapshotTooLarge) {
-    return reply.code(409).send({ status: 'refused', error: error.message });
+    const refusal = { ...refused, error: error.message };
+    reply.code(409);
+    return reply.send(refusal);
   }
-  if (error instanceof ChatConflict) return reply.code(409).send({ status: 'refused' });
-  const message = error.message;
-  request.log.error({ message }, 'Chat request unavailable');
-  return reply.code(503).send({ status: 'unavailable' });
+  if (error instanceof ChatConflict) {
+    reply.code(409);
+    return reply.send(refused);
+  }
+  const details = { message: error.message };
+  request.log.error(details, chatUnavailable);
+  const unavailable = { status: MemberAccessStatus.Unavailable };
+  reply.code(503);
+  return reply.send(unavailable);
 }
 
 type ChatReceipt = Awaited<ReturnType<typeof chatCommand>>;
