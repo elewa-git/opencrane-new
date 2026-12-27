@@ -56,6 +56,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   cannot turn the refusal into an organisation charge.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
+  It checks that nested JSON reaches the tool unchanged and that a direct caller
+  cannot supply a value that JSON cannot represent.
 - [Gateway usage checks](support/gateway/README.md) cover writer changes and private input
   during audit replay. [The suite](gateway.test.ts) owns startup, timeouts and shutdown.
 - [Gateway ports](ports.test.ts) confirm that a new process cannot use another test’s

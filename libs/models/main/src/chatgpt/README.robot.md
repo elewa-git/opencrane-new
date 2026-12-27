@@ -39,6 +39,9 @@ registration alone is insufficient. Confirm the granted scopes and resource
 with OpenAI before enabling this integration. No live grant was used for local tests.
 
 Mount a private JSON file in the models process with the following fields.
+The [registration schema](../admission/chatgpt/registration.ts) determines the
+[client type](../admission/chatgpt/provider.types.ts). The provider uses it to
+select the token request headers.
 
 | Field | Required value |
 | --- | --- |
@@ -56,7 +59,8 @@ is `https://api.openai.com/v1`. A grant must include `openid`, `offline_access`,
 `resource.invoke` and `chatgpt.tokens.use.direct`. Email and profile are requested.
 The [reply reader](../../../../secrets/main/src/custody/connection-custody-response.ts)
 limits discovery, identity keys and token replies to 65,536 bytes each.
-At sign-in, check scopes first. Missing permission means the member declined
+Require a string `kty` on each key and pass the remaining JSON fields through
+to signature verification. At sign-in, check scopes first. Missing permission means the member declined
 access even if the reply omits the tokens. On renewal, keep the existing grant
 when the provider sends an unreadable refusal.
 Only verified email is displayed. No OAuth token reaches the browser.
@@ -132,6 +136,13 @@ that original deadline immediately before sending. A recorded dispatch still pre
 a retry or a switch to company payment.
 Release the queue at the start of the request so the member can disconnect while waiting
 for a reply. Only the stand-in receives the authenticated POST to `/v1/responses`.
+
+Use `@opencrane/models/chatgpt-responses` for the
+[provider type](../admission/chatgpt/responses.types.ts).
+[Request validation](../admission/model-request.ts) checks each function parameter
+as JSON even when supplied directly. Keep the full item until its completion
+event, then check the status, tool kind and allowed fields. The reader and
+[stand-in](stand-in.ts) use the same [event names](../admission/response-values.ts).
 
 [The reply reader](../admission/chatgpt/responses.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It joins text deltas and accepts completed function and custom calls

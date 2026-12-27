@@ -26,6 +26,7 @@ the models process.
 | File | Start here when |
 | --- | --- |
 | [registration.ts](registration.ts) | Check the hosted registration and whether the client requires a secret. |
+| [link.types.ts](link.types.ts) | See what the private account route and model checks can ask the grant store to do. |
 | [link.ts](link.ts) | A callback expires, is repeated or races with a disconnect. |
 | [plan-client.ts](plan-client.ts) | Follow a request from Server for account details, a plan offer or confirmation for one message. |
 | [personal-plan-path.ts](personal-plan-path.ts) | Find the private route shared by the client and Agent Gateway. |
@@ -33,8 +34,10 @@ the models process.
 | [plan.ts](plan.ts) | Check how a private message stays tied to the chosen trial or tested offer. |
 | [usage.ts](usage.ts) | Check which current usage windows and manual reset details reach the member. |
 | [renewal.ts](renewal.ts) | A grant is not renewed, renews twice or comes back after a disconnect. |
+| [responses.types.ts](responses.types.ts) | Match a private reply to the original turn, deadline and dispatch record. |
 | [responses.ts](responses.ts) | Check whether the current consent and model completed a simulated reply or hit a limit. |
 | [steps.ts](steps.ts) | Check why a tool result can continue a reply only once. |
+| [provider.types.ts](provider.types.ts) | Distinguish a revoked grant from a temporary failure that leaves it usable. |
 | [provider.ts](provider.ts) | The registration, consent, signed identity or a token renewal reply needs checking. |
 | [diagnostics.ts](diagnostics.ts) | A failure needs reporting without exposing tokens. |
 
@@ -53,8 +56,10 @@ permissions that a grant must cover at sign-in and renewal.
 The [reply reader](../../../../../secrets/main/src/custody/connection-custody-response.ts)
 limits the response size before the sign-in or renewal check reads its fields.
 The [grant store](../../../../../secrets/main/src/custody/chatgpt/credentials.ts) keeps tokens in encrypted files.
-The [decision service](../../decision-context.ts) checks permission and spending
-before a personal request can go to the simulated provider.
+The [decision service](../../decision-context.ts) checks permission and spending.
+It copies the checked model request for the selected plan. The reply reader
+checks that request again before reading or renewing a grant. Only a matching
+consent can use the simulated provider.
 
 ## How to run or test it
 
