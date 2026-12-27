@@ -3,20 +3,25 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 
+/** Refuse a file that grants access beyond one 15-minute MinIO session. */
+const maximumLifetimeMs = 900_000;
+const credentialText = z.string();
+const requiredCredential = credentialText.min(1);
+
 const storageLease = z.object({
-  accessKey: z.string().min(1),
-  secretKey: z.string().min(1),
-  sessionToken: z.string().min(1),
+  accessKey: requiredCredential,
+  secretKey: requiredCredential,
+  sessionToken: requiredCredential,
   expiresAt: z.int(),
 });
 
-/** Read current rotation and refuse expired or overlong storage credentials. */
-export async function readStorageLease(path: string) {
+/** Read the latest lease on every request so callers can use renewed credentials immediately. */
+export async function readStorageLease(path: string)
+{
   const content = await readFile(path, 'utf8');
-  const value: unknown = JSON.parse(content);
-  const lease = storageLease.parse(value);
+  const lease = storageLease.parse(JSON.parse(content));
   const now = Date.now();
-  if (lease.expiresAt <= now || lease.expiresAt > now + 900_000) {
+  if (lease.expiresAt <= now || lease.expiresAt > now + maximumLifetimeMs) {
     throw new Error('Storage lease expired or overlong');
   }
   return lease;
