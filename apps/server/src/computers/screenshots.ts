@@ -16,7 +16,7 @@ import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.types.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
-import { captureDesktop } from '@opencrane/computers-viewing/capture';
+import { captureDesktop } from '@opencrane/computers-rfb/capture';
 
 type Result = { status: 'appended' | 'infected' | 'conflict'; fileId: string;
   sequence?: number; error?: string };

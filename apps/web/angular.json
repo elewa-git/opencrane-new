@@ -132,6 +132,7 @@
                 "@opencrane/computer",
                 "@opencrane/computers-destinations",
                 "@opencrane/computers-lifecycle",
+                "@opencrane/computers-rfb",
                 "@opencrane/computers-viewing",
                 "@opencrane/computers-website-permissions",
                 "@opencrane/conversations",

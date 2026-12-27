@@ -2366,8 +2366,8 @@ session cookie, exact configured Origin, `x-opencrane-view: 1` and a stable
 live viewer before capture and again at the file append. The
 existing namespace-scoped authenticated desktop proxy supplies one framebuffer;
 there is no caller-selected URL, path or encoding. The server uses `viewerStream` and
-`desktopStream` from `@opencrane/computers-viewing/streams` for live views. It uses
-`captureDesktop` from `@opencrane/computers-viewing/capture` for screenshots.
+`desktopStream` from `@opencrane/computers-rfb/streams` for live views. It uses
+`captureDesktop` from `@opencrane/computers-rfb/capture` for screenshots.
 Dimensions are at most 4096 per axis and at most 4 MiB of raw pixels,
 with a ten-second framebuffer deadline and at most four concurrent captures per server.
 

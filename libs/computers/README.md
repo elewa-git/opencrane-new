@@ -16,23 +16,25 @@ can request a wake-up. The [worker](../../apps/ops/src/worker.ts) checks the
 actual computer against the saved history in NATS JetStream. Isolation supplies
 the client that talks to Kubernetes.
 
-Server and Ops both use Lifecycle. Server also uses Viewing. The assistant runs on its own
-computer. The [desktop route](../../apps/server/src/computers/view.ts) asks Viewing
-to check the member’s chat access and open a stream to the expected Pod.
-Server owns the connection to the browser. Temporary control stays switched off.
+Server and Ops both use Lifecycle. The [desktop route](../../apps/server/src/computers/view.ts)
+asks Viewing to check the member’s chat access. Server opens the stream to the
+expected Pod and owns the browser connection. Remote Framebuffer (RFB) is the
+protocol that carries the desktop pictures. Temporary control stays switched off.
 
 | Package | When to use it |
 | --- | --- |
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Website permissions](website-permissions/README.md) | Ask over private HTTPS whether the member can save a website change. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check desktop access, capture pictures and verify that a computer has paused. |
+| [Viewing](viewing/README.md) | Check desktop access and verify that a computer has paused. |
+| [Remote Framebuffer](rfb/README.md) | Check desktop messages or capture one picture for Server. |
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat and desktop requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   ops["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
-  server -.->|check access and open a stream| viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
+  server -.->|check access| viewing["libs/computers/viewing<br/>desktop access and control"]
+  server -.->|check desktop messages| rfb["libs/computers/rfb<br/>live pictures and screenshots"]
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
   viewing -.-> store

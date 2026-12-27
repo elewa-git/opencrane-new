@@ -1,3 +1,5 @@
+/** @file Turn one complete Remote Framebuffer update into a PNG for the screenshot route. */
+
 import type { Duplex } from 'node:stream';
 import { crc32, deflateSync } from 'node:zlib';
 

@@ -1,3 +1,5 @@
+/** @file Check Remote Framebuffer messages before Server forwards any desktop or input bytes. */
+
 // Let the read-only viewer send only display messages. WebSocket messages can
 // split or combine RFB messages, so this code checks the byte stream instead.
 /** Keep desktop viewers read-only even when a message spans several packets. */

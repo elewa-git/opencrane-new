@@ -16,7 +16,7 @@ import {
   checkFailureDetails, checkOutcome, leaseCheckDetails,
 } from '@opencrane/computers-viewing/lease';
 import { timeStage, ViewOutcome, ViewPhase, ViewStage } from '@opencrane/computers-viewing/timing';
-import { viewerStream, desktopStream } from '@opencrane/computers-viewing/streams';
+import { viewerStream, desktopStream } from '@opencrane/computers-rfb/streams';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from '@opencrane/computers-viewing/lease';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';

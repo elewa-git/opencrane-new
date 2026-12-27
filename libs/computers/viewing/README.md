@@ -2,7 +2,7 @@
 
 ## What this is
 
-Show a live desktop or capture a screenshot for an authorised viewer.
+Check who can view or control an assistant’s desktop and for how long.
 A member can watch an assistant work without sending keystrokes or moving
 the pointer. They can also save a picture of the desktop in the chat.
 Taking control of the desktop remains switched off in normal use.
@@ -16,11 +16,9 @@ check the member’s chat access and find the current computer. The
 The [browser contract](../../protocol/computers/viewing/src/lease-values.ts) sets the time
 limit used by both the viewing service and the desktop display.
 [Server](../../../apps/server/src/computers/desktop/README.md) confirms the Pod identity
-and opens a stream through Kubernetes. It uses the
-[stream checks](src/rfb.ts) to keep keyboard and mouse input out of a read-only view.
-A screenshot uses a separate connection that closes when capture ends.
-
-Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
+and opens a stream through Kubernetes. Server uses
+[Remote Framebuffer](../rfb/README.md) to check desktop messages or receive one
+screenshot. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 checks access again and uses [Files](../../files/README.md) to scan and store
 the picture. Internal tests of temporary desktop control use the computer's
 saved history in NATS JetStream. The [chat bridge](../../../apps/server/src/chat/bridge/bridge-control.ts)
@@ -29,7 +27,8 @@ computer and the work the member asked to stop.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>authorised desktop connections"] -.->|check access and stream| viewing["libs/computers/viewing<br/>desktop messages and pictures"]
+  server["apps/server<br/>authorised desktop connections"] -.->|check access| viewing["libs/computers/viewing<br/>desktop access and control"]
+  server -.->|check messages| rfb["Remote Framebuffer<br/>desktop pictures"]
   viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
   server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
@@ -43,25 +42,23 @@ flowchart LR
 - Give Server the saved Pod UID so it can reject a replacement computer.
 - Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
 - Tell Server when viewing permission expires and which check was unavailable.
-- Check each complete desktop message before forwarding it.
-- Prevent a read-only viewer from sending keyboard or pointer input.
-- Return one complete screenshot as a PNG image and close the connection.
+- Recheck access before Server publishes a screenshot.
 - Recognise a repeated request or refusal without pausing the computer twice.
 - Limit temporary control to one authorised session when testing that feature.
 
 ## Processes it handles
 
 **A member opens a live view.** Viewing checks access before Server opens the
-connection. It joins partial messages and forwards display requests.
-A keyboard message is refused even if it arrives in several pieces.
+connection. Viewing keeps checking that the same member may watch
+the same computer while the connection remains open.
 
 **A permission check takes too long.** Viewing pauses delivery if the last
 permission expires. [Server](../../../apps/server/src/computers/viewing/view-timing.ts)
 logs the delay without recording desktop contents. An explicit refusal ends the view.
 
-**A member saves a screenshot.** Viewing requests one picture and returns
-its bytes and dimensions. An incomplete or oversized picture fails the
-capture. If the member has lost access, Server refuses to publish the file.
+**A member saves a screenshot.** Server asks Viewing to check access before
+opening a separate connection. If the member loses access during capture,
+the second check stops Server from publishing the file.
 
 **A test session asks to pause the computer.** Viewing records when the
 running work stops. Before confirming a pause, it checks a second reply
@@ -90,18 +87,19 @@ nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-
 nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts apps/server/test/computers/desktop/screenshots.test.ts
 ```
 
-Given an authenticated desktop connection, read one picture. The caller
-still has to check the file before publishing it.
+For a session that starts at 500 ms and has permission until 2,000 ms
+on the same clock, report the expiry relative to the start.
 
 ```ts
-import { captureDesktop } from '@opencrane/computers-viewing/capture';
+import { relativeLeaseExpiry } from '@opencrane/computers-viewing/lease';
 
-const { bytes, width, height } = await captureDesktop(desktop);
+const notice = relativeLeaseExpiry(2_000, 500);
 ```
 
 ## Where to read more
 
 - [The domain map](../../../docs/architecture/areas.md#computers) places viewing alongside computer lifecycle.
-- [Viewer and capture code](src/README.md) maps the two ways to read the desktop.
+- [Viewing code](src/README.md) maps access checks and renewals.
+- [Remote Framebuffer](../rfb/README.md) explains desktop traffic and screenshots.
 - [Desktop contracts](README.robot.md) explain time limits and temporary control.
 - [Server routes](../../../apps/server/src/computers/README.md) describe who can watch or save a picture.

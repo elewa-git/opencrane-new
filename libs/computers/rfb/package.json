@@ -1,0 +1,15 @@
+{
+  "name": "@opencrane/computers-rfb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check live desktop messages and turn a complete screenshot into a PNG.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./capture": "./src/capture.ts",
+    "./streams": "./src/rfb.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}
