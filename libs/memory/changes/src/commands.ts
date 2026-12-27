@@ -26,7 +26,7 @@ import {
   JournalStage, type PrincipalKind,
 } from '@opencrane/memory-command-recovery/command-history.types';
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
-import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
+import { limits, MemoryConflict, memorySnapshot, readParams } from '@opencrane/memory-history';
 import { bindingReceipt } from '@opencrane/memory-maintenance/binding';
 import { MemoryOperation } from '@opencrane/memory-operations/measurements.types';
 import {
@@ -58,13 +58,9 @@ import { changeReceipt } from './forget.ts';
 import { appendCanStillFinish, definiteFailure, reconcileCommand } from './recovery.ts';
 
 const initialHistoryMs = 10_000;
-const scopeDigest = /^[a-f0-9]{64}$/u;
-const scopeIdentifier = z.string();
+
 /** Check the scope and command identifiers before looking up a saved Memory change. */
-export const changeParams = z.strictObject({
-  scopeId: scopeIdentifier.regex(scopeDigest),
-  commandId: recordIdSchema,
-});
+export const changeParams = readParams.extend({ commandId: recordIdSchema });
 
 /** Return the saved identity and revision without exposing the text. */
 function savedReceipt(row: StoredEvent, audience: ChangeAudience)

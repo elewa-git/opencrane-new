@@ -10,7 +10,7 @@ member writes a fact.
 ## Main files
 
 - [initial-memory-refusal.test.ts](initial-memory-refusal.test.ts)
-- [memory-http-errors.test.ts](memory-http-errors.test.ts)
+- [memory-http-errors.test.ts](memory-http-errors.test.ts) covers command paths and safe refusals.
 - [memory-invalidation.test.ts](memory-invalidation.test.ts)
 
 ## How it connects
