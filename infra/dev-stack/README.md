@@ -22,6 +22,7 @@ over loopback and uses mutual TLS for personal MCP keys. Approver checks permiss
 in the Gateway process. Tests use [separate certificates](key-check-certificates.ts)
 for Gateway, Approver, spending changes and settlement. Packaged certificates name one service.
 [Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
+The same file assembles Approver's settings after the tool receiver starts.
 Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
 and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
 A private socket lets the models container call the host server’s Memory tools.

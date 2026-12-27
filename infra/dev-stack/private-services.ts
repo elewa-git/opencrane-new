@@ -24,7 +24,7 @@ import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models/launch/models-main.types.ts';
 
 import { gatewayApproval } from './private-approval.ts';
-import { gatewayServices, installedCommandRoutes } from './private-gateway.ts';
+import { gatewayServices, installedApproverSettings, installedCommandRoutes } from './private-gateway.ts';
 
 /** Accept private key checks only when the installation has assigned its Gateway port. */
 async function keyListener(services: ApproverServices)
@@ -75,7 +75,7 @@ async function startGatewayListeners(
     stop.unshift(memory.close);
     const commands = await startCommands(routes, commandPort);
     stop.unshift(commands.close);
-    const settings = { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
+    const settings = installedApproverSettings(approval, toolOptions, tools);
     const decision = await startDecision(settings);
     stop.unshift(decision.close);
 

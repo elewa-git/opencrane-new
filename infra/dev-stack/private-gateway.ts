@@ -1,6 +1,8 @@
 /** @file Supply the gateway operations used by the private launcher and its integration tests. */
 import type { ChildStartHandler } from '@opencrane/models/decision-operations.types';
+import type { ToolListener } from '@opencrane/models/decision-types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';
+import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 import type { Db } from '@opencrane/projections/db';
 
 import { remoteCatalogueWatch } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
@@ -28,4 +30,14 @@ export function installedCommandRoutes(
   const budget = spendingCommand(settings);
   const handlers = { budget, childStart };
   return commandRoutes(actor, identity, binding, providers, handlers);
+}
+
+/** Supply the installed permission listener after Gateway has opened the tool receiver. */
+export function installedApproverSettings(
+  approval: Pick<ApproverServices,
+    'actor' | 'identity' | 'binding' | 'port' | 'providers' | 'egress'>,
+  toolOptions: McpDispatchOptions, tools: ToolListener,
+)
+{
+  return { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
 }
