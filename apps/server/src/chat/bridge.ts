@@ -15,15 +15,16 @@ import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admissi
 import { sha256Hex } from '@opencrane/events-digest';
 import { FileFrame } from '@opencrane/events-files/delivery';
 import { FileEventType } from '@opencrane/events-files/names';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { sendFile } from '../files/delivery.ts';
+import { alreadyDelivered } from '@opencrane/files-delivery/receipt';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { WatchOptions } from './turns/bridge-conversation.types.ts';
-import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections/conversations';
@@ -135,14 +136,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   delivered: Set<string>, file: Upload, bytes: Buffer, checkControl?: () => Promise<boolean>) {
   if (delivered.has(file.fileId)) return;
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
-  /** Skip a file already delivered to this computer, including after a restart. */
-  function wasDelivered(row: ChatRows[number]) {
-    if (row.event.type !== FileEventType.Delivered)
-      return false;
-    const delivery = fileDeliveredDataSchema.parse(row.event.data);
-    return delivery.fileId === file.fileId && delivery.computerId === input.computerId;
-  }
-  if (rows.some(wasDelivered)) {
+  if (alreadyDelivered(rows, file.fileId, input.computerId)) {
     delivered.add(file.fileId);
     return;
   }

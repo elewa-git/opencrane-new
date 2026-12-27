@@ -12,6 +12,8 @@ Within [Files](../README.md), the [file route](../../../apps/server/src/files/ro
 checks membership before asking [Delivery](src/list.ts) for the current list.
 Delivery checks the PostgreSQL projection against the uploads recorded in NATS JetStream.
 Server reads the authorised bytes through [Storage](../storage/README.md).
+The [chat bridge](../../../apps/server/src/chat/bridge.ts) also asks Delivery
+whether this Computer has already acknowledged the same file.
 
 ```mermaid
 flowchart LR
@@ -20,11 +22,13 @@ flowchart LR
   delivery -.-> log["Event Store and Events<br/>saved uploads"]
   delivery -.-> tables["Projections<br/>visible files"]
   delivery -->|check progress| db["PostgreSQL<br/>file and chat records"]
+  bridge["Server chat bridge"] -.-> delivery
   server -.-> storage["Storage<br/>authorised file bytes"]
 ```
 
 ## What it is responsible for
 
+- Match a saved receipt to both the file and its destination Computer.
 - Tell Server when to wait for a recent upload before displaying the file list.
 - List files from the current join and show other participants only screenshots.
 - Check a requested file path against the saved upload.
@@ -42,7 +46,10 @@ that the member can see it before Server asks for the bytes.
 
 ## How to run or test it
 
-Run from the repository root with Docker and the test NATS server.
+Run `nice -n 10 npx vitest run libs/files/delivery/test` from the root to check
+receipt matching without starting a Computer.
+
+Run the upload tests from the repository root with Docker and the test NATS server.
 The [upload tests](../../../apps/server/test/files/delivery/file-upload-failures.test.ts)
 check a delayed upload, a missing checkpoint and a member who lost access.
 

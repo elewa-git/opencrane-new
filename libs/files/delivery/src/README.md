@@ -12,6 +12,9 @@ path to the original upload.
 
 ## Main files
 
+[receipt.ts](receipt.ts) checks whether the Computer already acknowledged this upload.
+It reads the chat rows that Server has already loaded.
+
 [list.types.ts](list.types.ts) defines the caller options, worker positions and upload rows.
 [list.ts](list.ts) checks both workers' positions and later events in the chat.
 It lists uploads since the current join and checks the saved event for a

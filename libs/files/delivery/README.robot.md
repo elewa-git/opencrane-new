@@ -4,6 +4,16 @@ Server imports the [list and path checks](src/list.ts) from
 `@opencrane/files-delivery`. It supplies the member and conversation after
 checking access. The result describes saved uploads and contains no file bytes.
 
+## Restart and delivery
+
+Import `alreadyDelivered` from [the receipt module](src/receipt.ts) through
+`@opencrane/files-delivery/receipt`. Pass the rows already read for the
+conversation in their original order. A `file.delivered` record must match both
+`fileId` and `computerId`. Older receipts without an outcome count, as do
+`saved` and `kept_existing`. Stop at the first match. An invalid delivery
+before that point raises the schema error. Other events are ignored.
+Server still checks access and control before a new transfer.
+
 ## Package contracts
 
 - [Scanning](../scanning/README.robot.md) provides `scanFile` and `ScanVerdict`.
