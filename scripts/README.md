@@ -76,6 +76,7 @@ checks when moving a responsibility between packages.
   of `AddonEventType` from `@opencrane/events-tools-requests`,
   `ConversationEventType` from `@opencrane/events-conversations/names`,
   `ComputerReportType` from `@opencrane/events-conversations-reports`,
+  `TakeoverEvent` from `@opencrane/events-computers-control/control`,
   `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,
   `FileEventType` from `@opencrane/events-files/names`,

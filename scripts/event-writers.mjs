@@ -12,6 +12,7 @@ import { MemoryChangeEventType } from '../libs/events/memory/changes/src/memory-
 import { MemoryContextEventType } from '../libs/events/memory/context/src/values.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
+import { TakeoverEvent } from '../libs/events/computers/control/src/control.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
@@ -47,6 +48,10 @@ const eventOwners = new Map([
   ['@opencrane/events-tools-catalogue/review', {
     symbol: 'ToolReviewEventType',
     names: ToolReviewEventType,
+  }],
+  ['@opencrane/events-computers-control/control', {
+    symbol: 'TakeoverEvent',
+    names: TakeoverEvent,
   }],
   ['@opencrane/events-connections/accounts', {
     symbol: 'AccountEventType',

@@ -773,3 +773,48 @@ function otherWebsiteWriters()
 }
 
 test('rejects an unrelated or shadowed website event', otherWebsiteWriters);
+
+const controlContract = '@opencrane/events-computers-control/control';
+const takeoverImport = "import { TakeoverEvent as Control } from '" + controlContract + "';";
+const savePause = 'envelope(silo, subject, Control.Paused, data);';
+
+/** Check every proposed outcome even when one saved event is chosen from a local table. */
+function pauseEvents()
+{
+  const decisions = [
+    takeoverImport,
+    'const choices = {',
+    '  [Phase.Pausing]: Control.Pausing,',
+    '  [Phase.Paused]: Control.Paused,',
+    '  [Phase.Failed]: Control.Failed,',
+    '};',
+    'function appendControl(phase) { envelope(silo, subject, choices[phase], data); }',
+  ];
+  const source = decisions.join('\n');
+  const writers = eventWriters('pause.ts', source);
+  expect(writers).toHaveLength(3);
+  expect(writers[0].type).toBe('takeover.pausing');
+  expect(writers[1].type).toBe('takeover.paused');
+  expect(writers[2].type).toBe('takeover.failed');
+  for (const writer of writers)
+    expect(writer.operation).toBe('appendControl');
+}
+
+/** Reject local substitutes even if they have the name and fields of the control contract. */
+function uncheckedPauseEvents()
+{
+  const unresolved = 'unresolved Control.Paused';
+  const foreign = takeoverImport.replace(controlContract, '@opencrane/computers-viewing');
+  const alias = takeoverImport.replace('TakeoverEvent', 'TakeoverPreparation');
+  const namespace = "import * as Control from '" + controlContract + "';";
+  const types = takeoverImport.replace('import {', 'import type {');
+  const shadow = takeoverImport + 'function write(Control) { ' + savePause + ' }';
+  expect(recordedType(foreign + savePause)).toBe(unresolved);
+  expect(recordedType(alias + savePause)).toBe(unresolved);
+  expect(recordedType(namespace + savePause)).toBe(unresolved);
+  expect(recordedType(types + savePause)).toBe(unresolved);
+  expect(recordedType(shadow)).toBe(unresolved);
+}
+
+test('counts every pause outcome from the named control contract', pauseEvents);
+test('leaves shadowed, type-only, namespace and unrelated imports unresolved', uncheckedPauseEvents);

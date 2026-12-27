@@ -387,3 +387,26 @@ function checkDiscoveryNeighbours()
 
 test('accepts both discovery outcomes from the installation worker', checkDiscoveryOwner);
 test('keeps discovery with its own worker and domain', checkDiscoveryNeighbours);
+
+/** Only the writer may record a transition, even when another caller can observe its deadline. */
+function checkPauseOwnership()
+{
+  const folder = 'libs/computers/control/pausing/src/';
+  const writer = folder + 'bridge-pausing.ts';
+  const observer = folder + 'pause-observation.ts';
+  const contract = '@opencrane/events-computers-control/control';
+  const binding = "import { TakeoverEvent as Pause } from '" + contract + "';";
+  const choice = 'envelope(silo, subject, Pause.Paused, data);';
+  const shadow = 'function nested(Pause) { ' + choice + ' }';
+  const allowed = [binding, choice, shadow].join('\n');
+  const copy = [binding, choice].join('\n');
+  write(writer, allowed);
+  write(observer, copy);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(observer + ':2 (Computers)');
+  expect(result.stderr).toContain(writer + ':3 (unknown event type)');
+  expect(result.stderr).not.toContain(writer + ':2');
+}
+
+test('keeps pause writes out of the deadline observer', checkPauseOwnership);
