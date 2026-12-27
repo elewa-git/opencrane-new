@@ -1,5 +1,6 @@
 /** @file Give each personal account route only the store operations it uses. */
 
+import { consentOperations } from '@opencrane/tools-account-setup/consent';
 import type {
   AccountRouteOptions, GroupOptions, PersonalKeyOptions, PersonalOAuthDependencies,
   PersonalOAuthOptions,
@@ -19,14 +20,7 @@ function keySubmission(service: PersonalKeyDependencies): PersonalKeyDependencie
 /** Give the consent flow its own attempt operations, separate from token renewal. */
 function providerSignIn(service: PersonalOAuthDependencies): PersonalOAuthDependencies
 {
-  const store = service.custody;
-  const custody = {
-    prepareAttempt: store.prepareAttempt.bind(store),
-    readAttempt: store.readAttempt.bind(store),
-    recover: store.recover.bind(store),
-    claimSend: store.claimSend.bind(store),
-    stage: store.stage.bind(store),
-  };
+  const custody = consentOperations(service.custody);
   const db = profileLock(service.db);
   if (service.network)
     return { custody, db, network: service.network };

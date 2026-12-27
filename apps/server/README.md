@@ -45,7 +45,7 @@ flowchart LR
 - Use [Tools](../../libs/tools/README.md) for registration, discovery, saved grants,
   hosted startup checks, grant changes, access explanations, accounts and approval checks.
 - Check consent and the browser session before Tools connects or reconnects an account.
-  Use [Secrets](../../libs/secrets/README.md) to store credentials privately.
+  Use [Account setup](../../libs/tools/account-setup/README.md) to save a key without a reader.
   Record safe failure categories so operators can find which sign-in step failed.
 - Check access before returning private information or saving changes.
 - Serve verified pilot restores with writes and assistant work held.

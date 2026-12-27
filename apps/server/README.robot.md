@@ -6775,9 +6775,12 @@ with the authenticated member and the storage services.
 [The chat route](src/integrations/access/personal-needs-route.ts) checks the session,
 organisation and silo. [Tools](../../libs/tools/accounts/README.robot.md#missing-accounts-in-chat)
 uses the same readers and builder as turn admission.
-The server, Models and dispatcher use `connectionCustodyFromFile` from
-`@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
-The server and Models also use `providerSecrets` from the same library for provider keys.
+[Account setup](../../libs/tools/account-setup/README.robot.md) opens `CONNECTION_CUSTODY_FILE`
+on behalf of Server. Its returned operations exclude the keyring, journal and
+readers for access, refresh and revocation. Gateway and Ops open their own
+stores. This limits which operations reach Server code within the existing
+process. It makes no changes to mounting or process permissions.
+Server and Models use `providerSecrets` from `@opencrane/secrets-files` for provider keys.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 [Server startup](src/main.ts) [binds the store methods](src/runtime/account-settings.ts)
 to their original receivers before building the HTTP service. `memberReads` carries the

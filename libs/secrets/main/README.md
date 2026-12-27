@@ -10,9 +10,11 @@ reading the event history cannot recover the key from it.
 ## Where it fits
 
 The [Secrets domain](../README.md) keeps credentials private.
-This package runs inside its callers. [Server](../../../apps/server/src/main.ts)
-sets up storage when it starts. [Agent Gateway](../../../apps/agent-gateway/src/credentials/README.md)
-uses a connection credential for an authorised tool call. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
+This package runs inside its callers. [Account setup](../../tools/account-setup/README.md)
+opens the store for [Server](../../../apps/server/src/main.ts). Server can save a verified
+key, finish a sign-in and request renewal. It cannot read an active credential through
+these operations. [Agent Gateway](../../../apps/agent-gateway/src/credentials/README.md)
+uses a credential for an authorised tool call. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
 jobs after a connection changes. The [onboarding key worker](../onboarding/README.md)
 handles membership changes separately.
 
@@ -25,7 +27,7 @@ profile at once. The caller records business changes in NATS JetStream.
 
 ```mermaid
 flowchart LR
-  server["apps/server and libs/tools<br/>account requests"] -.-> secrets["libs/secrets/main<br/>credential storage"]
+  setup["Server<br/>Account setup"] -->|open the store| secrets["libs/secrets/main<br/>credential storage"]
   gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
   ops["apps/ops<br/>connection cleanup"] -.-> secrets
   secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]

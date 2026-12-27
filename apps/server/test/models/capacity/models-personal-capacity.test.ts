@@ -130,6 +130,8 @@ async function serverSharesOrdinaryPoolForRenewal()
   onTestFinished(cleanup);
   const source = await readFile(new URL('../../../src/main.ts', import.meta.url), 'utf8');
   const executable = stripTypeScriptTypes(source);
+  const call = /accountSetup\.renewal\(refreshOptions\)/u;
+  assert.match(executable, call);
   const construction = /const refreshOptions\s*=\s*(\{[^;]+\});/u.exec(executable);
   assert.ok(construction?.[1]);
   const expression = construction[1];
@@ -137,21 +139,22 @@ async function serverSharesOrdinaryPoolForRenewal()
   onTestFinished(nats.close.bind(nats));
   let coordination: Pick<Db, 'lock'> | undefined;
   /** Check the event operations and the pool supplied to ordinary renewal. */
-  function personalOAuthRefresh(options: Pick<PersonalOAuthRefreshOptions, 'db' | 'store'>)
+  function renewal(options: Pick<PersonalOAuthRefreshOptions, 'db' | 'store'>)
   {
+    assert.equal('custody' in options, false);
     assertRenewalStore(nats.store, options.store);
     coordination = options.db;
   }
   const context = {
     chat: { store: nats.store, binding: {} }, modelDb, renewalStore,
-    connectionCustody: {}, oauthFile: '', oauthConfigurationFromFile, personalOAuthRefresh,
+    accountSetup: { renewal }, oauthFile: '', oauthConfigurationFromFile,
   };
   /** Leave real account configuration untouched. */
   function oauthConfigurationFromFile()
   {
     return undefined;
   }
-  runInNewContext(`personalOAuthRefresh(${expression})`, context);
+  runInNewContext(`accountSetup.renewal(${expression})`, context);
   if (!coordination) {
     throw new Error('Server did not configure personal credential coordination');
   }

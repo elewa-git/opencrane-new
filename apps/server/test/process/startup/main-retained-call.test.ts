@@ -63,6 +63,9 @@ function custodyModule()
     const custody = {
       readAccessMaterial: unexpectedCredentialAccess,
       readRefreshMaterial: unexpectedCredentialAccess,
+      readRevocationMaterial: unexpectedCredentialAccess,
+      hasRefreshMaterial: unexpectedCredentialAccess,
+      retire: unexpectedCredentialAccess,
       stage: unexpectedCredentialAccess,
       prepareAttempt: unexpectedCredentialAccess,
       readAttempt: unexpectedCredentialAccess,
@@ -262,6 +265,38 @@ async function installsBridgeReaderOnProductionRoutes()
 
 it('passes the installed bridge reader to production chat routes',
   installsBridgeReaderOnProductionRoutes);
+
+/** Check the service inputs before any route can strip unnecessary credential readers. */
+async function accountSetupInputs()
+{
+  process.env = { ...fixtureEnvironment(), CONNECTION_CUSTODY_FILE: 'fixture' };
+  const settings = await import('../../../src/runtime/account-settings.ts');
+  const routes = vi.spyOn(settings, 'accountRoutes');
+  try
+  {
+    await import('../../../src/main.ts');
+    const options = routes.mock.calls[0]?.[0];
+    const keys = options?.personalKeys?.custody;
+    const signIn = options?.personalOAuth?.custody;
+    assert.ok(keys && signIn);
+    const keyNames = Reflect.ownKeys(keys);
+    const consentNames = Reflect.ownKeys(signIn);
+    consentNames.sort();
+    assert.deepEqual(keyNames, ['stage']);
+    assert.deepEqual(consentNames, ['claimSend', 'prepareAttempt', 'readAttempt', 'recover', 'stage']);
+    for (const service of [keys, signIn])
+    {
+      assert.equal('readAccessMaterial' in service, false);
+      assert.equal('readRefreshMaterial' in service, false);
+      assert.equal('readRevocationMaterial' in service, false);
+    }
+  }
+  finally
+  {
+    routes.mockRestore();
+  }
+}
+it('keeps stored credential readers out of Server before it selects route settings', accountSetupInputs);
 
 /** Check the options before route registration can discard any unexpected operations. */
 async function separateCredentialSettings()

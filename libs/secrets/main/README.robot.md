@@ -2,9 +2,12 @@
 
 ## Public modules
 
-Server, Agent Gateway and Ops load private settings with `connectionCustodyFromFile` from
+[Account setup](../../tools/account-setup/README.robot.md), Agent Gateway and Ops
+load private settings with `connectionCustodyFromFile` from
 [`@opencrane/secrets/connection-custody-file`](src/custody/connection-custody-file.ts).
-Use `@opencrane/secrets/connection-custody` to work with the configured store.
+Server receives only the operations for staging a key, completing sign-in and
+starting renewal. It cannot import the store constructor. The application still
+runs account setup in the Server process with the same private mount.
 Import the types for pending changes from `@opencrane/secrets-stages/types`.
 [Stage checks](../stages/README.robot.md) also own object names and credential verification.
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access when

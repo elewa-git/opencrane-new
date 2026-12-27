@@ -118,6 +118,8 @@ Server uses these exact error classes to report a conflict or invalid request.
 [saved changes](accounts/README.robot.md#automatic-connection-cleanup).
 It starts [scanConnections](accounts/README.robot.md#scheduled-connection-scans)
 after checking subscriptions. Neither operation runs during replay.
+[Account setup](account-setup/README.robot.md) opens the configured connection store.
+Server receives the key submission and consent methods and can start the renewal worker.
 The [account options](accounts/README.robot.md#account-services) expose
 `GroupOptions` and `PersonalOAuthDependencies` to Server.
 [Sign-in requests](accounts/README.robot.md#personal-sign-in-request) use

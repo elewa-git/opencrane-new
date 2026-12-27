@@ -16,7 +16,8 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 | --- | --- |
 | Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable` |
 | Company account checks | `/company/profile`, `/company/opt-in` |
-| Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
+| Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff` |
+| [Account setup](../account-setup/README.md) | `/oauth/refresh`, `/options` |
 | Agent Gateway dispatch | `/configuration`, `/oauth/refresh`, `/options`, `/personal/setup` |
 | Account setup and chat notices | `/personal/setup`, `/personal/needs` |
 | Chat bridge | `/prepare-oauth-tool-servers` |

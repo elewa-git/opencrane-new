@@ -546,7 +546,14 @@ The [exchange tests](apps/approver/test/approval-exchange.test.ts) and
 dispatch permits still share a process with the budget writer. The separate
 Pods need live qualification.
 
-Server owns member settings and records the saved connection. When it
+Server owns member settings and records the saved connection.
+[Account setup](libs/tools/account-setup/README.md) opens the configured store.
+The key form receives a single operation to stage a verified key. The sign-in form
+can also finish a pending consent request. A renewal worker keeps the access,
+refresh and revocation readers private. These restrictions apply to the objects
+passed to Server. The storage mount still belongs to the same process.
+
+When Server
 [prepares a turn](apps/server/src/chat/credentials/turn-credentials.ts),
 the [account reader](libs/tools/offers/src/turn-tool-readers.ts) can ask
 the [OAuth worker](libs/tools/accounts/src/oauth/oauth-refresh-worker.ts)
@@ -555,7 +562,9 @@ contains the server ID, profile ID and selection revision. It carries no key.
 
 For an agent's MCP call, the [private launcher](infra/dev-stack/private-gateway.ts)
 asks [Agent Gateway](apps/agent-gateway/src/credentials/personal-dispatch.ts)
-to open the credential reader and set up renewal. Both startup paths give
+to open the credential reader and set up renewal. For each lease, the launcher
+receives a function that starts the listener. The reader stays inside Gateway’s
+tool listener. Both startup paths give
 [renewal](libs/tools/accounts/README.robot.md#personal-renewal) the profile lock,
 the original clock, two event reads and a conditional append. The launcher keeps
 the budget writer, database queries and stream administration out of

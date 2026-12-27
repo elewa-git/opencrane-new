@@ -32,10 +32,10 @@ function replaceOnce(source: string, expected: string, replacement: string)
 function requireVerificationClient(server: string)
 {
   requireOnce(server,
-    'const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;');
+    'const verifyPersonalKey = accountSetup ? await installedKeyCheck(process.env) : undefined;');
   requireOnce(server,
     `settings.personalKeys = {
-      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,
+      custody: accountSetup.key, db: modelDb.db, verify: verifyPersonalKey,
     };`);
 }
 
@@ -47,11 +47,12 @@ export function stageBLaunchSources(server: string, models: string, gateway: str
     throw new Error(networkUnavailable);
   requireVerificationClient(server);
   const consentSource = replaceOnce(server,
-    'settings.personalOAuth = { custody: connectionCustody, db: modelDb.db };',
-    'settings.personalOAuth = { custody: connectionCustody, db: modelDb.db, network: stageBNetwork };');
+    'settings.personalOAuth = { custody: accountSetup.consent, db: modelDb.db };',
+    'settings.personalOAuth = { custody: accountSetup.consent, db: modelDb.db, network: stageBNetwork };');
+  requireOnce(server, 'preparePersonalOAuth = accountSetup.renewal(refreshOptions);');
   const serverSource = replaceOnce(consentSource,
-    'custody: connectionCustody, loadConfiguration:',
-    'custody: connectionCustody, network: stageBNetwork, loadConfiguration:');
+    'const refreshOptions: RenewalSettings = {',
+    'const refreshOptions: RenewalSettings = { network: stageBNetwork,');
   const watchSource = replaceOnce(models,
     'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);',
     'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader, stageBNetwork);');

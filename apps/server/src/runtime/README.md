@@ -5,8 +5,9 @@ let active connections finish when Server stops.
 
 ## What it is responsible for
 
-Before [startup](../main.ts) builds Server, bind the profile lock and each
-store method to its original owner. The key form can stage a verified submission.
+[Account setup](../../../../libs/tools/account-setup/README.md) supplies
+[startup](../main.ts) with separate operations for the two forms. Keep the
+profile lock bound to its database. The key form can stage a verified submission.
 The OAuth form can complete a sign-in attempt. Member reads can check which
 forms are available without receiving a store. If a form is disabled, its
 route still checks membership when Server has a member directory.

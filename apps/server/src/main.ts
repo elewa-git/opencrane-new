@@ -3,18 +3,16 @@ import type { OnboardingOptions } from './onboarding/options.types.ts';
 import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding-persona/approved-persona';
+import { openAccountSetup } from '@opencrane/tools-account-setup/open';
+import type { RenewalSettings } from '@opencrane/tools-account-setup/open.types';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
-import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
-import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
-import type {
-  AccountRouteOptions, AccountSetupCustody, PersonalOAuthRefreshOptions,
-} from '@opencrane/tools-accounts/options';
+import type { AccountRouteOptions } from '@opencrane/tools-accounts/options';
 import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
+import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
-import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';
 import { storageClient } from '@opencrane/files-storage';
@@ -132,11 +130,10 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
 const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
-const connectionCustody: AccountSetupCustody | undefined =
-  custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
-const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
+const accountSetup = custodyFile ? await openAccountSetup(custodyFile) : undefined;
+const verifyPersonalKey = accountSetup ? await installedKeyCheck(process.env) : undefined;
 
-/** Keep the combined store inside startup and pass each route only its own operations. */
+/** Offer each configured form only the operations it needs to save an account. */
 function installedAccountRoutes()
 {
   if (!realtime || !events || !modelDb)
@@ -147,23 +144,24 @@ function installedAccountRoutes()
   };
   if (oauthFile)
     settings.loadOAuthConfiguration = oauthConfigurationFromFile(oauthFile);
-  if (connectionCustody)
-    settings.personalOAuth = { custody: connectionCustody, db: modelDb.db };
-  if (connectionCustody && verifyPersonalKey)
+  if (accountSetup)
+    settings.personalOAuth = { custody: accountSetup.consent, db: modelDb.db };
+  if (accountSetup && verifyPersonalKey)
   {
     settings.personalKeys = {
-      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,
+      custody: accountSetup.key, db: modelDb.db, verify: verifyPersonalKey,
     };
   }
   return accountRoutes(settings);
 }
 
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
-if (chat && modelDb && connectionCustody && oauthFile) {
-  const refreshOptions: PersonalOAuthRefreshOptions =
-    { store: renewalStore(chat.store), binding: chat.binding, db: modelDb.db,
-      custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+if (chat && modelDb && accountSetup && oauthFile) {
+  const refreshOptions: RenewalSettings = {
+    store: renewalStore(chat.store), binding: chat.binding, db: modelDb.db,
+    loadConfiguration: oauthConfigurationFromFile(oauthFile),
+  };
+  preparePersonalOAuth = accountSetup.renewal(refreshOptions);
 }
 const childCommands = gatewayCommandUrl ? { gatewayCommandUrl } : {};
 const bridgeOptions = chat ? Object.assign(chat, {

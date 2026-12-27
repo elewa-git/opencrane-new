@@ -47,6 +47,7 @@ access before showing an account notice or offering a tool.
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Local tool calls](local/README.md) | Send the approved request to an installed tool with both version checks. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
+| [Account setup](account-setup/README.md) | Give Server the operations for key submission, consent and renewal. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 

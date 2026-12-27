@@ -11,7 +11,7 @@ expires, the other services can still be available for the turn.
 The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
 [Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
-Server prepares [renewal](src/oauth/oauth-refresh-runtime.ts) for chat.
+[Account setup](../account-setup/README.md) prepares [renewal](src/oauth/oauth-refresh-runtime.ts) for chat.
 [Agent Gateway](../../../apps/agent-gateway/src/credentials/personal-dispatch.ts) prepares it for tool calls.
 The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)

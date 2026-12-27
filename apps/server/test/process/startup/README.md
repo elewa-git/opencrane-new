@@ -16,7 +16,8 @@ how they handle a browser connection.
 - [Server requests](server.test.ts) cover health checks, socket replies and log output.
 - [Route settings](main-retained-call.test.ts) check that an approval route can ask
   the original Computer whether a call is still waiting. The same startup fixture
-  checks that readers receive no credential store and each form gets its own operations.
+  checks that Server gets no credential readers before it selects the routes.
+  Each form gets its own operations and availability checks receive no store.
   It also checks the listener defaults, the restore and provider settings, and
   which ownership failures reach the logger.
 

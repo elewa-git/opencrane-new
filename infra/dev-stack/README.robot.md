@@ -354,8 +354,9 @@ The PID and start time must still match before the server is stopped.
 loading services. A test-only Node load hook supplies the local network to OAuth
 consent and renewal in Server, catalogue watching and dispatch in the private
 launcher, and renewal in Gateway's `credentials/personal-dispatch.ts`. The check
-also requires Server to use the private verification client. Missing or repeated
-matching code refuses launch.
+also requires Server to use the private verification client and the sign-in
+and renewal operations from [Account setup](../../libs/tools/account-setup/README.md).
+Missing or repeated matching code refuses launch.
 Product entrypoints never import fixtures. No production setting enables this transport.
 Dispatch, discovery and the verification agent share the fixture supplied through
 `McpDispatchOptions.remoteNetwork`. The launch

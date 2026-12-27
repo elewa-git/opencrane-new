@@ -55,8 +55,8 @@ async function preserveProductionWiring()
   assert.match(sources.server, /personalOAuth = \{ [^}]+network: stageBNetwork \}/u);
   const restoredConsent = sources.server.replace('db: modelDb.db, network: stageBNetwork',
     'db: modelDb.db');
-  const restoredRefresh = restoredConsent.replace('custody: connectionCustody, network: stageBNetwork,',
-    'custody: connectionCustody,');
+  const restoredRefresh = restoredConsent.replace('RenewalSettings = { network: stageBNetwork,',
+    'RenewalSettings = {');
   assert.equal(restoredRefresh, server);
   const restoredWatch = sources.models.replace('requireDispatchLeader, stageBNetwork);',
     'requireDispatchLeader);');
@@ -189,8 +189,10 @@ async function refuseMissingInjection()
     [server.replace('verify: verifyPersonalKey', 'verify: other'), models, gateway],
     [server.replace('installedKeyCheck(process.env)', 'other(process.env)'), models, gateway],
     [server.replace('settings.personalOAuth =', 'settings.other ='), models, gateway],
-    [server.replace('connectionCustody, loadConfiguration:', 'other, loadConfiguration:'), models,
-      gateway],
+    [server.replace('accountSetup.renewal(refreshOptions)', 'other(refreshOptions)'), models, gateway],
+    [server.replace('refreshOptions: RenewalSettings', 'refreshOptions: Other'), models, gateway],
+    [server.replace('accountSetup.key', 'other.key'), models, gateway],
+    [server.replace('accountSetup.consent', 'other.consent'), models, gateway],
     [server, models.replace('silo, requireDispatchLeader);', 'silo, unavailable);'), gateway],
     [server, models.replace('{ acknowledged, routes:', '{ routes:'), gateway],
     [server, models, gateway.replace('custody, store:', 'other, store:')],
@@ -267,7 +269,7 @@ async function suppliesRefreshNetworks()
   const { server, models, gateway } = await productionSources();
   const sources = stageBLaunchSources(server, models, gateway);
   assert.match(sources.server,
-    /custody: connectionCustody, network: stageBNetwork, loadConfiguration:/u);
+    /const refreshOptions: RenewalSettings = \{ network: stageBNetwork,/u);
   assert.match(sources.gateway,
     /const refreshOptions = \{ db: database, custody, network: stageBNetwork, store: actor.store,/u);
 }

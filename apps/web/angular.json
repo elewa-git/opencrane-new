@@ -312,6 +312,7 @@
                 "@opencrane/test-events-people",
                 "@opencrane/test-events-registry",
                 "@opencrane/test-events-tools",
+                "@opencrane/tools-account-setup",
                 "@opencrane/tools-accounts",
                 "@opencrane/tools-addons",
                 "@opencrane/tools-approvals",

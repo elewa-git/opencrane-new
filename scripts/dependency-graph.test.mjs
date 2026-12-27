@@ -99,6 +99,34 @@ function separateModelProcess() {
 }
 test('keeps indirect HTTP imports and route types out of the model process', separateModelProcess);
 
+/** Refuse direct opening of the credential store in Server while preserving its approved users. */
+function keepStoredCredentialsOutsideServer()
+{
+  const entries = {
+    './connection-custody': './src/custody/connection-custody.ts',
+    './connection-custody-file': './src/custody/connection-custody-file.ts',
+  };
+  library('secrets/main', '@opencrane/secrets', entries);
+  library('tools/account-setup', '@opencrane/tools-account-setup');
+  write('libs/secrets/main/src/custody/connection-custody.ts', 'export const create = true;');
+  write('libs/secrets/main/src/custody/connection-custody-file.ts', 'export const load = true;');
+  const load = "import '@opencrane/secrets/connection-custody-file';";
+  const create = "import '@opencrane/secrets/connection-custody';";
+  write('apps/agent-gateway/src/dispatch.ts', load);
+  write('apps/ops/src/worker.ts', load);
+  write('libs/tools/account-setup/src/index.ts', load);
+  write('apps/server/src/main.ts', "import '@opencrane/tools-account-setup';");
+  const accepted = ruleNames(['apps', 'libs']);
+  expect(accepted).toEqual([]);
+
+  write('apps/server/src/main.ts', load);
+  write('apps/server/src/runtime/settings.ts', create);
+  const rule = 'server-does-not-open-the-credential-store';
+  const refused = ruleNames(['apps', 'libs']);
+  expect(refused).toEqual([rule, rule]);
+}
+test('keeps the full credential store outside Server', keepStoredCredentialsOutsideServer);
+
 function keepApproverIndependent()
 {
   library('admin/requests', '@opencrane/admin-requests');
