@@ -3,13 +3,17 @@
 ## Changes and retries
 
 `@opencrane/budgets-ceilings` exposes [command preparation](src/ceiling-command.ts).
-`prepareCeilingChange` parses the command against
+The [command types](src/ceiling.types.ts) keep the proposed amount, payer
+and optional daily limit in step with the saved event. `CeilingInput` still
+accepts a scope string from the caller. `prepareCeilingChange` checks that
+scope and its required fields against
 [the event schema](../../events/budgets/main/src/limits.ts). It reads `budget-<silo>`
 with a ten-second default deadline. Only a matching command ID, subject, event
 type and payload can return the previous receipt. The access callback receives
 `true` for a new command. The writer checks the expected revision before saving.
 
-`readQueuedCeilingReceipt` considers only events after preparation and no later
+`readQueuedCeilingReceipt` receives the validated `CeilingChange`.
+It considers only events after preparation and no later
 than the writer's current sequence. A saved stop must name the original change.
 The receipt reports a stop request without claiming that the work has ended.
 `@opencrane/budgets-ceilings/recovery` provides

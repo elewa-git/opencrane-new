@@ -23,6 +23,7 @@ flowchart LR
   limits -.-> access["People and authorisation"]
   limits -.-> store["Event Store"]
   limits -.-> replay["Budget replay"]
+  limits -.-> replies["Receipt and stop status"]
 ```
 
 ## What it is responsible for
@@ -37,7 +38,8 @@ flowchart LR
 The writer checks the budget stream before it starts the access check for
 a new change. It checks again for a matching command after other writes
 finish. If the reply was lost, the receipt comes from the original event
-and the stop recorded for it.
+and the stop recorded for it. The [stop status](../../protocol/models/budgets/src/choices.ts)
+tells the reader whether the writer asked for work to stop.
 
 An active member who has lost administrator access can still confirm their
 own change. Only a current administrator with permission can see the details.
