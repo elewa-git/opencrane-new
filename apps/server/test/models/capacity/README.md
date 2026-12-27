@@ -13,6 +13,8 @@ can still confirm the current Memory policy.
 - [Account locks](models-personal-capacity.test.ts) exercise chat reads, an unrelated account
   and a short OAuth renewal. The renewal check removes the Server type annotations
   before checking which pool it supplies.
+- [Personal dispatch](personal-dispatch.test.ts) limits the launcher's database
+  and budget inputs and the operations available to a personal tool call.
 - [Catalogue checks](models-catalogue-capacity.test.ts) hold the spare connection while the
   catalogue watcher verifies a revision.
 
