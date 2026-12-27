@@ -10,6 +10,7 @@ For company accounts, check that the verified profile still has its saved creden
 
 ## Main files
 
+- [Account operations](options.types.ts) describe which store methods the two cleanup jobs need.
 - [Cleanup](connection-cleanup.ts) checks saved changes before removing an old key.
 - [Scheduled scans](connection-scan.ts) check one page of private copies at a time.
 - [Profile checks](connection-reconciliation.ts) protect credentials that might still be in use.

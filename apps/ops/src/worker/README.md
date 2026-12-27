@@ -14,6 +14,8 @@ operator the complete list of choices when the argument is missing or invalid.
 - [Computer commands](sandbox.ts) read Pod status and send input for computer changes.
 - [Tool commands](mcp-kubectl.ts) start short Kubernetes commands for the dispatcher.
   Private command errors stay inside the worker.
+- [Connection maintenance](connection-maintenance.ts) opens the private store once.
+  Only the scheduled scan can list copies. Both cleanup jobs can check and remove old copies.
 
 ## How it connects
 
@@ -29,3 +31,4 @@ Run `nice -n 10 npm run worker -w @opencrane/ops -- invalid-mode` from
 the repository root. The worker should list the choices and exit with an error.
 Run `nice -n 10 npx vitest run apps/ops/test/tools/mcp-kubernetes.test.ts`
 to check the tool commands with a local `kubectl` fixture.
+[Worker tests](../../test/workers/README.md) check the operations given to each cleanup job.

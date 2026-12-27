@@ -869,8 +869,10 @@ consecutive unknown page discards that continuation and the next tick starts fro
 A successful page clears the consecutive-unknown state.
 Abort stops further list requests and waits for the current bounded page to finish.
 Logs contain fixed text and examined/deleted counts only; the loop returns no page data.
-The worker shares custody with the cleanup reaction and starts scanning only after
-subscription checks. Replay never starts the loop. No new setting or event is needed.
+[Ops](../../../apps/ops/src/worker/connection-maintenance.ts) binds `recover`, `remove`
+and `retire` to one private store for both jobs. Only the scan receives `candidates`.
+Neither job receives the keyring or a credential reader. The scan starts after
+subscription checks. Replay never starts the loop.
 
 The [custody tests](../../models/main/test/connection-custody.test.ts)
 and [key tests](../../models/main/test/bearer-connections.test.ts)

@@ -11,7 +11,6 @@ import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confir
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
-import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
@@ -27,6 +26,7 @@ import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
+import { openConnectionMaintenance } from './worker/connection-maintenance.ts';
 import { SandboxClient } from './worker/sandbox.ts';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
@@ -193,17 +193,16 @@ try {
       available.push(personalKeyHandler(commands.store, keys));
     }
     const custodyFile = process.env['CONNECTION_CUSTODY_FILE']?.trim();
-    let custody: Awaited<ReturnType<typeof connectionCustodyFromFile>>;
-    let connectionCleanupAvailable = false;
-    if (custodyFile) {
-      custody = await connectionCustodyFromFile(custodyFile);
-      if (custody) {
-        const cleanup = connectionCleanupHandler(commands.store, content!.db, custody, silo);
-        available.push(cleanup);
-        connectionCleanupAvailable = true;
-      } else {
-        logger.warn('Connection cleanup disabled: custody file is missing');
-      }
+    const maintenance = custodyFile ? await openConnectionMaintenance(custodyFile) : undefined;
+    const connectionCleanupAvailable = maintenance !== undefined;
+    if (maintenance)
+    {
+      const cleanup = connectionCleanupHandler(commands.store, content!.db, maintenance.cleanup, silo);
+      available.push(cleanup);
+    }
+    else if (custodyFile)
+    {
+      logger.warn('Connection cleanup disabled: custody file is missing');
     }
     const memoryDirectory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
     const memoryContentUrl = memoryDirectory
@@ -243,14 +242,17 @@ try {
     /** Recover unfinished jobs and start dispatch before marking the worker ready. */
     async function startWorkers()
     {
-      if (custody) {
-        function scanFailed() {
+      if (maintenance)
+      {
+        /** Stop dispatch when the scan fails without printing private response data. */
+        function scanFailed()
+        {
           logger.error('Connection custody scan failed');
           process.exitCode = 1;
           stop.abort();
         }
         // Let dispatch start even while custody is slow. Shutdown waits for the current page.
-        const scanning = scanConnections(commandStore, content!.db, custody, logger,
+        const scanning = scanConnections(commandStore, content!.db, maintenance.scan, logger,
           silo, stop.signal);
         connectionScan = scanning.catch(scanFailed);
       }

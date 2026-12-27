@@ -15,6 +15,8 @@ Record the order of shutdown and let a test release a paused operation.
 - [Database checks](database/README.md) count connections and keep capacity for queue reads.
 - [Reaction worker](reaction-worker.ts) starts the dispatcher in the test
   process with disposable PostgreSQL databases and NATS.
+- [Connection authority](connection-authority.test.ts) checks which methods each
+  cleanup job receives from the private credential store at startup.
 - [Worker controls](worker-controls.ts) name the selected pause or failure
   and the messages exchanged with the worker.
 - [Worker faults](worker-faults.ts) loads before a separate worker process
@@ -29,4 +31,4 @@ tests load the fault controls before starting the [worker](../../src/worker.ts).
 ## How to run or test it
 
 With the [Ops test services](../../README.md) ready, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/workers/dispatch/worker-reactions.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 connection-authority.test.ts worker-reactions.test.ts`.

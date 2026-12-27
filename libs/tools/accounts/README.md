@@ -113,8 +113,8 @@ admin before saving it. Reinstalling the service requires a fresh choice.
 when it no longer matches the credential. It makes no request to the provider.
 
 **A member replaces a key.** The [cleanup job](src/connection-cleanup.ts)
-checks the saved change. It locks the profile and reads it again. If the
-earlier key could still be in use, the job leaves it alone.
+checks the saved change under the profile lock. It keeps any key that could
+still be in use. Only the scheduled scan can list private copies.
 
 ## How to run or test it
 

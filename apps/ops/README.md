@@ -82,7 +82,8 @@ Not built yet:
 5. **Private data needs cleanup.** Saved corrections, forgetting and connection
    changes trigger cleanup jobs. [Tools](../../libs/tools/accounts/README.md) checks
    the saved profile before asking [Secrets](../../libs/secrets/README.md) to remove
-   an old credential. Failed cleanup remains recoverable after restart.
+   an old credential. Only the scheduled scan can list old copies. Neither
+   cleanup job can read key or token values. Failed cleanup can resume after restart.
    [Memory](../../libs/memory/cleanup/README.md) checks that old
    keys and search entries are gone. A fact stays hidden while cleanup runs.
 6. **An operator rebuilds data.** Replay restores tables or permissions from events.

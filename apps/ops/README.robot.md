@@ -1047,8 +1047,10 @@ Fresh-install HTTP correction qualification: NOT RUN.
 ## Personal connection cleanup
 
 The dispatcher enables `cleanup-connection` only when `CONNECTION_CUSTODY_FILE` names
-its private mounted JSON configuration. It loads the file through
-`connectionCustodyFromFile` from `@opencrane/secrets`.
+its private mounted JSON configuration. [Worker setup](src/worker/connection-maintenance.ts)
+calls `connectionCustodyFromFile` from `@opencrane/secrets` once. The queue receives
+only `recover`, `remove` and `retire` bound to that store. Neither job receives the
+keyring, journal or a method to read active credentials.
 Invalid configuration stops startup with fixed text.
 The file contains `apiUrl` (loopback HTTP proxy), `namespace`, `journalDirectory`,
 `currentKeyId` and `keys` (a map of ids to base64 HMAC values, each 32–128 bytes).
@@ -1101,9 +1103,10 @@ hosted dispatch is connected. See the [receipt](../../docs/process/p3-6-pr8b/rec
 ## Scheduled private connection maintenance
 
 After subscription checks, `startWorkers` starts `scanConnections` without awaiting it.
-The loop receives the configured `SILO_ID` and the same loaded custody object as
-`cleanup-connection`. Unset or missing
-configuration leaves both disabled; malformed configuration still stops startup.
+The loop receives the configured `SILO_ID`, the three bound cleanup operations
+and `candidates` to list private copies. [The dispatcher test](test/workers/connection-authority.test.ts)
+checks the actual methods passed to both jobs. Unset or missing configuration leaves
+both disabled. Malformed configuration stops startup.
 The worker aborts and waits for the runtime, watcher and scan to settle before closing
 its event store and database. A failed task cannot skip that wait. A rejected scan logs
 fixed text without the error object, sets a failed exit code and aborts the worker.
