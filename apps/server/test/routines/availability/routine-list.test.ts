@@ -9,7 +9,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import * as models from '@opencrane/models/approvals';
 import { createLogger } from '@opencrane/observability';

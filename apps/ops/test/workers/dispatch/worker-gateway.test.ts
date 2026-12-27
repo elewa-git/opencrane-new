@@ -8,7 +8,7 @@ import { expect, it, onTestFinished } from 'vitest';
 import { databases, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing';
+import { natsFixture, freePort, tcpProxy } from '@opencrane/nats-broker-fixture';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema, gatewayConfigurationEvent } from '@opencrane/events-tools-gateway';

@@ -12,7 +12,7 @@ import {
 type ModelFixture = Awaited<ReturnType<typeof fixture>>;
 
 async function mockTesting(importOriginal: () => Promise<
-  typeof import('@opencrane/event-store/testing')>) {
+  typeof import('@opencrane/nats-broker-fixture')>) {
   const original = await importOriginal();
   async function natsFixture() {
     const nats = await original.natsFixture();
@@ -36,7 +36,7 @@ async function mockTesting(importOriginal: () => Promise<
   }
   return { ...original, natsFixture };
 }
-vi.mock('@opencrane/event-store/testing', mockTesting);
+vi.mock('@opencrane/nats-broker-fixture', mockTesting);
 
 function unrelated(index: number): EventEnvelope {
   const id = `unrelated-${index}`;

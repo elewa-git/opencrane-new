@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { requireEgressTurn, requireSavedEgressTurn } from '../src/admission/egress-admission.ts';
 
 const start = event('start', 'computer-assistant', 'computer.turn_started');

@@ -16,7 +16,7 @@ import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { storageClient } from '@opencrane/files-storage';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 
 import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';

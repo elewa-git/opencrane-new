@@ -1,6 +1,6 @@
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { oauthFailureSchema } from './oauth-failure.ts';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

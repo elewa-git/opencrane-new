@@ -1,6 +1,6 @@
 import { expect, vi } from 'vitest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { event, type ManualClock } from '@opencrane/event-store/testing';
+import { event, type ManualClock } from '@opencrane/nats-broker-fixture';
 import { joinMembers, type TestMember } from '@opencrane/models/testing/members';
 
 export function joinOwners(store: EventStore, ...memberIds: string[]) {

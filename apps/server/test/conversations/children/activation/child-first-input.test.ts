@@ -11,7 +11,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
 import { chatHistory, ChatConflict } from '@opencrane/conversations-writes';
 import { ParticipationApplying } from '@opencrane/conversations-participation';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 
 import { nativeDelegationTask } from '@opencrane/events-computers/delegation';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz/client';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';

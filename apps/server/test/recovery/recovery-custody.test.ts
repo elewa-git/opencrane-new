@@ -10,7 +10,7 @@ import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { until } from '@opencrane/authz/testing';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { HandlerRuntime } from '@opencrane/handlers/queue';

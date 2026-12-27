@@ -1,5 +1,5 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';

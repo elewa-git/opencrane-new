@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { parseEventByType } from '@opencrane/events/parse';
 import { database } from '@opencrane/projections-database/testing';
 import { readConversation } from '@opencrane/projections-conversations-feed';

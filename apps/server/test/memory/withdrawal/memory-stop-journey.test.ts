@@ -4,7 +4,7 @@ import { AssertionError } from 'node:assert';
 import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';

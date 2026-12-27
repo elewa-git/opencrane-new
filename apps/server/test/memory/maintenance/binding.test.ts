@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { encodeSession } from '@opencrane/auth/session';
 import { grantStream } from '@opencrane/authz/members';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';

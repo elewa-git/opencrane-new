@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 
 import { assert, it, vi } from 'vitest';
 
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';

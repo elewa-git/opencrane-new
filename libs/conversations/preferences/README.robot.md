@@ -29,7 +29,7 @@ request digest and data, including the original archive position.
 
 ## Rebuilding the summary
 
-The [stream reader](../../event-store/main/src/stream-summary.ts) keeps up to
+The [stream reader](../../event-store/reads/summary/src/stream-summary.ts) keeps up to
 64 member summaries for `chat-preferences`, with a combined estimate of 8 MiB
 per store. Count 256 bytes per saved command and 512 per archive choice.
 Dropping a summary only affects the next lookup. The saved events still

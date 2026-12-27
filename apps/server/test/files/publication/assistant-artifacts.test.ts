@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';

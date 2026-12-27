@@ -12,7 +12,7 @@ import {
 } from "@nats-io/jetstream";
 import { ConnectionError, TimeoutError, type NatsConnection } from "@nats-io/transport-node";
 import { decodeEvent } from "@opencrane/event-store/contract";
-import { isEventStoreUnavailable } from "@opencrane/event-store/nats-connection";
+import { isEventStoreUnavailable } from "@opencrane/event-store-nats-connection";
 import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
 import { HandlerRuntime } from "./queue.ts";

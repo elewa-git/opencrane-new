@@ -7,7 +7,7 @@ import type { z } from 'zod';
 
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import {
   CredentialDelivery, CredentialMaterial, CredentialMode, CredentialRenewal,

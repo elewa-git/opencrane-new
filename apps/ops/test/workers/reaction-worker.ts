@@ -4,7 +4,7 @@ import { PgBoss, TestClock } from 'pg-boss';
 import { onTestFinished, vi } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';

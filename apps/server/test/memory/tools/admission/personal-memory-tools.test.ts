@@ -10,7 +10,7 @@ import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { losslessJson } from '@opencrane/events-json';
 import { privateCallers } from '@opencrane/computers-private-callers';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

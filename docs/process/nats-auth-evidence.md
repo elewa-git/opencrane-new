@@ -12,7 +12,7 @@ The final commit includes this receipt; no credentials are in these logs or docs
 
 ## Acceptance proofs
 
-The [security suite](../../libs/event-store/main/test/security.test.ts) has 27 cases;
+The [security suite](../../libs/event-store/nats/identity/test/security.test.ts) has 27 cases;
 the [real-process suite](../../apps/server/test/process/startup/main.test.ts) adds the startup
 refusal and runs the existing HTTP command acceptance over authenticated TLS/NKeys.
 

@@ -76,6 +76,16 @@ function keepFixtureStandalone()
 
 test('shared fixtures run without importing an application', keepFixtureStandalone);
 
+function integrationDependencies()
+{
+  write('apps/server/src/main.ts', 'export const listen = true;');
+  const example = 'tests/integration/event-store/writes/test/append.test.ts';
+  write(example, "import '../../../../../apps/server/src/main.ts';");
+  expect(ruleNames(['apps', 'tests'])).toEqual(['integration-tests-do-not-import-apps']);
+}
+
+test('integration suites cannot import an application', integrationDependencies);
+
 function registryDependencies()
 {
   write('apps/server/src/main.ts', 'export const listen = true;');

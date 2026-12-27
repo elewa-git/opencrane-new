@@ -9,11 +9,11 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { agentCommandRanDataSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store/contract';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads,
-  natsFixture } from '@opencrane/event-store/testing';
+  natsFixture } from '@opencrane/nats-broker-fixture';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import type { chatInput } from '@opencrane/conversations-commands';

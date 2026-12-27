@@ -2,7 +2,7 @@
 import Fastify from 'fastify';
 import { assert, it, onTestFinished, vi } from 'vitest';
 
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { discoveryStatus, registerRemote } from '@opencrane/tools-catalogue/registration';
 import type { CatalogueReference } from '@opencrane/tools-catalogue-approval/reference.types';

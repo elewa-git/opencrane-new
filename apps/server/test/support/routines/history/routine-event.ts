@@ -2,7 +2,7 @@
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 
 import { MessageField } from '../../../conversations/examples.ts';
 

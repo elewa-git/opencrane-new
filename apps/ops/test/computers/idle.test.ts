@@ -5,7 +5,7 @@ import * as observability from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { envelope } from '@opencrane/event-store/model-event';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it, vi } from 'vitest';
 import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
 import { SandboxClient } from '../../src/worker/sandbox.ts';

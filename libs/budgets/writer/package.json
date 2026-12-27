@@ -18,6 +18,7 @@
   "dependencies": {
     "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",

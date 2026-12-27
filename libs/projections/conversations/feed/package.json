@@ -29,6 +29,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-computers": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-people-members": "0.1.0"

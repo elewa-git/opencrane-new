@@ -13,7 +13,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { members } from '@opencrane/projections-people-members';

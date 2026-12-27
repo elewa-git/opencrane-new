@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { expect, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';

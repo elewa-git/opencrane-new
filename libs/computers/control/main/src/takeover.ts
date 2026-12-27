@@ -20,8 +20,8 @@ import { privateSessionCreation, writePrivateSession } from '@opencrane/conversa
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerReady } from '@opencrane/events-computers/lifecycle';

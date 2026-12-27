@@ -1,5 +1,5 @@
 /** @file Prepare a revocation from saved account history for the command and the cleanup worker. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

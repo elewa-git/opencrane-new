@@ -15,14 +15,14 @@ import {
 } from './quality-files.mjs';
 
 const fileLimit = 5;
-const roots = ['apps', 'libs', 'tests/events', 'tests/fixtures', 'package.json'];
+const roots = ['apps', 'libs', 'tests/events', 'tests/fixtures', 'tests/integration', 'package.json'];
 const runners = new Set(['node', 'nodejs', 'tsx', 'ts-node', 'ts-node-esm', 'python3', 'bash', 'sh']);
 const runnerOptionsWithValue = new Set([
   '-r', '-C', '--require', '--conditions', '--import', '--loader', '--experimental-loader',
   '--env-file', '--env-file-if-exists', '--inspect-port', '--title', '--tsconfig', '--project',
 ]);
 const source = /\.(?:[cm]?[jt]sx?|html|s?css|less|py|sh|go|rs|c|cc|cpp|h|sql)$/u;
-const manifests = /^(?:(?:apps|tests\/(?:events|fixtures))\/[^/]+\/|libs\/(?:[^/]+\/)+)?package\.json$/u;
+const manifests = /^(?:(?:apps|tests\/(?:events|fixtures|integration\/[^/]+))\/[^/]+\/|libs\/(?:[^/]+\/)+)?package\.json$/u;
 const runtime = /\.[cm]?[jt]sx?$/u;
 const tests = /\/(?:tests?|__tests__|fixtures)\/|\.(?:spec|test)\./u;
 
@@ -353,7 +353,7 @@ export function inspectArchitecture(tree)
   return findings;
 }
 
-const reviewPath = /^(?:apps|libs|tests\/events)\//u;
+const reviewPath = /^(?:apps|libs|tests\/(?:events|integration))\//u;
 const sizeActions = new Map([
   ['app-folder', 'Split folder'],
   ['library-review', 'Review library'],

@@ -1,7 +1,7 @@
 import { ok, strictEqual } from 'node:assert/strict';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';

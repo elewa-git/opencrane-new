@@ -1,5 +1,5 @@
 /** @file Record a missed time without advancing an unrelated schedule. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';

@@ -7,7 +7,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { serverEvent, type ServerEventFields } from '@opencrane/event-store/server-event';
+import { serverEvent, type ServerEventFields } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   MaintenanceEventType,

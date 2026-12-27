@@ -16,10 +16,10 @@ import {
 import { AppendRefusal, AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 
-import { systemClock, type Clock } from './clock.ts';
+import { systemClock, type Clock } from '@opencrane/event-store-nats-connection/clock';
 import { confirmedAppend, savedAppend, unavailableAppend, rejectedAppend,
   recoverAppend, previousAppend } from './append-result.ts';
-import { connectNats, isEventStoreUnavailable } from "./nats-connection.ts";
+import { connectNats, isEventStoreUnavailable } from "@opencrane/event-store-nats-connection";
 import {
   decodeEvent,
   matchesConversationRead,

@@ -1,5 +1,5 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { routineDefinitionSchema } from '@opencrane/events/routines';

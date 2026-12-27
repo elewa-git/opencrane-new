@@ -17,7 +17,7 @@ import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
+import { lostReplyStore, natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

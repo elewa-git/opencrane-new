@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections-database/postgres';

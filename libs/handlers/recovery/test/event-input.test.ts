@@ -1,7 +1,7 @@
 /** @file Check which read failures are safe to repeat. */
 import { expect, it } from 'vitest';
 
-import { TimeoutError } from '@opencrane/event-store/testing';
+import { TimeoutError } from '@opencrane/nats-broker-fixture';
 import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
 import { EventReadTimeoutError } from '@opencrane/projections/runner';
 

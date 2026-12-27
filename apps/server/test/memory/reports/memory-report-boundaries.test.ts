@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 

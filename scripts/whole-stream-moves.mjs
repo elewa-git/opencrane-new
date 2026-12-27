@@ -241,7 +241,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInId = "import { recordIdSchema as id } from '@opencrane/events-fields/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 ${optInId}
 import type { Binding } from '@opencrane/authz/client';
@@ -335,7 +335,7 @@ import type { GroupOptions } from '@opencrane/people/group-options';`,
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { inventoryIndexState } from '@opencrane/projections-people-members/inventory';
 import { readToolGrantReferences } from '@opencrane/projections-models-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';

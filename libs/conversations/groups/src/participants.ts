@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { isAuthorityChanged, conversationAccessFence } from '@opencrane/authz/checks/authority';

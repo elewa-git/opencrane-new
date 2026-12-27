@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { collectChoices } from '../docs/process/work-pilot-1105-s1/collect-choices.mjs';
 

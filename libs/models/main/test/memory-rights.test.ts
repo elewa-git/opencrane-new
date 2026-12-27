@@ -8,7 +8,7 @@ import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryRights } from '../src/memory-context.ts';

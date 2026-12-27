@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
-import { failingPublishStore } from '@opencrane/event-store/testing';
+import { failingPublishStore } from '@opencrane/nats-broker-fixture';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {
   childRequestedDataSchema,

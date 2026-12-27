@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { shortenDuplicateWindow, waitForDuplicateWindow }
   from '../support/process/events/duplicate-window.ts';
 

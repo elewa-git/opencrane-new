@@ -2,7 +2,7 @@
 
 import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole, PersonalAssistantChoice } from '@opencrane/events-people-membership';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';

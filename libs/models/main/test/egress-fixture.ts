@@ -1,6 +1,6 @@
 /** @file Build the event history used to exercise Computer network access. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { freePort } from '@opencrane/event-store/testing';
+import { freePort } from '@opencrane/nats-broker-fixture';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { egressGrantStream } from '@opencrane/projections-egress';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';

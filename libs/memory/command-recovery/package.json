@@ -20,5 +20,8 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/protocol-memory-receipts": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/event-store-commands": "0.1.0"
   }
 }

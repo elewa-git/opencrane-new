@@ -1,7 +1,7 @@
 /** @file Exercise consent and account checks that decide which tools a turn may use. */
 import { afterEach, assert, it, onTestFinished, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { countReads, natsFixture } from '@opencrane/event-store/testing';
+import { countReads, natsFixture } from '@opencrane/nats-broker-fixture';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';

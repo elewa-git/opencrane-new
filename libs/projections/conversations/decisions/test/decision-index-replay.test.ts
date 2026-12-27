@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { event as memberEvent, natsFixture } from '@opencrane/event-store/testing';
+import { event as memberEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { conversations, rebuildConversationsProjection } from '@opencrane/projections-conversations-feed';

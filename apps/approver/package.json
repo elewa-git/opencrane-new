@@ -23,5 +23,8 @@
     "@opencrane/tools-credentials-approval": "0.1.0",
     "@opencrane/tools-credentials-registration": "0.1.0",
     "@opencrane/tools-credentials-verification": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
   }
 }

@@ -4,7 +4,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { createStore, deleteStoreById } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { objectId, TupleClient } from '../../../../../libs/authz/main/src/client.ts';

@@ -1,7 +1,7 @@
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { expect, it, vi } from 'vitest';
-import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/nats-broker-fixture';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '@opencrane/authz/checks/authority';

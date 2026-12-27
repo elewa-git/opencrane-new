@@ -8,7 +8,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import { field, history, lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantGrantResource, AssistantKind } from '@opencrane/events-agents/kinds';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';

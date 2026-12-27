@@ -15,7 +15,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail } from '@opencrane/projections-audit-history';

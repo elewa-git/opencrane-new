@@ -1,4 +1,4 @@
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';

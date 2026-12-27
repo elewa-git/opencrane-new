@@ -8,7 +8,7 @@ import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { principalSchema } from '@opencrane/events-envelope';

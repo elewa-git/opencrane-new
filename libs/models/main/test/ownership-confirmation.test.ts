@@ -1,6 +1,6 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it, vi } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
 import { history } from '@opencrane/event-store/event-history';
 

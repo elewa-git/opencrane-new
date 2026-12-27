@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { Query } from '@opencrane/projections/db';

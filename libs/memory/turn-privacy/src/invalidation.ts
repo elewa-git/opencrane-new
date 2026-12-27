@@ -10,7 +10,7 @@ import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
 import { ConversationMode } from '@opencrane/events-conversations/modes';

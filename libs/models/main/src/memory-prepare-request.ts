@@ -1,7 +1,7 @@
 /** @file Sign a preparation for the agent's Memory request before starting its access check. */
 import type { Binding } from '@opencrane/authz/client';
 import { MemoryAccessWindow } from '@opencrane/authz/checks/authority';
-import type { Clock } from '@opencrane/event-store/clock';
+import type { Clock } from '@opencrane/event-store-nats-connection/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { MemoryTool } from '@opencrane/events/memory-server-id';

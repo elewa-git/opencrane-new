@@ -3,7 +3,7 @@ import {
   ComputerControlPhase, computerSummary, type ComputerControl, type ComputerSummary,
 } from '@opencrane/auth/computer-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 
 import { readyIdentity } from './commands.ts';

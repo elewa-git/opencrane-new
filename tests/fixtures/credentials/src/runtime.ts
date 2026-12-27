@@ -3,7 +3,7 @@ import { onTestFinished } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture, shortenDuplicateWindow } from '@opencrane/event-store/testing';
+import { natsFixture, shortenDuplicateWindow } from '@opencrane/nats-broker-fixture';
 
 let candidateCount = 0;
 

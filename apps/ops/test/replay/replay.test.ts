@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { deleteStoreById, listRebuildStores } from '@opencrane/authz/client';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';

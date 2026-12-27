@@ -1,4 +1,4 @@
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import { objectId, TupleClient } from '../src/client.ts';
 import { grantStream, memberAuthorisation } from '../src/members.ts';

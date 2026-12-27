@@ -15,7 +15,7 @@ import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
 import type { WebsiteConnection } from '@opencrane/computers-website-permissions/transport.types';
 import { wireSubject } from '@opencrane/event-store/contract';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { createLogger } from '@opencrane/observability';

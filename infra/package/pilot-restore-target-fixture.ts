@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { Pool } from 'pg';
 import { z } from 'zod';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { database } from '@opencrane/projections-database/testing';
 import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { lockPackageTestRoles, unlockPackageTestRoles }

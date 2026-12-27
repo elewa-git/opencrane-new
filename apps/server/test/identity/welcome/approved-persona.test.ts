@@ -9,8 +9,8 @@ import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 import { envelope } from '@opencrane/event-store/model-event';
-import { serverEvent } from '@opencrane/event-store/server-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events-digest';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';

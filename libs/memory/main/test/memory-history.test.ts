@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { it, onTestFinished } from 'vitest';
 
-import { countReads, event, natsFixture } from '@opencrane/event-store/testing';
+import { countReads, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryHistory, memoryHistoryAt } from '../src/memory-history.ts';
 
 const readBudgetMs = 1_000;

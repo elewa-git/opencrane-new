@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';

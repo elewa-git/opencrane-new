@@ -4,7 +4,7 @@ import {
   readStreamSummary,
   WrongSiloError,
   type SummaryKind,
-} from '@opencrane/event-store/stream-summary';
+} from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { z } from 'zod';

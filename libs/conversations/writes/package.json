@@ -17,6 +17,8 @@
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",

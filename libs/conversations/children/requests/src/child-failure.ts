@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema }
   from '@opencrane/events-conversations-children/request';

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, onTestFinished, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { files } from '@opencrane/projections-files';
 import { members } from '@opencrane/projections-people-members';

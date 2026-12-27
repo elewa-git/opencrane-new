@@ -19,6 +19,8 @@
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/conversations-sessions-access": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-viewing": "0.1.0",
     "@opencrane/people": "0.1.0",

@@ -19,7 +19,7 @@ import { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-t
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { tokenVerifier } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
@@ -31,8 +31,8 @@ import {
 } from '@opencrane/events-computers-turns';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { invalidStoredEventMessage, type StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';

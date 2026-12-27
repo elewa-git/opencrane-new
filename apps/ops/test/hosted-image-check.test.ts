@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
+import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -24,7 +24,7 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
 import type { Inputs, Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
-import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
+import { sharedCertificates } from '@opencrane/nats-network-fixture/certificates';
 import { createScannerService } from '../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 

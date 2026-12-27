@@ -4,7 +4,7 @@ import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { GatewayUsageReporter } from '../src/admission/gateway.types.ts';

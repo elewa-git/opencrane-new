@@ -6,7 +6,7 @@ import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-con
 import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { requireRootStartCapacity } from '@opencrane/models/root-budget';

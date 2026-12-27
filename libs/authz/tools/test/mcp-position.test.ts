@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { it, onTestFinished, vi } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import {
   requireOnlyAdmissions, requireTrackedPosition, requireTrackedPositions,

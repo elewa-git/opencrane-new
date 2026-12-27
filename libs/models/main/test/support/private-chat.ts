@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { turnTokenAudience } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import type { Binding } from '@opencrane/authz/client';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptResultSchema } from '@opencrane/protocol-models-chatgpt';
 import { BudgetActor } from '../../src/budgets/actor.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { chatOriginSchema } from '@opencrane/protocol-conversations-children/origin';
 import {
   ChatRefused,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import { natsFixture, TimeoutError } from '@opencrane/event-store/testing';
+import { natsFixture, TimeoutError } from '@opencrane/nats-broker-fixture';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { totals } from '@opencrane/budgets-replay/totals';

@@ -20,7 +20,7 @@ update tables and start jobs.
 This is infrastructure loaded by [infra/dev-stack](../dev-stack/README.md).
 The back end saves events; workers read them to build tables and run background jobs.
 Workers that save a result use the same command identity as the server.
-Only [isolated tests](../../libs/event-store/main/test/fixture/README.md) give Budget
+Only [isolated tests](../../tests/fixtures/nats-network/test/fixture/README.md) give Budget
 its own writer and an operator a separate key to create or restore the event log.
 
 ```mermaid
@@ -94,7 +94,7 @@ installation, storage placement and recovery after node loss still need live che
 
 ```sh
 infra/dev-stack/up.sh
-nice -n 10 npm test -- libs/event-store/main/test/security.test.ts
+nice -n 10 npm test -- libs/event-store/nats/identity/test/security.test.ts
 ```
 
 ## Where to read more

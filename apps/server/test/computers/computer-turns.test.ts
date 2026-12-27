@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import {
   event as fixtureEvent, countReads, expectNoWholeReads, natsFixture,
-} from '@opencrane/event-store/testing';
+} from '@opencrane/nats-broker-fixture';
 import { requiredExecutionMode } from '@opencrane/conversations-admission';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

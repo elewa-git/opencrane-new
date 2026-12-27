@@ -18,7 +18,7 @@ import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { envelope } from '@opencrane/event-store/model-event';

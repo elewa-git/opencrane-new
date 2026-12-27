@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events-agents-onboarding';
 import { PrincipalKind } from '@opencrane/events-envelope';

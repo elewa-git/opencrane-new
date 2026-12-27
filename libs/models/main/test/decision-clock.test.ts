@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { manualClock } from '@opencrane/event-store/testing';
+import { manualClock } from '@opencrane/nats-broker-fixture';
 import { fixture } from './fixture.ts';
 
 async function decisionDeadline(expired: boolean) {

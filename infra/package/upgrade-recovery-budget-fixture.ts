@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import type { natsFixture } from '@opencrane/event-store/testing';
+import type { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { Query } from '@opencrane/projections/db';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { readSpendingCalls, readCurrentEffects } from '@opencrane/budgets-accounting';

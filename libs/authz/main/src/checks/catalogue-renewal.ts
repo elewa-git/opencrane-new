@@ -1,4 +1,4 @@
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections-tools-policy';

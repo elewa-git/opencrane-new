@@ -5,7 +5,7 @@ import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import type { nativeDelegationTask } from '@opencrane/events-computers/delegation';
 import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';

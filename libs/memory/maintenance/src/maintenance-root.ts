@@ -8,7 +8,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { grantStream, memberAuthorisation, ResourceSubject } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import {
   MaintenanceReason,
   memoryMaintenanceBoundDataSchema,

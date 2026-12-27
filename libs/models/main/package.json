@@ -83,6 +83,10 @@
     "@opencrane/budgets-stops": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events-budgets-records": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-egress": "0.1.0",
@@ -178,6 +182,7 @@
   "devDependencies": {
     "@opencrane/agents-verification": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-audit-history": "0.1.0",
     "@opencrane/projections-budgets": "0.1.0",
     "@opencrane/projections-database": "0.1.0",

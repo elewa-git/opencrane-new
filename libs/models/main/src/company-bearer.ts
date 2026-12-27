@@ -1,5 +1,5 @@
 /** @file Save company bearer references and check the order and identity of each generation. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

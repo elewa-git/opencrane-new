@@ -13,7 +13,7 @@ import { afterEach, it, onTestFinished, vi } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { history } from '@opencrane/event-store/event-history';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { ingestUsage } from '@opencrane/models/gateway';

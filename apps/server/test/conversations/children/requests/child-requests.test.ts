@@ -12,7 +12,7 @@ import { databases, openfga, until } from '@opencrane/authz/testing';
 import { reviewChildRequest, requestChild, createRequestedChild }
   from '@opencrane/conversations-children-requests';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
-import { natsFixture, event } from '@opencrane/event-store/testing';
+import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';

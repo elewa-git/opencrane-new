@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { sharedCertificates, certificates, issueCertificate }
-  from '../../libs/event-store/main/test/certificates.ts';
+  from '@opencrane/nats-network-fixture/certificates';
 import { parseAllDocuments } from 'yaml';
 import { assertScannerFiles, isEvidenceSource, isServer } from './file-services-fixture.mjs';
 

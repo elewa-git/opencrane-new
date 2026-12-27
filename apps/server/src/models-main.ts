@@ -15,7 +15,7 @@ import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-maintenance/maintenance-preparation';
 import { decisionConversationReader } from '@opencrane/models/decision-conversation';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';

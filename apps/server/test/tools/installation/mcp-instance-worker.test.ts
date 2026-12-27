@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { failingPublishStore, natsFixture } from '@opencrane/event-store/testing';
+import { failingPublishStore, natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { applyMcpInstance, mcpInstanceId } from '@opencrane/projections-tools-instances';

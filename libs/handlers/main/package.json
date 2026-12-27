@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
@@ -32,6 +33,7 @@
     "pg-boss": "12.35.0"
   },
   "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-people-members": "0.1.0",
     "pg": "8.16.3",

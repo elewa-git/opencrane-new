@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, it, onTestFinished, vi } from 'vitest';
 
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mounted from '@opencrane/secrets/connection-custody-file';
 import { renewalStore } from '@opencrane/tools-accounts-personal/setup';

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import {

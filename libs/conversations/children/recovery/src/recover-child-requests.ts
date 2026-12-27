@@ -4,7 +4,7 @@ import { childRequestedEventSchema }
   from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { isChatRefused } from '@opencrane/conversations-participation/access';
 import type { ChildRequestOptions as Options } from '@opencrane/conversations-children-requests/types';

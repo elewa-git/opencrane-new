@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { natsFixture, event } from '@opencrane/event-store/testing';
+import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 
 import { openBridgeSocket } from '../../../src/chat/bridge/bridge-opening.ts';

@@ -15,7 +15,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { providerBindingSchema } from '@opencrane/events-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 import { priceTableId } from '@opencrane/models-pricing';

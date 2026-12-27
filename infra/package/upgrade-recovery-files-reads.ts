@@ -5,7 +5,7 @@ import type { Binding } from '@opencrane/authz/client';
 import { envelope } from '@opencrane/event-store/model-event';
 import { connectMemberFeed } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
-import type { natsFixture } from '@opencrane/event-store/testing';
+import type { natsFixture } from '@opencrane/nats-broker-fixture';
 import { registerFileRoutes } from '../../apps/server/src/files/routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import type { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';

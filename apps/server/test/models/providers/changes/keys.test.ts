@@ -8,7 +8,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers } from '@opencrane/projections-models-providers';
 import { rebuildProviderProjection } from '@opencrane/projections-models-providers/rebuild';

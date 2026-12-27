@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';

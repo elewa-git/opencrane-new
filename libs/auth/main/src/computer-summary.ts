@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import {
   computerTurnStartedDataSchema as startDetails, computerTurnClosedDataSchema as closeDetails,
 } from '@opencrane/events-computers-turns';

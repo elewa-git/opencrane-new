@@ -3,7 +3,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
 } from '@opencrane/people/member-authority';

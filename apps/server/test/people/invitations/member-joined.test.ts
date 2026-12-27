@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';

@@ -8,7 +8,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { providers, readProviders } from '@opencrane/projections-models-providers';
 import { routines } from '@opencrane/projections/routines';

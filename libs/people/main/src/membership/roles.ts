@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';

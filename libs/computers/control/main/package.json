@@ -23,6 +23,8 @@
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/conversations-sessions-access": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-computers": "0.1.0",

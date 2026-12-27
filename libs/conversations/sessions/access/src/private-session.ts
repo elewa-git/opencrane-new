@@ -12,7 +12,7 @@ import {
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
 

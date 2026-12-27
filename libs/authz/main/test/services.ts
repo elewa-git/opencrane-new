@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
-import { tcpProxy } from "@opencrane/event-store/testing";
+import { tcpProxy } from "@opencrane/nats-broker-fixture";
 import { createStore } from '../src/client.ts';
 import { memberAuthorisation } from '../src/members.ts';
 

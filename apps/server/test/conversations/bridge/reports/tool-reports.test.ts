@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 
 import { recordReport } from '../../../../src/chat/reports/reports.ts';

@@ -9,7 +9,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { auditTrail } from '@opencrane/projections-audit-history';
 import { members } from '@opencrane/projections-people-members';
 import { computers } from '@opencrane/projections-computers';

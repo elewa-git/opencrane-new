@@ -2,7 +2,7 @@
 import { id } from '@opencrane/events-fields';
 import { memberStateTypes } from '@opencrane/authz/checks/member-state-types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';

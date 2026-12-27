@@ -5,7 +5,7 @@ import { appendFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { mock } from 'node:test';
 
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 
 import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';

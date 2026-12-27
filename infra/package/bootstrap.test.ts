@@ -11,14 +11,14 @@ import { dirname, posix } from 'node:path';
 import ts from 'typescript';
 import { JetStreamApiError, jetstreamManager, type ConsumerInfo } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
-import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
-  from '../../libs/event-store/main/test/cluster-fixture.ts';
+  from '@opencrane/nats-cluster-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -180,7 +180,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     '@opencrane/tools-catalogue/memory-policy': { installMemoryPolicy },
     'node:fs/promises': { mkdir: mkdirFixture, writeFile: writeFixture },
     'node:child_process': { execFile: executeFixture },
-    '@opencrane/event-store/nats-connection': { connectNats: connection, isEventStoreUnavailable },
+    '@opencrane/event-store-nats-connection': { connectNats: connection, isEventStoreUnavailable },
     '@opencrane/event-store/jetstream': { createEventStore },
     '@opencrane/handlers/dispatcher': { provisionDispatcher },
     '@opencrane/authz/client': {}, pg: { Pool },

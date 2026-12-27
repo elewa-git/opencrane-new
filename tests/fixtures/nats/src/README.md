@@ -25,7 +25,7 @@ receipts and claims of a successful write after loss of a majority.
 
 Cluster tests supply the saved records, and the comparison takes place in memory.
 
-The [cluster tests](../../../../libs/event-store/main/test/README.md)
+The [cluster tests](../../../integration/event-store/README.md)
 supply the saved records. These checks compare them in memory.
 
 <details>

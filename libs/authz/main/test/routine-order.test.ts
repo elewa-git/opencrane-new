@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { createStore } from '../src/client.ts';
 import { memberAuthorisation } from '../src/members.ts';
 import { rebuildMembers } from '../src/rebuild.ts';

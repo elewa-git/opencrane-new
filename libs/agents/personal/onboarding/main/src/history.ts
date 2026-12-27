@@ -25,8 +25,8 @@ import {
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 type HistoryOptions = Pick<OnboardingOptions, 'store' | 'silo'>;
 

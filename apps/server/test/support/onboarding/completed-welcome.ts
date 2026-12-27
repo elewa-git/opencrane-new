@@ -2,7 +2,7 @@
 
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { appendEvent } from '@opencrane/event-store/testing';
+import { appendEvent } from '@opencrane/nats-broker-fixture';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { personalSettings } from '@opencrane/projections-people-settings';

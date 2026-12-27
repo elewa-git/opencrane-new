@@ -1,5 +1,5 @@
 /** @file Record refused membership changes without keeping the rejected input. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';

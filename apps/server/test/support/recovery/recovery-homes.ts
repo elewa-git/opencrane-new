@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { collectComputerVolumeExport } from '../../../../../infra/package/computer-volume-export.ts';
 
 type Source = Awaited<ReturnType<typeof natsFixture>>;

@@ -4,7 +4,7 @@ import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { assert, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';

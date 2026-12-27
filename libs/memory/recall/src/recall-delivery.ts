@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import { PrincipalKind } from '@opencrane/events-envelope';

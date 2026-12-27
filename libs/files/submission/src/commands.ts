@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TeamMembershipEvent, changesTeamMembership } from '@opencrane/events-people-membership';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

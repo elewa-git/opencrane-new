@@ -6,8 +6,8 @@ import {
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { AuthorisationUnavailable } from '@opencrane/authz/client';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import { WrongSiloError } from '@opencrane/event-store/stream-summary';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
+import { WrongSiloError } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ViewAccessOptions } from './options.ts';

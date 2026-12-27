@@ -7,7 +7,7 @@ import { WebSocket } from 'ws';
 
 import { until } from '@opencrane/authz/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';

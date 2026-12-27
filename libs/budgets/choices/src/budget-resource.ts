@@ -4,7 +4,7 @@ import {
   readStreamSummary,
   WrongSiloError,
   type SummaryKind,
-} from '@opencrane/event-store/stream-summary';
+} from '@opencrane/event-store-reads-summary';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
 import {
   AssistantEventType, assistantCreatedDataSchema, assistantSettingsChangedDataSchema,

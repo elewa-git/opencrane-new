@@ -14,7 +14,7 @@ import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';

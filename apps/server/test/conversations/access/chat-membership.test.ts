@@ -1,7 +1,7 @@
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { chatMembership, ParticipationRefused } from '@opencrane/conversations-participation';
 import { ownConversation } from '@opencrane/files-submission/commands';

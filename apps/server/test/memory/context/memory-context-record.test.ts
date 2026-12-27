@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { expect, it } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 

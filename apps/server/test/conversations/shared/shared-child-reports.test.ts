@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { recordReport } from '../../../src/chat/reports/reports.ts';
 import { sharedContext } from '@opencrane/conversations-context/shared';

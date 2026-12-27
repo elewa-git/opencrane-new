@@ -8,7 +8,7 @@ const introduction = `# Current workspace dependencies
 
 Start with an application to see which packages it loads. Follow the links to
 each package for its callers, tests and the work it owns. Each row lists direct
-OpenCrane dependencies from the workspace manifest. Rows for registry tests include
+OpenCrane dependencies from the workspace manifest. Rows for test packages include
 their development dependencies. An import runs in the caller’s
 process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
@@ -27,7 +27,7 @@ function manifestPath(pattern) {
   return pattern + '/package.json';
 }
 
-/** Include the development dependencies that a test suite uses to exercise the registry. */
+/** Include the development dependencies that a test suite or fixture uses. */
 export function workspaceGraph() {
   const root = JSON.parse(readFileSync('package.json', 'utf8'));
   const patterns = root.workspaces.map(manifestPath);
@@ -37,7 +37,7 @@ export function workspaceGraph() {
   for (const path of paths) {
     const { name, dependencies = {}, devDependencies } = JSON.parse(readFileSync(path, 'utf8'));
     const folder = dirname(path).replaceAll(sep, '/');
-    if (folder.startsWith('tests/events/'))
+    if (folder.startsWith('tests/'))
       Object.assign(dependencies, devDependencies);
     packages.set(name, { folder, dependencies });
   }

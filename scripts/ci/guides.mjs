@@ -15,7 +15,7 @@ const guidePath = /\/(?:package\.json|README(?:\.robot)?\.md)$/u;
 /** Leave example packages and their sample data to the enclosing test folder. */
 function workspaceFile(path)
 {
-  if (!/^(?:apps|libs|tests\/events|tests\/fixtures)\//u.test(path))
+  if (!/^(?:apps|libs|tests\/(?:events|integration|fixtures))\//u.test(path))
     return false;
   if (/^tests\/fixtures\/[^/]+\/(?:package\.json|README(?:\.robot)?\.md)$/u.test(path))
     return true;

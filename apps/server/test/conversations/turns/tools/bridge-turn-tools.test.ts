@@ -15,7 +15,7 @@ import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';

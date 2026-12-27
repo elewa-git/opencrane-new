@@ -27,13 +27,13 @@ even when their events appear in the recovered log.
 Event Store tests cause the failures on disposable servers and pass the resulting records to
 these checks.
 
-[Leader loss](../../../libs/event-store/main/test/cluster-failover.test.ts)
-and [loss of a majority](../../../libs/event-store/main/test/cluster-quorum.test.ts)
+[Leader loss](../../integration/event-store/cluster/test/cluster-failover.test.ts)
+and [loss of a majority](../../integration/event-store/cluster/test/cluster-quorum.test.ts)
 supply the events from disposable NATS servers. The checks use Node assertions.
 They own no server, key or database.
 
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run tests/fixtures/nats/test` from the root.
-Use the [Event Store tests](../../../libs/event-store/main/test/README.md)
+Use the [Event Store tests](../../integration/event-store/README.md)
 for the checks that start real NATS peers.

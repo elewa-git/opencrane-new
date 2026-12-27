@@ -14,5 +14,8 @@
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
   }
 }

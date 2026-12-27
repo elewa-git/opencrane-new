@@ -5233,7 +5233,7 @@ script retains its existing ESLint exclusion. Logs use
 
 ## Shared test ports
 
-The nine former `freePort` copies now use `@opencrane/event-store/testing`.
+The nine former `freePort` copies now use `@opencrane/nats-broker-fixture`.
 Each Vitest worker uses 200 ports, starting at `20000 + VITEST_POOL_ID * 200`.
 Workers 0 to 24 are supported. The helper skips `EADDRINUSE` and stops after
 200 attempts. This keeps ports below 25000, away from the secondary dev stacks

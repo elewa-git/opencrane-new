@@ -1,6 +1,6 @@
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { measureMemoryStep } from '@opencrane/memory-operations/timing';
-import { readStreamSummary, peekStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, peekStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { catalogueAuthoritySummary, currentPolicy, type PolicySummary } from '@opencrane/authz/checks/catalogue-renewal';
 

@@ -1,5 +1,5 @@
 /** @file Prepare the silo event stream and its durable dispatcher before workers start. */
-import { connectNats } from "@opencrane/event-store/nats-connection";
+import { connectNats } from "@opencrane/event-store-nats-connection";
 import { createEventStore } from "@opencrane/event-store/jetstream";
 import { provisionDispatcher } from "@opencrane/handlers/dispatcher";
 

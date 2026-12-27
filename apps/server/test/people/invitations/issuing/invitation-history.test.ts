@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, it, vi } from 'vitest';
 
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';

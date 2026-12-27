@@ -17,7 +17,7 @@ import { computerReady } from '@opencrane/events-computers/lifecycle';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { memoryChanges } from '@opencrane/memory-turn-privacy/watch-revisions';
 import { invalidateMemoryAccess } from '@opencrane/memory-turn-privacy/withdrawal';
 import { privateOutputClearedSchema } from '@opencrane/protocol-chat-feed';

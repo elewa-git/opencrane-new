@@ -4,9 +4,9 @@ import { z } from 'zod';
 
 import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnFailedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { cleanClosedConversation } from '../../../src/chat/commands/close-cleanup.ts';
 

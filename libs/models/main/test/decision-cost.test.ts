@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
+import { countReads, expectNoWholeReads } from '@opencrane/nats-broker-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';

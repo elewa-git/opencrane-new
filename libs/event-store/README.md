@@ -18,10 +18,19 @@ Server and Ops save and read changes here, and workers use the ordered records t
 the tables people browse.
 
 Event Store belongs to the [Record domain](../../docs/architecture/areas.md#record).
-The [main package](main/README.md) connects the calling process to NATS JetStream,
-which keeps the authoritative log. [Events](../events/README.md) defines the
-records. The [receipts package](receipts/README.md) names the possible
-results of a write. The caller decides whether the person may make the change.
+Each library here has one part of the work.
+
+- The [main package](main/README.md) saves and reads events through NATS JetStream,
+  which keeps the authoritative log.
+- [Event writing](commands/README.md) prepares events and makes checked writes.
+- [Single event reads](reads/positions/README.md) returns one known or first event.
+- [History summaries](reads/summary/README.md) adds new events to a summary of current facts.
+- [NATS connection](nats/connection/README.md) helps callers connect to NATS.
+- [NATS identity](nats/identity/README.md) chooses NATS identities and checks public keys.
+- The [receipts package](receipts/README.md) names the possible results of a write.
+
+[Events](../events/README.md) defines the records. The caller decides whether the
+person may make the change.
 
 [Server](../../apps/server/src/main.ts) accepts requests and [Ops](../../apps/ops/src/worker.ts)
 runs background work. Both use Event Store. Workers can rebuild PostgreSQL
@@ -34,7 +43,10 @@ flowchart LR
   ops -.-> views["libs/projections<br/>read table updates"]
   views -.-> store
   views -->|rebuilds tables| db["PostgreSQL<br/>read tables"]
-  store -.-> receipts["Write receipts"]
+  store -.->|includes| commands["Event writing"]
+  store -.->|includes| reads["Single event reads<br/>and history summaries"]
+  store -.->|includes| access["NATS connections<br/>and identities"]
+  store -.->|includes| receipts["Write receipts"]
   store -.-> events["libs/events<br/>record checks"]
   store -->|saves and reads changes| nats["NATS JetStream<br/>event log"]
 ```
@@ -77,12 +89,23 @@ flowchart TD
 
 ## How to run or test it
 
-Run from the repository root. The [write outcome tests](main/test/append-outcomes.test.ts)
+Run from the repository root. The [write outcome tests](../../tests/integration/event-store/writes/test/append-outcomes.test.ts)
 start a local NATS server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/event-store
-nice -n 10 npx vitest run libs/event-store/main/test/append-outcomes.test.ts
+nice -n 10 npx vitest run tests/integration/event-store/writes/test/append-outcomes.test.ts
+```
+
+Unit tests sit next to their code. Integration tests cover [clusters](../../tests/integration/event-store/cluster/README.md),
+[recovery](../../tests/integration/event-store/recovery/README.md) and [writes](../../tests/integration/event-store/writes/README.md).
+They use the [broker](../../tests/fixtures/nats-broker/README.md),
+[network](../../tests/fixtures/nats-network/README.md) and
+[cluster](../../tests/fixtures/nats-cluster/README.md) fixtures, which are for tests only.
+Run the tests for the whole domain with this command.
+
+```sh
+nice -n 10 npx vitest run libs/event-store tests/integration/event-store tests/fixtures/nats-broker tests/fixtures/nats-network tests/fixtures/nats-cluster
 ```
 
 Find the NATS name of a conversation stream without connecting to the server.

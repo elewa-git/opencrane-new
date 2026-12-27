@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/event-store-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare Server events and retry a conditional append only while its checks still hold.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./server-event": "./src/server-event.ts",
+    "./append-checked-state": "./src/append-checked-state.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0"
+  },
+  "devDependencies": {
+    "zod": "4.6.6"
+  }
+}

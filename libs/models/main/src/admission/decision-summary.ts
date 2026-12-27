@@ -1,5 +1,5 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { SummaryKind } from '@opencrane/event-store-reads-summary';
 import { outputReportTypes } from '@opencrane/authz/checks/authority';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { z } from 'zod';

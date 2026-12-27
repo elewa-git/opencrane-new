@@ -22,9 +22,12 @@
   },
   "devDependencies": {
     "@opencrane/auth": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation-workloads-kubernetes": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/observability-handlers": "0.1.0",
     "@opencrane/projections-database": "0.1.0"

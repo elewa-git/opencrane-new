@@ -3,7 +3,7 @@
 ## Budget reads
 
 Import the [turn checks](src/budget-turn.ts) from `@opencrane/budgets-stops/turn`.
-Use the caller's event store, silo and deadline. The [summary](../../event-store/main/src/stream-summary.ts)
+Use the caller's event store, silo and deadline. The [summary](../../event-store/reads/summary/src/stream-summary.ts)
 named `turn-budget-stops` keeps four entries per store. It applies
 [budget events](../replay/README.robot.md) to `budget-<silo>` in order.
 Renewal reads only later rows while the summary remains available.

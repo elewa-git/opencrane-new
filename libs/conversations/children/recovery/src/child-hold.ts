@@ -1,7 +1,7 @@
 /** @file Keep the first turn of a side conversation waiting for its matching activation. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import {
   childActivated, childActivatedEventSchema,
 } from '@opencrane/events-conversations-children/activation';

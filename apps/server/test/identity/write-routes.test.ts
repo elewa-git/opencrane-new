@@ -3,7 +3,7 @@ import Fastify, {
 } from 'fastify';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { connectMcpCatalogue, pgDb } from '@opencrane/projections-database/postgres';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { mkdtemp, rm } from 'node:fs/promises';

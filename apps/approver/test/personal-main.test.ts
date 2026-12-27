@@ -16,7 +16,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga, until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { freePort, natsFixture } from '@opencrane/event-store/testing';
+import { freePort, natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   ApprovalChannel, ApprovalIdentity, approvalReceipt, approvalReview,
 } from '@opencrane/tools-credentials-approval/channel';

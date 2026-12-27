@@ -21,7 +21,7 @@ Pin the names that distinguish a confirmed result from an uncertain one.
 ## How it connects
 
 Compare the [published values](../src/append-receipt.ts) with independent examples.
-The [store tests](../../main/test/append-outcomes.test.ts) exercise NATS separately.
+The [store tests](../../../../tests/integration/event-store/writes/test/append-outcomes.test.ts) exercise NATS separately.
 
 ## How to run or test it
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { budgets } from '@opencrane/budgets-accounting';
 import { members } from '@opencrane/projections-people-members';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';

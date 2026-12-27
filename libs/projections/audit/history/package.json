@@ -30,8 +30,8 @@
     "@opencrane/protocol-record-history": "0.1.0"
   },
   "devDependencies": {
-    "@opencrane/event-store": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0"
   }
 }

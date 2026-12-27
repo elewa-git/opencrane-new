@@ -6,7 +6,7 @@ import { it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { mcpCatalogueCheckedDataSchema } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';

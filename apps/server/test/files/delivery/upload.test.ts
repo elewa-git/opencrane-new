@@ -96,7 +96,7 @@ it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive
 
 async function rebuildScannedUploads()
 {
-  const { natsFixture } = await import('@opencrane/event-store/testing');
+  const { natsFixture } = await import('@opencrane/nats-broker-fixture');
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore } = await import('@opencrane/authz/client');
   const { memberAuthorisation } = await import('@opencrane/authz/members');
@@ -614,7 +614,7 @@ async function checkWorkspaceAfterReconnect()
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { computerChannel } = await import('../../../../computer/test/support/bridge/channel.ts');
-  const { natsFixture } = await import('@opencrane/event-store/testing');
+  const { natsFixture } = await import('@opencrane/nats-broker-fixture');
   const { connectBridge } = await import('../../../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations-writes');
   const { fileCommand } = await import('@opencrane/files-submission/commands');

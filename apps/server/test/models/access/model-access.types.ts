@@ -1,4 +1,4 @@
-import type { AppendEventOptions } from '@opencrane/event-store/testing';
+import type { AppendEventOptions } from '@opencrane/nats-broker-fixture';
 import type { JSONType } from 'zod';
 
 /** Keep membership, group and grant fixtures within the JSON objects the event log can save. */

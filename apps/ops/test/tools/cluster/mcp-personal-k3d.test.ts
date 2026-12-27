@@ -10,7 +10,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema }
   from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

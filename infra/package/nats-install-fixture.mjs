@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { certificates, issueCertificate, sharedCertificates } from '../../libs/event-store/main/test/certificates.ts';
+import { certificates, issueCertificate, sharedCertificates } from '@opencrane/nats-network-fixture/certificates';
 import { dateCertificate } from './expired-certificate-fixture.mjs';
 
 function encoded(value) {

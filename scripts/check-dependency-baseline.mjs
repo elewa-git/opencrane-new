@@ -19,6 +19,8 @@ function productRoots() {
   const roots = ['libs'];
   if (existsSync('tests/events'))
     roots.push('tests/events');
+  if (existsSync('tests/integration'))
+    roots.push('tests/integration');
   if (existsSync('tests/fixtures'))
     roots.push('tests/fixtures');
   if (existsSync('apps/web/state')) roots.push('apps/web/state');

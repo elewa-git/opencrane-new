@@ -2,7 +2,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectNats } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { eventWriters } from './pilot-writers.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity, pilotBackupKeyFile,

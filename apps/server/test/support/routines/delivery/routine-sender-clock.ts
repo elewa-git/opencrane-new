@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest';
-import { manualClock, type ManualClock } from '@opencrane/event-store/testing';
+import { manualClock, type ManualClock } from '@opencrane/nats-broker-fixture';
 import type { createRoutineSender } from '../../../../src/routines/delivery/routine-sender.ts';
 
 type Sender = ReturnType<typeof createRoutineSender>;

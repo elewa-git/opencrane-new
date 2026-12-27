@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';
 import {

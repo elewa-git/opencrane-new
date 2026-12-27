@@ -2,7 +2,7 @@
 
 import { assert, it } from 'vitest';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 import { commandBody } from '../src/selection/providers/provider-change.ts';

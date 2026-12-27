@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections-people-members';

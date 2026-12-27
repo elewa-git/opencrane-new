@@ -24,6 +24,7 @@ test('classify applies the shared counting rule', classifiesTrackedPaths);
 
 function classifiesNestedPackages() {
   assert.equal(classify('tests/events/children/test/request.test.ts'), 'tests');
+  assert.equal(classify('tests/integration/event-store/writes/test/append.test.ts'), 'tests');
   assert.equal(classify('tests/events/children/test/examples/request.ts'), 'tests');
   assert.equal(classify('libs/auth/main/src/session.ts'), 'source');
   assert.equal(classify('libs/agents/personal/onboarding/src/page.html'), 'source');

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { computerCredentials } from '@opencrane/auth/credentials';
 import { createStore } from '@opencrane/authz/client';

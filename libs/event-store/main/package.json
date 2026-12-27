@@ -5,27 +5,16 @@
   "type": "module",
   "description": "Store events in NATS JetStream and read them in order.",
   "exports": {
-    "./budget-role": "./src/budget-role.ts",
-    "./certificates": "./src/certificates.ts",
-    "./first-event": "./src/read-first-event.ts",
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
-    "./nats-connection": "./src/nats-connection.ts",
-    "./testing": "./test/testing.ts",
-    "./testing.types": "./test/fixture/options.types.ts",
-    "./clock": "./src/clock.ts",
-    "./server-event": "./src/server-event.ts",
     "./contract": "./src/contract.ts",
-    "./read-event-at": "./src/read-event-at.ts",
-    "./snapshot-positions": "./src/snapshot-positions.ts",
-    "./stream-summary": "./src/stream-summary.ts",
-    "./event-history": "./src/event-history.ts",
-    "./append-checked-state": "./src/append-checked-state.ts"
+    "./event-history": "./src/event-history.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
@@ -34,15 +23,9 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
-    "@opencrane/secrets-certificates": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",
     "@opencrane/events-tools-images": "0.1.0",
-    "@opencrane/events-tools-revisions": "0.1.0",
-    "@opencrane/events-fields": "0.1.0"
-  },
-  "devDependencies": {
-    "@opencrane/projections-database": "0.1.0",
-    "@opencrane/projections-people-members": "0.1.0"
+    "@opencrane/events-tools-revisions": "0.1.0"
   }
 }

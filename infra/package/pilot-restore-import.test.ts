@@ -3,7 +3,7 @@ import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';

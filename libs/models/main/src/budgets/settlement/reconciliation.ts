@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { currentEffectState, reportedCharge } from '@opencrane/budgets-accounting/effects';
 import { currentMembership } from '@opencrane/people/ownership/state';

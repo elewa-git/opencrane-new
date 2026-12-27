@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assert, expect, it } from 'vitest';
-import { freePort } from '@opencrane/event-store/testing';
+import { freePort } from '@opencrane/nats-broker-fixture';
 
 const BuildPhase = { Download: 'download', Contents: 'contents' } as const;
 const Shutdown = { Terminate: 'SIGTERM', Interrupt: 'SIGINT' } as const;

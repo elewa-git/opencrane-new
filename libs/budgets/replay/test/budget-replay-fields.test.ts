@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { checkedManagedReservation } from '@opencrane/budgets-reservations';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { priceTableId } from '@opencrane/models-pricing';
 
 import { emptyBudget } from '../src/snapshot.ts';

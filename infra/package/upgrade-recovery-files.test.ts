@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { files } from '@opencrane/projections-files';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';

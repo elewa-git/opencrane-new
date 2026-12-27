@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import { expect, it } from "vitest";
-import { event, natsFixture } from "@opencrane/event-store/testing";
+import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { createLogger } from "@opencrane/observability";
 import { members } from "@opencrane/projections-people-members";
 import { pgDb } from "@opencrane/projections-database/postgres";

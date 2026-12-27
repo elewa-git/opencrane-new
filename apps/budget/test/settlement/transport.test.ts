@@ -15,7 +15,7 @@ import { databases } from '@opencrane/authz/testing';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { privateSettlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';

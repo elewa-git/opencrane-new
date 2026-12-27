@@ -11,7 +11,7 @@ import { WebSocketServer, type RawData } from 'ws';
 import { z } from 'zod';
 
 import { chatCommand } from '@opencrane/conversations-writes';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';

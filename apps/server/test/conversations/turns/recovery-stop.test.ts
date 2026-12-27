@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { chatDisplayData, hasDisplayText } from '@opencrane/conversations-history-public/display';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol-chat-feed';
 import type { ChatRow } from '@opencrane/protocol-chat-feed/types';

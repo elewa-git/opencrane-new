@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { history, lifecycleHandlers } from '@opencrane/computers-lifecycle';
 

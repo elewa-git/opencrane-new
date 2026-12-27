@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import { ActivationReason } from '@opencrane/events-connections/accounts';
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';

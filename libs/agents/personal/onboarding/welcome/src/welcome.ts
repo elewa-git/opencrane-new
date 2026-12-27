@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { assistantCreatedDataSchema, AssistantEventType } from '@opencrane/events-agents';

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import { loadAuthConfig } from '@opencrane/auth/config';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz/testing';
 import { parseJsonLines, startServer, TEST_OIDC_ENV } from '../support/process/process.ts';
 import type { RunningServer } from '../support/process/process.types.ts';

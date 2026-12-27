@@ -67,7 +67,7 @@ and asks the launcher to sign the certificate. Allow the launcher to create
 a serial file. Reject on file or process failure. The caller owns incomplete
 files and must verify the resulting roles before distributing credentials.
 
-[Event Store](../../event-store/main/src/certificates.ts) selects the NATS
+[Event Store](../../event-store/nats/identity/src/certificates.ts) selects the NATS
 subjects. [Gateway setup](../../../infra/dev-stack/key-check-certificates.ts)
 keeps its authority separate. [Ops](../../../apps/ops/src/provisioning/openssl.ts)
 owns production process execution. Tests can supply an isolated launcher.
@@ -76,5 +76,5 @@ owns production process execution. Tests can supply an isolated launcher.
 
 Run the [setup tests](../../../infra/dev-stack/key-check-certificates.test.ts)
 and the certificate issuer case in the [package tests](../../../infra/package/chart.test.mjs).
-The [cluster tests](../../event-store/main/test/cluster-routes.test.ts) cover
+The [cluster tests](../../../tests/integration/event-store/cluster/test/cluster-routes.test.ts) cover
 valid and refused peers with a disposable database.

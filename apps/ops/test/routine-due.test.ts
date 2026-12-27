@@ -7,7 +7,7 @@ import { routineControlSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';

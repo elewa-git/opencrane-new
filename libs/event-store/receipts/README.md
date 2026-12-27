@@ -75,5 +75,5 @@ const saved = result.status === AppendStatus.Appended;
 ## Where to read more
 
 See the [write contract](../main/src/contract.ts), the
-[recovery tests](../main/test/append-outcomes.test.ts) and the
+[recovery tests](../../../tests/integration/event-store/writes/test/append-outcomes.test.ts) and the
 [receipt reference](README.robot.md).

@@ -185,7 +185,7 @@
       "count": 1
     }
   },
-  "libs/event-store/main/src/stream-summary.ts": {
+  "libs/event-store/reads/summary/src/stream-summary.ts": {
     "max-params": {
       "count": 1
     }

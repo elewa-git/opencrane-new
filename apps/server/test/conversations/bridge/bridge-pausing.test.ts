@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';

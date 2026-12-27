@@ -10,7 +10,7 @@ import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { openComputerBridge } from '../../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { BridgeExample } from '../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';

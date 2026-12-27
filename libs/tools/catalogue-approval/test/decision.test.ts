@@ -6,7 +6,7 @@ import { ZodError } from 'zod';
 
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { cataloguePermission } from '@opencrane/tools-catalogue-approval/decision';
 import type { CatalogueReference } from '@opencrane/tools-catalogue-approval/reference.types';

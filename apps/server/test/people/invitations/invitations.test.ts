@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import { encodeSession } from '@opencrane/auth/session';
 import { history } from '@opencrane/event-store/event-history';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole, memberInvitedDataSchema } from '@opencrane/events-people-membership';

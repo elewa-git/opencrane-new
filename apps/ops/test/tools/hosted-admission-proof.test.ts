@@ -1,6 +1,6 @@
 import { afterEach, assert, beforeEach, it } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { envelope } from '@opencrane/event-store/model-event';
 import { writeHostedAdmission } from '../../src/dispatcher/images/image-admission-writer.ts';

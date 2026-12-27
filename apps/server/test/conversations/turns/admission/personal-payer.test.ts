@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, expect, it } from 'vitest';
 
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
+import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 

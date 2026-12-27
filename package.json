@@ -12,7 +12,8 @@
     "libs/*/*/*",
     "libs/*/*/*/*",
     "tests/events/*",
-    "tests/fixtures/*"
+    "tests/fixtures/*",
+    "tests/integration/*/*"
   ],
   "scripts": {
     "lint:angular": "node scripts/ci/angular.mjs",

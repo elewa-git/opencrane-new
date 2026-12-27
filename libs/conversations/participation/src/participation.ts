@@ -1,4 +1,4 @@
-import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store/first-event';
+import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store-reads-positions/first';
 import { conversationParticipation } from '@opencrane/people/initial-joins';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
@@ -6,7 +6,7 @@ import {
   readStreamSummary,
   WrongSiloError,
   type SummaryKind,
-} from '@opencrane/event-store/stream-summary';
+} from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections/db';

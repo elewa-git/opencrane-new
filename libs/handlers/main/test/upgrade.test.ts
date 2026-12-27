@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HandlerName } from "@opencrane/events/handlers";
-import { event } from "@opencrane/event-store/testing";
+import { event } from "@opencrane/nats-broker-fixture";
 import { HandlerRuntime } from "../src/queue.ts";
 import { registerHandler } from "../src/registration.ts";
 import { upgradeHandlers } from "../src/upgrade.ts";

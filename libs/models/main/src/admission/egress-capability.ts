@@ -10,8 +10,8 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { readFirstEvent } from '@opencrane/event-store/first-event';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';

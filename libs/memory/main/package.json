@@ -19,6 +19,7 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
@@ -31,5 +32,8 @@
     "@opencrane/projections-memory-key-custody": "0.1.0",
     "@opencrane/protocol-memory-reads": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
   }
 }

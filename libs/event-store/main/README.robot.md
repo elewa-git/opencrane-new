@@ -10,7 +10,7 @@ after checking the original state and access within the same deadline.
 
 Import `envelope` from `@opencrane/event-store/model-event`, the store type
 from `@opencrane/event-store/jetstream` and `readFirstEvent` from
-`@opencrane/event-store/first-event` when checking a stream's first record.
+`@opencrane/event-store-reads-positions/first` when checking a stream's first record.
 
 Supply plain `EventPayload` fields from `@opencrane/events-definitions/types`.
 Convert dates to the format required by the event. Functions and class
@@ -26,11 +26,13 @@ from the matching participation stream, using the same deadline and sorting by
 log position. Keep new operations on bounded reads. The whole-stream check
 counts both these reads and each call to this helper.
 
-`appendCheckedState` checks the caller's state before each attempt. Only a
+The [event writing package](../commands/README.md) owns `appendCheckedState`, which
+checks the caller's state before each attempt. Only a
 definite conflict followed by a new global position can lead to a retry. Keep
 the event, stream position and original deadline across attempts. Return the
 conflict when the caller's state changes or the global position stays the same.
 
+The [NATS connection package](../nats/connection/README.md) owns `Clock` and `systemClock`.
 `Clock` supplies monotonic milliseconds through `now()` and cancellable waits through
 `sleep(milliseconds, signal?)`. `systemClock` keeps the existing real clock and timers.
 `EventStore(client, manager, provisioningManager?, clock?)` exposes the selected clock
@@ -39,7 +41,7 @@ Reads, append retries and summary catch-up share that clock. The exported
 `readBeforeDeadline` defaults to `systemClock`; callers with a selected store pass
 `store.clock` as its fourth argument.
 
-Tests import `manualClock` and `natsFixture` from `@opencrane/event-store/testing`.
+Tests import `manualClock` and `natsFixture` from `@opencrane/nats-broker-fixture`.
 `manualClock(started = 0)` returns `now`, `sleep` and `advance(milliseconds)`.
 Advancing time wakes sleeps whose target time has arrived; cancellation removes a
 pending sleep. `natsFixture({ clock })` uses it for both command and reader stores.
@@ -52,11 +54,12 @@ stream. Commands supply an authorised, validated decision; this package
 validates its event contract and performs one conditional append. It does
 not authorise people or write projection state.
 
-`serverEvent(fields)` uses `EventSource.Server` (`opencrane-server`).
+The [event writing package](../commands/README.md) owns `serverEvent(fields)`,
+which uses `EventSource.Server` (`opencrane-server`).
 The [Models writer](src/model-event.ts) uses `EventSource.Models` (`models`)
 and checks the payload against the event registry. Both names come from
 [`@opencrane/events-envelope`](../../events/envelope/src/envelope.ts).
-Its exported `ServerEventFields` requires `silo`, `subject`, `type` and `data`.
+The `ServerEventFields` type for `serverEvent` requires `silo`, `subject`, `type` and `data`.
 Optional `id` and `time` default to a random UUID and the current ISO timestamp;
 `correlation` defaults to an empty object. It leaves absent `principal` and
 `commandId` out, and preserves supplied values, including fixed ids and times.
@@ -65,23 +68,33 @@ spread into its input retain their other fields for saved-event comparisons.
 
 ## Choose an Event Store import
 
-Import each operation from its path under `@opencrane/event-store`.
-The package root has no runtime or type export. This lets readers use the event contract
-without loading the NATS connection or the test fixtures.
+Import each operation from the package that owns it.
+The `@opencrane/event-store` root has no runtime or type export. Its separate paths let
+readers use the event contract without loading the NATS connection.
 
-- [`/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+- [`@opencrane/event-store/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
   `decodeEvent` reports invalid records or a different subject with
   `invalidStoredEventMessage`. Bad JSON still throws `SyntaxError` before validation.
-- [`/jetstream`](src/jetstream.ts) opens the store. [`/nats-connection`](src/nats-connection.ts)
-  connects clients that also need the underlying NATS connection.
-- [`/server-event`](src/server-event.ts) and [`/model-event`](src/model-event.ts) name
-  the writer when building an event. [`/clock`](src/clock.ts) supplies the process clock.
-- [`/first-event`](src/read-first-event.ts) checks a creation record.
-  [`/read-event-at`](src/read-event-at.ts) reads one saved position.
-- [`/snapshot-positions`](src/snapshot-positions.ts) and [`/stream-summary`](src/stream-summary.ts)
-  check positions without loading a conversation. [`/event-history`](src/event-history.ts)
-  reads an entire stream and is subject to the whole-stream read check.
-- [`/append-checked-state`](src/append-checked-state.ts) rechecks state after a conflict.
+- [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store.
+- [`@opencrane/event-store/model-event`](src/model-event.ts) builds an event from the Models writer.
+- [`@opencrane/event-store/event-history`](src/event-history.ts) reads an entire stream
+  and is subject to the whole-stream read check.
+- The [event writing package](../commands/README.md) supplies
+  [`@opencrane/event-store-commands/server-event`](../commands/src/server-event.ts) for server events.
+  [`@opencrane/event-store-commands/append-checked-state`](../commands/src/append-checked-state.ts)
+  rechecks state after a conflict.
+- The [NATS connection package](../nats/connection/README.md) supplies
+  [`@opencrane/event-store-nats-connection`](../nats/connection/src/nats-connection.ts)
+  for clients that also need the underlying NATS connection.
+  [`@opencrane/event-store-nats-connection/clock`](../nats/connection/src/clock.ts) supplies the process clock.
+- The [single event reads package](../reads/positions/README.md) supplies
+  [`@opencrane/event-store-reads-positions/first`](../reads/positions/src/read-first-event.ts)
+  to check a creation record.
+  [`@opencrane/event-store-reads-positions/at`](../reads/positions/src/read-event-at.ts) reads one saved position.
+- The [history summaries package](../reads/summary/README.md) supplies
+  [`@opencrane/event-store-reads-summary`](../reads/summary/src/stream-summary.ts) and
+  [`@opencrane/event-store-reads-summary/positions`](../reads/summary/src/snapshot-positions.ts)
+  to check positions without loading a conversation.
 
 The application that opens a connection must close it during shutdown.
 
@@ -166,7 +179,7 @@ lost reply was saved, so callers must retain their recovery records. An expired 
 also keeps the existing unavailable result.
 The original deadline is checked again after the callback. Callers supply only the small
 access-stream check, with history already read. No callback or access data enters the event.
-`test/append.test.ts` covers a change between checking and publication and expiry during
+`../../../tests/integration/event-store/writes/test/append.test.ts` covers a change between checking and publication and expiry during
 checking. The production memory route covers revoked grants and disabled assistants.
 
 Reads retry only transient unavailable errors with jittered exponential backoff
@@ -358,7 +371,7 @@ omitted server defaults where stated and never repairs an existing stream.
 
 ## Tests and dependencies
 
-`@opencrane/event-store/testing` exports `appendEvent(store, options)`. Required
+`@opencrane/nats-broker-fixture` exports `appendEvent(store, options)`. Required
 named fields are `silo`, `subject`, `type` and `data`. It uses `event` defaults,
 generates an id unless supplied, reads the subject's latest position and requires
 an `appended` result. It returns `{ event, sequence }` and applies no projections.
@@ -376,16 +389,17 @@ and append that event locally, keeping their fixture-specific checks there.
 
 Root `npm test` fetches the pinned test server automatically after `npm ci`.
 OpenSSL must be on PATH to generate a fresh test CA and one-day certificates.
-The [NATS setup](src/certificates.ts) defines user identities and peer roles.
+The [NATS identity package](../nats/identity/README.md) defines user identities and peer roles
+in its [certificate setup](../nats/identity/src/certificates.ts).
 The [shared issuer](../../secrets/certificates/README.robot.md) prepares the request
 for each service. Import it directly from `@opencrane/secrets-certificates/issue`.
 [Ops](../../../apps/ops/src/provisioning/openssl.ts) starts OpenSSL for setup. The
-[test helper](test/certificates.ts) runs it separately and caches credentials between fixtures.
+[test helper](../../../tests/fixtures/nats-network/test/certificates.ts) runs it separately and caches credentials between fixtures.
 The issuer gives OpenSSL absolute paths inside the supplied private directory.
-Import [`NatsFixtureOptions`](test/fixture/options.types.ts) directly from
-`@opencrane/event-store/testing.types` when a helper needs the fixture settings.
+Import [`NatsFixtureOptions`](../../../tests/fixtures/nats-broker/test/fixture/options.types.ts) directly from
+`@opencrane/nats-broker-fixture/types` when a helper needs the fixture settings.
 The optional `budgetSilo` setting creates a new authority for this fixture,
-even if `freshCertificates` is false. [The two extra users](test/fixture/budget.ts)
+even if `freshCertificates` is false. [The two extra users](../../../tests/fixtures/nats-network/test/fixture/budget.ts)
 each have a client certificate, TLS private key and NKey seed. Obtain their
 settings from `fixture.env('budget')` and `fixture.env('administrator')`.
 Reject invalid silo identifiers before creating files. Only the temporary copy
@@ -393,7 +407,7 @@ of `nats.conf` changes. Installation and cluster configurations stay unchanged.
 
 ### Isolated Budget writer
 
-[`budgetWriterRole`](src/budget-role.ts) from `@opencrane/event-store/budget-role`
+[`budgetWriterRole`](../nats/identity/src/budget-role.ts) from `@opencrane/event-store-nats-identity/budget-role`
 accepts one silo id. Its returned function needs the original
 [NATS configuration](../../../infra/nats/nats.conf) and two fresh public NKeys
 for the Budget writer and stream administrator. It returns new configuration
@@ -409,7 +423,7 @@ Only the disposable fixture selects this profile.
 
 The read services can return other records in the installation's EVENTS
 stream. They support membership checks and replay. The restriction to the
-budget stream applies to writes. [Broker tests](test/security.test.ts) require
+budget stream applies to writes. [Broker tests](../nats/identity/test/security.test.ts) require
 permission violations for unrelated subjects and management operations.
 
 The ordinary command user can read the same events and publish to `ev.>`
@@ -438,21 +452,24 @@ fixtures. Each fixture still has its own NATS server, port and JetStream storage
 for trust refusal tests. The test helper generates fresh credentials for each
 direct `certificates(directory, days)` call. The development stack supplies
 the Ops launcher and requests 30-day certificates.
-The [test helper](test/testing.ts) offers `shortenDuplicateWindow(connection)`
+The [test helper](../../../tests/fixtures/nats-broker/test/testing.ts) offers `shortenDuplicateWindow(connection)`
 for the [OAuth recovery checks](../../models/main/test/README.robot.md#oauth-recovery-tests-under-load).
 Call it only on a fresh fixture before publishing the first event. It changes
-that broker's duplicate window to 100 ms. The [clock test](test/clock.test.ts)
+that broker's duplicate window to 100 ms. The [clock test](../nats/connection/test/clock.test.ts)
 verifies the ordinary 120-second window remains on a second broker.
 
 Test stream creation uses the production provisioning timeout without a fixture retry
 or sleep. A failed creation closes the fixture before throwing.
-`test/provision.test.ts` holds real stream lookup and creation replies past 250 ms
+The provisioning test holds real stream lookup and creation replies past 250 ms
 with a paused TCP proxy and a controlled timer. Each case then creates a usable log.
 It also checks that a server which never replies times out at five seconds.
-For focused tests, run `sh scripts/fetch-nats.sh`, then
-`npx vitest run libs/event-store/main/test`. Tests launch random-port NATS servers
+To test the whole event store domain, run `sh scripts/fetch-nats.sh`, then
+`nice -n 10 npx vitest run libs/event-store tests/integration/event-store tests/fixtures/nats-broker tests/fixtures/nats-network tests/fixtures/nats-cluster`.
+The integration suites cover [clusters](../../../tests/integration/event-store/cluster/README.md),
+[recovery](../../../tests/integration/event-store/recovery/README.md) and [writes](../../../tests/integration/event-store/writes/README.md).
+Tests launch random-port NATS servers
 and prove conditional races, scoped retries, ordered reads, restart/outage
-bounds and native snapshot/restore idempotency. `@opencrane/event-store/testing`
+bounds and native snapshot/restore idempotency. `@opencrane/nats-broker-fixture`
 is test infrastructure only. Its `countReads(store)` helper wraps the instance's
 `readStream`, including append's internal searches. Calls record subject,
 fromSequence and yielded rows; `clear()` starts a new measurement.
@@ -462,11 +479,12 @@ whole-log reads through `subscribe`. Security tests prove command/reader/exclude
 unknown and missing credentials, plaintext and wrong-CA refusals. The pinned NATS server is 2.15.0; both downloaded
 platform archives have fixed SHA-256 checksums.
 
-`peekStreamSummary` returns an already read prefix only when its saved position reaches
+The [history summaries package](../reads/summary/README.md) owns `peekStreamSummary`.
+It returns an already read prefix only when its saved position reaches
 the requested position. It starts no history read. Gateway decisions use this to refuse
 large projection gaps while a separate summary catch-up runs.
 
-`test/stream-summary.test.ts` covers replay, queued freshness, store/kind/silo
+The stream summary tests cover replay, queued freshness, store/kind/silo
 separation, eviction, caller timeouts, retained progress and background errors.
 
 Dependencies: `@opencrane/events`; NATS JavaScript packages 3.4.0 and
@@ -475,7 +493,7 @@ See the [event catalogue](../../../docs/architecture/events.md) and
 [plan](../../../plan.md#event-driven-core). TLS/account isolation passes against real R1 servers. Live R3 elections with this
 configuration and a fresh silo installation remain unqualified.
 
-`test/cluster-routes.test.ts` uses the production cluster configuration with three
+The [cluster suite](../../../tests/integration/event-store/cluster/README.md) uses the production cluster configuration with three
 disposable pinned servers. It holds each chosen port with `reservePort()` during
 certificate setup, then releases that peer's ports immediately before starting it.
 The holding listener closes incoming probes so early route attempts cannot delay
@@ -549,7 +567,7 @@ The server writes new `conversation.closed` commands to `participation-<conversa
 The append adapter also accepts `conversation-<conversationId>` for older callers.
 Both forms must match the data id and retain the same conditional append and retry rules.
 Older closing events still parse and replay. Participant writes still require participation.
-`test/conversation-command.test.ts` checks current and older appends and reads.
+`../../../tests/integration/event-store/writes/test/conversation-command.test.ts` checks current and older appends and reads.
 
 Conversation activity reads can pass `includeConversationCloses: true` in a summary kind,
 or `true` as the fourth `readStream` argument. This uses one indexed NATS query,
@@ -576,7 +594,7 @@ a subject list or read events. Missing counts on a populated stream are refused.
 The EVENTS retention checks disallow deletion, expiry and subject transformation,
 so the count never drops and one saved logical subject corresponds to one NATS
 subject. Member inventory compares this count with its rebuilt index to detect
-new history before the worker processes it. `test/conversation-command.test.ts`
+new history before the worker processes it. `../../../tests/integration/event-store/writes/test/conversation-command.test.ts`
 checks empty-stream creation, category checks and retries.
 
 Switch-on captures that same global position before its incremental history reads.
@@ -599,7 +617,8 @@ requires a conflict with no parent entry. Read access checks stay unchanged.
 
 ## Shared test ports
 
-The nine former `freePort` copies now use `@opencrane/event-store/testing`.
+Tests import `freePort` from `@opencrane/nats-network-fixture/ports`, supplied by the
+[NATS network fixture](../../../tests/fixtures/nats-network/README.md).
 Each Vitest worker uses 200 ports, starting at `20000 + VITEST_POOL_ID * 200`.
 Workers 0 to 24 are supported. The helper skips `EADDRINUSE` and stops after
 200 attempts. This keeps ports below 25000, away from the secondary dev stacks
@@ -608,7 +627,7 @@ Separate test runs can share worker ids, so listeners are checked before use.
 
 ## Process failure and rejoin checks
 
-`test/cluster-fixture.ts` shares the TLS cluster setup with `cluster-routes.test.ts`.
+`../../../tests/fixtures/nats-cluster/test/cluster-fixture.ts` shares the TLS cluster setup with `cluster-routes.test.ts`.
 It tracks only its own children and restarts a stopped peer with the same settings
 and storage directory. Startup, route checks, replica checks and process exit have
 bounded waits. Provisioning waits only after the exact typed peer-offline
@@ -686,18 +705,18 @@ subject, command id and principal on duplicate readback. NATS 2.15 uses errors
 10071 and 10164 for conditional refusals; neither identifies which condition failed.
 See its [acknowledgement implementation](https://github.com/nats-io/nats-server/blob/v2.15.0/server/stream.go)
 and [error definitions](https://github.com/nats-io/nats-server/blob/v2.15.0/server/jetstream_errors_generated.go).
-`test/append-outcomes.test.ts` injects failures below the public append interface.
+`../../../tests/integration/event-store/writes/test/append-outcomes.test.ts` injects failures below the public append interface.
 
 ## Operator event-copy tests
 
-`test/event-backup.test.ts` exercises the collector and executable in
+`../../../tests/integration/event-store/recovery/test/event-backup.test.ts` exercises the collector and executable in
 `infra/package/event-backup*` with disposable NATS, native restore and protocol
 faults. It shares the existing connection/fixture setup and changes no permissions.
-The older `test/backup.test.ts` remains a separate command-idempotency regression.
+The older `../../../tests/integration/event-store/recovery/test/backup.test.ts` remains a separate command-idempotency regression.
 The [operator contract](../../../infra/package/README.robot.md#event-byte-export)
 records limits and the later coordinated-backup work.
 
-The operator restore tests in `test/event-restore.test.ts` use the package helper
+The operator restore tests in `../../../tests/integration/event-store/recovery/test/event-restore.test.ts` use the package helper
 with an unprovisioned target. They check source and restored event proof, refusal
 without deletion, lost completion, client restart and command history after native
 deduplication loss. The [package contract](../../../infra/package/README.robot.md#event-byte-restore)

@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { ComputerControlPhase, type ComputerControl } from '@opencrane/auth/computer-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   TakeoverEndReason, TakeoverEvent, takeoverClosureUnknownDataSchema, takeoverEndedWithProofDataSchema,

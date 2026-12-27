@@ -3,7 +3,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { expect, onTestFinished, vi, type MockInstance } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { recoveryHomes } from '../../apps/server/test/support/recovery/recovery-homes.ts';
 import { collectBackupCapture } from './backup-capture.ts';
 import { descriptorSchema } from './event-backup.ts';

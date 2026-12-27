@@ -4,7 +4,7 @@ import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-contex
 import { FileEventType } from '@opencrane/events-files/names';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';

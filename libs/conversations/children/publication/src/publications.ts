@@ -1,8 +1,8 @@
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childResultPublishedDataSchema }
   from '@opencrane/events-conversations-children/publication';

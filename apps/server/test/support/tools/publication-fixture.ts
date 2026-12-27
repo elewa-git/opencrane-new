@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';
 import { history } from '@opencrane/event-store/event-history';
-import { freePort } from '@opencrane/event-store/testing';
+import { freePort } from '@opencrane/nats-broker-fixture';
 import { GrantAction } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';

@@ -14,7 +14,7 @@ import { savePausing, savePaused, saveFailed } from '@opencrane/computers-contro
 import { requireTurnMember } from '@opencrane/conversations-admission-authority';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import {
   BridgeStopFrame, maxBridgeTurns, QuietProof,

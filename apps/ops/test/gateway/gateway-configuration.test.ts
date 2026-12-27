@@ -1,7 +1,7 @@
 import { databases } from '@opencrane/authz/testing';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
+import { lostReplyStore, natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { publicationEntry } from '@opencrane/tools-review/publication';

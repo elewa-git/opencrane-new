@@ -4,7 +4,7 @@ import { afterAll, assert, beforeAll, expect, it, vi } from 'vitest';
 
 import { encodeSession } from '@opencrane/auth/session';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import * as projections from '@opencrane/projections-memory-key-custody';

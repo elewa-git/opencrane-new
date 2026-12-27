@@ -867,7 +867,7 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import type { Binding } from '@opencrane/authz/client';

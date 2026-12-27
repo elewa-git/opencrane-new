@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { PrincipalKind as Principal } from '@opencrane/events-envelope';
 import { GranteeKind } from '@opencrane/events-grants/recipients';

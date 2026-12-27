@@ -22,6 +22,8 @@
     "@opencrane/conversations-sessions-access": "0.1.0",
     "@opencrane/conversations-writes": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",

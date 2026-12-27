@@ -31,7 +31,7 @@ one interface on the service host.
 NATS setup and Gateway setup call the same issuer with independent authorities, and the
 installer keeps the resulting private keys.
 
-[NATS setup](../../../event-store/main/src/certificates.ts) and
+[NATS setup](../../../event-store/nats/identity/src/certificates.ts) and
 [Gateway setup](../../../../infra/dev-stack/key-check-certificates.ts)
 call the same issuer with independent authorities.
 

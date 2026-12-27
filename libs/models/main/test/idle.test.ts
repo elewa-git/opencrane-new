@@ -1,7 +1,7 @@
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
 import { BudgetActor } from '../src/budgets/actor.ts';

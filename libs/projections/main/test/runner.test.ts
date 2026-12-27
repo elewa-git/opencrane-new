@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { Pool } from "pg";
-import { event, natsFixture } from "@opencrane/event-store/testing";
+import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { createLogger } from "@opencrane/observability";
 import { parseEventByType } from "@opencrane/events/parse";
 import { ProjectionRunner, type Projection, type EventSource } from "../src/runner.ts";

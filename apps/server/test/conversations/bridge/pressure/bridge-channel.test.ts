@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { artifactListSchema } from '@opencrane/events-files';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { BridgeExample } from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
@@ -223,7 +223,7 @@ it('recovers the server connector from the NATS report sequence without gaps or 
 
 async function recoverFromReportSequence()
 {
-  const { natsFixture } = await import('@opencrane/event-store/testing');
+  const { natsFixture } = await import('@opencrane/nats-broker-fixture');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations-writes');
   const { connectBridge } = await import('../../../../src/chat/bridge.ts');
   const { reportPosition } = await import('../../../../src/chat/reports/reports.ts');

@@ -18,6 +18,7 @@
     "@opencrane/authz": "0.1.0",
     "@opencrane/conversations-sessions-access": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",

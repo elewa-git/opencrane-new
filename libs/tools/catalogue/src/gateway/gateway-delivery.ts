@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 
-import { appendCheckedState } from '@opencrane/event-store/append-checked-state';
+import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';

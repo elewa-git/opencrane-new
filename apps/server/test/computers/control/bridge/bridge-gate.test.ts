@@ -11,7 +11,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { computerTokenAudience } from '@opencrane/auth/tokens';
 import { readComputerControl, computerSummary } from '@opencrane/auth/computer-summary';
 import { databases, until } from '@opencrane/authz/testing';

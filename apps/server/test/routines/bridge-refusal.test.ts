@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 
 import * as turns from '@opencrane/computers-lifecycle/turns';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { admitBridgeTurn } from '../../src/chat/turns/bridge-turn-admission.ts';
 

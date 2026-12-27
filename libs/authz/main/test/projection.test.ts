@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OpenFgaClient, ConsistencyPreference } from "@openfga/sdk";
 import { transformer } from "@openfga/syntax-transformer";
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event, natsFixture } from "@opencrane/event-store/testing";
+import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { createLogger } from "@opencrane/observability";

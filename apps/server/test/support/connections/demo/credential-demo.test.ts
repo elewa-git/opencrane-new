@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { it, onTestFinished, vi } from 'vitest';
 
-import * as testing from '@opencrane/event-store/testing';
+import * as testing from '@opencrane/nats-broker-fixture';
 
 import { credentialDemo } from './credential-demo.ts';
 

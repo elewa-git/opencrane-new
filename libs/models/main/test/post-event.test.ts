@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { BudgetActor } from '../src/budgets/actor.ts';

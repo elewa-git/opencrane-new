@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';
+import { snapshotPositions } from '@opencrane/event-store-reads-summary/positions';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { permissionAllowed } from '@opencrane/authz/checks/authority';

@@ -5,7 +5,7 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ProviderState } from '@opencrane/projections-models-providers';

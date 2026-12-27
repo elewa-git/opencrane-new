@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
 import { packageDatabaseConnection, readPackageCheckpoints } from './scheduled-backup-checkpoints.ts';
-import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectNats } from '@opencrane/event-store-nats-connection';
 import { eventWriters, gatewayWriter, permissionSetter } from './pilot-writers.ts';
 import { observeWriterShutdown } from './writer-shutdown.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';

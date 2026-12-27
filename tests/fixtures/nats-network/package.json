@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/nats-network-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reserve private test ports and issue disposable broker credentials.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./certificates": "./test/certificates.ts",
+    "./ports": "./test/ports.ts",
+    "./budget": "./test/fixture/budget.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store-nats-identity": "0.1.0",
+    "@opencrane/secrets-certificates": "0.1.0"
+  }
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { it } from 'vitest';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
 import { commandHistory, commandReference } from '../src/command-history.ts';

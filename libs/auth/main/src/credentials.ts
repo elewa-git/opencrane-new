@@ -1,7 +1,7 @@
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { providerTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import type { IncomingHttpHeaders } from 'node:http';
-import { readStreamSummary, WrongSiloError } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary, WrongSiloError } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { computerSummary, type ComputerSummary } from './computer-summary.ts';
 import { z } from 'zod';

@@ -8,7 +8,7 @@ import { createStore, deleteStoreById, type Binding } from '@opencrane/authz/cli
 import { memberAuthorisation } from '@opencrane/authz/members';
 import * as authorisation from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/nats-broker-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Start an isolated NATS server and exercise event writes, failures and restarts in tests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./test/testing.ts",
+    "./types": "./test/fixture/options.types.ts",
+    "./stored-content": "./test/stored-content.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0"
+  }
+}

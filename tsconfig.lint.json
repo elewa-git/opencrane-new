@@ -11,6 +11,7 @@
     "apps/budget/src", "apps/budget/test",
     "apps/computer/src", "apps/computer/test",
     "tests/events/*/test",
+    "tests/integration/*/*/test",
     "tests/fixtures/*/src", "tests/fixtures/*/test",
     "apps/ops/src", "apps/ops/test",
     "apps/server/src", "apps/server/test",

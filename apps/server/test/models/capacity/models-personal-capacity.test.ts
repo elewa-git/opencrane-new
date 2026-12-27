@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { DispatchOptions } from '@opencrane/models/decision-types';
 import { fixture } from '@opencrane/models/testing';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';

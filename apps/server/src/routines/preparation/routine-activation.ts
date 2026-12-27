@@ -1,7 +1,7 @@
 /** @file Check a routine’s preparation and budget before admitting one sender attempt. */
 import { isDeepStrictEqual } from 'node:util';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StoredEvent } from '@opencrane/event-store/contract';

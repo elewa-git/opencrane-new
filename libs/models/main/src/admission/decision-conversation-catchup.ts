@@ -1,4 +1,4 @@
-import { peekStreamSummary, readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { peekStreamSummary, readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';

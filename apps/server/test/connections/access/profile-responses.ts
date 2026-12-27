@@ -12,7 +12,7 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalProfileMetadataSchema } from '@opencrane/protocol-tools-personal';

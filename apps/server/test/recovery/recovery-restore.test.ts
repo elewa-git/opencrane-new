@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { volumeExportDescriptorSchema } from '../../../../infra/package/computer-volume-export.ts';

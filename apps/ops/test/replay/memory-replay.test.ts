@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import * as projections from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { replay } from '../../src/replay.ts';

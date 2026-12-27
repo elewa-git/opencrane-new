@@ -375,9 +375,8 @@ function keepReviewPathsInCells()
 
 test('keep unusual paths inside table cells and omit empty review lists', keepReviewPathsInCells);
 
-function integrationSuiteLimit()
+function integrationSuiteLimit(folder)
 {
-  const folder = 'tests/events/children';
   const tree = files(folder + '/test', 4);
   tree.set(folder + '/package.json', '{}');
   tree.set(folder + '/test/examples/source.ts', 'export const source = "example";');
@@ -385,10 +384,17 @@ function integrationSuiteLimit()
   tree.set(folder + '/test/failure.test.ts', '');
   const findings = inspectArchitecture(tree);
   assert.deepEqual(findings, [{ rule: 'library-review', path: folder, count: 6 }]);
-  assert.match(sizeReview(findings, findings), /tests\/events\/children/u);
+  const review = sizeReview(findings, findings);
+  assert.ok(review.includes(folder));
 }
 
-test('include helpers in the file limit for a registry test package', integrationSuiteLimit);
+function checkTestPackages()
+{
+  integrationSuiteLimit('tests/events/children');
+  integrationSuiteLimit('tests/integration/event-store/recovery');
+}
+
+test('count helpers with their registry or integration suite', checkTestPackages);
 
 /** Include every workspace that a production import can load in the deployment graph. */
 function runtimeWorkspaceImports()

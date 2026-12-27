@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { databases } from '@opencrane/authz/testing';
 import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';

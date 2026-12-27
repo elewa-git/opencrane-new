@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { encodeSession } from '@opencrane/auth/session';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';
 import { registerInvitationEmail } from '../../../src/members/invitations/invitation-email.ts';

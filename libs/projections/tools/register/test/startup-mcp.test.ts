@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { applyToolPolicy, emptyToolPolicy } from '@opencrane/projections-tools-policy';
 import { mcpCatalogue } from '../src/mcp-catalogue.ts';

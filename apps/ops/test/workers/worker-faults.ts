@@ -4,7 +4,7 @@ import { mock } from 'node:test';
 
 import * as lifecycle from '@opencrane/computers-lifecycle';
 import * as eventStore from '@opencrane/event-store/jetstream';
-import * as nats from '@opencrane/event-store/nats-connection';
+import * as nats from '@opencrane/event-store-nats-connection';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { gatewayConfigurationEvent, gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import * as handlers from '@opencrane/handlers/queue';
@@ -95,7 +95,7 @@ const storeExports = { ...eventStore, connectEventStore: observedConnection };
 const transportExports = { ...nats, connectNats: observedPullConnection };
 if (process.env['WORKER_TEST_FAULT'] !== WorkerFault.Preparation) {
   mock.module('@opencrane/event-store/jetstream', { namedExports: storeExports });
-  mock.module('@opencrane/event-store/nats-connection', { namedExports: transportExports });
+  mock.module('@opencrane/event-store-nats-connection', { namedExports: transportExports });
 }
 
 if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Preparation) {

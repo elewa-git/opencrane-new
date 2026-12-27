@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { event as fixtureEvent } from '@opencrane/event-store/testing';
+import { event as fixtureEvent } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';

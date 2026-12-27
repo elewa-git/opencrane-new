@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { priceTableId } from '@opencrane/models-pricing';
 import { BudgetScope } from '@opencrane/events-fields/budget';

@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { encodeSession } from '@opencrane/auth/session';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { invitationJoinReceiptSchema } from '@opencrane/protocol-people-members';
 
 import { AccessRole, ActorId } from '../../conversations/examples.ts';

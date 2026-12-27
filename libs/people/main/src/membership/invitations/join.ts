@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordMemberRefusal, refusalDigest } from '../refusals.ts';
 import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from '../admission.ts';

@@ -1,5 +1,5 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
-import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';

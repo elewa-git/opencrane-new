@@ -7,7 +7,7 @@ import { type SessionData } from '@opencrane/auth/session';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga, permissionStore } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';

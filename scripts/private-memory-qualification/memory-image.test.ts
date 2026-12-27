@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 

@@ -18,6 +18,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections-conversations-feed": "0.1.0",
     "@opencrane/projections-database": "0.1.0"

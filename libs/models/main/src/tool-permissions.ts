@@ -2,7 +2,7 @@
 import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import { toolDecision, type mcpPolicy } from './mcp.ts';
 import type { BudgetActor } from './budgets/actor.ts';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   personalToolChoiceDataSchema, ToolPermissionEventType,

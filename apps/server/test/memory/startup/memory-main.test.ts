@@ -9,7 +9,7 @@ import { loadAuthConfig } from '@opencrane/auth/config';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { members } from '@opencrane/projections-people-members';

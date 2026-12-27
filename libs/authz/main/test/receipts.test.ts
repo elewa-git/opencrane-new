@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { createStore } from '../src/client.ts';
 import { memberAuthorisation } from '../src/members.ts';
 import { openfga } from './services.ts';

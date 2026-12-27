@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { event, lostReplyStore } from '@opencrane/event-store/testing';
+import { event, lostReplyStore } from '@opencrane/nats-broker-fixture';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';

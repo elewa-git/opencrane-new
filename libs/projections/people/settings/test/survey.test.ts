@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { personalSettings, readSurvey } from '../src/personal-settings.ts';

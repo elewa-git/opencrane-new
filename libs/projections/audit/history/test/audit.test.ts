@@ -1,7 +1,7 @@
 /** @file Check which saved fields the audit projection may show to an operator. */
 import { z } from 'zod';
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { eventRegistry } from '@opencrane/events/registry';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';

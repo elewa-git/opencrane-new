@@ -1,6 +1,6 @@
 import { appendFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
-import { natsFixture, event } from '@opencrane/event-store/testing';
+import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { postgresFixture } from '../src/postgres-fixture.ts';
 import type { PostgresEventStore } from '../src/postgres-event-store.ts';

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { parseEventByType } from '@opencrane/events/parse';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

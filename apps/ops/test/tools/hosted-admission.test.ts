@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   hostedImageCheckedSchema,
   hostedImageScanClaimedSchema,

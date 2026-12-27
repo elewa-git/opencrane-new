@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { z } from 'zod';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';

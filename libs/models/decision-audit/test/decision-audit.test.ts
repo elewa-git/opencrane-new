@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 
 import { onTestFinished, test } from 'vitest';
 
-import { readFirstEvent } from '@opencrane/event-store/first-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { DecisionAudit } from '../src/decision-audit.ts';
 

@@ -10,7 +10,7 @@ import { restorePilotBackup } from './pilot-restore.ts';
 import { checkPilotBackup } from './pilot-backup-contract.ts';
 import { pilotBackupFixture } from './pilot-restore-fixture.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 vi.mock('./pilot-restore-kube.ts', function kubernetesBoundary() {
   return { restoreKube: kube };

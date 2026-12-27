@@ -7,6 +7,7 @@ import DurationSequencer from './scripts/ci/sequencer.mjs';
 export default defineConfig({
   test: {
     include: ['apps/**/*.test.ts', 'libs/**/*.test.ts',
+      'tests/integration/*/*/test/**/*.test.ts',
       'tests/events/*/test/**/*.test.ts', 'tests/fixtures/**/*.test.ts', 'scripts/*.test.mjs',
       'infra/package/upgrade-recovery*.test.ts', 'infra/package/bootstrap.test.ts',
       'infra/package/backup-capture.test.ts', 'infra/package/scheduled-backup*.test.ts',

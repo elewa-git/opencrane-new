@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models/providers';

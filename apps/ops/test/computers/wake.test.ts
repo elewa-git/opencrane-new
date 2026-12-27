@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { it, onTestFinished, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz/testing';
 import { SandboxClient } from '../../src/worker/sandbox.ts';
 import { envelope } from '@opencrane/event-store/model-event';

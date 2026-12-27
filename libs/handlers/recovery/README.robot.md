@@ -12,7 +12,7 @@ owns the optional status reporter and the logger.
 
 `isEventInputUnavailable` recognises an `EventReadTimeoutError` from
 [Projections](../../projections/main/src/runner.ts) or an unavailable
-[NATS connection](../../event-store/main/src/nats-connection.ts).
+[NATS connection](../../event-store/nats/connection/src/nats-connection.ts).
 An object that only copies the error name does not qualify. A dispatcher
 has its own check for pull and acknowledgement failures. Its subscription
 state and receipts belong to [Handlers](../main/README.robot.md).

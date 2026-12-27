@@ -30,7 +30,7 @@ two private Service names at the same listener. Only the expected name can
 send a spending change. This test uses the writer's dedicated NATS role.
 The [process fixture](writer-process.ts) starts independent writers against
 one temporary database. Each uses the dedicated
-[test NATS identity](../../../libs/event-store/main/test/fixture/README.md).
+[test NATS identity](../../../tests/fixtures/nats-network/test/fixture/README.md).
 Interrupt a waiting process, disconnect the leader
 and confirm the same signed receipt after another writer takes over.
 
@@ -51,7 +51,7 @@ and the final acknowledgement with the existing writer permissions.
 Developers run these checks against Budget with a real PostgreSQL lease, NATS, OpenFGA and
 an isolated Gateway, while the startup tests use a controlled database connection.
 
-The startup tests use the [event store fixture](../../../libs/event-store/main/test/testing.ts)
+The startup tests use the [event store fixture](../../../tests/fixtures/nats-broker/test/testing.ts)
 and a controlled database connection. The spending tests run [Budget](../src/main.ts)
 under a real PostgreSQL lease with NATS, OpenFGA and an
 [isolated Gateway](../../../infra/dev-stack/test/budget-command.ts).

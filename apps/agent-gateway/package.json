@@ -11,6 +11,7 @@
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-tools-register": "0.1.0",
     "@opencrane/tools-review": "0.1.0"
@@ -23,6 +24,7 @@
     "@opencrane/budgets-commands": "0.1.0",
     "@opencrane/computers-website-permissions": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-effects": "0.1.0",

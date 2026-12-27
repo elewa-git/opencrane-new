@@ -2,7 +2,7 @@ import { caughtUpConversation } from './decision-conversation-catchup.ts';
 import { outputReportTypes } from '@opencrane/authz/checks/authority';
 import { decisionConversationPositions } from '@opencrane/projections-conversations-decisions';
 import type { Query } from '@opencrane/projections/db';
-import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 

@@ -23,4 +23,4 @@ The detailed result stays out of the serialised receipt.
 ## Verification
 
 Run `nice -n 10 npx vitest run libs/event-store/receipts/test` for the wire values.
-Run the [JetStream cases](../main/test/append-outcomes.test.ts) for recovery.
+Run the [JetStream cases](../../../tests/integration/event-store/writes/test/append-outcomes.test.ts) for recovery.

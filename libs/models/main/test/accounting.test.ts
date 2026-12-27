@@ -19,7 +19,7 @@ import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { wireSubject } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { data } from '@opencrane/events-envelope/fields';
 import { priceTableId } from '@opencrane/models-pricing';

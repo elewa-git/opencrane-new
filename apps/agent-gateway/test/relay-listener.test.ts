@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { history } from '@opencrane/event-store/event-history';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { createRelayListener, startRelays } from '../src/relay-listener.ts';
 

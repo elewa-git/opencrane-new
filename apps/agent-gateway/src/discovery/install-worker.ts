@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { envelope } from '@opencrane/event-store/model-event';
 import { history, wrongSilo } from '@opencrane/event-store/event-history';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { losslessJson } from '@opencrane/events-json';

@@ -1,0 +1,18 @@
+{
+  "name": "@opencrane/event-store-integration-recovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check event backups, restores and the Computer home directories that belong to them.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

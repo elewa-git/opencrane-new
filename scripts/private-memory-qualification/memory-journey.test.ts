@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { probeHost } from './host-probe.ts';
 import { runJourney } from './journey.ts';
 import { proveCanaryHelper, readCanaryHelperBinding } from './canary-helper-proof.ts';

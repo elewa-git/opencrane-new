@@ -5,7 +5,7 @@ import { request } from 'node:http';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { it, onTestFinished } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { startSettlement } from '../src/settlement.ts';
 

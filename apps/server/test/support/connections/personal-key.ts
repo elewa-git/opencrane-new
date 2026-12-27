@@ -13,7 +13,7 @@ import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { freePort, natsFixture } from '@opencrane/event-store/testing';
+import { freePort, natsFixture } from '@opencrane/nats-broker-fixture';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
 import type { fixture } from '@opencrane/models/testing';

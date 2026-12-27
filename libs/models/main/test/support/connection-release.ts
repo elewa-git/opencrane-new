@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { grantStream } from '@opencrane/authz/members';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { natsFixture } from '@opencrane/event-store/testing';
+import type { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 
 /** Keep independent examples of the assistant kinds accepted by connection checks. */

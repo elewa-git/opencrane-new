@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';

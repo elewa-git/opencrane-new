@@ -595,7 +595,13 @@
         {
           "name": "Append outcome",
           "paths": [
+            "libs/event-store/commands/src/",
             "libs/event-store/main/src/",
+            "libs/event-store/nats/connection/src/",
+            "libs/event-store/nats/identity/src/",
+            "libs/event-store/reads/positions/src/",
+            "libs/event-store/reads/summary/src/",
+            "libs/event-store/receipts/src/",
             "libs/events/main/src/"
           ]
         },

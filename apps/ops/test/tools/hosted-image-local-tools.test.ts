@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { databases, until } from '@opencrane/authz/testing';
-import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
+import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -32,7 +32,7 @@ import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 
 import { createScannerService } from '../../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-worker.mjs';
-import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
+import { sharedCertificates } from '@opencrane/nats-network-fixture/certificates';
 import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
 
 const execute = promisify(execFile);

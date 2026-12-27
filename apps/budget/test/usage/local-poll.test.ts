@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 import { it, vi } from 'vitest';
 
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 
 import { localBudgetPoll } from '../../src/usage/poll.ts';
 

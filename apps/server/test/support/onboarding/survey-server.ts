@@ -11,7 +11,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { personalSettings } from '@opencrane/projections-people-settings';

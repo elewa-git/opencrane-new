@@ -10,7 +10,7 @@ const modelErrors = 'libs/models/main/src/admission/access-change-errors.ts';
 const modelsManifest = 'libs/models/main/package.json';
 const errorNames = new Set(['ChangeUnknown', 'TargetReason', 'TargetConflict']);
 const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';";
-const modelImports = `import { serverEvent } from '@opencrane/event-store/server-event';
+const modelImports = `import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -26,7 +26,7 @@ import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';`;
 

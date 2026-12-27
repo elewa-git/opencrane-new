@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { fork, type ForkOptions } from 'node:child_process';
 import { once } from 'node:events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { database } from '@opencrane/projections-database/testing';
 import { history, lifecycleHandlers } from '@opencrane/computers-lifecycle';

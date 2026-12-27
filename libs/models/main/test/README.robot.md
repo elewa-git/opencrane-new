@@ -196,7 +196,7 @@ PostgreSQL test server at `127.0.0.1:55432`, and a recording gateway.
 This is not a fresh customer install.
 
 PASS: all three changed test files and both unchanged authority files. Also ran
-`libs/event-store/main/test/history-checked.test.ts`. The first six-file batch had
+`tests/integration/event-store/writes/test/history-checked.test.ts`. The first six-file batch had
 65 passes and one payer-race fixture failure. Updated its trigger to wait for
 the payer read after the mode read; all 13 tests in that file then passed.
 All 66 distinct tests passed across these runs. The authority guards passed once.
@@ -233,7 +233,7 @@ PostgreSQL at `127.0.0.1:55432` and a recording gateway. This is not a fresh ins
 Tests set the documented test-only `PG_TEST_URL`, use `nice -n 10` and one worker.
 The event catalogue check passes with 104 types.
 PASS: one six-file batch passed all 69 tests. It ran all three changed test files,
-both unchanged authority files and `libs/event-store/main/test/history-checked.test.ts`.
+both unchanged authority files and `tests/integration/event-store/writes/test/history-checked.test.ts`.
 The 100,000-event authority guard and the switch-on settlement races passed.
 PASS: root typecheck.
 PASS: full root lint, Knip and changelog checks. Lint reports 15 existing warnings
@@ -364,7 +364,7 @@ Logs: `/tmp/p3-6-pr2-order-red-final.log`,
 
 ## Shared test ports
 
-The nine former `freePort` copies now use `@opencrane/event-store/testing`.
+The nine former `freePort` copies now use `@opencrane/nats-broker-fixture`.
 Each Vitest worker uses 200 ports, starting at `20000 + VITEST_POOL_ID * 200`.
 Workers 0 to 24 are supported. The helper skips `EADDRINUSE` and stops after
 200 attempts. This keeps ports below 25000, away from the secondary dev stacks

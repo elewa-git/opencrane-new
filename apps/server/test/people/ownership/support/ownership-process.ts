@@ -4,9 +4,9 @@ import { Pool } from 'pg';
 import { z } from 'zod';
 
 import { until } from '@opencrane/authz/testing';
-import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectNats } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { lostReplyStore } from '@opencrane/event-store/testing';
+import { lostReplyStore } from '@opencrane/nats-broker-fixture';
 import { parseEventByType } from '@opencrane/events/parse';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { HandlerRuntime } from '@opencrane/handlers/queue';

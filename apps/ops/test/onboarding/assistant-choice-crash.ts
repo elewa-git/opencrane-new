@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 

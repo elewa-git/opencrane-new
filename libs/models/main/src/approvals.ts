@@ -1,7 +1,7 @@
 /** @file Bind a tool request to the member who can approve it and record each permit use. */
 
 import { approvalMismatch, approvalUsed, DecisionOutcome } from '@opencrane/events-decisions';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';

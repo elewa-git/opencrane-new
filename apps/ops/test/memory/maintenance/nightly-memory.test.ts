@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { PgBoss, TestClock } from 'pg-boss';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { scheduleNightly } from '@opencrane/handlers/queue';

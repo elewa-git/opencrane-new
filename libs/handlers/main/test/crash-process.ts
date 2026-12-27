@@ -1,7 +1,7 @@
 // Real process barriers surround SQL commit, without replacing NATS or pg-boss.
 import { Pool } from "pg";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
-import { connectNats } from "@opencrane/event-store/nats-connection";
+import { connectNats } from "@opencrane/event-store-nats-connection";
 import { members } from "@opencrane/projections-people-members";
 import { ProjectionRunner } from "@opencrane/projections/runner";
 import { pgDb } from "@opencrane/projections-database/postgres";

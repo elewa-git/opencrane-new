@@ -1,5 +1,5 @@
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';

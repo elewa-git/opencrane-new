@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

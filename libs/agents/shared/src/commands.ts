@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { teamCreated } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';

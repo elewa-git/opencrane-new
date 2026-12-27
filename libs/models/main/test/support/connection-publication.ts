@@ -1,7 +1,7 @@
 /** @file Publish a reviewed MCP endpoint to the test event store for account selection. */
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import type { natsFixture } from '@opencrane/event-store/testing';
+import type { natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

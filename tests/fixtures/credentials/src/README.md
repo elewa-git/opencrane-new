@@ -30,7 +30,7 @@ during sign-in, renewal, revocation and cleanup.
 Account and credential tests start these services through their own setup hooks, then use
 the recorded behaviour to judge sign-in, renewal, revocation and cleanup.
 
-The [event store fixture](../../../../libs/event-store/main/test/testing.ts) sets a
+The [event store fixture](../../nats-broker/test/testing.ts) sets a
 short duplicate window only on a new, empty test broker.
 The [account tests](../../../../libs/tools/accounts/oauth/renewal/test/README.md) and
 [credential tests](../../../../libs/models/main/test/connection-custody.test.ts)

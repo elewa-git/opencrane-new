@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor } from '@opencrane/models/budget-actor';

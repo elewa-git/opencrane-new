@@ -85,7 +85,7 @@ function commentExceptions(file, comment) {
 function findExceptions()
 {
   const entries = [];
-  const roots = ['apps', 'libs', 'scripts', 'tests/events', 'tests/fixtures'];
+  const roots = ['apps', 'libs', 'scripts', 'tests/events', 'tests/fixtures', 'tests/integration'];
   for (const [file, source] of workingTree(isSource, roots)) {
     if (!source.includes('eslint')) {
       continue;

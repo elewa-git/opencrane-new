@@ -1,7 +1,7 @@
 /** @file Prepare one night or recover the result without starting any work. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { serverEvent, type ServerEventFields } from '@opencrane/event-store/server-event';
+import { serverEvent, type ServerEventFields } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   MaintenanceAction,

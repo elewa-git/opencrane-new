@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { event } from "@opencrane/event-store/testing";
+import { event } from "@opencrane/nats-broker-fixture";
 import { createEventStore } from "@opencrane/event-store/jetstream";
 import { members } from "@opencrane/projections-people-members";
 import { ProjectionRunner, type EventSource } from "@opencrane/projections/runner";

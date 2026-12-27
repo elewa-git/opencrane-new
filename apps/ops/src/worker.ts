@@ -14,7 +14,7 @@ import {
 } from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
-import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectNats } from '@opencrane/event-store-nats-connection';
 import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
 import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections-memory-maintenance/database';

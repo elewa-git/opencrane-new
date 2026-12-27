@@ -7,7 +7,7 @@ import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { startTestDecision } from './support/test-decision.ts';

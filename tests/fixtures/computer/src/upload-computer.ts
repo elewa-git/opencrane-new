@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { until } from '@opencrane/authz/testing';
-import { tcpProxy } from '@opencrane/event-store/testing';
+import { tcpProxy } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { computerCommands, computerLauncher, docker } from './computer-container.ts';

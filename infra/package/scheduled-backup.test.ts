@@ -249,7 +249,7 @@ for (const failure of ['write', 'sync'] as const) {
 }
 
 it('attempts every saved restart even when the first scale command fails', async function resumesAll() {
-  const { natsFixture } = await import('@opencrane/event-store/testing');
+  const { natsFixture } = await import('@opencrane/nats-broker-fixture');
   const { packageBackupSource } = await import('./scheduled-backup-source.ts');
   const { chmod } = await import('node:fs/promises');
   const nats = await natsFixture();

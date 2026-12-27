@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { WebSocketServer } from 'ws';
 import { expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz/testing';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 

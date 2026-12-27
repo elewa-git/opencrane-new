@@ -17,7 +17,7 @@ import {
   readStreamSummary,
   WrongSiloError,
   type SummaryKind,
-} from '@opencrane/event-store/stream-summary';
+} from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 

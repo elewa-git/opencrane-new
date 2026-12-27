@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/nats-cluster-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run NATS peers together for tests and check that their routes and stream are ready.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./test/cluster-fixture.ts",
+    "./stream": "./test/cluster-stream.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0"
+  }
+}

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { AuthorisationUnavailable } from '@opencrane/authz/client';
-import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 

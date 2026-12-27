@@ -16,6 +16,7 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/isolation-network-https": "0.1.0",
     "@opencrane/models": "0.1.0",

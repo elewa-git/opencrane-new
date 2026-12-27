@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import * as observability from '@opencrane/observability-handlers';
 import { createLogger } from '@opencrane/observability';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { memoryProjection } from '../src/memory.ts';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

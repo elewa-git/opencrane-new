@@ -1,7 +1,7 @@
 /** @file Save one copy of the routine instructions in its private session. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { chatHistory } from '@opencrane/conversations-writes';

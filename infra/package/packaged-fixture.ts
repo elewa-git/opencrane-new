@@ -63,8 +63,8 @@ const files = [
   'infra/dev-stack/target.ts',
   'infra/package/journey-check.ts',
   'apps/ops/src/provisioning/openssl.ts',
-  'libs/event-store/main/src/certificates.ts',
-  'libs/event-store/main/test/certificates.ts',
+  'libs/event-store/nats/identity/src/certificates.ts',
+  'tests/fixtures/nats-network/test/certificates.ts',
 ];
 
 async function checkImports(file: string) {

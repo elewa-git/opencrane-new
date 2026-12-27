@@ -1,5 +1,5 @@
 /** @file Load the saved website list at the stream position used for one connection check. */
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   egressDomainsDataSchema,

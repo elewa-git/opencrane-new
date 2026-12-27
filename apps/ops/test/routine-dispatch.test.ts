@@ -16,7 +16,7 @@ import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild
 import { routines } from '@opencrane/projections/routines';
 import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

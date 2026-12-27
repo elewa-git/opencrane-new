@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
 import { databases, until } from '@opencrane/authz/testing';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';

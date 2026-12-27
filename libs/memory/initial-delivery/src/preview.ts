@@ -6,7 +6,7 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import { readFacts } from '@opencrane/events-grants/changes';
 import { AssistantEventType } from '@opencrane/events-agents';

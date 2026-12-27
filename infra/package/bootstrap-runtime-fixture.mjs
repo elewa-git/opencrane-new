@@ -6,7 +6,7 @@ import { homedir, userInfo } from 'node:os';
 import { rootCertificates } from 'node:tls';
 import * as files from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 
@@ -153,7 +153,7 @@ const services = {
       return { check, applied };
     },
   },
-  '@opencrane/event-store/nats-connection': {
+  '@opencrane/event-store-nats-connection': {
     /** Supply the NATS management operations needed during bootstrap. */
     async connectNats() {
       /** Answer a management request locally. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { fileCommand } from '@opencrane/files-submission/commands';

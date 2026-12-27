@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
-import { natsFixture, event } from '@opencrane/event-store/testing';
+import { natsFixture, event } from '@opencrane/nats-broker-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import type { End } from '@opencrane/computers-control-leases/types';

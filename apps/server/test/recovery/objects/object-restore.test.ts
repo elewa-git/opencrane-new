@@ -7,7 +7,7 @@ import { chmod, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../../../infra/package/event-restore.ts';

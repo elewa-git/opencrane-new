@@ -27,7 +27,7 @@
     "@opencrane/protocol-tools-policy": "0.1.0"
   },
   "devDependencies": {
-    "@opencrane/event-store": "0.1.0",
-    "@opencrane/events-digest": "0.1.0"
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
   }
 }

@@ -19,7 +19,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { appendEvent, event, manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, event, manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
 import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AssistantKind } from '@opencrane/events-agents/kinds';

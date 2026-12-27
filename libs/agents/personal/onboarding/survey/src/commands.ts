@@ -6,7 +6,7 @@ import {
   OnboardingEventType,
   personaRendererVersion,
 } from '@opencrane/events-agents-onboarding/names';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';

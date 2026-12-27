@@ -1,5 +1,5 @@
 import { damageEventData } from '@opencrane/events-envelope/testing';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { changesDecisionActivity, queuedMessage, queuedPosition } from '../src/decision-activity.ts';

@@ -12,8 +12,8 @@ import {
   requirePrivateReader,
 } from '@opencrane/conversations-sessions-access/private';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { serverEvent } from '@opencrane/event-store/server-event';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { parseEventByType } from '@opencrane/events/parse';
 import { AssistantKind } from '@opencrane/events-agents/kinds';

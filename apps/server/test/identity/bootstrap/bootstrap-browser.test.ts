@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth/session';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

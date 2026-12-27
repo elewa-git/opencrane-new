@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 
 async function initialReadLimit() {

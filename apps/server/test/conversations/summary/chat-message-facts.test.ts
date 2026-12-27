@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 
 const subject = 'conversation-chat';
 const creation = { conversationId: 'chat', createdBy: 'alice', assistantId: 'assistant' };

@@ -17,6 +17,8 @@
     "@opencrane/budgets-ceilings": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
@@ -84,6 +86,8 @@
     "@opencrane/tools-instances": "0.1.0"
   },
   "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections-tools-instances": "0.1.0",
     "@opencrane/tools-images-licences": "0.1.0",
     "@opencrane/tools-images-verification": "0.1.0",

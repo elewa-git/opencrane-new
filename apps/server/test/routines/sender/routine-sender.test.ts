@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 
 import { until } from '@opencrane/authz/testing';
-import type { ManualClock } from '@opencrane/event-store/testing';
+import type { ManualClock } from '@opencrane/nats-broker-fixture';
 import { routineActivationSchema } from '@opencrane/events/routines';
 import { rootTotals } from '@opencrane/models/root-budget';
 import { priceTableId } from '@opencrane/models-pricing';

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { Pool, type PoolClient } from 'pg';
 import type { Client } from 'minio';
 import { z } from 'zod';
-import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectNats } from '@opencrane/event-store-nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { deleteStoreById, type Binding } from '@opencrane/authz/client';

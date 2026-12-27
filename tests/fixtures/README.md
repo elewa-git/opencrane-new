@@ -64,6 +64,12 @@ check the exact text a service wrote, including which details it hid.
 [NATS history checks](nats/README.md) compare receipts and saved events after
 a cluster loses its leader or temporarily stops accepting writes.
 
+The [temporary NATS server](nats-broker/README.md) gives each test its own event
+history. The [temporary NATS cluster](nats-cluster/README.md) waits until several
+servers are ready to work together before a test begins. Both use the
+[local connection helpers](nats-network/README.md) for disposable credentials
+and ports.
+
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
 

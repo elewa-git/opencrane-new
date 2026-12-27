@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
@@ -43,6 +44,8 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@openfga/syntax-transformer": "0.2.2",
     "pg": "8.16.3",

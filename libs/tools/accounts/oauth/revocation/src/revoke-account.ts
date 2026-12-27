@@ -9,7 +9,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole } from '@opencrane/events-people-membership';

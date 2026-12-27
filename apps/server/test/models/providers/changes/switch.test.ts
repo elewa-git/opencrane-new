@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import {
   budgetCallDispatchAdmittedDataSchema,
 } from '@opencrane/events-budgets-records/reservations';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 import { providers } from '@opencrane/projections-models-providers';
 import { providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 

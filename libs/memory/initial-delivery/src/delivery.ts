@@ -11,7 +11,7 @@ import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renew
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';

@@ -1,7 +1,7 @@
 /** @file Check that replay refuses changed tool definitions or a different hosted workload. */
 import { assert, expect, it } from 'vitest';
 
-import { event, natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events-digest';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';

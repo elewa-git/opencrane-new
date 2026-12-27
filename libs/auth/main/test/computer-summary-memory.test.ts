@@ -1,8 +1,8 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock } from '@opencrane/event-store/clock';
+import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import { expect, it } from 'vitest';
-import { readStreamSummary } from '@opencrane/event-store/stream-summary';
-import { event } from '@opencrane/event-store/testing';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
+import { event } from '@opencrane/nats-broker-fixture';
 import { computerSummary, type ComputerSummary } from '../src/computer-summary.ts';
 
 const binding = { assistantId: 'assistant', computerId: 'computer', conversationId: 'chat',

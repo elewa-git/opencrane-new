@@ -1,5 +1,5 @@
 /** @file Validate personal connection changes and save references to staged credentials. */
-import { serverEvent } from '@opencrane/event-store/server-event';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
@@ -17,7 +17,7 @@ import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
-import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalCreationSchema as savedSchema } from '@opencrane/events-connections/accounts';
