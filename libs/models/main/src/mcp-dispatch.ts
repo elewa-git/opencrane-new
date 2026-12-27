@@ -48,6 +48,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 const personalUnavailable = 'Personal tool unavailable';
 
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
+/** Require a way to release the selected personal credential when a remote tool needs one. */
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
   if (policy.policy.accountMode === 'none') return true;
   return policy.policy.accountMode === 'personal' && Boolean(policy.personal) &&
@@ -65,12 +66,15 @@ function requirePersonalRelease(policy: Policy,
   }
 }
 
+/** Recognise the silo’s Memory tool so it can use its own lifetime and local route. */
 function isBuiltInMemory(policy: Policy) {
   return policy.policy.serverId === 'memory' && policy.policy.connectionId === 'server';
 }
 
+/** Reject an unregistered destination or one that cannot verify the approved revision. */
 function routeFor(serverId: string, connectionId: string,
   options: McpDispatchOptions | undefined) {
+  /** Match both identifiers so two connections to the same server stay separate. */
   function matches(route: Route) {
     return route.serverId === serverId && route.connectionId === connectionId;
   }
@@ -90,6 +94,7 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
   if (policy.serverKind === 'hosted' && !builtInMemory) {
     throw new Error('Hosted image admission unavailable');
   }
+  /** Check whether this policy refers to a route in the installed catalogue. */
   function configured(route: Route) {
     return route.serverId === policy.policy.serverId &&
       route.connectionId === policy.policy.connectionId;
@@ -144,10 +149,12 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   const pending = new Map<string, Permit>();
   const consumer = { pending, silo };
 
+  /** Read the generation that Gateway has confirmed it can serve. */
   function acknowledged() {
     return options?.acknowledged?.() ?? null;
   }
 
+  /** Bind the route and personal selection before Approver checks the call. */
   function bindPolicy(policy: Policy) {
     const route = requireContract(policy, options);
     const dispatchBinding = digest(JSON.stringify([route, policy.personal]));
@@ -262,6 +269,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     const dispatch = { callId: permit.requestId, decisionId: permit.budget.decisionId,
       bodyDigest: permit.bodyDigest, modelCall: permit.budget.modelCall,
       ...(permit.budget.rootId === undefined ? {} : { rootId: permit.budget.rootId }) };
+    /** Repeat the access, route and expiry checks after waiting for the budget writer. */
     async function confirmSend() {
       await permit.confirmAccess();
       await requireGatewayPosition(store, silo, permit.gatewayBinding,
@@ -355,6 +363,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     await recordToolObservation(actor, observation, deadline);
   }
 
+  /** Stop a send if Gateway or the tool policy changed during admission. */
   async function requirePublishedPositions(permit: Permit, admittedPosition: number,
     deadline: number) {
     if (!permit.gatewayBinding) {
@@ -413,6 +422,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     return observe;
   }
 
+  /** Refuse a replaced route or a remote destination whose catalogue is no longer watched. */
   function requireCurrentRoute(permit: Permit) {
     if (permit.gatewayBinding) {
       requireGatewayAcknowledgement(permit.gatewayBinding, acknowledged);
@@ -431,6 +441,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
     return currentRoute;
   }
 
+  /** Order a call against policy changes. Retry only past other admissions to this server. */
   async function admit(req: IncomingMessage, res: ServerResponse, permit: Permit,
     route: Route, position: number, deadline: number) {
     const subject = `mcp-${route.serverId}`;
@@ -466,6 +477,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   return { permits, receive: toolReceiver(handle) };
 }
 
+/** Refuse an expired permit or a client that disconnected before the send. */
 function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
   permit: Permit) {
   if (permit.expiresAt <= Date.now() || performance.now() >= permit.accessDeadline ||
@@ -488,6 +500,7 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
     ...(memoryContext ? { 'x-memory-context': memoryContext } : {}) };
   const transport = { method: 'POST', headers };
   destination.pathname = `/mcp/${route.serverId}/${route.connectionId}`;
+  /** Return the tool response without allowing it to set a Gateway decision header. */
   function receive(upstream: IncomingMessage) {
     const replyHeaders = { ...upstream.headers };
     delete replyHeaders['x-opencrane-decision'];
@@ -498,6 +511,7 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   // Require the backend to check both preconditions atomically before executing the tool.
   // Never follow a redirect or retry a call whose outcome may be unknown.
   const upstream = request(destination, transport, receive);
+  /** Report a failed upstream once. Close a partial reply instead of sending new headers. */
   function failed() {
     if (res.headersSent) {
       res.destroy();
@@ -506,6 +520,7 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
     res.writeHead(504);
     res.end();
   }
+  /** Close a stalled connection without repeating a call that may have reached the tool. */
   function timedOut() {
     upstream.destroy();
   }
