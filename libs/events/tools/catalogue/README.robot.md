@@ -20,6 +20,9 @@ A failure cannot supply a new expiry.
 
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
 that registration and scanning use.
+Use `sameHostedRun` on validated runs during capture and replay. Require the same
+image digest, platform, Pod UID, workload specification digest and generation.
+A missing run cannot match. The order of the stored fields has no effect.
 
 `mcpServerDiscoveredDataSchema` checks a server id, count and schema digest.
 The optional accepted and rejected lists have at most 1,000 entries each.

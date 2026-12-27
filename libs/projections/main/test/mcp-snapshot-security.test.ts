@@ -2,7 +2,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { applyToolPolicy, emptyToolPolicy } from '../src/tool-policy.ts';
@@ -118,6 +118,58 @@ function refusesEarlierRunCheck() {
     'Catalogue check belongs to an earlier hosted run');
 }
 it('refuses a catalogue check from an earlier hosted run', refusesEarlierRunCheck);
+
+function savedHostedCatalogue()
+{
+  const saved = hostedState();
+  const capture = record('mcp.server_discovered', { ...catalogue, hostedRun: saved.run });
+  capture.source = 'models';
+  capture.principal = { kind: 'system', id: 'models' };
+  const policy = applyToolPolicy(saved.state, capture, 2);
+  const inspection = record('mcp.catalogue_checked', {
+    serverId: 'fixture', outcome: 'unchanged', schemaDigest, checkedAt, expiresAt,
+  });
+  return { run: saved.run, policy, inspection };
+}
+
+function acceptsReorderedRun()
+{
+  const { run, policy, inspection } = savedHostedCatalogue();
+  const restored = {
+    runGeneration: run.runGeneration,
+    workloadSpecDigest: run.workloadSpecDigest,
+    podUid: run.podUid,
+    platform: run.platform,
+    imageDigest: run.imageDigest,
+  };
+  const current = { ...policy, hostedRun: restored };
+  const renewed = applyToolPolicy(current, inspection, 3);
+  assert.equal(renewed.sequence, 3);
+  assert.deepEqual(renewed.hostedRun, run);
+}
+it('accepts the same hosted run restored in another field order', acceptsReorderedRun);
+
+const replacements = [
+  { field: 'image digest', change: { imageDigest: 'd'.repeat(64) } },
+  { field: 'platform', change: { platform: 'linux/arm64' } },
+  { field: 'Pod UID', change: { podUid: 'pod-two' } },
+  { field: 'workload specification', change: { workloadSpecDigest: 'e'.repeat(64) } },
+  { field: 'generation', change: { runGeneration: 2 } },
+] as const;
+
+function refusesReplacedRun(example: typeof replacements[number])
+{
+  const { run, policy, inspection } = savedHostedCatalogue();
+  const current = { ...policy, hostedRun: { ...run, ...example.change } };
+
+  function renew()
+  {
+    return applyToolPolicy(current, inspection, 3);
+  }
+
+  assert.throws(renew, 'Catalogue check belongs to an earlier hosted run');
+}
+it.each(replacements)('refuses a hosted check after a change to $field', refusesReplacedRun);
 
 function keepsInstalledHostedServerClosedForReview() {
   const registration = record('mcp.server_registered', { serverId: 'fixture', kind: 'hosted',

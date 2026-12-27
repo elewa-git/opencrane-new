@@ -8,6 +8,7 @@ import {
   mcpHostedRunSchema,
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
+  sameHostedRun,
 } from '@opencrane/events-tools-catalogue';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
@@ -35,11 +36,6 @@ export interface HostedCaptureTransport {
 const registrationSchema = z.object({ serverId: z.string(), kind: z.literal('hosted'),
   locator: z.string(), installation: z.object({ platform: z.string() }),
   credentialContract: z.unknown().optional() });
-
-/** Require the saved and observed run descriptions to match. */
-function sameRun(first: HostedRun, second: HostedRun) {
-  return JSON.stringify(first) === JSON.stringify(second);
-}
 
 /** Identify a single Pod run across retries and lost replies. */
 function hostedStartId(silo: string, serverId: string, run: HostedRun) {
@@ -79,7 +75,7 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
   const data = z.record(z.string(), z.unknown()).parse(saved.event.data);
   const raw = saved.event.type === ToolDiscoveryEventType.ToolsChanged ? data['catalogue'] : data;
   const catalogue = mcpServerDiscoveredDataSchema.parse(raw);
-  if (!catalogue.hostedRun || !sameRun(catalogue.hostedRun, run)) {
+  if (!catalogue.hostedRun || !sameHostedRun(catalogue.hostedRun, run)) {
     throw new Error('Hosted catalogue belongs to another run');
   }
   return catalogue;
@@ -127,7 +123,7 @@ async function readRows(store: EventStore, silo: string, serverId: string) {
 /** Refuse a response from a workload that replaced the observed run. */
 function checkedIdentity(observed: HostedRun, expected: HostedRun) {
   const checked = mcpHostedRunSchema.parse(observed);
-  if (!sameRun(checked, expected)) {
+  if (!sameHostedRun(checked, expected)) {
     throw new Error('Hosted workload changed');
   }
 }
@@ -141,8 +137,8 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
     const { serverId: savedServerId, admissionExpiresAt: _admissionExpiresAt,
       ...savedRun } = saved;
     const current = toolPolicyFromRows(rows);
-    if (savedServerId !== serverId || !sameRun(savedRun, run) ||
-        !current.hostedRun || !sameRun(current.hostedRun, run)) {
+    if (savedServerId !== serverId || !sameHostedRun(savedRun, run) ||
+        !current.hostedRun || !sameHostedRun(current.hostedRun, run)) {
       throw new Error('Hosted start identity changed');
     }
     return prior.sequence;
@@ -171,7 +167,7 @@ async function appendStart(store: EventStore, silo: string, serverId: string,
   }
   const { serverId: _savedServerId, admissionExpiresAt: _admissionExpiresAt,
     ...savedRun } = parsed.data;
-  if (!sameRun(savedRun, run)) {
+  if (!sameHostedRun(savedRun, run)) {
     throw new Error('Hosted start outcome unknown');
   }
   return saved.sequence;
@@ -188,7 +184,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
   }
   const policy = toolPolicyFromRows(rows);
   if (policy.sequence !== startSequence || !policy.hostedRun ||
-      !sameRun(policy.hostedRun, run)) {
+      !sameHostedRun(policy.hostedRun, run)) {
     throw new Error('Hosted start changed during capture');
   }
   let type: CaptureEvent = ToolDiscoveryEventType.Discovered;
@@ -226,7 +222,7 @@ async function capture(store: EventStore, silo: string, serverId: string,
   const admissionExpiresAt = requireAdmission(rows, silo, serverId, run);
   checkedIdentity(await transport.observe(signal), run);
   const current = toolPolicyFromRows(rows);
-  if (current.hostedRun && !sameRun(current.hostedRun, run) &&
+  if (current.hostedRun && !sameHostedRun(current.hostedRun, run) &&
       run.runGeneration <= current.hostedRun.runGeneration) {
     throw new Error('Hosted run was replaced');
   }

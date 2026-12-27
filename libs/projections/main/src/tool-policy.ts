@@ -24,6 +24,7 @@ import {
   ToolInspectionOutcome,
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
+  sameHostedRun,
 } from '@opencrane/events-tools-catalogue';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
@@ -264,12 +265,12 @@ function requiresStartupReview(data: Record<string, unknown>) {
     (contract.success && contract.data.credentialMode !== CredentialMode.PerCall));
 }
 
+/** Require the admitted workload, reject duplicate tools and block undated discoveries. */
 function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: Catalogue) {
   if (catalogue.hostedRun && !next.hostedRun) {
     throw new Error('Hosted catalogue has no saved start');
   }
-  if (next.hostedRun &&
-      JSON.stringify(catalogue.hostedRun) !== JSON.stringify(next.hostedRun)) {
+  if (next.hostedRun && !sameHostedRun(catalogue.hostedRun, next.hostedRun)) {
     throw new Error('Captured catalogue does not match the hosted run');
   }
   if (catalogue.checkedAt !== undefined) {
@@ -344,8 +345,7 @@ function applyCheck(state: ToolPolicy, data: Record<string, unknown>, sequence: 
   if (!state.catalogue || data['schemaDigest'] !== state.catalogue.schemaDigest) {
     throw new Error('Catalogue check does not match the saved snapshot');
   }
-  if (state.hostedRun &&
-      JSON.stringify(state.catalogue.hostedRun) !== JSON.stringify(state.hostedRun)) {
+  if (state.hostedRun && !sameHostedRun(state.catalogue.hostedRun, state.hostedRun)) {
     throw new Error('Catalogue check belongs to an earlier hosted run');
   }
   validateMcpCatalogue(state.catalogue);

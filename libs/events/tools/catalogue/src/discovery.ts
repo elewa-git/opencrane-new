@@ -99,6 +99,20 @@ export const mcpHostedRunSchema = z.strictObject({
   imageDigest: digestSchema, platform: hostedImagePlatformSchema,
   podUid: id, workloadSpecDigest: digestSchema, runGeneration: integer.positive(),
 });
+
+type HostedRun = z.infer<typeof mcpHostedRunSchema>;
+
+/** Match a checked catalogue to its admitted workload even if the database reordered fields. */
+export function sameHostedRun(saved: HostedRun | undefined, current: HostedRun): boolean
+{
+  return saved !== undefined
+    && saved.imageDigest === current.imageDigest
+    && saved.platform === current.platform
+    && saved.podUid === current.podUid
+    && saved.workloadSpecDigest === current.workloadSpecDigest
+    && saved.runGeneration === current.runGeneration;
+}
+
 /** Bind a hosted run to its server and the expiry of its admission. */
 export const mcpHostedStartObservedSchema = mcpHostedRunSchema.extend({
   serverId: id, admissionExpiresAt: z.iso.datetime(),
