@@ -1,6 +1,6 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
-import { isMemoryInstallationReview } from './memory-policy-review.ts';
+import { isMemoryInstallationReview } from '@opencrane/projections-memory-installation/review';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
   hostedCredentialContractSchema, startupRefusalSchema,

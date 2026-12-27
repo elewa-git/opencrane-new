@@ -12,6 +12,9 @@ changes and records how far it has read.
 Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Its [main package](main/README.md) provides the table definitions, the worker
 that applies changes and the queries that read them.
+The [Memory folder](memory/README.md) contains the
+[installation review](memory/installation/README.md). It checks the review
+saved when the installation first made its own tools available.
 
 [Ops](../../apps/ops/src/worker.ts) runs the worker. It reads the event log
 in NATS JetStream through [Event Store](../event-store/README.md) and updates
@@ -27,6 +30,7 @@ flowchart LR
   projections -.-> store["libs/event-store<br/>ordered event reads"]
   store -->|reads saved changes| nats["NATS JetStream<br/>event log"]
   projections -->|updates and reads tables| db["PostgreSQL<br/>content and progress"]
+  projections -.-> review["Memory installation review"]
   projections -.-> events["libs/events<br/>record definitions"]
 ```
 

@@ -20,6 +20,9 @@ It belongs to the event core.
 [apps/server](../../../apps/server/README.md) reads its tables.
 It reads saved events, checks their definitions and stores the results in PostgreSQL.
 Callers check access before returning private data.
+When rebuilding a tool policy, use the
+[Memory review](../memory/installation/README.md) to check the exact
+tool definitions supplied by this installation.
 
 Import each reader from the module that maintains its table. For example, use
 [`@opencrane/projections/members`](src/members.ts) for membership and

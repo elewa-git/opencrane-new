@@ -17,9 +17,9 @@ grants when replacing their contents.
 
 ## Memory installation reviews
 
-The bundled four-tool Memory catalogue accepts an installation review only for the
-exact definitions, review details and Allow choices. Older Recall-only installation
-events remain valid for replay. Other system principals cannot review tools.
+[Tool policy](src/tool-policy.ts) calls the
+[installation review](../memory/installation/README.robot.md) for the bundled
+Memory catalogue. Keep the earlier Recall-only catalogue readable during replay.
 
 ## Personal tool choices
 

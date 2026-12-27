@@ -1,3 +1,4 @@
+/** @file Check an installation review while rebuilding the Memory tool policy. */
 import { isMemoryPolicyInstallation, memoryRecallCatalogue, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -7,6 +8,7 @@ import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 
+/** Accept a bundled catalogue only when the installation itself saved the review. */
 export function isMemoryInstallationReview(state: ToolPolicy, event: EventEnvelope,
   review: Review): boolean {
   if (!isMemoryPolicyInstallation(event) || review.reviewedBy !== 'installation') {
@@ -15,6 +17,7 @@ export function isMemoryInstallationReview(state: ToolPolicy, event: EventEnvelo
   return isBundledMemoryPolicy(state, review);
 }
 
+/** Compare one complete release of the tools, including the earlier Recall-only list. */
 function isBundledMemoryPolicy(state: ToolPolicy, review: Review): boolean {
   if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
       state.accountMode !== 'none' || state.catalogue === null) {
@@ -29,6 +32,7 @@ function isBundledMemoryPolicy(state: ToolPolicy, review: Review): boolean {
       || state.catalogue.schemaDigest !== catalogue.schemaDigest) {
       continue;
     }
+    /** Reject changed declarations, reordered choices and tools that still need consent. */
     function matches(tool: typeof catalogue.tools[number], index: number) {
       const declaration = declarations[index];
       const choice = review.tools[index];
