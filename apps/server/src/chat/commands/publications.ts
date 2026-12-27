@@ -20,13 +20,14 @@ import { reviewInput, publishInput } from '@opencrane/conversations/child-public
 /** Limit the request before reading either conversation or its members. */
 const bodyLimit = 160_000;
 const conversationPath = z.object({ conversationId: chatIdSchema });
-const operation = 'child-publication';
+/** Identify both publication endpoints in logs without disclosing the conversation or draft. */
+const publicationLogName = 'child-publication';
 const reviewPath = '/publication-review';
 
 /** Omit the conversation identifier and reviewed text from request logs. */
 function requestLog()
 {
-  return { operation };
+  return { operation: publicationLogName };
 }
 
 /** Keep errors and the private draft out of the response. */
@@ -90,7 +91,8 @@ export function registerPublicationRoutes(app: FastifyInstance, config: AuthConf
         return sendStatus(reply, 409, staleChildReview);
       if (error instanceof z.ZodError)
         return sendStatus(reply, 400, MemberAccessStatus.Refused);
-      request.log.warn({ operation }, 'Publication unavailable');
+      const failure = { operation: publicationLogName };
+      request.log.warn(failure, 'Publication unavailable');
       return sendStatus(reply, 503, MemberAccessStatus.Unavailable);
     }
   }
