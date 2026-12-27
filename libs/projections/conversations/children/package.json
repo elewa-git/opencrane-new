@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/projections-conversations-children",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Index unfinished requests to start side conversations so Server can find them after an interruption.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/child-requests.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

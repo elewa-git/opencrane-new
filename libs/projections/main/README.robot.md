@@ -1171,18 +1171,10 @@ Rebuild the MCP catalogue on upgrade so earlier publication events gain this pos
 
 ## Unfinished child requests
 
-`childRequests` is a separate projection filled by the conversations worker. It records
-only silo, parent, request and intent id/position, child id, first-input id and failure references.
-The name `child-requests-v4` and table `child_requests_v4` force an upgrade replay.
-Failure events mark the matching intent. A retry clears only its named failure at the next
-attempt; recovery reads only unfailed rows. First input keeps the candidate queued.
-Only activation with matching silo, parent, child, request, intent id/position and first-input id
-removes it. The event schema also checks the child subject and server writer. The index
-supplies candidates, never permission or proof that a stage can run. It does not write a conversation feed row or contain source text.
-Stop the conversations worker and server readers before `ProjectionRunner.rebuild(childRequests)`.
-Replay performs
-only database writes. A new installation or upgrade builds this separate index from
-position one; it does not require rebuilding other conversation tables.
+The conversations worker also runs the
+[child request index](../conversations/children/README.robot.md). Its table and
+checkpoint are independent of the feed. The runner supplies the transaction
+and the saved position.
 
 ## Closed conversation display reads
 

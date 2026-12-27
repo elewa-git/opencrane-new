@@ -11,7 +11,6 @@
     "./audit-rebuild": "./src/audit-rebuild.ts",
     "./budgets/compare": "./src/budgets/compare.ts",
     "./budgets/tables": "./src/budgets/tables.ts",
-    "./child-requests": "./src/child-requests.ts",
     "./computer-chat-state": "./src/computer-chat-state.ts",
     "./computers": "./src/computers.ts",
     "./conversation-list": "./src/conversation-list.ts",

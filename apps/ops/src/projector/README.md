@@ -15,7 +15,9 @@ to the operator.
   to choose a main table. It leaves Memory off when the keys are unavailable.
 - [Projector startup](startup.ts) includes the
   [profile index](../../../../libs/projections/connections/profiles/README.md)
-  in the tool catalogue worker. It prepares the selected tables and polls
+  in the tool catalogue worker and the
+  [child request index](../../../../libs/projections/conversations/children/README.md)
+  in the conversations worker. It prepares the selected tables and polls
   them in the order in which the worker initialised them.
 - [Startup inputs](startup.types.ts) describe the database and shutdown
   signal the worker supplies.

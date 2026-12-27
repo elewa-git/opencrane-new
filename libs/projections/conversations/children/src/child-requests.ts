@@ -1,3 +1,4 @@
+/** @file Index unfinished side conversations so recovery can find the original request. */
 import {
   childRetryRequestedEventSchema,
   childStartFailedEventSchema,
@@ -5,9 +6,10 @@ import {
 } from '@opencrane/events-conversations-children/request';
 import { childActivatedEventSchema } from '@opencrane/events-conversations-children/activation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Query } from './db.ts';
-import type { Projection } from './runner.ts';
+import type { Query } from '@opencrane/projections/db';
+import type { Projection } from '@opencrane/projections/runner';
 
+/** Prepare a table of unfinished requests and indexes for recovery and first input lookups. */
 async function create(db: Query) {
   await db.query(`CREATE TABLE IF NOT EXISTS child_requests_v4 (
     silo TEXT NOT NULL, parent_id TEXT NOT NULL, intent_id TEXT NOT NULL,
@@ -19,9 +21,11 @@ async function create(db: Query) {
   await db.query(`CREATE INDEX IF NOT EXISTS child_requests_v4_position
     ON child_requests_v4 (silo, intent_position)`);
 }
+/** Discard only the request index before rebuilding it from the event log. */
 async function drop(db: Query) {
   await db.query('DROP TABLE IF EXISTS child_requests_v4');
 }
+/** Track an attempt until a matching activation confirms the first saved input. */
 async function apply(db: Query, event: EventEnvelope, position: number) {
   if (event.type === 'conversation.child_requested') {
     const parsed = childRequestedEventSchema.parse(event);
@@ -56,4 +60,5 @@ async function apply(db: Query, event: EventEnvelope, position: number) {
 }
 
 // Keep only event references. Rebuilding this list must never run child commands.
+/** Run this index alongside the conversation feed with its own checkpoint. */
 export const childRequests: Projection = { name: 'child-requests-v4', create, drop, apply };

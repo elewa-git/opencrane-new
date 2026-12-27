@@ -9,7 +9,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import * as authz from '@opencrane/authz/members';
 import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
-import { childRequests } from '@opencrane/projections/child-requests';
+import { childRequests } from '@opencrane/projections-conversations-children';
 import { conversations } from '@opencrane/projections/conversations';
 import {
   requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged,

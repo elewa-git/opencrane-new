@@ -27,6 +27,8 @@ When rebuilding a tool policy, use the
 [Memory review](../memory/installation/README.md) to check the exact
 tool definitions supplied by this installation.
 
+The conversations worker runs the [child request index](../conversations/children/README.md)
+alongside the feed. Each keeps its own progress.
 During catalogue replay the same worker also runs the
 [personal profile index](../connections/profiles/README.md).
 The index has its own checkpoint and uses this package’s runner.

@@ -409,7 +409,8 @@ readers, drains handler work and closes connections. The [local dev stack](../..
 supplies these settings and qualifies the processes together on real services.
 
 `npm run worker -w apps/ops -- conversations` runs the conversation
-feed and unfinished child request projections. The server reads the child request
+feed and the [child request index](../../libs/projections/conversations/children/README.robot.md).
+The server reads the child request
 table without database write rights and retries when the worker is catching up.
 `ProjectionRunner.rebuild(conversations)` rebuilds the feed with readers
 and the runner stopped; it increments the generation so reconnecting browsers

@@ -1,10 +1,11 @@
+/** @file Check failed attempts, retry order and activation against a disposable database. */
 import assert from 'node:assert/strict';
 
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { childRequests } from '../src/child-requests.ts';
-import { database } from './database.ts';
+import { database } from '@opencrane/projections/testing';
 
 let storage: Awaited<ReturnType<typeof database>>;
 async function setup() {
