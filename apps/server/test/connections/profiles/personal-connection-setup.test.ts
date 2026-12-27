@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { it } from 'vitest';
+import { expectTypeOf, it } from 'vitest';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -17,9 +17,11 @@ import {
 } from '@opencrane/protocol/personal-connections';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import type { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
 
+import type { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import { AccountHint, AccountReview } from '../account-examples.ts';
 
 const catalogueLifetimeMs = 60_000;
@@ -150,3 +152,23 @@ function replyShape()
 it('only offers key entry when the server can stage a key', keySupport);
 it('never replaces a configured sign-in with a key form when setup is incomplete', oauthSupport);
 it('reserves the setup flag for unavailable tools and allows managing saved profiles', replyShape);
+
+/** Keep private attempts in sign-in and old token retention in renewal. */
+function providerPermissions()
+{
+  type Store = ReturnType<typeof connectionCustody>;
+  type Options = NonNullable<Parameters<typeof registerPersonalOAuthRoutes>[2]>;
+  type Provider = NonNullable<Options['personalOAuth']>;
+  type SignIn = Pick<Store, 'prepareAttempt' | 'readAttempt' | 'recover' | 'claimSend' | 'stage'>;
+  const signIn = expectTypeOf<Provider['custody']>();
+  signIn.toEqualTypeOf<SignIn>();
+  const keyForm = expectTypeOf<keyof NonNullable<Options['personalKeys']>>();
+  keyForm.toEqualTypeOf<'db'>();
+
+  type Refresh = Parameters<typeof personalOAuthRefresh>[0];
+  type Renewal = Pick<Store, 'readAttempt' | 'recover' | 'claimSend' | 'stage' | 'retire'
+    | 'hasRefreshMaterial' | 'readRefreshMaterial' | 'readRevocationMaterial'>;
+  const renewal = expectTypeOf<Refresh['custody']>();
+  renewal.toEqualTypeOf<Renewal>();
+}
+it('keeps OAuth sign-in separate from token renewal and key submission', providerPermissions);

@@ -6,7 +6,9 @@ import {
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
-import type { AccountRouteOptions } from '@opencrane/tools-accounts/options';
+import type {
+  AccountRouteOptions, AccountSetupCustody, PersonalOAuthRefreshOptions,
+} from '@opencrane/tools-accounts/options';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { seedOwnership } from '@opencrane/people/ownership/state';
 import { providerSecrets } from '@opencrane/secrets/provider-secrets';
@@ -120,7 +122,8 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
 const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
-const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
+const connectionCustody: AccountSetupCustody | undefined =
+  custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
 const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;
 const keySettings: Pick<AccountRouteOptions, 'personalKeys'> =
   connectionCustody && verifyPersonalKey && modelDb ? {
@@ -132,8 +135,9 @@ const oauthSettings: Pick<AccountRouteOptions, 'personalOAuth'> =
   } : {};
 let preparePersonalOAuth: PreparePersonalOAuth | undefined;
 if (chat && modelDb && connectionCustody && oauthFile) {
-  const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
-    custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
+  const refreshOptions: PersonalOAuthRefreshOptions =
+    { store: chat.store, binding: chat.binding, db: modelDb.db,
+      custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
 }
 const childCommands = gatewayCommandUrl ? { gatewayCommandUrl } : {};

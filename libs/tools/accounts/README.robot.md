@@ -456,6 +456,13 @@ Pass `PersonalOAuthRefreshOptions` from `@opencrane/tools-accounts/options`
 to `personalOAuthRefresh` from `@opencrane/tools-accounts/oauth/refresh`.
 Supply the event store, permission binding, profile lock, custody and provider
 settings reader. Only the remote network client is optional.
+
+The sign-in route's store interface covers consent attempts, one send claim
+and staging the verified result. Renewal has a separate interface. Its worker
+can read the exact refresh token. When saving a replacement, it can read the
+old generation through `readRevocationMaterial` to retain the previous access
+token until expiry. Neither interface supplies the broker's `readAccessMaterial`.
+Server still loads the store that supplies both operations at startup.
 Use [`selectionSubject`](../credentials/history/src/selection.ts) for the choice
 and [`profileSubject`](../credentials/history/src/personal.ts) for the saved
 profile. The caller reads both through the existing incremental stream reader. It checks the

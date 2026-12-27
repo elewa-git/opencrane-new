@@ -46,7 +46,10 @@ check the saved attempt and confirm the account. Registration checks supply the
 [settings checks](../../../credentials/oauth/src/oauth-configuration.ts) shared with renewal.
 [Connection fields](../../../../events/connections/main/src/identifiers.ts) limit scopes
 and check the saved session digest. [Secrets](../../../../secrets/README.md) keeps
-the authorisation code and provider reply out of the event log.
+the authorisation code and provider reply out of the event log. The
+[sign-in interface](../options.types.ts) can read a private attempt.
+Renewal needs separate access to the saved refresh token and the earlier token
+that must remain available for revocation until expiry.
 The [routine check](../../../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)
 keeps both records on the tool server’s stream.

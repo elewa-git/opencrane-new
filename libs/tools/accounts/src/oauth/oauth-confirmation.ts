@@ -11,7 +11,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { PersonalOAuthDependencies } from '../options.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
@@ -21,7 +21,8 @@ import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/con
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 
-type Custody = ReturnType<typeof connectionCustody>;
+type Custody = Pick<PersonalOAuthDependencies['custody'],
+  'readAttempt' | 'stage'>;
 type Evidence = NonNullable<ReturnType<typeof personalOAuthEvidence>>;
 const confirmationReplyFields = oauthProviderReplySchema.pick({
   expires_in: true, scope: true, refresh_token: true,

@@ -10,10 +10,13 @@ import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-
 
 import type { PersonalKeyDependencies } from '@opencrane/tools-credentials-personal/save.types';
 
-/** Keep private credentials and the profile lock with the sign-in operation. */
-export interface PersonalOAuthDependencies {
-  /** Store the credential separately from its reference in the event log. */
-  custody: ReturnType<typeof connectionCustody>;
+type Store = ReturnType<typeof connectionCustody>;
+
+/** Bind the sign-in attempt to the member’s profile lock. */
+export interface PersonalOAuthDependencies
+{
+  /** Prepare and confirm a private attempt without reading an active credential. */
+  custody: Pick<Store, 'prepareAttempt' | 'readAttempt' | 'recover' | 'claimSend' | 'stage'>;
   /** Hold the profile lock while changing the saved credential. */
   db: Pick<Db, 'lock'>;
   /** Supply the network client for a provider request. */
@@ -21,8 +24,12 @@ export interface PersonalOAuthDependencies {
 }
 
 /** Use the current membership and provider settings when renewing a selected account. */
-export interface PersonalOAuthRefreshOptions extends PersonalOAuthDependencies
+export interface PersonalOAuthRefreshOptions
+  extends Pick<PersonalOAuthDependencies, 'db' | 'network'>
 {
+  /** Retain the old token until expiry before retiring a renewed account’s previous generation. */
+  custody: Pick<Store, 'readAttempt' | 'recover' | 'claimSend' | 'stage' | 'retire'
+    | 'hasRefreshMaterial' | 'readRefreshMaterial' | 'readRevocationMaterial'>;
   /** Read the selected account and current membership before renewing. */
   store: MembershipOptions['store'];
   /** Recheck permission for the selected tool server in the member’s installation. */
@@ -30,6 +37,10 @@ export interface PersonalOAuthRefreshOptions extends PersonalOAuthDependencies
   /** Load the provider settings that applied to the saved permission. */
   loadConfiguration: OAuthConfigurationLoader;
 }
+
+/** Combine the store operations Server supplies separately to sign-in and renewal. */
+export type AccountSetupCustody = PersonalKeyDependencies['custody']
+  & PersonalOAuthDependencies['custody'] & PersonalOAuthRefreshOptions['custody'];
 
 /** Identify installed sign-in methods without exposing a store or an identity check. */
 export interface ConnectionServices

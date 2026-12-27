@@ -3,13 +3,14 @@ import { retainedAccessStage } from './oauth-access-expiry.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 
-type Custody = ReturnType<typeof connectionCustody>;
-type Identity = Parameters<Custody['retire']>[1];
+type Custody = Pick<ReturnType<typeof connectionCustody>,
+  'readRevocationMaterial' | 'stage' | 'recover' | 'readAttempt'>;
+type Identity = Parameters<Custody['readRevocationMaterial']>[1];
 const accessSchema = z.object({ access_token: z.string().regex(/^[\x21-\x7e]{1,4096}$/u) });
 
 /** Require the exact private copy for this generation and expiry. */
-export async function readRetainedAccess(custody: Custody, generation: ConnectionStage,
-  expiresAt: number) {
+export async function readRetainedAccess(custody: Pick<Custody, 'recover' | 'readAttempt'>,
+  generation: ConnectionStage, expiresAt: number) {
   const stage = retainedAccessStage(generation, expiresAt);
   const recovered = await custody.recover(stage);
   if (recovered.status !== 'recovered' || !recovered.identity) {

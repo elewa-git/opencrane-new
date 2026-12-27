@@ -9,7 +9,7 @@ import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-conn
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { PersonalOAuthDependencies } from '../options.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
@@ -19,7 +19,7 @@ import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
-type Custody = ReturnType<typeof connectionCustody>;
+type Custody = PersonalOAuthDependencies['custody'];
 type Saved = Awaited<ReturnType<typeof checkPersonalOAuthStart>>;
 type Evidence = { session: unknown; input: unknown; saved: Saved;
   claimed: StoredEvent; resultStage: ConnectionStage;

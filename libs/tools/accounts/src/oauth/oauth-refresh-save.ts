@@ -13,7 +13,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
@@ -23,7 +23,7 @@ import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
-type Custody = ReturnType<typeof connectionCustody>;
+type Custody = PersonalOAuthRefreshOptions['custody'];
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;
 
 /** Save verified private material once. Recovery never grants a new provider send. */
