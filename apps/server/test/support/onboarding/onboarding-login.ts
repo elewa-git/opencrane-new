@@ -1,5 +1,6 @@
 /** @file Follow a test sign-in and return the location that Server chose after welcome. */
 
+import type { IncomingHttpHeaders } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { assert, expect } from 'vitest';
 import type { AuthConfig } from '@opencrane/auth/config';
@@ -9,6 +10,7 @@ export async function loginWithReturnPath(
   app: FastifyInstance,
   auth: AuthConfig,
   returnTo: string,
+  headers: Pick<IncomingHttpHeaders, 'accept'> = {},
 )
 {
   const loginQuery = new URLSearchParams({ returnTo });
@@ -36,6 +38,7 @@ export async function loginWithReturnPath(
     throw new Error('Identity provider did not return a callback URL');
   const callback = new URL(redirect);
   const callbackRequest = {
+    headers,
     url: callback.pathname + callback.search,
     cookies: { [auth.flowCookieName]: flow.value },
   };

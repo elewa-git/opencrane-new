@@ -15,7 +15,8 @@ stays out of both the sign-out reply and the server logs, even when the local se
   the [report handler](../../../src/models/spending/report.ts). They require the
   organisation refusal before the first lookup and reject a local replacement
   for an imported check.
-- [Sign-in requests](login-contract.test.ts) check repeated query fields and
+- [Sign-in requests](login-contract.test.ts) check repeated query fields, the public
+  redirects for a different organisation or unavailable provider, and
   the return home when Server cannot read welcome progress.
 - [Sign-out replies](logout-contract.test.ts) check redirects, session cookies and
   the warning for a refused address.

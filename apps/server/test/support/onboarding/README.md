@@ -11,7 +11,8 @@ scenario choose whether to update the personal settings projection.
 ## Main files
 
 - [Survey server](survey-server.ts) runs real routes and coordinates writes from two devices.
-- [Sign-in](onboarding-login.ts) returns the destination chosen by the authentication callback.
+- [Sign-in](onboarding-login.ts) returns the destination chosen by the authentication
+  callback. Ask for HTML to check the page a browser opens after a refusal.
 - [Completed welcome](completed-welcome.ts) saves answers and the final completion receipt.
 - [Welcome fields](welcome-example.types.ts) link those examples to one survey and final answer.
 

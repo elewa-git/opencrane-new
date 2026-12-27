@@ -23,10 +23,11 @@ const welcomeFailure = 'Could not check welcome progress after sign-in';
 const integrationTimeoutMs = 120_000;
 
 /** Use a loopback sign-in provider for the member created by the welcome fixture. */
-async function memberSignIn()
+async function memberSignIn(failDiscovery = 0)
 {
   const user = { ...DEFAULT_MOCK_USER, sub: session.sub, orgId: session.orgId };
-  const provider = await startMockOidcProvider({ user });
+  const options = { user, failDiscovery };
+  const provider = await startMockOidcProvider(options);
   onTestFinished(provider.close);
   return {
     ...survey.config, issuerUrl: provider.url, clientId: provider.clientId,
@@ -71,6 +72,51 @@ async function repeatedQuery()
   }
 }
 it('discards repeated return paths and refuses repeated security parameters', repeatedQuery);
+
+/** The callback may identify an organisation mismatch without exposing the account. */
+async function differentOrganisation()
+{
+  const settings = await memberSignIn();
+  const config = { ...settings, expectedOrgId: 'another-organisation' };
+  const app = buildServer(config);
+  try
+  {
+    const headers = { accept: 'text/html' };
+    const location = await loginWithReturnPath(app, config, workspace, headers);
+    assert.equal(location, '/signin/rejected?reason=organisation');
+  }
+  finally
+  {
+    await app.close();
+  }
+}
+it('limits a wrong-organisation redirect to the public reason', differentOrganisation);
+
+/** Show only the provider refusal code when discovery fails before a flow starts. */
+async function unavailableProvider()
+{
+  const config = await memberSignIn(1);
+  const app = buildServer(config);
+  try
+  {
+    const headers = { accept: 'text/html' };
+    const request = { url: '/auth/login', headers };
+    const reply = await app.inject(request);
+    assert.equal(reply.statusCode, 302);
+    assert.equal(reply.headers.location, '/signin/rejected?reason=unavailable');
+    assert.equal(reply.cookies.length, 2);
+    for (const cookie of reply.cookies)
+    {
+      assert.equal(cookie.value, '');
+      assert.equal(cookie.maxAge, 0);
+    }
+  }
+  finally
+  {
+    await app.close();
+  }
+}
+it('clears both cookies before the provider failure redirect', unavailableProvider);
 
 /** Observe the final warning after the logger has removed private fields. */
 async function welcomeFailureAfterSignIn()
