@@ -367,6 +367,28 @@ class ImageLayerTests(unittest.TestCase):
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, "Packaged scanner imports are incomplete")
 
+    def test_storage_clients_can_load_without_a_mounted_lease(self):
+        required = ("app/infra/package/pilot-storage.ts", "app/infra/package/object-credentials.mjs",
+                    "app/libs/files/storage/src/storage.ts")
+        for path in required:
+            with self.subTest(path=path):
+                self.assertIn(path, self.paths)
+        source = """
+            import assert from 'node:assert/strict';
+            import { storageClient } from '@opencrane/files-storage';
+            import { objectLeaseReady } from './infra/package/object-lease-ready.mjs';
+            import { pilotStorage } from './infra/package/pilot-storage.ts';
+
+            assert.equal(typeof storageClient, 'function');
+            assert.equal(typeof pilotStorage, 'function');
+            assert.equal(await objectLeaseReady('/missing-test-lease.json'), false);
+        """
+        command = ["docker", "run", "--rm", "--network", "none", "--read-only",
+                   self.inspection["Id"], "node", "--experimental-strip-types",
+                   "--input-type=module", "-e", source]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, "Packaged storage client imports are incomplete")
+
     def test_document_worker_inspects_files_in_the_packaged_server(self):
         source = """
             import assert from 'node:assert/strict';
