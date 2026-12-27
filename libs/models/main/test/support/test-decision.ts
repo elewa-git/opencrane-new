@@ -17,6 +17,7 @@ import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-comm
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch, toolDispatchServices } from '../../src/mcp-dispatch.ts';
 import type { send } from './model-request.ts';
+import { testSpending } from './spending.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
@@ -130,7 +131,8 @@ export async function startTestDecision(
   try
   {
     const childStart = options.dispatchOptions?.childStart;
-    const handlers = { childStart };
+    const budgetCommand = testSpending(actor, identity, binding);
+    const handlers = { childStart, budget: budgetCommand };
     const routes = commandRoutes(actor, identity, binding, options.providers, handlers);
     const service = gatewayCommands(routes);
     commands = await listen(service);

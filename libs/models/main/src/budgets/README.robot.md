@@ -34,6 +34,13 @@ Fresh-install qualification: NOT RUN.
 
 ## Budget writes
 
+For a signed spending change, [configureBudget](budget-config.ts) verifies
+the original request before interpreting the settings. After the history
+read, pin membership and the chosen scope. Ask Budget to check the writer
+session before the final access check, within the same deadline. A failed
+probe blocks a saved receipt as well as a new write. A retry keeps its
+original command ID and may retrieve a previously saved result.
+
 Native calls pass through `native-call-check.ts` before conversation activity for an
 ordinary turn, request body reads, policy, approval, budget checks, holds or dispatch.
 Private and shared native chains have the requester followed by one or two saved delegation ids.

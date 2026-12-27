@@ -15,7 +15,8 @@ paid call from starting.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-migration.ts](../../../../budgets/ceilings/src/budget-migration.ts) sets the missing default payer on older installations.
 - [Write recovery](../../../../budgets/writer/README.md) checks interrupted writes for the active actor.
-- [budget-config.ts](budget-config.ts) checks who can change a spending limit.
+- [budget-config.ts](budget-config.ts) checks who can change a spending limit
+  and asks Budget to confirm its writer lease before saving the change.
 - [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts) checks which payer or assistant the limit covers.
 - [budget-page.types.ts](../../../../budgets/pages/src/budget-page.types.ts) lists what each page needs from the silo.
 - [Member spending](../../../../budgets/pages/src/member-budget.ts) groups personal charges by model.

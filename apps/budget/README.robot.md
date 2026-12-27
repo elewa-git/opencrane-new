@@ -57,7 +57,14 @@ fails, drain accepted changes, close the socket and exit with failure.
 
 ## Signed spending commands
 
-Call [startBudgetCommands](src/commands.ts) inside the `runBudget` callback.
+The [installed Gateway](../../infra/dev-stack/private-gateway.ts) receives
+a [spending operation](src/commands.ts) bound to the active writer. The
+operation keeps the original locked database session inside Budget.
+The Gateway command router must always receive a handler. It cannot choose
+a different writer after a refusal or a lost reply.
+
+For the private connection tests, call [startBudgetCommands](src/commands.ts)
+inside the `runBudget` callback.
 Pass [the active writer and its locked session](src/commands.types.ts), the
 member permission store and the issuer’s public verification keys. Supply
 a private port (zero for an unused local port) and only the
@@ -73,10 +80,13 @@ an expected name and a different namespace to that address. The wrong name
 must leave the budget sequence unchanged. Neither DNS nor the spending
 transport is enabled in the installed launcher.
 
-Check the locked session before passing the signed request to
-[changeBudget](../../libs/models/main/src/admission/gateway-commands.ts).
-It checks the signature and member, then asks the same writer to apply the
-change. A closed connection after an append leaves the result uncertain.
+The private listener checks the locked session before accepting a body.
+Both routes use [changeBudget](../../libs/models/main/src/admission/gateway-commands.ts)
+to check the signature. [Spending checks](../../libs/models/main/src/budgets/budget-config.ts)
+verify the administrator and the selected scope. Probe the same session
+within the original access deadline, then check access again. Repeat this
+for a queued write or a saved receipt. Never take another pool connection.
+A closed connection after an append leaves the result uncertain.
 Confirm it with the same command ID. Never send a second change automatically.
 
 Wait for `close()` before leaving the callback. Stop incomplete requests

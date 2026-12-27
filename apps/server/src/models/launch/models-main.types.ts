@@ -68,7 +68,9 @@ export interface PrivateListeners extends DecisionListener
 }
 
 /** Start the gateway only after both of its private addresses are available. */
-export type StartListeners = (services: ApproverServices) => Promise<PrivateListeners>;
+export type StartListeners = (
+  services: ApproverServices, locked: Db,
+) => Promise<PrivateListeners>;
 
 /** Keep the writer tied to the connection whose lease permits it to serve requests. */
 export interface BudgetLease

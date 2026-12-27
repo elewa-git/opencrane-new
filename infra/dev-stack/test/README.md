@@ -21,6 +21,8 @@ user sees in the tests next to each journey.
 
 - [Budget commands](budget-command.ts) provide a temporary signer and distinct
   private certificates for a real Gateway and a single leased writer.
+  They can also start the [installed command routes](../private-gateway.ts)
+  against that writer to compare the two paths.
   The standalone process receives public verification keys. The test
   Gateway calls it without constructing a second writer. The [test resolver](service-name.ts)
   also lets the client check an installation's DNS identity over real TLS.

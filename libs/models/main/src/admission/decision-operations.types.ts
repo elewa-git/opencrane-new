@@ -65,8 +65,8 @@ export type SignedCommandHandler = (request: IncomingMessage, response: ServerRe
 /** Keep the two private command handlers separate from any provider credentials. */
 export interface CommandHandlers
 {
-  /** Use the existing writer directly when no separate transport has been installed. */
-  budget?: SignedCommandHandler | undefined;
+  /** Send a signed change only to the writer selected at startup. */
+  budget: SignedCommandHandler;
   /** Reconcile an existing child start through the service that holds the lease. */
   childStart?: ChildStartHandler | undefined;
 }

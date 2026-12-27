@@ -1,9 +1,8 @@
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
-import type { DecisionIssuer } from '../admission/decision-operations.types.ts';
+import type { BudgetCommandAuthority } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
@@ -12,9 +11,11 @@ import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budge
 import { budgetScope } from '@opencrane/budgets-choices/scope';
 
 /** Apply the signed spending choice only while the member still has admin access. */
-export async function configureBudget(actor: BudgetActor, binding: Binding,
-  identity: DecisionIssuer, raw: UnverifiedCommand, authorization?: string)
+export async function configureBudget(
+  actor: BudgetActor, authority: BudgetCommandAuthority, raw: UnverifiedCommand, authorization?: string,
+)
 {
+  const { binding, identity, requireLease } = authority;
   const checked = await verifyCommand(identity, raw, actor.silo, authorization, 'budget-admin');
   if (binding.silo !== actor.silo) {
     throw new CommandAccessRefused('Access changed');
@@ -61,6 +62,8 @@ export async function configureBudget(actor: BudgetActor, binding: Binding,
         throw new BudgetChoiceRefused(spendingChoiceUnavailable);
       }
     }
+    // The session probe shares the original deadline. Recheck access after it completes.
+    await requireLease(fresh.deadline);
     await fresh();
   }
   /** Let history preparation start the deadline that the write must also respect. */

@@ -3,10 +3,11 @@
  * Leave each application in charge of its own sockets.
  */
 
-import { commandRoutes } from '@opencrane/models/gateway-commands';
+import type { GatewayCommandRoutes } from '@opencrane/models/decision-operations.types';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
+import type { Db } from '@opencrane/projections/db';
 import { keyCheckTls } from '@opencrane/tools-credentials-verification/tls';
 
 import { gatewayIdentity } from '../../apps/agent-gateway/src/credentials/identity.ts';
@@ -23,7 +24,7 @@ import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models/launch/models-main.types.ts';
 
 import { gatewayApproval } from './private-approval.ts';
-import { gatewayServices } from './private-gateway.ts';
+import { gatewayServices, installedCommandRoutes } from './private-gateway.ts';
 
 /** Accept private key checks only when the installation has assigned its Gateway port. */
 async function keyListener(services: ApproverServices)
@@ -44,7 +45,9 @@ async function keyListener(services: ApproverServices)
 }
 
 /** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
-async function startGatewayListeners(services: ApproverServices): Promise<PrivateListeners>
+async function startGatewayListeners(
+  services: ApproverServices, routes: GatewayCommandRoutes,
+): Promise<PrivateListeners>
 {
   const port = Number(process.env['TOOL_DISPATCH_PORT']);
   if (!Number.isInteger(port) || port < 1)
@@ -59,7 +62,7 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
     throw new Error('Signed commands need a dedicated gateway port');
 
   const { maintenancePrepare, dispatchOptions, ...approval } = services;
-  const { childStart, ...toolOptions } = dispatchOptions;
+  const { childStart: _childStart, ...toolOptions } = dispatchOptions;
   const toolServices = toolDispatchServices(services.actor);
   const tools = await startToolListener(toolServices, port, toolOptions);
   const stop = [tools.close];
@@ -70,9 +73,6 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
       stop.unshift(keys.close);
     const memory = await startMaintenance(maintenancePrepare, maintenancePort);
     stop.unshift(memory.close);
-    const { actor, identity, binding, providers } = approval;
-    const handlers = { childStart };
-    const routes = commandRoutes(actor, identity, binding, providers, handlers);
     const commands = await startCommands(routes, commandPort);
     stop.unshift(commands.close);
     const settings = { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
@@ -98,13 +98,14 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
  * Bind Budget first so a failed port assignment cannot leave a working gateway.
  * Finish all settlement work before the process releases its writer lease.
  */
-async function startListeners(services: ApproverServices): Promise<PrivateListeners>
+async function startListeners(services: ApproverServices, locked: Db): Promise<PrivateListeners>
 {
   const port = Number(process.env['BUDGET_SETTLEMENT_PORT']);
   const budget = await startSettlement(services.actor, port);
   try
   {
-    const gateway = await startGatewayListeners(services);
+    const routes = installedCommandRoutes(services, locked, services.dispatchOptions.childStart);
+    const gateway = await startGatewayListeners(services, routes);
 
     /** Close Budget even if Agent Gateway or Approver fails during shutdown. */
     async function close(): Promise<void>

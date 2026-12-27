@@ -342,7 +342,7 @@ async function runAsLeader(
       actor, identity, binding, port: decisionPort, providers: verification,
       dispatchOptions, maintenancePrepare, egress: egress.registry,
     };
-    decision = await startListeners(services);
+    decision = await startListeners(services, locked);
     /** Identify a failed gateway update without logging credentials. */
     function configurationFailed(error: Error)
     {

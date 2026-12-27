@@ -27,6 +27,7 @@ import { registration, rotatedReply, session, testIssuer } from './chatgpt-issue
 import { privateChatHistory } from './model-admission.ts';
 import { developmentReply, managedProvider, modelIssuer, send } from './model-request.ts';
 export { readModelEvents, send } from './model-request.ts';
+import { testSpending } from './spending.ts';
 
 export type PrivateChat = Omit<ReturnType<typeof privateChatHistory>['alice'], 'startTurn'>;
 type ConfigurePlan = (environment: NodeJS.ProcessEnv, responses?: ChatGptResponses) =>
@@ -115,7 +116,9 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   const managed = managedModel ? { organisationKey: 'organisation-fixture' } : undefined;
   const providers = await managedProvider(path, managed);
   const handle = offlineDecision(actor, identity, binding, providers);
-  const routes = commandRoutes(actor, identity, binding, providers);
+  const budget = testSpending(actor, identity, binding);
+  const handlers = { budget };
+  const routes = commandRoutes(actor, identity, binding, providers, handlers);
   const commands = gatewayCommands(routes);
 
   /** Link through the same signed account route that will read the plan later. */

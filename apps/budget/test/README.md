@@ -14,6 +14,9 @@ selected paying group and spending limits visible in the assertions.
 [commands.test.ts](commands.test.ts) sends signed changes through Agent Gateway.
 It checks concurrent requests, a stale revision, changed bytes, missing access,
 a failed lease check and losing the first reply after a successful append.
+On the installed route and the private test connection it also interrupts
+the writer session during delivery, a queued write and receipt recovery.
+Each refusal must leave the revision and spending limit unchanged.
 The [local resolver](../../../infra/dev-stack/test/service-name.ts) points
 two private Service names at the same listener. Only the expected name can
 send a spending change. This test uses the writer's dedicated NATS role.

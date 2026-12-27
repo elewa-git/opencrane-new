@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request } from 'node:https';
 
 import { it, onTestFinished, vi } from 'vitest';
@@ -20,7 +20,7 @@ import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
 
-import { budgetIdentities, commandGateway, processGateway } from '../../../infra/dev-stack/test/budget-command.ts';
+import { budgetIdentities, commandGateway, installedGateway, processGateway } from '../../../infra/dev-stack/test/budget-command.ts';
 import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import { startBudgetCommands } from '../src/commands.ts';
 import { runBudget } from '../src/main.ts';
@@ -396,3 +396,122 @@ async function namedWriter()
 
 it('delivers a signed change only to the Budget Service in the expected namespace',
   namedWriter, testTimeoutMs);
+
+const installed = 'installed';
+const privateWriter = 'private';
+const delivery = 'delivery';
+const queue = 'queue';
+const replay = 'replay';
+const delayedChecks = [
+  { route: installed, step: delivery },
+  { route: privateWriter, step: delivery },
+  { route: installed, step: queue },
+  { route: privateWriter, step: queue },
+  { route: installed, step: replay },
+  { route: privateWriter, step: replay },
+];
+
+/** Wait for the server to accept the headers before releasing a complete signed request. */
+function upload(
+  port: number, signed: Awaited<ReturnType<typeof change>>, tls?: BudgetCommandCredentials,
+)
+{
+  const { headers, body } = signed.options;
+  const delayed = { ...headers, expect: '100-continue', 'content-length': Buffer.byteLength(body) };
+  const options = { host, port, path: budgetPath, method: post, headers: delayed, agent: false as const };
+  const secure = { ...options, ...tls };
+  const outgoing = tls ? request(secure) : httpRequest(options);
+  const result = Promise.withResolvers<number>();
+
+  function finish()
+  {
+    outgoing.end(body);
+  }
+
+  function receive(response: IncomingMessage)
+  {
+    response.resume();
+    result.resolve(response.statusCode ?? 0);
+  }
+
+  outgoing.once('continue', finish);
+  outgoing.once('response', receive);
+  outgoing.once('error', result.reject);
+  outgoing.flushHeaders();
+  return result.promise;
+}
+
+/** Interrupt the session after the first private check or while the append is queued. */
+async function interruptedCommand(example: typeof delayedChecks[number])
+{
+  const { keys, log, binding, database } = await installation();
+
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const settings = { actor, identity: keys.identity, binding, locked };
+    const direct = example.route === installed;
+    const listener = direct
+      ? await installedGateway(actor, binding, keys.identity, locked)
+      : await startBudgetCommands(settings, 0, keys.roles.writer);
+    const credentials = direct ? undefined : keys.roles.gateway;
+    try
+    {
+      const signed = await change(keys, 'lease-command', actor.state.sequence, 6200);
+      const send = upload.bind(undefined, listener.port, signed, credentials);
+      if (example.step === replay)
+        assert.equal(await send(), 200);
+      const revision = actor.state.sequence;
+      const ceiling = actor.state.ceilingCents;
+      const query = locked.query.bind(locked);
+      const probe = vi.spyOn(locked, 'query');
+      const save = actor.store.append.bind(actor.store);
+      const append = vi.spyOn(actor.store, 'append');
+      const failure = new Error('Lease no longer available');
+
+      /** Fail the recheck at the event store after earlier checks have succeeded. */
+      function failAtAppend(command: Parameters<typeof save>[0])
+      {
+        probe.mockRejectedValueOnce(failure);
+        return save(command);
+      }
+
+      try
+      {
+        if (example.step === queue)
+          append.mockImplementationOnce(failAtAppend);
+        else
+        {
+          if (!direct)
+            probe.mockImplementationOnce(query);
+          probe.mockRejectedValueOnce(failure);
+        }
+        assert.equal(await send(), unavailable);
+        assert.equal(actor.state.sequence, revision);
+        assert.equal(actor.state.ceilingCents, ceiling);
+        const expected = example.step === queue ? 1 : 0;
+        assert.equal(append.mock.calls.length, expected);
+      }
+      finally
+      {
+        append.mockRestore();
+        probe.mockRestore();
+      }
+      assert.equal(await send(), 200);
+      const saved = actor.state.sequence;
+      assert.equal(actor.state.ceilingCents, 6200);
+      assert.equal(await send(), 200);
+      assert.equal(actor.state.sequence, saved);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it.each(delayedChecks)(
+  'rechecks the original lease for $route changes during $step',
+  interruptedCommand, testTimeoutMs,
+);

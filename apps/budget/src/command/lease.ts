@@ -12,8 +12,9 @@ export async function beginPoll(locked: Db): Promise<void>
 }
 
 /** A failed probe stops admission even when another pool connection would still respond. */
-export async function checkLease(locked: Db): Promise<void>
+export async function checkLease(locked: Db, deadline = Infinity): Promise<void>
 {
-  const options = { deadline: performance.now() + budgetCommandTimeoutMs };
+  const limit = performance.now() + budgetCommandTimeoutMs;
+  const options = { deadline: Math.min(deadline, limit) };
   await locked.query(probe, [], options);
 }

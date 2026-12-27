@@ -17,8 +17,9 @@ run the check. The command process never reads usage.
 process for the local tests. [Settings and lease checks](command/README.md)
 keep it on the test services and stop it when the connection fails.
 
-[commands.ts](commands.ts) listens for signed spending changes in tests.
-Its [settings](commands.types.ts) tie it to the existing writer and lease.
+[commands.ts](commands.ts) binds spending changes to the existing writer
+and lease through [these settings](commands.types.ts). The installed Gateway
+receives the operation directly. Tests also use the private listener.
 Supply the installation namespace when testing a DNS-only certificate.
 The listener always stays on loopback.
 

@@ -12,8 +12,9 @@ Keep permission requests, tool calls and recovery traffic on separate sockets.
 [The listener](listener.ts) opens the port using the shared
 [shutdown logic](../private-http.ts). It accepts
 [four operations](../../../../libs/models/main/src/admission/decision-operations.types.ts).
-The listener can ask the budget writer for a change. It cannot read the
-writer's state or the provider settings. Tests supply the
+The launcher supplies a spending operation bound to the active writer.
+The listener never chooses a writer or receives its database session.
+Tests supply the
 [Budget client](budget.ts) to send a signed limit change over mutual TLS.
 With a namespace the client checks the exact Service name on the writer's
 certificate. A connection failure returns a refusal without calling the writer locally.

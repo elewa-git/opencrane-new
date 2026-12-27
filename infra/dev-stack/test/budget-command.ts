@@ -12,11 +12,13 @@ import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/trans
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { DecisionIssuer } from '@opencrane/models/decision-operations.types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';
+import type { Db } from '@opencrane/projections/db';
 
 import { budgetClient } from '../../../apps/agent-gateway/src/commands/budget.ts';
 import { startCommands } from '../../../apps/agent-gateway/src/commands/listener.ts';
 import { startPrivateHttp } from '../../../apps/agent-gateway/src/private-http.ts';
 import { ensureApprovalCredentials, ensureBudgetCommandCredentials } from '../key-check-certificates.ts';
+import { installedCommandRoutes } from '../private-gateway.ts';
 
 const keyEncoding = 'pkcs8';
 
@@ -93,4 +95,17 @@ export function processGateway(
 {
   const send = budgetClient(port, credentials, namespace);
   return startPrivateHttp(0, send);
+}
+
+/** Start the installed command route with a real writer bound to its database session. */
+export async function installedGateway(
+  actor: BudgetActor, binding: Binding, issuer: DecisionIssuer, locked: Db,
+)
+{
+  const identity = { ...issuer, conversationHistory: unexpectedHistory };
+  const services = { actor, identity, binding, providers: undefined };
+  const routes = installedCommandRoutes(services, locked);
+  const gateway = await startCommands(routes, 0);
+  const address = new URL(gateway.url);
+  return { port: Number(address.port), close: gateway.close };
 }

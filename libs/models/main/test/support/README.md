@@ -22,6 +22,9 @@ describes the behaviour.
   Models checks the binary and routes. The helper waits for the child to confirm
   it opened its own port, even when another process answers the readiness checks.
   The fixture owner must stop the child.
+- [Spending changes](spending.ts) supply an isolated test writer. The
+  [Budget tests](../../../../../apps/budget/test/README.md) exercise the
+  same command with a database session and competing processes.
 - [Decision requests](test-decision.ts) open separate decision, command, settlement and tool
   listeners. The tool listener receives the same
   [spending check](../../src/mcp-dispatch.ts) as the private launcher.

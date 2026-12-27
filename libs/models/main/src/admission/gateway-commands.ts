@@ -18,7 +18,7 @@ import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type {
-  CommandHandlers, DecisionIssuer, GatewayCommandRoutes,
+  BudgetCommandAuthority, CommandHandlers, GatewayCommandRoutes,
 } from './decision-operations.types.ts';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
@@ -26,7 +26,7 @@ import type { ProviderVerificationOptions } from './providers/provider-routes.ty
 /** Check the original signed fields before the budget writer decides whether to append a change. */
 export async function changeBudget(
   request: IncomingMessage, response: ServerResponse, actor: BudgetActor,
-  identity: DecisionIssuer, binding: Binding,
+  authority: BudgetCommandAuthority,
 ): Promise<void>
 {
   try
@@ -34,7 +34,7 @@ export async function changeBudget(
     const body = await readBody(request);
     const raw = signedValue.parse(JSON.parse(body));
     const authorization = request.headers.authorization;
-    const result = await configureBudget(actor, binding, identity, raw, authorization);
+    const result = await configureBudget(actor, authority, raw, authorization);
     response.writeHead(result.status === AppendStatus.Appended ? 200 : 409);
     response.end(JSON.stringify(result));
   }
@@ -51,7 +51,7 @@ export async function changeBudget(
 /** Leave the writer, signing identity and provider settings with the owners of each operation. */
 export function commandRoutes(
   actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding,
-  providers: ProviderVerificationOptions | undefined, handlers: CommandHandlers = {},
+  providers: ProviderVerificationOptions | undefined, handlers: CommandHandlers,
 ): GatewayCommandRoutes
 {
   const options = { identity, binding, providers };
@@ -63,14 +63,6 @@ export function commandRoutes(
     if (request.url !== providerVerificationPath)
       return refuseRoute(response);
     await providerRoutes(request, response, actor, options);
-  }
-
-  /** Forward a configured command once. A lost reply must never cause a local write. */
-  function budget(request: IncomingMessage, response: ServerResponse)
-  {
-    if (handlers.budget)
-      return handlers.budget(request, response);
-    return changeBudget(request, response, actor, identity, binding);
   }
 
   /** Only the account handler needs the member's plan credentials. */
@@ -85,7 +77,7 @@ export function commandRoutes(
     return childStartRoute(request, response, context, handlers.childStart);
   }
 
-  return { verifyProvider, budget, personalPlan, childStart };
+  return { verifyProvider, budget: handlers.budget, personalPlan, childStart };
 }
 
 /** Keep permission, key release and tool dispatch paths off the signed command port. */

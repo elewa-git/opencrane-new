@@ -9,6 +9,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { commandRoutes } from '../src/admission/gateway-commands.ts';
 import { fixture } from './fixture.ts';
 import { send } from './support/model-request.ts';
+import { testSpending } from './support/spending.ts';
 import { listen } from './support/test-decision.ts';
 
 // Spell out the public reply independently of the spending contracts.
@@ -271,7 +272,9 @@ async function rejectsOtherServices()
   assert.equal(keys.status, 404);
   await keys.body?.cancel();
 
-  const routes = commandRoutes(setup.actor, setup.identity, setup.binding, undefined);
+  const budget = testSpending(setup.actor, setup.identity, setup.binding);
+  const handlers = { budget };
+  const routes = commandRoutes(setup.actor, setup.identity, setup.binding, undefined, handlers);
   const owners = Reflect.ownKeys(routes);
   assert.sameMembers(owners, ['budget', 'verifyProvider', 'personalPlan', 'childStart']);
   const verification = await listen(routes.verifyProvider);

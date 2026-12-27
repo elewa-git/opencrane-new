@@ -45,8 +45,9 @@ change. Installed gateways still use their existing writer.
 - Acquire a lease for this silo before starting its writer.
 - Supply the installation's default paying group when the writer starts.
 - Check each saved effect or Computer loss before changing what a call costs.
-- Check the Gateway certificate, signed command and current access before
-  changing a limit over the private connection.
+- Check the signed command, current administrator access and the original
+  writer session before changing a limit. On the private test connection,
+  also check the Gateway certificate.
 - Read local Gateway reports before changing month or expiring reservations.
   Stop if the writer loses its original database session.
 - Test a [separate connection for usage](src/usage/README.md) that accepts
