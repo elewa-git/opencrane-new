@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { it, vi } from 'vitest';
 
-import type { StopReply } from '@opencrane/computers-viewing/control-options';
+import type { StopReply } from '@opencrane/computers-control-pausing/options';
 
 import { executorStop } from '../../../src/computers/desktop/stop-executor.ts';
 

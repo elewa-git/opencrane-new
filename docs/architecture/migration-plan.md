@@ -502,8 +502,8 @@ consumption, configuration updates and agent isolation. Never expose credentials
 in events. Keep the parked features off.
 
 The [source inventory](backend-moves.csv) keeps `bridge-pause-time.ts` in
-Server. Its [deadline](../../libs/computers/viewing/src/control/bridge-pause-time.ts)
-belongs with the [pause writer](../../libs/computers/viewing/src/control/bridge-pausing.ts)
+Server. Its [deadline](../../libs/computers/control/pausing/src/bridge-pause-time.ts)
+belongs with the [pause writer](../../libs/computers/control/pausing/src/bridge-pausing.ts)
 in Computers so that the [bridge](../../apps/server/src/chat/bridge/bridge-control.ts),
 the [watcher](../../apps/server/src/chat/bridge/bridge-deadline.ts) and the writer use
 the same first observation. Server keeps the socket, polling and shutdown.

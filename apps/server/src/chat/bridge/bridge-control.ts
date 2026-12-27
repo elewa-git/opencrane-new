@@ -8,9 +8,9 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   ComputerControlPhase, computerSummary, readComputerControl, type ComputerControl,
 } from '@opencrane/auth/computer-summary';
-import type { StopExecution } from '@opencrane/computers-viewing/control-options';
-import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';
-import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
+import type { StopExecution } from '@opencrane/computers-control-pausing/options';
+import { pauseTimeRemaining } from '@opencrane/computers-control-pausing/observation';
+import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';
 import { requireTurnMember } from '@opencrane/conversations/turn-authority';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';

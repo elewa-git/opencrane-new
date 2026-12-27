@@ -19,14 +19,15 @@ the client that talks to Kubernetes.
 Server and Ops both use Lifecycle. The [desktop route](../../apps/server/src/computers/view.ts)
 asks Viewing to check the member’s chat access. Server opens the stream to the
 expected Pod and owns the browser connection. Remote Framebuffer (RFB) is the
-protocol that carries the desktop pictures. Temporary control stays switched off.
+protocol that carries the desktop pictures. Temporary [control](control/README.md) stays switched off.
 
 | Package | When to use it |
 | --- | --- |
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Website permissions](website-permissions/README.md) | Ask over private HTTPS whether the member can save a website change. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
-| [Viewing](viewing/README.md) | Check desktop access and verify that a computer has paused. |
+| [Viewing](viewing/README.md) | Check desktop access and temporary control requests. |
+| [Pausing](control/pausing/README.md) | Verify that assistant work stopped before a member takes control. |
 | [Remote Framebuffer](rfb/README.md) | Check desktop messages or capture one picture for Server. |
 
 ```mermaid
@@ -37,6 +38,8 @@ flowchart LR
   server -.->|check desktop messages| rfb["libs/computers/rfb<br/>live pictures and screenshots"]
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
+  server -.->|check stop receipts| pausing["Control<br/>pause assistant work"]
+  pausing -.-> store
   viewing -.-> store
   destinations -->|request approval in tests| website["libs/computers/website-permissions<br/>private permission request"]
   destinations -.-> store

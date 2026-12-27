@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { ComputerControlPhase, readComputerControl } from '@opencrane/auth/computer-summary';
 import { history } from '@opencrane/computers-lifecycle';
-import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
+import { forgetPauseDeadline } from '@opencrane/computers-control-pausing/observation';
 import { stopFrame } from '@opencrane/conversations-frames';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';

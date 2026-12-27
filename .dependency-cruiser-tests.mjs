@@ -21,7 +21,7 @@ function _checksRestrictedOperations(rule)
     rule.name === 'destination-types-only-in-settings' ||
     rule.name === 'pause-writes-only-in-control-and-deadline' ||
     rule.name === 'pause-observations-only-in-bridge' ||
-    rule.name === 'pause-deadline-only-in-viewing' ||
+    rule.name === 'pause-deadline-only-in-pausing' ||
     rule.name === 'child-publication-only-in-checked-route' ||
     rule.name === 'history-rows-only-in-checked-route' ||
     rule.name === 'personal-models-only-in-setup-and-plan-check' ||

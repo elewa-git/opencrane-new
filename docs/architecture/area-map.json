@@ -162,7 +162,8 @@
         {
           "name": "Viewing and control",
           "paths": [
-            "libs/computers/viewing/src/"
+            "libs/computers/viewing/src/",
+            "libs/computers/control/pausing/src/bridge-pausing.ts"
           ]
         },
         {

@@ -10,12 +10,9 @@
     "./control-access": "./src/takeover-desktop-access.ts",
     "./control": "./src/control/takeover.ts",
     "./control-errors": "./src/control/takeover-errors.ts",
-    "./pausing": "./src/control/bridge-pausing.ts",
-    "./pause-time": "./src/control/pause-observation.ts",
     "./timing": "./src/view-timing.ts",
     "./lease": "./src/view-lease.ts",
     "./options": "./src/options.ts",
-    "./control-options": "./src/control/options.types.ts",
     "./writer-lease": "./src/control/writer-lease.ts"
   },
   "scripts": {

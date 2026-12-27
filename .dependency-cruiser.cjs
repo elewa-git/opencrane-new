@@ -274,7 +274,7 @@ const destinationTypes = _restrictedEntry('destination-types-only-in-settings',
 
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
 const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
-  'libs/computers/viewing/src/control/bridge-pausing.ts', [
+  'libs/computers/control/pausing/src/bridge-pausing.ts', [
     'apps/server/src/chat/bridge/bridge-control.ts',
     'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/test/computers/control/bridge/bridge-control.test.ts',
@@ -285,7 +285,7 @@ const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline'
 
 // Only existing bridge callers can check or clear a request's remaining time.
 const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
-  'libs/computers/viewing/src/control/pause-observation.ts', [
+  'libs/computers/control/pausing/src/pause-observation.ts', [
     'apps/server/src/chat/bridge/bridge-control.ts',
     'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/src/chat/turns/bridge-poll.ts',
@@ -293,10 +293,10 @@ const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
   ]);
 
 // Expose the absolute deadline only to the writer and the two public observation functions.
-const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
-  'libs/computers/viewing/src/control/bridge-pause-time.ts', [
-    'libs/computers/viewing/src/control/bridge-pausing.ts',
-    'libs/computers/viewing/src/control/pause-observation.ts',
+const pauseDeadline = _restrictedEntry('pause-deadline-only-in-pausing',
+  'libs/computers/control/pausing/src/bridge-pause-time.ts', [
+    'libs/computers/control/pausing/src/bridge-pausing.ts',
+    'libs/computers/control/pausing/src/pause-observation.ts',
   ]);
 
 // Require the authenticated chat route before reviewing or publishing child results.

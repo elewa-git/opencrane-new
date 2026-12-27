@@ -20,8 +20,8 @@ import { conversations } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import type { StopExecution, StopInput } from '@opencrane/computers-viewing/control-options';
-import { savePausing } from '@opencrane/computers-viewing/pausing';
+import type { StopExecution, StopInput } from '@opencrane/computers-control-pausing/options';
+import { savePausing } from '@opencrane/computers-control-pausing/writer';
 
 import { socketInbox } from '../../../support/sockets/socket-inbox.ts';
 import { socketClose } from '../../../support/sockets/socket-close.ts';

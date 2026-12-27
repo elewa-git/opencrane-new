@@ -18,7 +18,8 @@ the reply and keep the command's private error output out of the chat.
 
 [Viewing](../../../../../libs/computers/viewing/README.md) checks chat access before
 Server opens a stream. The [chat bridge](../../chat/bridge/bridge-control.ts) passes
-the supervisor's reply to Viewing for verification before it records a pause.
+the supervisor's reply to [Pausing](../../../../../libs/computers/control/pausing/README.md)
+for verification before it records a pause.
 
 ## How to run or test it
 

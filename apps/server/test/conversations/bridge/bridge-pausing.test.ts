@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
-import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
+import { savePausing, savePaused, saveFailed } from '@opencrane/computers-control-pausing/writer';
 
 let cleanup = async () => {};
 afterEach(async function closeFixture() {

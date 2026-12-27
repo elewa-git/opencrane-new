@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import type {
   StopExecution, StopInput, StopReply,
-} from '@opencrane/computers-viewing/control-options';
+} from '@opencrane/computers-control-pausing/options';
 
 /** Limit the output before parsing or trusting the supervisor's reply. */
 const maximumReplyBytes = 16_384;

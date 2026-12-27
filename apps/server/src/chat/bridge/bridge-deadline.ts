@@ -3,8 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl, type ComputerControl } from '@opencrane/auth/computer-summary';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
-import { saveFailed } from '@opencrane/computers-viewing/pausing';
+import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-control-pausing/observation';
+import { saveFailed } from '@opencrane/computers-control-pausing/writer';
 
 /** Follow one pause request until it settles or its time runs out. */
 export async function watchTakeoverDeadline(store: EventStore, silo: string,

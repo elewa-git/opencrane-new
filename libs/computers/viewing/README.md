@@ -22,8 +22,8 @@ screenshot. The [screenshot route](../../../apps/server/src/computers/screenshot
 checks access again and uses [Files](../../files/README.md) to scan and store
 the picture. Internal tests of temporary desktop control use the computer's
 saved history in NATS JetStream. The [chat bridge](../../../apps/server/src/chat/bridge/bridge-control.ts)
-passes the supervisor's reply to Viewing. Viewing checks it against that
-computer and the work the member asked to stop.
+passes the supervisor's reply to [Pausing](../control/pausing/README.md)
+to check that the Computer stopped the work the member named.
 
 ```mermaid
 flowchart LR
@@ -60,10 +60,9 @@ logs the delay without recording desktop contents. An explicit refusal ends the 
 opening a separate connection. If the member loses access during capture,
 the second check stops Server from publishing the file.
 
-**A test session asks to pause the computer.** Viewing records when the
-running work stops. Before confirming a pause, it checks a second reply
-from the same supervisor to make sure the desktop is idle too. Reconnecting
-cannot give the same request more time on the running server.
+**A test session asks for control.** Viewing checks who made the request.
+Server uses [Pausing](../control/pausing/README.md) to check that the work
+has stopped and the desktop is idle before allowing input.
 
 **A test session returns control.** Viewing records the return in the
 computer's history. Repeating the return cannot extend the session or
@@ -72,9 +71,8 @@ restore permission to send input.
 ## How to run or test it
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
-The [pause tests](../../../apps/server/test/conversations/bridge/bridge-pausing.test.ts) cover
-mismatched replies and the [deadline tests](../../../apps/server/test/conversations/bridge/access/bridge-deadline.test.ts)
-check that a change to the system clock cannot extend a running request.
+The [pause checks](../control/pausing/README.md#how-to-run-or-test-it) cover
+mismatched replies and the original time limit.
 The [writer tests](../../../apps/server/test/computers/control/writer-lease.test.ts) cover input
 checks and expiry. The [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
 and [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts) also need
@@ -82,7 +80,6 @@ Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
-nice -n 10 npx vitest run apps/server/test/conversations/bridge/bridge-pausing.test.ts apps/server/test/conversations/bridge/access/bridge-deadline.test.ts
 nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-timings.test.ts
 nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts apps/server/test/computers/desktop/screenshots.test.ts
 ```

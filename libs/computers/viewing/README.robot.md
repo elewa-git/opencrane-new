@@ -50,37 +50,11 @@ Conversations. `LiveViewOptions` also requires a member lookup and an `open`
 function. Its optional timing callback reports the outcome of the Pod lookup.
 Server still owns the WebSocket and handles disconnects.
 
-Import the stop request and callback from `@opencrane/computers-viewing/control-options`.
-`StopExecution` accepts a `StopInput` with the computer ID, generation, Pod UID,
-takeover ID and affected turn IDs. Server keeps the socket open and checks
-that the signed request still applies when the supervisor replies.
-
 ## Pause requests
 
-[`@opencrane/computers-viewing/pausing`](src/control/bridge-pausing.ts)
-checks the generation, Pod UID, takeover ID and sorted turn IDs. It saves
-`takeover.pausing` only from `requested`. A subsequent `takeover.paused`
-requires the same supervisor epoch, a complete proof and an empty desktop
-inventory. Each transition uses the expected computer stream position and
-checks the saved event against the original data. No new read of the whole
-computer stream is needed.
-
-The [bridge](../../../apps/server/src/chat/bridge/bridge-control.ts) and its
-[watcher](../../../apps/server/src/chat/bridge/bridge-deadline.ts) use
-[`@opencrane/computers-viewing/pause-time`](src/control/pause-observation.ts).
-Both consult the [same observation](src/control/bridge-pause-time.ts) as the
-writer. Only the writer and the observation functions can import the internal deadline
-and its saved times. Each observation belongs to one event store, silo, assistant
-and takeover ID.
-The deadline is thirty seconds after the saved request, capped at thirty
-seconds from the first observation on this server. A later poll can shorten
-it. A new process must start from the saved time again.
-
-If the request expires in `requested` or `pausing`, `saveFailed` has a
-separate ten seconds to record `pause_timeout`. Each read back of a saved
-event has its own ten seconds. [Pause tests](../../../apps/server/test/conversations/bridge/bridge-pausing.test.ts)
-check the replies and [deadline tests](../../../apps/server/test/conversations/bridge/access/bridge-deadline.test.ts)
-cover clock changes and cleanup.
+[Pausing](../control/pausing/README.robot.md) defines the stop command inputs,
+checks supervisor replies and records a confirmed pause or timeout. Viewing
+still checks who requested control and which session may send input.
 
 ## Desktop connection
 

@@ -4630,9 +4630,9 @@ executor exit, desktop inventory, a complete or unavailable quiet proof and disa
 
 Server runs the [bridge](src/chat/bridge/bridge-control.ts) and the
 [deadline watcher](src/chat/bridge/bridge-deadline.ts). Both use
-[`@opencrane/computers-viewing/pause-time`](../../libs/computers/viewing/src/control/pause-observation.ts)
+[`@opencrane/computers-control-pausing/observation`](../../libs/computers/control/pausing/src/pause-observation.ts)
 to check how long the original request has left.
-[Viewing](../../libs/computers/viewing/src/control/bridge-pausing.ts)
+[Pausing](../../libs/computers/control/pausing/src/bridge-pausing.ts)
 checks the supervisor report and saves `takeover.pausing` with one conditional
 append at the position read before `/stop`.
 A computer-stream change refuses that append. The next check reads current facts

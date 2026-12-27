@@ -1430,21 +1430,21 @@ function _refusesCopiedFixtures()
   ]);
 }
 test('refuses copied, swapped or new users of the routine fixtures', _refusesCopiedFixtures);
-const pausingImport = "import '@opencrane/computers-viewing/pausing';";
-const pauseTimeImport = "import '@opencrane/computers-viewing/pause-time';";
+const pausingImport = "import '@opencrane/computers-control-pausing/writer';";
+const pauseTimeImport = "import '@opencrane/computers-control-pausing/observation';";
 const pauseWriterGuard = 'pause-writes-only-in-control-and-deadline';
 const pauseTimeGuard = 'pause-observations-only-in-bridge';
-const pauseClockGuard = 'pause-deadline-only-in-viewing';
+const pauseClockGuard = 'pause-deadline-only-in-pausing';
 
 /** Let the pause writer and the two bridge operations share exactly one clock. */
 function _pauseFixtures()
 {
-  const base = 'libs/computers/viewing/src/control/';
+  const base = 'libs/computers/control/pausing/src/';
   const entries = {
-    './pausing': './src/control/bridge-pausing.ts',
-    './pause-time': './src/control/pause-observation.ts',
+    './writer': './src/bridge-pausing.ts',
+    './observation': './src/pause-observation.ts',
   };
-  library('computers/viewing', '@opencrane/computers-viewing', entries);
+  library('computers/control/pausing', '@opencrane/computers-control-pausing', entries);
   write(base + 'bridge-pause-time.ts', 'export const deadlines = new WeakMap();');
   write(base + 'bridge-pausing.ts', "import './bridge-pause-time.ts';");
   write(base + 'pause-observation.ts', "import { deadlines } from './bridge-pause-time.ts';");
@@ -1473,7 +1473,7 @@ function _refusesOtherPauseCallers()
   _pauseFixtures();
   write('apps/server/src/chat/turns/bridge-poll.ts', pausingImport);
   write('apps/server/src/chat/bridge/bridge-control-copy.ts', pauseTimeImport);
-  write('libs/computers/viewing/src/index.ts', "export * from './control/bridge-pause-time.ts';");
+  write('libs/computers/control/pausing/src/index.ts', "export * from './bridge-pause-time.ts';");
   const rules = ruleNames(['apps', 'libs']);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
 }
@@ -1484,9 +1484,9 @@ function _refusesPauseTests()
 {
   _pauseFixtures();
   write('apps/server/test/bridge-control-copy.test.ts',
-    "await import('@opencrane/computers-viewing/pausing');");
+    "await import('@opencrane/computers-control-pausing/writer');");
   write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pauseTimeImport);
-  const target = '../../../../../../libs/computers/viewing/src/control/bridge-pause-time.ts';
+  const target = '../../../../../../libs/computers/control/pausing/src/bridge-pause-time.ts';
   write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
     "import { deadlines } from '" + target + "';");
   const rules = ruleNames(['apps'], testConfig);
