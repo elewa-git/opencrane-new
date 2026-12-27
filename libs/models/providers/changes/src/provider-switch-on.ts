@@ -25,7 +25,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-read
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, retirementBinding } from '@opencrane/projections-models-providers/state';
-import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { models } from '@opencrane/models-pricing';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,

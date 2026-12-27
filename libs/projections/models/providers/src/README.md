@@ -7,7 +7,7 @@ result is set aside. Then read how those facts are saved and rebuilt.
 
 ## Main files
 
-- [provider-state.types.ts](provider-state.types.ts) — Names every fact kept about one provider
+- [models](models/README.md) — Describes the facts kept about one provider
 - [provider-state.ts](provider-state.ts) — Works out the new facts from one provider event
 - [providers.ts](providers.ts) — Saves the facts in tables and reads them for administrators
 - [provider-rebuild.ts](provider-rebuild.ts) — Recreates both tables from the event log when they

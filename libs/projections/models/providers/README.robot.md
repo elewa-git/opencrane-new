@@ -9,7 +9,7 @@
 | `@opencrane/projections-models-providers/rebuild` | [src/provider-rebuild.ts](src/provider-rebuild.ts) |
 | `@opencrane/projections-models-providers` | [src/providers.ts](src/providers.ts) |
 | `@opencrane/projections-models-providers/state` | [src/provider-state.ts](src/provider-state.ts) |
-| `@opencrane/projections-models-providers/state.types` | [src/provider-state.types.ts](src/provider-state.types.ts) |
+| `@opencrane/projections-models-providers/models/provider-state` | [src/models/provider-state.model.ts](src/models/provider-state.model.ts) |
 
 ## Contract
 

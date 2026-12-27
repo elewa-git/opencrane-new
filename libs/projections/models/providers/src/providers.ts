@@ -11,7 +11,7 @@ import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 
 import { applyProvider, retirementBinding } from './provider-state.ts';
-import type { ProviderState } from './provider-state.types.ts';
+import type { ProviderState } from './models/provider-state.model.ts';
 
 /** Use the same rules for the live tables and the temporary ones filled during a rebuild. */
 function providerProjection(name: string): Projection {

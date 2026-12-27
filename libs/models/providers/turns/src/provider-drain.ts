@@ -9,7 +9,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider } from '@opencrane/projections-models-providers/state';
-import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';

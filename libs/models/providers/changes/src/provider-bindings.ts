@@ -11,7 +11,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, retirementBinding } from '@opencrane/projections-models-providers/state';
-import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import type { Query } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people-access/member-authority';

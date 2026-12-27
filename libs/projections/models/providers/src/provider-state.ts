@@ -10,7 +10,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerDrainSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 
-import type { ProviderFact, ProviderState } from './provider-state.types.ts';
+import type { ProviderFact } from './models/provider-fact.model.ts';
+import type { ProviderState } from './models/provider-state.model.ts';
 
 /** Apply the next event. Throw when it cannot follow the facts already recorded. */
 export function applyProvider(state: ProviderState | undefined,

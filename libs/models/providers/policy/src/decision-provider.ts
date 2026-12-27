@@ -7,7 +7,7 @@ import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-read
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider } from '@opencrane/projections-models-providers/state';
-import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { chatRouting, managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { modelForTask } from '@opencrane/models-routing';

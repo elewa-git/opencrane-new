@@ -30,7 +30,7 @@ import {
   RequiredMemberPermission, unavailableMemberCheck,
 } from '@opencrane/people-access/member-permissions';
 import { applyProvider } from '@opencrane/projections-models-providers/state';
-import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
 import {
   ProviderAction, ProviderStatus, providerTestStatus,
