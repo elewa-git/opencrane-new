@@ -29,14 +29,34 @@ export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>
 
 export const computerTokenAudience = 'agentgateway';
 export const turnTokenAudience = 'decision-service';
+/** Restrict a scan pass to the silo's scanner service. */
 export const scannerTokenAudience = 'scanner';
 
+/** Identify the trusted workloads allowed to request virus scans. */
+export const ScannerService = {
+  /** Check a file received through Server. */
+  Server: 'server',
+  /** Check an image before installation. */
+  ImageWorker: 'image-worker',
+} as const;
+
+/** Prevent a pass issued for one kind of scan from authorising the other. */
+export const ScannerPurpose = {
+  /** Bind an upload scan to one file. */
+  Upload: 'upload',
+  /** Authorise the image check requested by the image worker. */
+  Image: 'image',
+} as const;
+
+/** Bound the lifetime accepted by both the scan pass issuer and verifier. */
+const scannerPassSeconds = 120;
+
 const scannerIdentitySchema = z.strictObject({
-  service: z.enum(['server', 'image-worker']),
+  service: z.enum(ScannerService),
   silo: recordIdSchema,
 });
 const scannerRequestSchema = z.strictObject({
-  purpose: z.enum(['upload', 'image']),
+  purpose: z.enum(ScannerPurpose),
   requestId: z.uuid(),
 });
 const scannerClaimsSchema = scannerIdentitySchema.extend({
@@ -51,11 +71,12 @@ const scannerClaimsSchema = scannerIdentitySchema.extend({
 type ScannerIdentity = z.infer<typeof scannerIdentitySchema>;
 type ScannerServices = Partial<Record<ScannerIdentity['service'], string>>;
 
-function scannerPurpose(service: ScannerIdentity['service']) {
-  if (service === 'server') {
-    return 'upload';
-  }
-  return 'image';
+/** Match the requested operation to the identity fixed at service startup. */
+function scannerPurpose(service: ScannerIdentity['service'])
+{
+  if (service === ScannerService.Server)
+    return ScannerPurpose.Upload;
+  return ScannerPurpose.Image;
 }
 
 const egressId = recordIdSchema;
@@ -81,7 +102,8 @@ function egressExpiry(input: z.infer<typeof egressInput>) {
     input.leaseExpiresAt ?? Infinity) / 1000);
 }
 function lifetime(audience: string) {
-  if (audience === scannerTokenAudience) return 120;
+  if (audience === scannerTokenAudience)
+    return scannerPassSeconds;
   if (audience === 'computer-egress') return 60;
   if (audience === turnTokenAudience) return 120;
   return 600;
@@ -192,7 +214,7 @@ function scannerSigner(identity: unknown,
         throw new Error('Scanner pass refused');
       }
       const payload = { ...scannerIdentity, ...request, typ: 'scanner' };
-      return await issue(payload, scannerTokenAudience, 120);
+      return await issue(payload, scannerTokenAudience, scannerPassSeconds);
     } catch {
       throw new Error('Scanner pass refused');
     }

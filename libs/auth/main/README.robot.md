@@ -351,15 +351,14 @@ Desktop admission remains closed until saved lease and control bindings can be c
 
 ## Scanner service passes
 
-P5-6a PR 1 implements only identity from the accepted
-[shared scanner contract](../../../docs/specs/phase-5/spec.md#shared-scanner-contract).
-`tokenIssuer` accepts optional `scannerIdentity: { service, silo }` at construction.
-These values must come from trusted deployment settings. The constructor copies
-and validates them. `service` is exactly `server` or `image-worker`; `silo` is
-1–200 letters, digits, underscores or hyphens. No identity means issuance refuses.
+Use `ScannerService` and `ScannerPurpose` from `@opencrane/auth/tokens` for
+the [shared scanner contract](../../../docs/specs/phase-5/spec.md#shared-scanner-contract).
+`tokenIssuer` copies and checks the optional `scannerIdentity` from trusted
+deployment settings. Its silo is 1–200 letters, digits, underscores or hyphens.
+Issuance requires an identity. A pass lasts at most 120 seconds.
 
-`scanner({ purpose, requestId })` accepts exactly those two fields. The server
-can request only `upload`; the image worker can request only `image`. The trusted
+`scanner({ purpose, requestId })` accepts exactly those two fields. Only
+`server` can request `upload`. Only `image-worker` can request `image`. The trusted
 caller generates a fresh UUID for every scan attempt, including retries. This
 library checks UUID syntax; it does not keep a replay store. It reuses the existing
 ES256 signer, key file and secret custody. No public minting endpoint is added.

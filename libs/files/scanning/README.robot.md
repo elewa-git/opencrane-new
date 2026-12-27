@@ -28,6 +28,10 @@ binding identifies the silo and file. See [Server's scanner settings](../../../a
 `SCANNER_CA_FILE`, `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER`.
 `SCANNER_APPROVED_MANIFEST_FILE` takes precedence over `SCANNER_MANIFEST_DIGEST`.
 
+[Auth](../../auth/main/README.robot.md#scanner-service-passes) binds the
+`server` identity to the `upload` purpose. The verdict must expire within
+120 seconds of the check and no later than the signed pass.
+
 The client sends up to 20 MiB after the service accepts the headers. The
 attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
 The HTTPS client checks the strict reply schema before resolving the request.
