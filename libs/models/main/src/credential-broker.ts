@@ -11,7 +11,8 @@ import { CredentialOwner, maximumReleaseLifetimeMs }
 import { history } from '@opencrane/event-store/event-history';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence } from './credential-release.ts';
+import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
+  monitorCredentialAccess } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
 import type {
@@ -76,26 +77,21 @@ export function credentialBroker(store: EventStore, silo: string, services: Cred
   async function execute(recover: boolean) {
     let permission: Promise<CredentialAccess> | undefined;
     let refusal: MemberAccessRefused | undefined;
-    /** Remember a membership refusal so a later failure cannot obscure it. */
-    async function decide() {
+    /** Keep a membership refusal even when the lock fails after checking access. */
+    function remember(error: MemberAccessRefused)
+    {
+      refusal = error;
+    }
+
+    /** Preserve refusals during both the initial lookup and the final permission check. */
+    async function decide()
+    {
       try {
         const access = await prepareAccess();
-        /** Preserve a permission change during the final checks. */
-        async function checkAccess() {
-          try {
-            await access.checkAccess();
-          } catch (error) {
-            if (error instanceof MemberAccessRefused) {
-              refusal = error;
-            }
-            throw error;
-          }
-        }
-        return { deadline: access.deadline, checkAccess };
+        return monitorCredentialAccess(access, remember);
       } catch (error) {
-        if (error instanceof MemberAccessRefused) {
-          refusal = error;
-        }
+        if (error instanceof MemberAccessRefused)
+          remember(error);
         throw error;
       }
     }

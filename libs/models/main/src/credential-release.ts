@@ -107,27 +107,41 @@ function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
   return { status: 'confirmed' as const, eventId: row.event.id, sequence: row.sequence };
 }
 
+/** Preserve a membership refusal even when a later audit or lock failure hides its cause. */
+export function monitorCredentialAccess(
+  access: CredentialAccess, remember: (refusal: MemberAccessRefused) => void,
+): CredentialAccess
+{
+  /** Save the original access failure and leave the caller's rejection unchanged. */
+  async function checkAccess()
+  {
+    try {
+      await access.checkAccess();
+    } catch (error) {
+      if (error instanceof MemberAccessRefused)
+        remember(error);
+      throw error;
+    }
+  }
+  return { deadline: access.deadline, checkAccess };
+}
+
 /** Audit an already authorised call. The trusted caller supplies live dispatch checks. */
 export async function confirmCredentialRelease(store: EventStore, silo: string,
   request: CredentialAuditRequest, prepareAccess: PrepareCredentialAccess,
   action: 'append' | 'recover' | 'claim' = 'append') {
   let refusal: MemberAccessRefused | undefined;
-  /** Keep a membership refusal even if the store later reports a write failure. */
-  async function prepare() {
+  /** Keep the member's refusal even if the store later reports a write failure. */
+  function remember(error: MemberAccessRefused)
+  {
+    refusal = error;
+  }
+
+  /** Preserve the first permission deadline for all later audit checks. */
+  async function prepare()
+  {
     const access = await prepareAccess();
-    /** Remember a refusal from any later check of this member. */
-    async function checkAccess() {
-      try {
-        await access.checkAccess();
-      } catch (error) {
-        if (error instanceof MemberAccessRefused) {
-          // Keep the access refusal if the store reports a later dependency failure.
-          refusal = error;
-        }
-        throw error;
-      }
-    }
-    return { deadline: access.deadline, checkAccess };
+    return monitorCredentialAccess(access, remember);
   }
   try {
     const receipt = await confirm(store, silo, request, prepare, action);
