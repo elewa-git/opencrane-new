@@ -171,32 +171,7 @@
       "count": 1
     }
   },
-  "libs/memory/recall/src/initial/delivery.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
-  "libs/memory/recall/src/withdrawal/invalidation.ts": {
-    "max-params": {
-      "count": 4
-    }
-  },
-  "apps/server/src/memory/mcp.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "libs/memory/recall/src/recall-delivery.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/memory/recall/src/recall-proof.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/memory/recall/src/initial/preview.ts": {
     "max-params": {
       "count": 1
     }

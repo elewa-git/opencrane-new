@@ -76,6 +76,11 @@ records the two evidence commands and their checks. The
 [delivery contract](../../../../docs/process/p4-15-pr5f/README.robot.md) describes the
 one-use internal consumer, current-reference checks and complete input limits.
 
+Build one `RecallDelivery` from the checked page, the reply size, turn and access
+checks. Include the whole JSON-RPC reply in the byte count. Return it only after
+[Recall](../../../../libs/memory/recall/README.robot.md#recording-delivery)
+confirms that the saved revisions are still available to this turn.
+
 Personal Remember calls require the one-use history preparation from the gateway.
 Preparation reads both the chat history and the member's saved facts.
 Grant and supporting fact reads resume after their last saved position.
