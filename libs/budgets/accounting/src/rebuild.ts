@@ -1,18 +1,25 @@
+/** @file Check all four spending tables under one lock before replacing their live rows. */
+
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
 import type { Db, Query } from '@opencrane/projections/db';
-import { BudgetRecordKey, sameBudgetRows, sameRows, versions } from '@opencrane/projections/budgets/compare';
+import { BudgetRecordKey, sameBudgetRows, sameRows, versions }
+  from '@opencrane/projections/budgets/compare';
+
 import { budgets, replayBudgets } from './accounting.ts';
 import { budgetProjectionVersion, type RebuildOptions } from './accounting.types.ts';
+
 /** Clear temporary budget rows and replay progress in the same transaction. */
-async function removeReplay(db: Query) {
+async function removeReplay(db: Query)
+{
   await replayBudgets.drop(db);
   await db.query('DELETE FROM projection_events WHERE projection = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_checkpoints WHERE name = $1', [replayBudgets.name]);
   await db.query('DELETE FROM projection_generations WHERE name = $1', [replayBudgets.name]);
 }
 /** Compare the rebuilt tables before replacing the live rows under the projection lock. */
-async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify: boolean) {
+async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify: boolean)
+{
   const runner = new ProjectionRunner(db, source, logger);
   await runner.initialise(budgets);
   await versions(db);
@@ -26,10 +33,13 @@ async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify
     const effectsUnchanged = await sameRows(db, 'model_budget_effects', BudgetRecordKey.Event);
     const currentUnchanged = await sameRows(db, 'model_current_effects', BudgetRecordKey.Permit);
     const unchanged = budgetsUnchanged && callsUnchanged && effectsUnchanged && currentUnchanged;
-    if (verify && !unchanged) throw new Error('Rebuilt budgets state differs from the live projection');
+    if (verify && !unchanged)
+      throw new Error('Rebuilt budgets state differs from the live projection');
     const sequence = await source.head();
     await runner.run(replayBudgets, { toSequence: sequence });
-    await db.transaction(async tx => {
+    /** Replace every table and checkpoint in the same projection transaction. */
+    async function replaceLiveRows(tx: Query)
+    {
       await tx.query("SET LOCAL lock_timeout = '250ms'");
       await tx.query(`LOCK TABLE model_budgets, model_budgets_replay,
         model_budget_calls, model_budget_calls_replay,
@@ -50,29 +60,57 @@ async function rebuildLocked(db: Db, source: EventSource, logger: Logger, verify
       await tx.query('DELETE FROM projection_checkpoints WHERE name = $1', [budgets.name]);
       await tx.query('UPDATE projection_checkpoints SET name = $1 WHERE name = $2', [budgets.name, replayBudgets.name]);
       await tx.query('DELETE FROM projection_generations WHERE name = $1', [replayBudgets.name]);
-      if (!unchanged) await tx.query('UPDATE projection_generations SET generation = generation + 1 WHERE name = $1', [budgets.name]);
+      if (!unchanged)
+        await tx.query('UPDATE projection_generations SET generation = generation + 1 WHERE name = $1', [budgets.name]);
       await tx.query('INSERT INTO projection_versions VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET version = $2', [budgets.name, budgetProjectionVersion]);
-    });
+    }
+    await db.transaction(replaceLiveRows);
     return { previousSequence, sequence, verified: verify, changed: !unchanged };
   } catch (error) {
-    await db.transaction(removeReplay).catch((cleanupError: unknown) => {
+    try {
+      await db.transaction(removeReplay);
+    } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], 'Budget rebuild and cleanup failed');
-    });
+    }
     throw error;
   }
 }
-/** Replay into a shadow table and atomically replace the live projection, without reactions. */
-export async function rebuildBudgetProjection(db: Db, source: EventSource, logger: Logger, { verify = false }: RebuildOptions = {}) {
-  if (!db.lock) throw new Error('Budget rebuild requires projection locking');
-  return db.lock(budgets.name, locked => rebuildLocked(locked, source, logger, verify));
+
+/** Replay into temporary tables and replace the live projection without triggering reactions. */
+export async function rebuildBudgetProjection(
+  db: Db, source: EventSource, logger: Logger, { verify = false }: RebuildOptions = {},
+)
+{
+  if (!db.lock)
+    throw new Error('Budget rebuild requires projection locking');
+
+  /** Keep both replay passes on the connection holding the projection lock. */
+  function rebuild(locked: Db)
+  {
+    return rebuildLocked(locked, source, logger, verify);
+  }
+
+  return db.lock(budgets.name, rebuild);
 }
+
 /** Upgrade legacy rows before the worker resumes from its existing checkpoint. */
-export async function initialiseBudgetProjection(db: Db, source: EventSource, logger: Logger) {
-  if (!db.lock) throw new Error('Budget upgrade requires projection locking');
-  await db.lock(budgets.name, async locked => {
-    await new ProjectionRunner(locked, source, logger).initialise(budgets);
+export async function initialiseBudgetProjection(db: Db, source: EventSource, logger: Logger)
+{
+  if (!db.lock)
+    throw new Error('Budget upgrade requires projection locking');
+
+  /** Check the installed version before deciding whether to replay earlier events. */
+  async function upgrade(locked: Db)
+  {
+    const runner = new ProjectionRunner(locked, source, logger);
+    await runner.initialise(budgets);
     await versions(locked);
-    const result = await locked.query<{ version: number }>('SELECT version FROM projection_versions WHERE name = $1', [budgets.name]);
-    if ((result.rows[0]?.version ?? 1) < budgetProjectionVersion) await rebuildLocked(locked, source, logger, false);
-  });
+    const result = await locked.query<{ version: number }>(
+      'SELECT version FROM projection_versions WHERE name = $1', [budgets.name],
+    );
+    if ((result.rows[0]?.version ?? 1) < budgetProjectionVersion)
+      await rebuildLocked(locked, source, logger, false);
+  }
+
+  await db.lock(budgets.name, upgrade);
 }
