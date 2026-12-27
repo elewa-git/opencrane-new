@@ -28,7 +28,7 @@ the saved number of links before following them. An incomplete batch, a wrong
 owner or a position beyond the snapshot invalidates preparation. Check both
 the position and generation again after the last read.
 
-[Models](../../models/main/README.md) checks references against the loaded
+[Models](../../models/README.md) checks references against the loaded
 facts and the current keys. A revision cannot stand in for another revision
 of the same fact. No supporting text or ciphertext is fetched by these queries.
 

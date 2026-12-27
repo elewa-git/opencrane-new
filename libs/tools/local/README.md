@@ -19,7 +19,7 @@ The dispatcher in Agent Gateway checks access and uses up the permit, then calls
 and passes the streamed reply back to the agent.
 
 This [Tools](../README.md) library handles the local HTTP connection for
-[Agent Gateway](../../../apps/agent-gateway/README.md). The [dispatcher](../../models/main/src/mcp-dispatch.ts)
+[Agent Gateway](../../../apps/agent-gateway/README.md). The [dispatcher](../mcp/sender/src/mcp-dispatch.ts)
 consumes the permit and checks access before calling the sender. The receiver
 checks the installed instance and tool definition together before doing any work.
 Remote services that need a personal key use the [HTTPS sender](../remote/README.md).

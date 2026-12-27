@@ -1,7 +1,7 @@
 # Personal model sign-in and usage
 
 Account and Spending now support linking a personal ChatGPT account behind
-[approved hosted configuration](../../../libs/models/main/README.robot.md#chatgpt-account-linking).
+[approved hosted configuration](../../../libs/models/README.robot.md#chatgpt-account-linking).
 Admins can also connect an organisation OpenAI key on Spending. Linking leaves
 the current chat payer unchanged. On a fresh development installation, a
 simulated provider supplied a reply, renewed the grant and reported limits

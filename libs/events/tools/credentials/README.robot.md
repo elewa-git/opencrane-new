@@ -31,7 +31,7 @@ occurrence, paying group, approval, revisions and destination.
 
 The [audit registry](../../audit/src/audit-events.ts) also accepts
 `legacyCredentialReleaseSchema` for replay. The six earlier fields cannot
-authorise a call. The [broker](../../../models/main/src/credential-broker.ts)
+authorise a call. The [broker](../../../tools/credentials/broker/src/credential-broker.ts)
 still checks current access. Only references, revisions and digests belong
 in the release record.
 

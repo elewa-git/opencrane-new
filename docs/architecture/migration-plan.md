@@ -271,7 +271,7 @@ The inventory puts gateway preparation and call checks in Tools.
 [Tool policy](../../libs/tools/mcp/policy/src/mcp.ts) imports
 [`gatewayAdmission`](../../libs/tools/gateway/publication/src/gateway-admission.ts),
 which checks the [saved routes](../../libs/tools/gateway/publication/src/gateway-generation.ts).
-The [dispatcher](../../libs/models/main/src/mcp-dispatch.ts) also checks the
+The [dispatcher](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) also checks the
 acknowledgement before sending. Keep both checks in Models so
 [Tools](../../libs/tools/gateway/README.md) can use the same
 saved routes for delivery without a reverse import.
@@ -415,12 +415,12 @@ this path as qualified.
 The [private request reader](../../libs/models/decision-request/README.md)
 applies the same size limit to the Approver, the gateway tool listener and
 personal provider requests. The [private reason codes](../../libs/models/decisions/refusals/src/decision-refusal.ts)
-also serve the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts).
+also serve the [tool dispatcher](../../libs/tools/mcp/sender/src/mcp-dispatch.ts).
 Only the checks for a public reply decide which reasons a caller may see.
 
 ### Cross-replica checks
 
-The [Gateway issuer](../../libs/models/main/src/mcp-dispatch.ts) owns the
+The [Gateway issuer](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) owns the
 permit and its final checks. The [consumer](../../libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts)
 receives only a function that takes one permit before reading the body.
 The issuer removes it synchronously. Two listeners can share a live issuer

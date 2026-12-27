@@ -1152,7 +1152,7 @@ Stop readers, scheduler, dispatcher and effect workers before running
 The stopped confirmation is required before connecting to services for a real replay.
 Verification detects a changed row and leaves existing rows/checkpoints intact.
 A failed rebuild rolls back all changes. Replay needs no instruction keys.
-The [projection contract](../../libs/projections/main/README.robot.md#routine-records-and-offline-replay)
+The [projection contract](../../libs/projections/routines/README.robot.md#routine-records-and-offline-replay)
 describes the saved rows and tests. Fresh-install live qualification is NOT RUN.
 
 ### Internal scheduled occurrence claim

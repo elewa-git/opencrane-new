@@ -21,7 +21,7 @@ before returning private data from them.
 ```mermaid
 flowchart LR
   log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
-  ops -.->|run updates| main["Main package<br/>shared runner and Routine tables"]
+  ops -.->|run updates| main["Main package<br/>shared runner"]
   ops -.->|choose tables| topics["Topic packages<br/>table definitions and queries"]
   ops -.->|run profile index| profiles["Connection profiles"]
   topics -.->|check built-in tools| review["Memory installation review"]

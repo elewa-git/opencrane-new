@@ -62,7 +62,7 @@ Use `/correct` and `/forget` for both HTTP requests and private tools. The
 path and command. Use the assistant correction schema only for a checked agent
 request. A human correction keeps the previous dependencies.
 Confirm the caller can use the scope before looking for the fact in PostgreSQL.
-The event history decides which revision is current. [Models](../../models/main/README.md)
+The event history decides which revision is current. [Models](../../models/README.md)
 checks whether the corrected value is still available.
 
 A saved `memory.forgotten` hides the fact. Report erasure as complete only after

@@ -33,7 +33,7 @@ to sign a member-specific command for the private models process.
 Both a private status read and an eligible member’s chat offer can return current
 plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
-directory. See [setup](../../libs/models/main/README.robot.md#chatgpt-account-linking).
+directory. See [setup](../../libs/models/README.robot.md#chatgpt-account-linking).
 
 The [models process](src/models-main.ts) calls
 [personalPlanOptions](src/models/launch/models-route.ts)
@@ -241,8 +241,8 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 for already recorded calls. This check cannot start a new routine.
 
 Member inventory excludes routine references and category aggregation from its member
-index query. It calls `providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`.
-The [routine presence check](../../libs/projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
+index query. It calls `providerRoutinePresence` from `@opencrane/projections-routines/presence`.
+The [routine presence check](../../libs/projections/routines/README.robot.md#routine-presence-for-member-and-provider-reviews)
 reads one indexed position and checks the category position, checkpoint coverage
 and generation. No routine payload is read.
 Caught-up empty history reports `absent_on_version`; any saved routine, including
@@ -2105,7 +2105,7 @@ and the existing `TOKEN_SIGNING_KEY_FILE`/`TOKEN_ISSUER`. In development, the UR
 defaults to `http://127.0.0.1:43001`. On a fresh stream the model process records
 `installation-default` as its explicit personal paying group; installation can
 override that seed with `DEFAULT_PAYING_GROUP_ID`. Stored defaults always win.
-See the [budget contract](../../libs/models/main/README.robot.md#monthly-budgets-p3-13).
+See the [budget contract](../../libs/models/README.robot.md#monthly-budgets-p3-13).
 
 ### Permission-scoped audit (P3-19)
 
@@ -3283,7 +3283,7 @@ issued before it started, so restarting cannot restore a captured context.
 The server uses its existing token issuer's public keys and `MEMORY_KEY_DIRECTORY` settings.
 Deployment keeps the backend behind the gateway; unsigned direct requests are refused.
 
-The [memory capability contract](../../libs/models/main/README.robot.md) explains signature,
+The [memory capability contract](../../libs/models/README.robot.md) explains signature,
 scope, policy and current grant checks. Replies fit within 16 KiB.
 The [Memory tool suite](test/memory/mcp/README.md) runs a real gateway, NATS, PostgreSQL and OpenFGA.
 Its shared fixture renews gateway credentials before each test on the same live turn.
@@ -3638,7 +3638,7 @@ its gateway and provider checks are built.
 ## Provider drain routes
 
 The drain GET and POST routes reuse provider session, Origin and error handling.
-Their contract is in [the models details](../../libs/models/main/README.robot.md#recorded-draining-before-managed-calls).
+Their contract is in [the models details](../../libs/models/README.robot.md#recorded-draining-before-managed-calls).
 Turn admission refuses an active drain before selecting a new turn's path and
 checks it again before saving the start. Replayed starts and final reports keep the
 saved turn. `test/models/providers/provider-drain.test.ts` checks receipts, retry, cancellation,
@@ -4821,7 +4821,7 @@ Fresh-install qualification: NOT RUN.
 
 Chat summaries and recall delivery import `foldMemoryContext` from `@opencrane/memory-recorded-facts/memory-context-fold`.
 The models decision service uses that same fold before model, tool and recall dispatch.
-The [dispatch contract](../../libs/models/main/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97)
+The [dispatch contract](../../libs/models/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97)
 describes incremental scope checks and event-only revision validation.
 `chat/credentials/turn-credentials.ts` calls the same check before signing and before releasing a
 turn pass, including repeated `agent.turn_started` reports. It loads chat, computer
@@ -4999,7 +4999,7 @@ The server imports `remoteRequest` from `@opencrane/tools-discovery/remote` for 
 It uses [Isolation](../../libs/isolation/network/https/src/remote-https.ts) for DNS checks and
 TLS to the checked address, with the same
 4 MiB discovery reply bound. Published tool calls use the same exchange with the
-[models contract](../../libs/models/main/README.robot.md#published-remote-https-calls-part-of-45).
+[models contract](../../libs/tools/mcp/sender/README.robot.md#published-remote-https-calls-part-of-45).
 
 ## Saved child start refusals (P4-8 PR 7c, part of #90)
 
@@ -5057,7 +5057,7 @@ The library owns the private evidence directory, retained
 receipt checks and bounded shutdown. The process supplies `egressDecisionUrl` and the
 signing service to enable supervised HTTPS requests from the computer bridge.
 Organisation settings control the optional domain list. General worker networking
-remains off. The [models contract](../../libs/models/main/README.robot.md#relay-startup-and-revocation-checks-part-of-61)
+remains off. The [models contract](../../libs/models/README.robot.md#relay-startup-and-revocation-checks-part-of-61)
 records the closure checks and the remaining outage-watchdog and crash-recovery work.
 
 ## Memory-bearing reports (P4-15 PR 3a; Part of #97)
@@ -5927,7 +5927,7 @@ All six refused before scope and loaded-reference validation. The signed pass wa
 already running when the measured step began. Logs: `/tmp/p4-15-rootfix-red.log`.
 The product fix is still outstanding. No deadline or product access check changed.
 
-The gateway signs in `libs/models/main/src/mcp-dispatch.ts` before forwarding to the backend.
+The gateway signs in `libs/tools/mcp/sender/src/mcp-dispatch.ts` before forwarding to the backend.
 The backend checks that same expiry at receipt, write confirmation and recall delivery.
 Moving reads inside the backend cannot make a 2.2-second read fit that signed lifetime.
 Preparation before signing needs a gateway/backend protocol change. Treating the incoming
@@ -6574,7 +6574,7 @@ the member list, admin profile details and the original disable result.
 ## Original review receipt HTTP contract (P4-27 PR 7b; Part of #109)
 
 GET `/api/org/integrations/:serverId/changes/:commandId` also recovers the original
-saved review. The [models contract](../../libs/models/main/README.robot.md#original-saved-tool-reviews-p4-27-pr-7b-part-of-109)
+saved review. The [models contract](../../libs/tools/catalogue/README.robot.md#original-saved-tool-reviews-p4-27-pr-7b-part-of-109)
 lists its safe receipt fields and exact actor checks. The existing mode receipt
 and separate availability object keep their shape. Unknown never permits a resend.
 
@@ -6656,7 +6656,7 @@ Fresh-install qualification: NOT RUN.
 ## Original publication receipt HTTP contract (P4-27 PR 7c; Part of #109)
 
 GET `/api/org/integrations/:serverId/changes/:commandId` also recovers an original
-saved publication. The [models contract](../../libs/models/main/README.robot.md#original-saved-tool-publications-p4-27-pr-7c-part-of-109)
+saved publication. The [models contract](../../libs/tools/catalogue/README.robot.md#original-saved-tool-publications-p4-27-pr-7c-part-of-109)
 lists its selected fields and exact identity checks. Only the original human actor,
 while still a current Owner/Admin, can read it. Another admin gets the same bare
 Unknown as a missing reference. Unknown never permits a resend.
@@ -6888,7 +6888,7 @@ Fresh-install qualification and live company account use remain NOT RUN.
 The models process can now record trusted unsent evidence when HTTPS dispatch is
 refused after its saved start or during budget admission. The existing approval
 commands consume that evidence; HTTP approval schemas and access checks are unchanged.
-The [models contract](../../libs/models/main/README.robot.md#approval-retry-after-an-unsent-refusal)
+The [models contract](../../libs/tools/mcp/sender/README.robot.md#approval-retry-after-an-unsent-refusal)
 describes the exact bindings and one-second evidence limit.
 
 `integration-access-gateway.test.ts` races two explicit retry calls after each refusal.

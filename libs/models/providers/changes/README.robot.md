@@ -21,7 +21,7 @@
 - Replacement checks in `providerRetirementPreview` are bounded by count and elapsed time and
   detect changes to the reviewed payer or spending limits.
 
-See the [Models contracts](../../main/README.robot.md) for related topics and [test setup](../../main/README.robot.md#run-and-test).
+See the [Models contracts](../../README.robot.md) for related topics and [test setup](../../README.robot.md#run-and-test).
 
 ## Reading a saved provider change
 

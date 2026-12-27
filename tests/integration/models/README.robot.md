@@ -1,10 +1,10 @@
 # Model test fixtures and results
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
+See the [Models contracts](../../../libs/models/README.robot.md) for related topics and [test setup](../../../libs/models/README.robot.md#run-and-test).
 
-Run [the follow-up test](../../../../tests/integration/models/codex/test/gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
-Its [captured request](../../../../tests/fixtures/models-mcp/test/codex-0.159.2-follow-up.json) must reach the provider once.
+Run [the follow-up test](codex/test/gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
+Its [captured request](../../fixtures/models-mcp/test/codex-0.159.2-follow-up.json) must reach the provider once.
 All four malformed variants must return 403 and leave the reservation count at one.
 
 Start with [test dependencies](#test-dependencies) and [shared ports](#shared-test-ports).
@@ -13,9 +13,9 @@ or [connection locks](#connection-lock-acquisition-checks).
 
 ## OAuth recovery tests under load
 
-The [callback and company rotation tests](../../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) and
-[five renewal cases](../../../tools/accounts/oauth/renewal/test/refresh.test.ts) that wait for a
-duplicate event ID to expire each use a fresh [NATS fixture](../../../../tests/fixtures/credentials/src/runtime.ts).
+The [callback and company rotation tests](credential-custody/test/connection-custody.test.ts) and
+[five renewal cases](../../../libs/tools/accounts/oauth/renewal/test/refresh.test.ts) that wait for a
+duplicate event ID to expire each use a fresh [NATS fixture](../../fixtures/credentials/src/runtime.ts).
 They set its duplicate window to 100 ms before publishing any event.
 Other cases keep the shared broker and
 its normal 120-second window. Test cleanup restores that shared broker and closes the
@@ -46,27 +46,27 @@ This is test-only support and is not imported by either production entry point.
 
 ## Private listener requests
 
-[Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) starts the service on an available
+[Listener shutdown](../../../apps/approver/test/decision-listener.test.ts) starts the service on an available
 loopback port with a local event store in memory. It leaves a budget request
 unfinished after the server accepts the headers. Closing the service must
 disconnect that request and allow the caller to close the service again.
 
-[Internal route checks](../../../../tests/integration/models/decision-commands/test/decision-internal.test.ts) use the [local services](#test-dependencies)
+[Internal route checks](decision-commands/test/decision-internal.test.ts) use the [local services](#test-dependencies)
 and the real listener. Only the calls to apply computer loss and settle an effect
 are replaced in the event reference test. Check actual replay separately in the
-[budget actor](../../../../tests/integration/models/usage/test/actor.test.ts) and [computer loss](../../../../tests/integration/models/recovery/test/loss-backfill.test.ts) tests.
+[budget actor](usage/test/actor.test.ts) and [computer loss](recovery/test/loss-backfill.test.ts) tests.
 A rejected command propagates to the in-memory caller. The disposable socket returns
 an empty 500 response when it can still reply, then reports the failure on close.
 Close waits for all pending commands, including work that continues after a reply.
-[Provider checks](../../../../tests/integration/models/providers/test/provider-routes.test.ts) compare the command sent to the gateway
+[Provider checks](providers/test/provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
-The [provider retry checks](../../providers/changes/test/provider-change.test.ts) compare a stored reference with
+The [provider retry checks](../../../libs/models/providers/changes/test/provider-change.test.ts) compare a stored reference with
 an independent digest. They reorder fields and omit the absent reservation for a free
 check. The receipt must still identify the original command, actor and revision.
 
 ## Connection maintenance
 
-The [scan fixture](../../../../tests/fixtures/credentials/src/maintenance/scan.ts)
+The [scan fixture](../../fixtures/credentials/src/maintenance/scan.ts)
 reopens the same journal and waits for the real count reports. A call to `close()`
 aborts the scan and waits for the current page to finish. Production timing applies
 unless the test supplies a shorter interval.
@@ -97,7 +97,7 @@ and a fresh token must receive 200. One successful warm-up precedes the measured
 admission. There is no admission retry loop. Successful calls must still take less
 than two seconds, read no old grant rows and keep their reservations unsettled. Background dispatch
 stops before the volume seed. Production defaults are unchanged.
-[Own checks and the other 503 causes](../../../../docs/process/evidence/ci-flakes-3.md).
+[Own checks and the other 503 causes](../../../docs/process/evidence/ci-flakes-3.md).
 
 ## Saved-thread native consent capture
 
@@ -111,7 +111,7 @@ Both successful and failed capture output go to `capture.json` with mode 0600
 inside the run's private temporary directory. The existing cleanup removes that
 directory. No capture output is kept outside it. Ordinary tests check both output
 paths, the permissions and removal without needing the capture image.
-See [the commands and results](../../../../docs/process/p3-5-pr12capture/receipt.md).
+See [the commands and results](../../../docs/process/p3-5-pr12capture/receipt.md).
 
 ## Test dependencies
 
@@ -317,7 +317,7 @@ Logs: `/tmp/p3-6-pr2-review-red.log`, `/tmp/p3-6-pr2-review-green.log`,
 
 ## Checks for ordered MCP send admission
 
-[Dispatch start](../../../../tests/integration/models/mcp/test/dispatch-start.test.ts) uses two private sockets with a single
+[Dispatch start](mcp/test/dispatch-start.test.ts) uses two private sockets with a single
 issuer in one process. Only the first request may use the permit, even if it
 stalls before uploading the body. A replacement issuer with the same actor
 refuses both used and unused tokens. Present the unused token to the original
@@ -373,12 +373,12 @@ Separate test runs can share worker ids, so listeners are checked before use.
 
 `observeGateway` keeps the last ten stderr lines after removing private details.
 Only recognised startup and bind failures reach errors; other lines are withheld.
-[The test launcher](../../../../tests/fixtures/models-gateway/test/test-gateway.ts) also checks the reviewed binary’s
+[The test launcher](../../fixtures/models-gateway/test/test-gateway.ts) also checks the reviewed binary’s
 `proxy::gateway` output for `started bind` with `bind="bind/<port>"` on the
 new child’s stdout. Its five-second window starts at launch, alongside the
 normal probes. It stops an unconfirmed child and reports a bind conflict
 without forwarding raw output. Recheck this message after a binary upgrade.
-[Port tests](../../../../tests/integration/models/delivery/test/ports.test.ts) occupy the readiness port with a refusing listener.
+[Port tests](delivery/test/ports.test.ts) occupy the readiness port with a refusing listener.
 They also leave both listeners of a healthy Gateway in place and require a second
 launch to fail while the first stays healthy.
 The admission benchmarks pause the first grant read until the cold request is refused.
@@ -437,7 +437,7 @@ Each repeated run starts these commands together, with `nice -n 10` and
 `PG_TEST_URL` pointing to the ready disposable PostgreSQL container:
 
 ```sh
-npx vitest run libs/models/main/test/connection-selection.test.ts \
+npx vitest run tests/integration/models/account-selection/test/connection-selection.test.ts \
   apps/server/test/connections/profiles/connection-selection-change-read.test.ts \
   tests/integration/models/accounts/test/connection-stage-lock.test.ts --maxWorkers=2
 npx vitest run libs/projections/conversations/feed/test/streaming.test.ts \
@@ -511,56 +511,3 @@ The other failures above remain unresolved. Runs 04 and 06 hit NATS read timeout
 Run 05 returned 503 where the slow receipt test expected 200; its cause is not proved.
 Run 06 also exceeded the PGlite test's 30-second limit. In run 07, a NATS timeout was
 followed by 24 `Connection server unavailable` failures. This draft is not source ready.
-
-## Release audit confirmation (P3-8 PR 5a; Part of #49)
-
-`confirmCredentialRelease` is internal and has no route or public package export.
-This is the audit-only part of row 5. It accepts a trusted authenticated requester,
-saved decision id, strict normal-call binding and trusted `prepareAccess` function.
-The function must prepare current dispatch authority after saved evidence loads and
-return the original short deadline plus repeatable final checks. Those checks own
-requester/assistant rights, active computer/turn/thread, tool policy, approval and
-budget hard stops. The [credential broker](../src/credential-broker.ts) uses this
-operation to recover a receipt. For a send it claims a fresh receipt through
-`confirmPreparedCredentialRelease` and checks access again before delivery.
-
-The saved decision must include the identical `release` binding.
-[Tool decisions](../../decisions/handler/src/decision.ts) supply it for approved personal calls.
-Legacy decisions and release records without that binding cannot confirm.
-The helper checks the owner’s assistant consent, exact selected personal profile,
-generation, owner, installation,
-profile/selection/policy positions, endpoint and account/scope fingerprints. Legacy
-bearer profiles without checked identity evidence remain saved_unverified. Their synthetic audit tests do not qualify
-account identity or make credentialed tools available. This audit-only helper does not
-authorise live forwarding. Company OAuth remains later work.
-
-History loads before the live check. Invalid input, mismatched requester or owner, and
-failed history wait for the single permission decision, so removed members and callers
-without the required role retain their
-`MemberAccessRefused`. The same refusal survives an append failure, including a later
-dependency error. Other failures return only `Release unavailable`, without a cause.
-One conditional append uses the original decision
-id with `:release`, on `credential-<requestId>`. Existing correlation.request links the
-decision; correlation.approval preserves approval identity. An ambiguous append returns
-only the fixed error. A later call with `action: recover` only reads the original record;
-missing or uncertain evidence never causes another append. Exact recovery checks
-current positions, access and expiry again. The receipt has only status,
-eventId and sequence. It is audit evidence, never a lease or permission to send.
-
-The audit helper reads no custody and starts no network, reaction or spending work.
-The broker reads the credential from custody after the audit. Tests use NATS,
-OpenFGA and PostgreSQL fixtures. The [personal dispatch test](../../../../apps/server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
-checks a single send and refusal on replay. The [HTTPS tests](../../../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts)
-move the local clock or UTC forward during certificate verification. A late request must
-leave the HTTPS peer with no HTTP headers or body. A consumed permit cannot authorise
-another attempt. Disconnecting while the socket waits for its pinned address cancels
-the pending send. A reply can still arrive after the handshake deadline if the request
-was sent in time. Check the saved result against the request id and the exact start
-event for a successful call and for a lost reply. Neither the saved decision nor the
-response may contain the credential. A fresh installation still needs its own live qualification.
-
-Dependency-error checks distinguish `Release unavailable` from `MemberAccessRefused`.
-After a history outage, a new attempt checks permission again and saves one exact audit.
-Append recovery stays read-only.
-The [decision request checks](../../../../docs/process/evidence/p3-8-pr5a-decision-path.md)
-record the repeated comparison with main and the retained access-refusal checks.

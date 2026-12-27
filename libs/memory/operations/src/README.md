@@ -27,7 +27,7 @@ Measure existing operations. Keep private errors, input and credentials out of l
 Server and Models wrap their checks with these helpers and send the results to the
 structured logger.
 
-[Server](../../../../apps/server/src/memory/README.md) and [Models](../../../models/main/README.md)
+[Server](../../../../apps/server/src/memory/README.md) and [Models](../../../models/README.md)
 use the [structured logger](../../../observability/README.md) through this package.
 
 ### Business logic

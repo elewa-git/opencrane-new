@@ -19,7 +19,7 @@ Accounts, Models and Server supply saved records and use the answers during sign
 renewal, tool calls and disconnection.
 
 [Accounts](../../accounts/README.md) handles browser sign-in, contact with the
-provider and changes to the secret store. [Models](../../../models/main/README.md)
+provider and changes to the secret store. [Models](../../../models/README.md)
 checks the selected account before a tool call. Both use the same rules for
 settings and renewal. [Server](../../../../apps/server/src/integrations/profiles/README.md)
 uses the settings check when a member disconnects a profile.
@@ -86,7 +86,7 @@ const settings = oauthConfigurationSchema.parse(operatorSettings);
 const digest = oauthConfigurationDigest(settings);
 ```
 
-Use the [Models test services](../../../models/main/README.robot.md#run-and-test)
+Use the [Models test services](../../../models/README.robot.md#run-and-test)
 and run these commands from the repository root.
 
 ```sh

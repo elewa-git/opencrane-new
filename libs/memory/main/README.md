@@ -53,7 +53,7 @@ This is the shared package for [Memory](../README.md).
 For an agent's tool request, Server first uses the [signature verifier](../tools/README.md)
 to match the request to the signed turn. The verifier defines which issuer and
 public keys Server must supply through the Memory settings.
-[Models](../../models/main/README.md) checks access history before a call.
+[Models](../../models/README.md) checks access history before a call.
 [Operation logs](../operations/README.md) measure that work without identifying the requester.
 [Recorded facts](../recorded-facts/README.md) checks the revisions that
 an assistant received for that turn.

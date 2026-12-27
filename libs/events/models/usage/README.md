@@ -24,7 +24,7 @@ uses the saved price table to calculate the charge in euro cents.
 flowchart LR
   effects["libs/events/effects<br/>reported calls"] -.-> usage["libs/events/models/usage<br/>token count checks"]
   budgets["libs/events/budgets<br/>final charges"] -.-> usage
-  models["libs/models/main<br/>spending and replay"] -.-> usage
+  models["libs/budgets<br/>spending and replay"] -.-> usage
   usage -.-> zod["Zod<br/>field checks"]
 ```
 

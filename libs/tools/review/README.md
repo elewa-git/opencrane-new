@@ -98,7 +98,7 @@ const policy = toolPolicyFromRows(rows);
 const entry = publicationEntry(policy);
 ```
 
-Use the [local test services](../../models/main/README.robot.md#run-and-test).
+Use the [local test services](../../models/README.robot.md#run-and-test).
 From the repository root, run the review and publication tests.
 
 ```sh

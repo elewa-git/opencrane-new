@@ -14,13 +14,12 @@ profile. A mismatch stops the request.
 
 ## Where it fits
 
-The model service supplies the saved records and uses the result to decide whether the
-request can move on to the live access check and delivery by Agent Gateway.
+The [credential broker](../broker/README.md) asks for this evidence, checks live access and then
+confirms the release. Agent Gateway is the only app that sends the request.
 
 These [tool credential checks](../README.md) run in the caller's process.
-[Models](../../../models/main/src/credential-release.ts) reads the decision,
-selection and profile in the silo. These checks use the records the caller supplies.
-They have no access to the key. [Agent Gateway](../../../../apps/agent-gateway/README.md)
+The [evidence reader](src/credential-release.ts) loads the decision, selection and profile
+in the silo, and records the receipt. It has no access to the key. [Agent Gateway](../../../../apps/agent-gateway/README.md)
 owns delivery and [Secrets](../../../secrets/README.md) owns storage.
 The [tool call contract](../../../events/tools/calls/README.md) tells this check
 which start belongs to the approved request.
@@ -56,6 +55,7 @@ flowchart TD
 - Require the matching approval for a company account.
 - Check the member’s selected profile, its generation and the reviewed endpoint.
 - Compare the account and granted scopes with the values bound to the release.
+- Record one receipt for a release, and recover that receipt after a lost reply.
 
 ## Processes it handles
 
@@ -67,22 +67,21 @@ Recovering a receipt cannot send a key again.
 
 ## How to run or test it
 
-Check the lifetime before using the decision records for this request.
+Collect the evidence for one saved decision before checking live access.
 
 ```ts
-import { requireDecision, requireLifetime } from '@opencrane/tools-credentials-release/decision';
+import { credentialReleaseEvidence } from '@opencrane/tools-credentials-release';
 
-requireLifetime(release);
-const decision = requireDecision(rows, decisionId, release);
+const evidence = await credentialReleaseEvidence(store, silo, decisionId, release);
 ```
 
 Run the package check from the repository root. The
-[Models tests](../../../models/main/test/README.robot.md) exercise the checks
+[Models tests](../../../../tests/integration/models/README.robot.md) exercise the checks
 with saved decisions, account changes and retries using PostgreSQL and NATS.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/credentials/release
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/credential-broker.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/broker/test/credential-broker.test.ts
 ```
 
 ## Where to read more

@@ -81,7 +81,7 @@ const replacement = { issuer: 'https://second.example', subject: 'member' };
 const matches = sameAccountIdentity(saved, replacement);
 ```
 
-Use the [Models test services](../../../models/main/README.robot.md#run-and-test) and run
+Use the [Models test services](../../../models/README.robot.md#run-and-test) and run
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/credentials/profiles

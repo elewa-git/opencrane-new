@@ -1,7 +1,7 @@
 # Model admission contracts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../main/README.robot.md) for related topics and [test setup](../main/README.robot.md#run-and-test).
+See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
 - Start with [gateway decisions](#conversation-records-for-gateway-decisions)
   and [refusal diagnostics](#private-gateway-refusal-diagnostics).
@@ -54,7 +54,7 @@ before starting the final access check. A failed reply uses the same
 Run it before checking a personal account and again before issuing the permit.
 The prefix still routes a malformed tool request through the refusal handler.
 
-After checking access, Approver passes [the issuer](../main/src/mcp-dispatch.ts) one
+After checking access, Approver passes [the issuer](../../tools/mcp/sender/src/mcp-dispatch.ts) one
 [`McpPermitRequest`](../../tools/mcp/dispatch/src/mcp-dispatch.types.ts) with the original request body,
 policy, deadline and spending checks. A Memory call includes the prepared signer.
 A personal call can carry a release reference. Only an allowed decision can set
@@ -288,7 +288,7 @@ existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
 
-The [request handler](handler/src/decision.ts) and [tool dispatcher](../main/src/mcp-dispatch.ts)
+The [request handler](handler/src/decision.ts) and [tool dispatcher](../../tools/mcp/sender/src/mcp-dispatch.ts)
 use the same [private reason codes](refusals/src/decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,
@@ -804,9 +804,9 @@ and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.
 [Provider bindings](../providers/changes/src/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
-It shares [the routine presence check](../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
+It shares [the routine presence check](../../projections/routines/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
-`providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`. Provider replies expose
+`providerRoutinePresence` from `@opencrane/projections-routines/presence`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's
 position unchanged. The reader saves the requested provider's creation record
 separately for its permission check. Failed or expired provider inventory and

@@ -27,5 +27,5 @@ and its limit of 64 entries. Return a copy so callers cannot alter the saved arr
 The [consent test](../../../../apps/server/test/connections/credentials/personal-key-consent.test.ts)
 uses a published tool, an active member and the saved selection. It compares the original
 event after access changes and checks the profile revisions on the signed turn.
-The [broker tests](../../../models/main/test/credential-broker.test.ts) reject a stale
+The [broker tests](../broker/test/credential-broker.test.ts) reject a stale
 selection revision even if the updated list still allows the same assistant.

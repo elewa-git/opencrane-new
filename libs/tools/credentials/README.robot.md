@@ -1,34 +1,34 @@
 # Tool account contracts
 
-For people, read [README.md](README.md) first.
-See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
+For people, read [README.md](../mcp/sender/src/README.md) first.
+See the [Models contracts](../../models/README.robot.md) for related topics and [test setup](../../models/README.robot.md#run-and-test).
 
-- For a connection that cannot renew, check [refresh storage](../../../tools/accounts/README.robot.md#saving-an-oauth-refresh)
-  and [provider revocation](../../../tools/accounts/README.robot.md#provider-revocation-and-token-retirement).
-- For a missing account, check [personal profiles](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
+- For a connection that cannot renew, check [refresh storage](../accounts/README.robot.md#saving-an-oauth-refresh)
+  and [provider revocation](../accounts/README.robot.md#provider-revocation-and-token-retirement).
+- For a missing account, check [personal profiles](../accounts/README.robot.md#own-saved-profile-metadata)
   and [company access](#company-account-opt-in-p3-8-pr-4b-part-of-49).
-- For a retained credential, check [cleanup](../../../tools/accounts/README.robot.md#automatic-connection-cleanup)
-  and [scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans).
+- For a retained credential, check [cleanup](../accounts/README.robot.md#automatic-connection-cleanup)
+  and [scheduled scans](../accounts/README.robot.md#scheduled-connection-scans).
 
 ## Sign-in checks shared with Tools
 
-[Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
+[Tools](../accounts/README.robot.md#oauth-callback) checks the callback,
 exchanges the code and confirms a personal account. Registration checks supply
-the [endpoint digest](../../../tools/credentials/registration/src/server.ts). Tool credentials supplies the
-[permitted scope format](../../../tools/credentials/oauth/src/oauth-configuration.ts)
-and [renewal checks](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts). Tools
-[prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
+the [endpoint digest](registration/src/server.ts). Tool credentials supplies the
+[permitted scope format](oauth/src/oauth-configuration.ts)
+and [renewal checks](oauth/src/oauth-refresh-fold.ts). Tools
+[prepares the request](../accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
-[expiry check](../../../tools/accounts/oauth/retention/src/oauth-access-expiry.ts) calculates the same private reference
-for [account maintenance](../../../tools/accounts/maintenance/src/connection-reconciliation.ts) and
-[temporary storage](../../../tools/accounts/oauth/retention/src/oauth-retained-access.ts).
+[expiry check](../accounts/oauth/retention/src/oauth-access-expiry.ts) calculates the same private reference
+for [account maintenance](../accounts/maintenance/src/connection-reconciliation.ts) and
+[temporary storage](../accounts/oauth/retention/src/oauth-retained-access.ts).
 Only Tools reads that stored token for revocation.
 
 ## Verified OAuth selection (Part of #50)
 
 `changeConnectionSelection` optionally takes a trusted configuration loader. OAuth
 selection stays unavailable without it. New choices require the current profile revision.
-The [configuration reader](../../../tools/credentials/selection/src/oauth.ts) can receive incomplete operator
+The [configuration reader](selection/src/oauth.ts) can receive incomplete operator
 settings. A reader must validate the full configuration before trusting it.
 A missing entry has no settings and cannot authorise an OAuth call.
 `readConnectionSelection` takes the same loader and an optional tool name for internal
@@ -60,7 +60,7 @@ binding, final permit wiring, company OAuth and live qualification remain NOT RU
 
 ## Private connection custody (P3-8 PR 1)
 
-Models uses `@opencrane/secrets` for [private storage and recovery](../../../secrets/main/README.robot.md).
+Models uses `@opencrane/secrets` for [private storage and recovery](../../secrets/main/README.robot.md).
 Models still checks access and selects the credential. The storage journal cannot
 activate a connection. An absent Kubernetes object never proves that activation
 failed. The candidate reconciler requires a conflicting profile event to prevent
@@ -68,67 +68,7 @@ late appends before cleanup.
 
 Tests use synthetic material and a local HTTP fixture. Live Kubernetes,
 custody-only namespace permissions, encryption at rest, backups, restore, power-loss and
-fresh-install journeys remain NOT RUN. See the [connection design](../../../../docs/specs/phase-3/p3-8-p3-9-personal-connections.md).
-
-## Personal instance commands and reads (P3-10 PR 2, first part)
-
-`mcpInstanceCommand`, `mcpInstanceStatus` and `mcpInstanceChange` take the checked
-binding/member separately from an exact instance/profile/server reference.
-Saved starts use `startupAccessGeneration`, the positive integer version of the
-profile's startup access material. The fold checks it as part of the fixed instance id.
-They read only that instance before checking current membership. Reads use
-`readActiveMember`; writes use `authorityFence` over small membership streams and
-one conditional append to the instance. No conversation history is read or watched.
-Stop binds the expected sequence, run and original start. An unchanged retry returns
-its original receipt even after a later run. Changed payloads conflict.
-After an append, the command reads the returned position and checks the saved silo,
-subject, command id, event type, principal and exact stop payload before returning a receipt.
-This also applies when concurrent duplicate recovery returns another request's position.
-Change reads report applied intent for that original reference, never current readiness.
-A missing change is unknown. Missing instance history is refused without terminal proof.
-Status excludes workload addresses, Pod ids and credential material; expired waking
-intent reads as unavailable. Wake always refuses `profile_or_admission_unavailable`.
-The server now exposes these commands through member HTTP routes.
-Commands may omit `runGeneration`; a new command uses the current run and an
-unchanged retry uses its saved original run. Explicit runs remain checked for internal callers.
-`McpInstanceRefused` distinguishes foreign or missing references, conflicting input
-and unavailable profile/admission prerequisites. Unexpected dependency errors stay unavailable.
-`mcpAdminInstanceStop` checks the owner or admin role before reading another member's
-instance. It loads the instance, membership and ownership histories before the two-second
-write check. Instance history has a ten-second limit; membership and ownership histories
-share a separate ten-second limit. The write check watches
-`member-<adminId>` and compares it with the prepared membership position. An Admin's
-stop does not watch `ownership-<silo>`, so another person's ownership change cannot
-refuse it. A caller using the Owner role also watches `ownership-<silo>` and compares
-its prepared position. Both roles still need current permission and applied access events.
-The final check refuses an acting admin's demotion or a change to an Owner's authority.
-The event records `admin_stop` and the admin's human principal. One conditional append
-saves it. An unchanged retry returns the saved run and sequence after later runs.
-`mcpAdminInstanceChange` checks the role once, then returns only stops made by that
-admin. An owner's start or stop and another admin's stop remain unknown to the reader.
-Both admin routes accept opaque ids only; the server supplies silo, actor and run.
-`mcpInstanceWorkerRegistration` checks the fixed identity, original start, run,
-workload digest, known Pod UID and exact revision before issuing a worker pass.
-`mcpInstanceObservation` accepts the checked registration separately from report input.
-It rechecks saved facts, rejects changed retries and saves one conditional append.
-The append deadline uses the worker pass's remaining lifetime. Replacing the worker
-cancels pending backoff and prevents later publish attempts.
-It checks the saved result before returning a receipt, including duplicate recovery.
-Reports store their checked `expectedSequence`; older observations may omit it.
-No membership or conversation streams decide this internal worker permission.
-Admin stop commands complete the command part of design row 2. Credential actions stay closed.
-No worker runs a saved stop yet.
-Every MCP continues to use the shared hosted installation path.
-
-Source checks, 11 October 2026: `03e136e4f8080b154bee7b35fd2e45bafbd2cd88`.
-Environment: Linux worktree after `npm ci`; disposable NATS, PostgreSQL and OpenFGA.
-This was not a fresh install. Tests-first commit `07a944f6` failed all ten new tests.
-PASS: both final focused runs, 277 tests each; `PG_TEST_URL` set, one worker, `nice -n 10`.
-PASS: full lint, typecheck, event catalogue (116 types), Knip and changelog checks.
-Both authority test files are unchanged. No full root suite ran.
-Logs: `/tmp/p3-10-pr2-final-tests-{1,2}.log`, `/tmp/p3-10-pr2-lint.log`,
-`/tmp/p3-10-pr2-final-typecheck.log`, `/tmp/p3-10-pr2-events.log`.
-NOT RUN: independent review, HTTP journeys, live Kubernetes and fresh-install qualification.
+fresh-install journeys remain NOT RUN. See the [connection design](../../../docs/specs/phase-3/p3-8-p3-9-personal-connections.md).
 
 ## Personal bearer commands (P3-8 PR 2, part of #49)
 
@@ -151,7 +91,7 @@ NATS deduplication. A retry must recover the same private material and exact ide
 match the saved payload. Confirmed appends are read back and compared before returning.
 Unknown appends retain custody; these commands never delete it. Explicit candidate cleanup
 and bounded live scanning are described below.
-[Personal profile history](../../../tools/credentials/history/README.robot.md)
+[Personal profile history](history/README.robot.md)
 provides `foldConnection`. It keeps old or incomplete records unavailable
 and new bearer profiles `saved_unverified`. It reads no secret store and starts no work.
 
@@ -201,7 +141,7 @@ The fixtures use real NATS, OpenFGA and PostgreSQL. Custody stays behind a test 
 
 ## Closed credential operations
 
-[Tools](../../../tools/accounts/README.robot.md#checking-a-private-credential) can close an unused operation
+[Tools](../accounts/README.robot.md#checking-a-private-credential) can close an unused operation
 with `connection.operation_closed`. Its id hashes silo, subject,
 event type and the closed operation id. Its principal is always `system/models`.
 The fold keeps the saved generation and reference when a replacement closes. It records the
@@ -212,9 +152,9 @@ unavailable; a fresh connect needs a new id.
 
 ## Cleanup test fixtures in Models
 
-The [saved profile tests](../../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) exercise
-[scheduled scans](../../../tools/accounts/README.robot.md#scheduled-connection-scans)
-and the cleanup handler. See the [profile lock](../../../secrets/connections/staging/src/connection-stage-lock.ts)
+The [saved profile tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) exercise
+[scheduled scans](../accounts/README.robot.md#scheduled-connection-scans)
+and the cleanup handler. See the [profile lock](../../secrets/connections/staging/src/connection-stage-lock.ts)
 for the current lock deadline. The earlier timings below describe the original tests.
 
 The exhausted-retry test waits for the real PostgreSQL lock without an acquisition
@@ -365,22 +305,22 @@ orchestrator after the draft pull request is opened.
 
 ## Verified personal bearer keys
 
-The [personal-key API](../../../../docs/api/personal-keys.md) describes the product flow.
-[Tools](../../../tools/accounts/README.robot.md#saving-a-personal-key) supplies the checks for
-`saveBearerConnection`. [The identity review](../../../tools/credentials/registration/src/identity.ts) binds the
+The [personal-key API](../../../docs/api/personal-keys.md) describes the product flow.
+[Tools](../accounts/README.robot.md#saving-a-personal-key) supplies the checks for
+`saveBearerConnection`. [The identity review](registration/src/identity.ts) binds the
 registered address to a free, read-only tool and a published catalogue digest.
-[Agent Gateway](../../../../apps/agent-gateway/README.robot.md#personal-key-verification)
+[Agent Gateway](../../../apps/agent-gateway/README.robot.md#personal-key-verification)
 owns the network call. `identityEvidence` binds the verified subject to the original
 review. Keep failed identity checks ahead of staging the key.
 
-[The independent review](../../../tools/credentials/bearer/src/bearer-connections.ts) checks the selected connection,
+[The independent review](bearer/src/bearer-connections.ts) checks the selected connection,
 its exact publication sequence, expiry and free read-only identity tool. Both peers
 can compare `reviewDigest`, derived from silo, member, server, connection, publication,
 endpoint digest, expiry, tool name, tool revision and catalogue revision. It contains
 no credential and confers no permission.
 
 For the final personal key check only, Approver passes a `PersonalKeyReview`
-to `requirePersonalConnectionAccess`. [Connection positions](../../../tools/credentials/choice/src/connection-positions.ts)
+to `requirePersonalConnectionAccess`. [Connection positions](choice/src/connection-positions.ts)
 bind the saved member, ownership, grant and team streams to the first check.
 Compare those stream positions with the event log position recorded before
 checking access. The MCP stream must still have the original publication
@@ -388,11 +328,11 @@ sequence. Reuse the normal authority deadline. Other callers still perform a
 single read or check their own write as before.
 
 Models keeps `oauthConfigurationDigest` with the OAuth settings it checks.
-Tools uses that same digest to [record settings edits](../../../tools/accounts/README.robot.md#recording-oauth-settings-edits).
+Tools uses that same digest to [record settings edits](../accounts/README.robot.md#recording-oauth-settings-edits).
 `connection.created` or `connection.refreshed` holds safe verification metadata beside
 its existing activation references. The stored key stays in the existing custody adapter.
 `selectedPersonalAccount` shares bearer and OAuth eligibility between selection, turn
-admission and release. [Profiles](../../../tools/credentials/profiles/README.robot.md) compares
+admission and release. [Profiles](profiles/README.robot.md) compares
 the saved selection and account identity. A changed account cannot restore a selected
 profile. Legacy unverified keys remain unavailable to the broker. The custody reader
 selects its explicit bearer format only after the existing broker checks and release
@@ -408,7 +348,7 @@ expectedSequence. Select also requires profileId and the checked profileRevision
 Personal selection accepts `allowedAssistantIds` (at most 100). Each change uses the
 same conditional append and raises the selection revision. Omitted lists preserve
 the existing consent on a new selection; original retries preserve their saved fields.
-[Assistant consent](../../../tools/credentials/consent/README.robot.md) interprets
+[Assistant consent](consent/README.robot.md) interprets
 an absent list as the owner’s own personal
 assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
@@ -457,21 +397,21 @@ schema and still requires `Selection conflict` without saving a choice.
 
 ## Shared account checks
 
-The [Tool account readers](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
+The [Tool account readers](../accounts/README.robot.md#own-saved-profile-metadata)
 use the same rules for interpreting events as the commands and credential checks here.
-[Profiles](../../../tools/credentials/profiles/README.robot.md) checks membership and
-confirms the saved event when [Models](../../../tools/credentials/bearer/src/bearer-connections.ts) requests a write.
+[Profiles](profiles/README.robot.md) checks membership and
+confirms the saved event when [Models](bearer/src/bearer-connections.ts) requests a write.
 The following readers are shared with account lookups.
 
-- [connectionAccount and verifiedBearerAccount](../../../tools/credentials/profiles/src/account.ts) interpret
-  the saved activation. [Credential release](credential-release.ts) passes the saved
-  decision and account to the [release checks](../../../tools/credentials/release/README.robot.md).
+- [connectionAccount and verifiedBearerAccount](profiles/src/account.ts) interpret
+  the saved activation. [Credential release](release/src/credential-release.ts) passes the saved
+  decision and account to the [release checks](release/README.robot.md).
   Keep the live access check and the conditional append in Models.
-- [connectionServer](../../../tools/credentials/registration/src/server.ts) checks the reviewed server and endpoint.
-  [Bearer saves](../../../tools/credentials/bearer/src/bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/oauth/renewal/src/oauth-refresh.ts) use it too.
-- [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
+- [connectionServer](registration/src/server.ts) checks the reviewed server and endpoint.
+  [Bearer saves](bearer/src/bearer-connections.ts) and [OAuth renewal](../accounts/oauth/renewal/src/oauth-refresh.ts) use it too.
+- [connectionOperationId](oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
-- [validSelectionIdentity](../../../tools/credentials/history/src/selection.ts) checks who made a choice and
+- [validSelectionIdentity](history/src/selection.ts) checks who made a choice and
   which stream recorded it. Rebuilding a selection needs that same check.
 
 These helpers work on the values supplied by the caller. They perform no storage reads.
@@ -488,10 +428,10 @@ clear-after-replacement behaviour are unchanged.
 
 ## Company account opt-in (P3-8 PR 4b; Part of #49)
 
-[Tools](../../../tools/accounts/README.robot.md#company-account-choice) records the
+[Tools](../accounts/README.robot.md#company-account-choice) records the
 admin’s choice. The `@opencrane/tools-credentials-company/company-opt-in` entry point supplies the
-[shared checks](../../../tools/credentials/company/src/company-opt-in-fold.ts) for `id`, `Choice`, `subjectFor` and `validIdentity`.
-[Company key creation](../../../tools/credentials/company/src/company-bearer.ts) and [selection](../../../tools/credentials/company/src/company-selection.ts)
+[shared checks](company/src/company-opt-in-fold.ts) for `id`, `Choice`, `subjectFor` and `validIdentity`.
+[Company key creation](company/src/company-bearer.ts) and [selection](company/src/company-selection.ts)
 use the saved choice before considering a profile.
 
 `foldCompanyOptIn(rows, installation)` requires the current silo, serverId, connectionId
@@ -554,113 +494,6 @@ exactly one permission decision and membership read, no staging or append, and u
 unverified company history that personal account use still refuses.
 Fresh-install and production Kubernetes qualification: NOT RUN.
 
-## Private single-request credential broker (Part of #49)
-
-`credential-broker.ts` has no public export or route. It takes authenticated request
-context and reads the exact saved allowed decision. Concurrent requests on one server
-keep separate personal selections, custody reads and release audits, including when
-their dispatch admissions overlap. [Authz](../../../authz/tools/src/mcp-position.ts)
-checks the saved positions before the release and again before the send.
-Ownership, selected profile,
-verified account, generation and scopes come from saved records. The existing
-selection check validates current configuration and tool scopes. The personal broker
-still refuses company releases. The separate company audit check verifies its frozen
-routine run, explicit company choice, synthetic verified account identity, current
-published free Allow rule and exact tool revision. Its trusted caller supplies current computer, turn,
-requester/assistant permissions, approval and budget checks through `prepareAccess`.
-No production caller supplies this contract yet.
-
-The broker holds the shared profile lock through release confirmation, exact
-UID/version custody reads and the private callback. Validation, history and lock
-failures wait behind one permission decision. An established MemberAccessRefused
-keeps its identity through later audit, expiry and unlock failures. Release audit
-confirmation precedes every custody read, so an audit outage reads no material.
-A custody failure can leave a saved audit, which grants no retry or resend. A lost lock session refuses the send.
-Only the access token reaches that callback. A RAM reference expires within 30 seconds; final authority keeps its original
-deadline, capped at two seconds. References are dropped before awaiting the callback.
-JavaScript does not guarantee secure erasure, and the callback must not retain material.
-The callback is invoked once; failures never grant another invocation. A fresh audit
-append is required. Duplicate or unknown append outcomes cannot send. `recover` reads
-the original receipt only; restart never rebuilds a lease from that receipt.
-
-Release records prove authorisation, not upstream success. The personal broker added no
-public API field; the separate company audit has its own strict release variant. Request
-context uses existing audited names and digests. Security rules and
-both authority test files remain unchanged. Tests use real NATS/PostgreSQL and the real
-custody adapter against a synthetic HTTP transport. A recording HTTPS fixture now also
-checks the governed personal path. Replay checks invoke the operator's Node entrypoint
-directly and retain their ten-second deadline. The hostname case holds the dispatch
-clock so that it reaches certificate verification; separate expiry cases check the limit.
-The models process needs
-`CONNECTION_CUSTODY_FILE`. OAuth also needs `MCP_OAUTH_CONFIGURATION_FILE`, a JSON
-object keyed by server id, reread on each use. Bearer selection instead checks the
-saved identity-tool revision and account evidence against the current reviewed policy.
-Identity verification and dispatch check encoded text for credentials in the same helper. Identity
-subjects containing the key or a continuous part of at least eight characters are
-refused before staging or append, including nested URL encoding and base64.
-The selected profile, current generation, scope, review and access bind the signed
-turn, approval and permit. A
-confirmed release
-append comes before the allowlisted outbound header. Caller cookies, alternate keys and
-profile headers do not reach the tool server. A missing audit or changed access sends
-nothing. Dispatch checks later turn and computer activity before reading the credential.
-It rechecks loaded memory references and current memory grants during the renewed
-two-second access check. A fact forgotten after permit issue refuses release.
-The gateway's reply scan is best effort. It checks decoded JSON keys and values,
-their joined text, text blocks, serialised JSON and the remote content type. It checks
-the full released access token and long continuous parts, including in base64 and
-URL-encoded text. A match returns a fixed JSON-RPC error with no upstream data. Other
-valid upstream JSON-RPC errors also return that fixed error. The gateway sets its own
-content type.
-
-The scan cannot recognise every copied credential. A remote server can arrange
-fragments so the scan does not see them together as one long piece. Those fragmented
-echoes are an accepted residual risk. The trust boundary is the reviewed,
-admin-approved tool server: only that server receives a personal credential, and
-only for a call with a current Allow rule or approved Ask.
-After each wait, [the request check](../../../tools/mcp/dispatch/src/mcp-dispatch-request.ts) refuses a
-disconnected caller or an expired permit. The original access deadline still applies.
-
-For an installed route, pass the original bytes, checked destination and optional
-signed Memory context to [local delivery](../../../tools/local/README.robot.md).
-Keep the permit map and permission checks with the dispatcher.
-
-For a remote call, [Tools](../../../tools/remote/README.robot.md) selects the
-fields the network client needs. [Personal delivery](personal-mcp-dispatch.ts)
-prepares the broker before budget admission and supplies the outcome recorder
-before the broker releases the key. Pass the credential only to the sender.
-
-For published tools, [dispatch](mcp-dispatch.ts) requires both `status` and
-`outcome.kind` to be `appended` for the start. The store also returns an
-`appended` status when it finds a previously saved command. In that case
-the outcome is `duplicate_saved`. A duplicate or a missing outcome allows
-neither a send nor a refusal record against the earlier call.
-
-An uncertain HTTPS result stays unknown and cannot be resent. Company dispatch and
-fresh-install provider qualification remain NOT RUN.
-
-The company path uses `routine-company-release.ts` to check a frozen run, current
-choice, verified account and free published tool before `confirmCredentialRelease`.
-The requested tool needs a configured scope mapping. Every required scope must be
-present in both the verified account and the run's saved scope limit. Another usable
-tool cannot make the requested tool eligible.
-The audit helper then claims one audit. The personal broker still refuses company
-decisions. The profile reader is injected; no production company verification
-reader or caller is registered.
-No company material is read. Company activation and routine execution remain unavailable.
-Tests use disposable NATS, PostgreSQL and OpenFGA with synthetic verification.
-
-The company audit now requires one exact owner Ask before claiming a release.
-The request, human approval and models use must be the only three saved Ask
-events. The request expires within 15 minutes. Its strict routine binding must
-match the release and frozen active run. The caller's current access check and
-the exact Ask stream position are checked again before the audit append. The
-current registered destination, tool revision, catalogue schema and account
-profile must still match. An unchanged catalogue check keeps the saved policy
-revision valid even though the server stream position advances. A failed read,
-extra use or changed field refuses.
-No production company sender or custody hand-off is enabled by this check.
-
 ## Explicit company selection (P3-8 PR 4s; Part of #49)
 
 The server can reuse `companySelectionFacts` with a trusted profile reader for a
@@ -673,9 +506,9 @@ and exact custody identity, but no live confirmation writer or execution entry u
 `changeConnectionSelection` accepts optional `ownerKind: personal | company`. Omission
 keeps personal behaviour. Company selection requires current requester membership and
 tool rights, current opt-in and a reviewed personal-mode installation.
-The [profile reader](../../../tools/credentials/choice/src/connection-selection.types.ts) receives saved company
+The [profile reader](choice/src/connection-selection.types.ts) receives saved company
 history before the short access check. Saved history alone does not prove
-credential custody. The [selection check](../../../tools/credentials/company/src/company-selection.ts) accepts a
+credential custody. The [selection check](company/src/company-selection.ts) accepts a
 reported account only after checking its status and ownership.
 Its verified result binds silo, server, installation, profile revision, generation,
 accountDigest, configurationDigest, actual scopes and expiry. The command needs at least

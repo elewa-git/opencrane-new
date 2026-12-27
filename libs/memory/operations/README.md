@@ -19,7 +19,7 @@ it runs before admitting a tool call. Messages go out through the calling servic
 logger.
 
 [Server](../../../apps/server/src/memory/README.md) and the [Memory packages](../README.md)
-use the same refusal reasons. [Models](../../models/main/README.md) measures
+use the same refusal reasons. [Models](../../models/README.md) measures
 the checks it runs before admitting a tool call. [Observability](../../observability/README.md)
 writes the messages through the logger in the calling service.
 

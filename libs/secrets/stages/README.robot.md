@@ -8,7 +8,7 @@ ownership separately. A personal operation carries a user ID. A company
 operation identifies a custodian and two revisions. The store also checks the
 consent attempt, generation and deadline before acting on a parsed stage.
 
-The [credential broker](../../models/main/src/credential-broker.ts) imports
+The [credential broker](../../tools/credentials/broker/src/credential-broker.ts) imports
 `CredentialFormat` and `personalStage` from `@opencrane/secrets-stages/values`.
 The saved format determines whether storage reads a bearer key or an OAuth
 access token. A company credential cannot answer a personal request.

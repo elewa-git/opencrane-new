@@ -297,7 +297,7 @@ checks that issuing a permit and replaying it cannot read another key.
 is occupied. Only tests ask the operating system to choose a port.
 [The launcher](../../infra/dev-stack/private-services.ts) passes the listener
 the silo id, the event store and one `admitDispatch` operation.
-[Models](../../libs/models/main/src/mcp-dispatch.ts) keeps this call on the
+[Models](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) keeps this call on the
 current writer's queue. The writer runs the access check after the wait.
 The listener receives no reference to the writer or its account state.
 It returns the address, a shutdown function, permit operations and

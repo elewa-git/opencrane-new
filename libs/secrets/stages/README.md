@@ -18,7 +18,7 @@ Tool accounts describes the pending change, connection storage uses that descrip
 one saved copy, and Models checks the account before releasing a credential.
 
 [Tool accounts](../../tools/accounts/README.md) prepares a description of the
-operation, called a stage. [Models](../../models/main/README.md) checks the
+operation, called a stage. [Models](../../models/README.md) checks the
 account before releasing a credential. [Connection storage](../main/README.md)
 uses the stage to find and check one Kubernetes Secret inside the installation.
 
@@ -66,7 +66,7 @@ adapter opens the store. Approver decides whether an agent may use a connection.
 ## How to run or test it
 
 Run the type check locally. The recovery tests also need the
-[Models test services](../../models/main/README.robot.md#run-and-test).
+[Models test services](../../models/README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/secrets-stages

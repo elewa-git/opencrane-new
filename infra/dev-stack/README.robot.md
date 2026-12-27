@@ -20,7 +20,7 @@ checks the display copy; it does not change the assistant’s tool results.
 Running [model-stub.ts](model-stub.ts) directly or calling `startModelStub()` from
 the secondary launcher checks the approval revision and generation before listening.
 Importing `respondToModel` alone starts no server. The [offline personal reply
-test](../../libs/models/main/README.robot.md#offline-personal-plan-admission) supplies
+test](../../libs/models/README.robot.md#offline-personal-plan-admission) supplies
 only the request body, with no headers or capture file. The completion event
 names the requested model. Requests without a model still report `gpt-6-luna`.
 
@@ -1019,7 +1019,7 @@ The Approver keeps its own port for permission decisions.
 
 [The private launcher](private-services.ts) binds `TOOL_DISPATCH_PORT` on
 loopback so it cannot take a port needed later by Approver or the gateway.
-[Models](../../libs/models/main/src/mcp-dispatch.ts) supplies only the
+[Models](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) supplies only the
 silo id, event store and spending check for the tool listener. Other
 requests in that process still use the same writer under its existing lease.
 Set this port before generating the owner settings to choose a different

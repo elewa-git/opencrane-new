@@ -23,7 +23,7 @@ source field removed in turn.
 ## How it connects
 
 The tests use the [publication schema](../src/child-publication.ts) directly.
-[Registry tests](../../../main/test/README.md) cover the complete saved event.
+[Registry tests](../../../../../tests/events/children/README.md) cover the complete saved event.
 
 ## How to run or test it
 

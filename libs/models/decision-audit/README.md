@@ -56,7 +56,7 @@ the record leaves out the unverified member and assistant.
 A caller asks for a decision. The writer saves the outcome in a new stream
 and returns the event ID. If the record is invalid, the log is unavailable
 or another outcome has already been saved, the caller gets no permit.
-The [tool dispatcher](../main/src/mcp-dispatch.ts) handles the actual call.
+The [tool dispatcher](../../tools/mcp/sender/src/mcp-dispatch.ts) handles the actual call.
 
 ## How to run or test it
 

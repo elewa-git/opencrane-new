@@ -45,3 +45,5 @@ back per scenario and show which joined behaviour needs attention.
 - [Managed model call startup tests](startup/README.md)
 - [Budget stop tests](stopping/README.md)
 - [Model usage and settlement tests](usage/README.md)
+
+[Test services, fixtures and recorded results](README.robot.md)

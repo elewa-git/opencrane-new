@@ -33,7 +33,7 @@ seeing the saved withdrawal.
 
 [Server](../../../../apps/server/src/memory/README.md) asks for a check
 while a private reply can still be shown. [Conversations](../../../conversations/main/README.md)
-supplies the saved turn. [Models](../../../models/main/README.md) checks
+supplies the saved turn. [Models](../../../models/README.md) checks
 the revisions and permissions. Server sends Stop to the matching computer
 after it sees the saved withdrawal.
 

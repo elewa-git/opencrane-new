@@ -88,7 +88,7 @@ in NATS JetStream.
 ## How to run or test it
 
 Run these checks from the repository root. The local file tests use temporary
-directories. The connection tests need [the Models test services](../../models/main/README.robot.md#run-and-test).
+directories. The connection tests need [the Models test services](../../models/README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/secrets/main

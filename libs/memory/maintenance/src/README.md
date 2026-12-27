@@ -38,7 +38,7 @@ Server passes in the member's change, and the models process runs preparation.
 the requester and a connection to the Event Store.
 [Memory access](../../main/README.md) checks the scope and its assistant.
 [History](../../history/README.md) defines the conflict returned for a stale write. The [models process](../../../../apps/server/src/models-main.ts)
-runs preparation. The [budget writer](../../../models/main/README.md)
+runs preparation. The [budget writer](../../../models/README.md)
 checks spending limits and saves the allowance. Preparation starts no
 computer, model or tool call.
 

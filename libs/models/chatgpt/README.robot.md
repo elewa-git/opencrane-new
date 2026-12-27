@@ -1,7 +1,7 @@
 # Personal ChatGPT accounts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../main/README.robot.md) for related topics and [test setup](../main/README.robot.md#run-and-test).
+See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
 ## ChatGPT account linking
 

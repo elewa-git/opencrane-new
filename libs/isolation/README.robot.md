@@ -157,7 +157,7 @@ Tests inject an `EgressTransport` that maps that IP to a recording loopback serv
 ## Tests
 
 Run from the repository root. The guard and relay tests use local sockets.
-The gateway tests in [Models](../models/main/README.robot.md#egress-socket-checks)
+The gateway tests in [Models](../models/README.robot.md#egress-socket-checks)
 also exercise the connection with the gateway and NATS running.
 
 ```sh

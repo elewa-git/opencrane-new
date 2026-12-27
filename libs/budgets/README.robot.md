@@ -1,7 +1,7 @@
 # Spending contracts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../models/main/README.robot.md) for related topics and [test setup](../models/main/README.robot.md#run-and-test).
+See the [Models contracts](../models/README.robot.md) for related topics and [test setup](../models/README.robot.md#run-and-test).
 
 - For a new call, check [budget writes](#budget-writes) and [monthly limits](#monthly-budgets-p3-13).
 - For work stopped by a limit, check [the saved stop](#reading-a-saved-turn-stop).

@@ -28,7 +28,7 @@ The Server handler supplies the request and public keys, then uses the verified 
 checking the live turn and permission.
 
 The [Server handler](../../../../apps/server/src/memory/mcp.ts) supplies the request
-and public keys. [Models](../../../models/main/README.md) checks the original turn.
+and public keys. [Models](../../../models/README.md) checks the original turn.
 [Events](../../../events/README.md) supplies tool names and lifetimes.
 
 ### Business logic

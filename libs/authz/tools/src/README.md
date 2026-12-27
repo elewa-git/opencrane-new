@@ -24,8 +24,8 @@ with the last event considered at approval.
 
 ## How it connects
 
-The [dispatcher](../../../models/main/src/mcp-dispatch.ts) supplies the
-observed range. The [broker](../../../models/main/src/credential-broker.ts)
+The [dispatcher](../../../tools/mcp/sender/src/mcp-dispatch.ts) supplies the
+observed range. The [broker](../../../tools/credentials/broker/src/credential-broker.ts)
 asks for the latest position. Both use the same silo’s event store.
 
 ## How to run or test it

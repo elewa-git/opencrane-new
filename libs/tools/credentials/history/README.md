@@ -86,7 +86,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 const profile = foldConnection([]);
 ```
 
-Use the [Models test services](../../../models/main/README.robot.md#run-and-test)
+Use the [Models test services](../../../models/README.robot.md#run-and-test)
 for the rotation and sign-in tests.
 
 ```sh

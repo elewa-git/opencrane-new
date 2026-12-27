@@ -58,7 +58,7 @@ behind, [Projections](../../projections/main/README.md) helps read the
 remaining events up to the position captured when the listing began. The
 [computer connection](../../../apps/server/src/chat/approvals/bridge-approvals.ts)
 asks this package to check each waiting call.
-[Models](../../models/main/README.md) supplies the approval and the current
+[Models](../../models/README.md) supplies the approval and the current
 state of the turn. The [Event Store](../../event-store/main/README.md)
 reads the saved attempts from NATS JetStream.
 [Decision events](../../events/decisions/README.md) identify tool permission and dispatch.

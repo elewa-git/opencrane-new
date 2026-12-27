@@ -9,6 +9,8 @@ catalogue.
 
 - [catalogue-renewal-history.test.ts](catalogue-renewal-history.test.ts) — Check that an
   expired catalogue with a long check history renews from new events only
+- [connection-selection.test.ts](connection-selection.test.ts) — Check that saved profile and
+  choice records rebuild one current selection
 - [oauth-selection.test.ts](oauth-selection.test.ts) — Check that personal OAuth selection
   respects explicit choice, current scopes, expiry and requester separation
 

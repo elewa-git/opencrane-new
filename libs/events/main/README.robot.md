@@ -27,8 +27,8 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [Tool instances](../tools/instances/README.robot.md) cover starting, observing and stopping a tool server.
 - [`/recall-receipt`](../memory/recall/src/recall-receipt.ts) checks the private thread and owner in a
   Computer receipt. Server verifies that it matches the pending request before loading tools.
-- [`/routines`](src/routines.ts) checks saved definitions and controls.
-  [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
+- [`/routines`](../routines/records/src/routines.ts) checks saved definitions and controls.
+  [`/routine-fold`](../routines/state/src/routine-fold.ts) reconstructs a routine from those records.
 
 - Import assistant creation, grant and settings checks from
   [`@opencrane/events-agents`](../agents/main/README.robot.md).
@@ -732,61 +732,6 @@ Legacy started/ended shapes remain readable; consumers treat them as unverified.
 The other transitions and modern start/end schemas remain the next split of the
 accepted [design](../../../docs/specs/phase-3/p3-17-take-control.md).
 
-## Routine contracts
-
-Import `RoutineEventType` from `@opencrane/events/routines` when writing or matching a
-routine event. The event ownership check recognises this runtime export and its aliases.
-
-Design [p4-24-routines.md](../../../docs/specs/phase-4/p4-24-routines.md), PR row 1.
-The [catalogue](../../../docs/architecture/events.md#routines-and-delegation) describes the fields.
-Envelope checks bind stream, server source, actor and command id; they do not prove live rights.
-`foldRoutine` is pure and always returns `executionAvailable: false`. Legacy state has no modern
-request or run. `RoutineState.appliedEventIds` retains every accepted modern event id in first
-delivery order. Duplicate ids return the existing state after schema and stream checks, even
-after later controls or retirement. Legacy records add no facts or applied ids. A failed fold
-leaves its input and its applied ids unchanged. Migration requires a complete paused update.
-An unfinished run stays recorded across controls; completion checks its ids and keeps the first
-result. Definition and due comparisons parse stored values again, so JSONB field ordering
-cannot change a binding. Custody and live membership/grant/profile checks belong to later PRs.
-This package registers no subscriptions or processes and provides no routes or money ledger.
-Tests: `nice -n 10 npx vitest run libs/events/main/test/routines.test.ts libs/events/main/test/routine-fold.test.ts`.
-
-### Routine occurrence calculation
-
-PR row 2 exports `calculateRoutineOccurrence` and `previewRoutineOccurrences` at
-`@opencrane/events/routine-schedule`. Both accept unknown input and check it strictly.
-They reuse the record schedule schema: daily or weekly, local `HH:mm`, named IANA
-zone and ISO weekday 1–7 for weekly. The runtime's `Intl` supplies zone rules;
-invalid and offset-only zones refuse. No dependency or clock read was added.
-
-Calculation takes `silo`, `routineId`, `scheduleRevision`, `schedule` and `localDate`.
-It refuses a weekly date on another weekday. The result includes those local fields,
-`occurrenceId`, `status`, `at`, `offsetMinutes`, `repeated` and `checkAt`.
-A scheduled slot chooses the earliest UTC instant and sets `checkAt` to that instant.
-A `dst_skip` has null instant/offset and sets `checkAt` to the clock-change boundary.
-Offsets must use whole minutes, matching the saved slot contract. Historical zones
-with second-based offsets refuse. Offsets are sampled every six hours within two days
-of the local slot and candidate instants are checked against all intended local fields.
-
-Preview takes the same identity and schedule, plus `now`, `effectiveAt`, optional
-`afterLocalDate` and `count` (default 5, maximum 50). Count includes skipped slots.
-Every returned `checkAt` is strictly after both supplied times. Dates advance on the
-local calendar. The caller passes the last consumed local date as `afterLocalDate`
-to prevent a backwards clock from revisiting it. These functions save no cursor;
-later event commands still have to claim each occurrence once.
-
-The id is lower-case SHA-256 of UTF-8 JSON
-`[silo, routineId, scheduleRevision, localDate, localTime, zone]`, using the stored
-zone spelling. Repeats and skips retain their intended local identity. Delivery
-time and definition revision do not enter the hash. Saved claimed timestamps
-must be reused rather than recalculated after a runtime time-zone update.
-Manual ids, schedulers, routes and firing remain later work.
-
-Focused tests: `nice -n 10 npx vitest run libs/events/main/test/routine-schedule.test.ts`.
-They cover Brussels daily/weekly repeat and skip, Lord Howe half-hour changes,
-Kolkata without DST, leap dates, invalid input, future-only preview, a backwards
-caller clock and fixed expected hashes. Changing the process clock changes no result.
-
 ## Private survey contracts
 
 The [onboarding checks](../agents/onboarding/README.robot.md) own saved survey steps,
@@ -1201,24 +1146,6 @@ Only the server preparation append supplies the binding after checking the saved
 and current worker ownership. Public chat input cannot supply it. The binding grants no
 execution permission and adds no reaction or event type.
 
-## Checked routine activation receipts
-
-`routineActivationSchema` is exported for the internal admission command. The existing
-strict event fields are unchanged. `admission` references the exact budget allocation;
-its preparation digest binds the frozen run and prepared input. `rootId` remains the due
-record's routine reference, while the allocation contains the actual budget root id.
-A saved `senderAttemptId` can recover only the same receipt. No reaction or replay sends
-work. See the [catalogue](../../../docs/architecture/events.md#routines-and-delegation).
-`routine.run_send_authorised` uses the same strict run and admission fields, plus the
-digest of the checked OAuth configuration and the authorised Kubernetes credential
-resource version. Its fold
-requires the active run, matching activation, active status and no saved Stop. The
-record permits one live sender attempt but never proves that bytes reached the computer.
-No handler subscribes to it, and replay never sends the turn.
-`routine.run_send_release_authorised` carries the same strict data. Its fold requires the same
-active admission and no saved Stop. The live sender saves it only after the custody
-read and uses the returned result before sending. Replay cannot use either record.
-
 ## Company bearer creation (P3-8 PR 4d)
 
 The `connection.created` registry accepts a separate strict company variant, exported as
@@ -1227,22 +1154,6 @@ userId. Its activation pins company ownerKind/purpose, generation 1, expectedSeq
 bearer_create reason, registrationRevision and optInRevision alongside exact custody
 references. Existing personal schemas remain unchanged. Replay never reads private
 material or calls a provider.
-
-## Routine removal cause
-
-Modern routine controls accept optional strict `cause: { eventId, position }`.
-Envelope validation permits it only on routine.paused with source `access` and
-actorId/system principal `opencrane-server`; that combination requires the reference.
-The system command and Stop reader verify member.removed, the occupied occurrence and
-its frozen membership admission. Schema acceptance alone proves no saved removal.
-The pure fold retains the occupied run, pauses scheduling and enables no execution.
-
-## Routine approval Stop cause
-
-`routine.run_stop_requested` also accepts source `approval` with actorId/system principal
-`opencrane-server` and required `cause: { eventId, position }`. The command and Stop reader
-verify `approval_denied` or `approval_expired` against exact saved approval evidence.
-The fold keeps the schedule and occupied run, sets stopRequested, and performs no effects.
 
 ## Normal tool-call release audit
 
@@ -1294,24 +1205,6 @@ validates bridge input only; it is not stored as event data.
 `digest` of the ordered artifact list before upload. Its stable event id allows one list
 per turn, including partial recovery. It records no bytes or private path and triggers
 no reaction. Later publication records remain `file.uploaded` and `agent.file_changed`.
-
-## Unconfirmed routine delivery
-
-`routine.run_finished` may include `resultReference`, `heldCents` and `settledCents`
-for a confirmed company call. The two amounts are non-negative integer euro cents.
-The result reference identifies a private agent tool record; it contains no result
-bytes. The server verifies the exact call and settlement before appending the finish.
-The existing interrupted form remains valid without these fields. Replay only folds
-the saved record and starts no call or budget charge.
-
-`routine.run_stop_requested` accepts source `delivery` only with the server system
-actor and a strict `cause: { eventId, position }`. The writer uses reason
-`start_unconfirmed` for uncertain delivery or `credential_changed` when custody no
-longer matches the send authorisation. It names the exact activation admission as
-cause. The Stop reader
-checks that earlier admission against the occupied occurrence and sender attempt.
-This adds no event type or effect subscription. The existing fold keeps the run
-occupied and sets stopRequested; it does not invent a finished outcome.
 
 ## Company selection records (P3-8 PR 4s; Part of #49)
 

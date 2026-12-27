@@ -59,6 +59,6 @@ flowchart TD
 
 ## How to run or test it
 
-Start [the Models test services](../../../../models/main/README.robot.md#run-and-test).
+Start [the Models test services](../../../../models/README.robot.md#run-and-test).
 From the repository root, run
 `nice -n 10 npx vitest run tests/integration/models/credential-custody/test/connection-custody.test.ts`.

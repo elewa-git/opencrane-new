@@ -28,7 +28,7 @@ Send one JSON array per line in UTF-8. Permit at most 2,048 bytes including
 the newline. Each nonce is a fresh UUIDv4. The four arrays, in order, carry
 
 1. Gateway's nonce, silo, member ID, server ID, connection ID and positive saved sequence.
-2. The same nonce, Approver's challenge and the [review digest](../../../models/main/src/README.robot.md#verified-personal-bearer-keys).
+2. The same nonce, Approver's challenge and the [review digest](../README.robot.md#verified-personal-bearer-keys).
 3. Only Approver's challenge, after Gateway resolves the saved address.
 4. Both nonces, in their original order, after the final grant check.
 

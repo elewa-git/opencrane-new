@@ -123,3 +123,7 @@
 - Separate decision checks, spending limits, tool dispatch and credential handling.
   Keep the tool sender private to Agent Gateway and check its permit contract
   against Approver. Keep shared test fixtures out of runtime dependencies.
+- Keep the code that sends a permitted tool call beside the other tool code. Only Agent
+  Gateway can load it. A personal credential never leaves the package that delivers it.
+- Keep saved routine records, dates and tables in their own packages. Earlier routines
+  stay readable and new scheduling stays off.

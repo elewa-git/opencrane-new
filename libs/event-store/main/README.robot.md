@@ -453,7 +453,7 @@ for trust refusal tests. The test helper generates fresh credentials for each
 direct `certificates(directory, days)` call. The development stack supplies
 the Ops launcher and requests 30-day certificates.
 The [test helper](../../../tests/fixtures/nats-broker/test/testing.ts) offers `shortenDuplicateWindow(connection)`
-for the [OAuth recovery checks](../../models/main/test/README.robot.md#oauth-recovery-tests-under-load).
+for the [OAuth recovery checks](../../../tests/integration/models/README.robot.md#oauth-recovery-tests-under-load).
 Call it only on a fresh fixture before publishing the first event. It changes
 that broker's duplicate window to 100 ms. The [clock test](../nats/connection/test/clock.test.ts)
 verifies the ordinary 120-second window remains on a second broker.
