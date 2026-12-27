@@ -142,10 +142,11 @@ async function cleanup() {
 beforeEach(setup);
 afterEach(cleanup);
 
-async function respectInspectionFailure()
+/** Check refusal before a private parser failure can trigger a scan, read or write. */
+async function refusedInspection(failure)
 {
   const inspectFile = vi.fn();
-  inspectFile.mockRejectedValue(new Error('private document information'));
+  inspectFile.mockRejectedValue(failure);
   const scan = vi.fn();
   const submission = { ...options, inspectFile, scan };
   const input = { key: 'key', name: 'notes.txt', bytes };
@@ -159,6 +160,21 @@ async function respectInspectionFailure()
   expect(fileCommand).not.toHaveBeenCalled();
 }
 
+/** Hide the parser's private error details from the uploader. */
+function respectInspectionFailure()
+{
+  const failure = new Error('private document information');
+  return refusedInspection(failure);
+}
+
+/** Reject a lookalike cause that did not cross the worker boundary as an Error. */
+function rejectImitatedFailure()
+{
+  const failure = { cause: { reason: 'macros' } };
+  return refusedInspection(failure);
+}
+
+test('ignore a refusal code supplied by a non-error rejection', rejectImitatedFailure);
 test('stop before any read or write when the supplied inspector refuses a file',
   respectInspectionFailure);
 

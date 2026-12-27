@@ -1,7 +1,7 @@
 /** @file Check one upload and confirm the saved result before reporting it to Server. */
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
 import { maximumFileBytes, type fileUploadedDataSchema } from '@opencrane/events-files';
-import { FileEventType, FileScanResult } from '@opencrane/events-files/names';
+import { DocumentRefusal, FileEventType, FileScanResult } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
@@ -19,7 +19,8 @@ async function inspectUpload(options: InspectedFileOptions, name: string, bytes:
   try {
     return await options.inspectFile(name, bytes);
   } catch (error) {
-    const details = { reason: inspectionReason(error) };
+    const reason = error instanceof Error ? inspectionReason(error) : DocumentRefusal.InvalidFile;
+    const details = { reason };
     throw new FileRefusal('unsupported_file', details);
   }
 }
