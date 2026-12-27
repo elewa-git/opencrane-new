@@ -11,8 +11,9 @@ Keep those replacements local to this test file.
 ## Main files
 
 [Collector checks](telemetry.test.ts) verify the service settings and how a failed flush is reported.
-[Shutdown check](telemetry-shutdown.test.ts) collects the server logs and validates
-the error level and message.
+[Shutdown checks](telemetry-shutdown.test.ts) confirm that the log keeps the
+original error and stack or plain rejection text. An unsupported cause stays redacted.
+The listener closes after each failure.
 
 ## How it connects
 

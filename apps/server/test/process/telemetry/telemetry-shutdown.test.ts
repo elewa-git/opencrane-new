@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { startTelemetry } from '../../../src/telemetry/telemetry.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { buildServer } from '../../../src/server.ts';
+import { startTelemetry } from '../../../src/telemetry/telemetry.ts';
+
+const flush = vi.fn<() => Promise<void>>();
 
 /** Simulate an unreachable collector without waiting for the real SDK to time out. */
 function offlineCollector()
@@ -23,7 +25,7 @@ function offlineCollector()
     /** Fail when Server asks the collector to flush its last spans. */
     shutdown(): Promise<void>
     {
-      return Promise.reject(new Error('connect ECONNREFUSED 127.0.0.1:9'));
+      return flush();
     }
   }
   return { NodeSDK };
@@ -44,14 +46,16 @@ vi.mock('@opentelemetry/exporter-trace-otlp-http', localExporter);
 
 const failureMessage = 'telemetry shutdown failed';
 const logEntry = z.record(z.string(), z.json());
+const loggedError = z.object({ message: z.string(), type: z.string(), stack: z.string() });
 const failureEntry = z.object({
   level: z.number(),
-  err: z.object({ message: z.string() }),
+  err: z.union([loggedError, z.string()]),
 });
 
 /** Release the test log level after each run. */
 function restoreLogging()
 {
+  flush.mockReset();
   vi.unstubAllEnvs();
 }
 
@@ -73,9 +77,10 @@ function shutdownFailure(text: string)
   return failureEntry.parse(entries.find(isFailure));
 }
 
-/** Keep the original connection failure available to operators after a clean shutdown. */
-async function closesAndLogsFailure()
+/** Pass a rejected value through the installed close hook and check the actual log entry. */
+async function closeAfterFailure(cause: Error | string | symbol)
 {
+  flush.mockRejectedValueOnce(cause);
   vi.stubEnv('LOG_LEVEL', 'info');
   const chunks: string[] = [];
 
@@ -91,7 +96,34 @@ async function closesAndLogsFailure()
 
   const failure = shutdownFailure(chunks.join(''));
   assert.equal(failure.level, 50);
-  assert.match(failure.err.message, /ECONNREFUSED/u);
+  assert.equal(flush.mock.calls.length, 1);
+  return failure.err;
+}
+
+/** Keep the original connection failure available to operators after a clean shutdown. */
+async function closesAndLogsFailure()
+{
+  const cause = new Error('connect ECONNREFUSED 127.0.0.1:9');
+  const failure = await closeAfterFailure(cause);
+  assert.ok(typeof failure !== 'string');
+  assert.match(failure.message, /ECONNREFUSED/u);
+  assert.equal(failure.message, cause.message);
+  assert.equal(failure.type, cause.name);
+  assert.equal(failure.stack, cause.stack);
+}
+
+/** Keep a plain rejection readable when the SDK supplies no Error instance. */
+async function logsText()
+{
+  const message = 'Collector unavailable';
+  assert.equal(await closeAfterFailure(message), message);
+}
+
+/** Leave unsupported values hidden even when the SDK supplies a private description. */
+async function hidesSymbol()
+{
+  const cause = Symbol('PRIVATE_DESCRIPTION');
+  assert.equal(await closeAfterFailure(cause), '[Redacted]');
 }
 
 /** Keep mocks confined to the collector failure scenario. */
@@ -99,6 +131,8 @@ function collectorFailure()
 {
   it('still closes cleanly and logs the failure, instead of app.close() rejecting',
     closesAndLogsFailure);
+  it('preserves the original text when the collector rejects with a string', logsText);
+  it('keeps unsupported failures redacted when closing Server', hidesSymbol);
 }
 
 describe('closing the server when the telemetry flush fails', collectorFailure);

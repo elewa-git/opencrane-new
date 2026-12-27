@@ -44,6 +44,7 @@ import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,
   type FastifyRequest, type FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { shutdownTelemetry } from './telemetry/telemetry.ts';
+import type { ReportFlushFailure } from './telemetry/telemetry.types.ts';
 import type { LogDestination } from '@opencrane/observability/service-logger.types';
 import { registerAuthRoutes } from './auth/routes.ts';
 import { createServerLogger } from './runtime/logging.ts';
@@ -202,8 +203,12 @@ function configureServerLifecycle(app: FastifyInstance, options: BuildServerOpti
   app.addHook('onClose', close);
 }
 
-async function shutdownServerTelemetry(app: FastifyInstance) {
-  function failed(err: unknown) {
+/** Flush traces on close when the calling process leaves shutdown to Fastify. */
+async function shutdownServerTelemetry(app: FastifyInstance)
+{
+  /** Log the checked cause and let the listener finish closing after a failed flush. */
+  function failed(err: Parameters<ReportFlushFailure>[0])
+  {
     app.log.error({ err }, 'telemetry shutdown failed');
   }
   await shutdownTelemetry(failed);
