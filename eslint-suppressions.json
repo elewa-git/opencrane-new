@@ -185,11 +185,6 @@
       "count": 6
     }
   },
-  "libs/computers/control/leases/src/writer-lease.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/event-store/main/src/jetstream.ts": {
     "max-params": {
       "count": 2

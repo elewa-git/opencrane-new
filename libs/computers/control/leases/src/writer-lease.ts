@@ -1,4 +1,7 @@
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { TakeoverEvent } from '@opencrane/events-computers-control/control';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { randomUUID } from 'node:crypto';
@@ -31,6 +34,10 @@ type Renew = z.infer<typeof renewSchema>;
 type Return = z.infer<typeof returnSchema>;
 type End = z.infer<typeof endSchema>;
 type AccessCheck = () => Promise<void>;
+/** Identify a closure recorded by the system when the requester cannot complete the return. */
+const closureWriter = 'writer-closure';
+/** Bound the read back of a saved writer change independently of the writer session. */
+const verificationLimitMs = 10_000;
 const MAX_LEASE_MS = 120_000;
 const CLOSURE_WAIT_MS = 2_000;
 // A new server process cannot reopen a writer lease issued by its predecessor.
@@ -67,29 +74,41 @@ function sameOwner(control: Pick<Return, 'assistantId' | 'computerId' | 'generat
 function commandId(eventId: string, subject: string) {
   return sha256HexOfJson([subject, eventId]);
 }
-/** Append once at the checked position and verify the saved event before returning. */
-async function append(store: EventStore, silo: string, subject: string,
-  type: string, data: EventPayload, input: Return,
-  sequence: number, checkAccess: AccessCheck, system = false) {
-  const event = envelope(silo, subject, type, data);
-  event.id = commandId(input.commandId, subject);
+/** Bind the saved change to this command, member and original stream position. */
+function writerCommand(event: EventEnvelope, input: Return, expectedSequence: number,
+  checkAccess: AccessCheck, system = false)
+{
+  event.id = commandId(input.commandId, event.subject);
   event.commandId = input.commandId;
-  event.source = 'opencrane-server';
-  if (system) {
-    event.principal = { kind: 'system', id: 'writer-closure' };
-  } else {
-    event.principal = { kind: 'human', id: input.requesterId };
-  }
-  const command = { event, expectedSequence: sequence, checkAccess };
+  event.source = EventSource.Server;
+  if (system)
+    event.principal = { kind: PrincipalKind.System, id: closureWriter };
+  else
+    event.principal = { kind: PrincipalKind.Human, id: input.requesterId };
+  return { event, expectedSequence, checkAccess };
+}
+
+/** Check the entire saved event, preserving the first timestamp on a repeated command. */
+async function appendWriter(store: EventStore, command: ReturnType<typeof writerCommand>,
+  input: Return)
+{
+  const { event } = command;
+  const { subject, silo } = event;
   const result = await store.append(command);
-  if (result.status === 'unavailable') throw new Error('Control unavailable');
-  if (result.status !== 'appended') throw new Error('Control conflict');
-  const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
-  if (!saved) throw new Error('Control unavailable');
+  if (result.status === AppendStatus.Unavailable)
+    throw new Error('Control unavailable');
+  if (result.status !== AppendStatus.Appended)
+    throw new Error('Control conflict');
+  const deadline = performance.now() + verificationLimitMs;
+  const saved = await readEventAt(store, subject, result.sequence, deadline);
+  if (!saved)
+    throw new Error('Control unavailable');
   const expected = { ...event, time: saved.event.time };
-  if (!isDeepStrictEqual(saved.event, expected)) throw new Error('Control conflict');
+  if (!isDeepStrictEqual(saved.event, expected))
+    throw new Error('Control conflict');
   return current(store, silo, input.assistantId);
 }
+
 /** Recognise a retry only when its session, owner and any expiry details match. */
 function repeated(control: ComputerControl | undefined, input: Return | Grant, phase: string) {
   if (!control || control.phase === 'unverified' || control.phase !== phase
@@ -145,8 +164,10 @@ export async function grantWriter(store: EventStore, silo: string, raw: unknown,
     expiresAt: input.expiresAt, originalExpiresAt: input.originalExpiresAt,
     quietReceiptId: control.quietReceiptId,
   });
-  const saved = await append(store, silo, `computer-${input.assistantId}`,
-    'takeover.started', data, input, facts.sequence, checkAccess);
+  const subject = `computer-${input.assistantId}`;
+  const event = envelope(silo, subject, TakeoverEvent.Started, data);
+  const command = writerCommand(event, input, facts.sequence, checkAccess);
+  const saved = await appendWriter(store, command, input);
   return checkedControl(saved.control);
 }
 /** Renew a live writer session without extending the original deadline. */
@@ -174,8 +195,10 @@ export async function renewWriter(store: EventStore, silo: string, raw: unknown,
     || expires > Date.parse(control.originalExpiresAt)) throw new Error('Control conflict');
   const { commandId: _commandId, ...renewedData } = input;
   const data = takeoverRenewedDataSchema.parse(renewedData);
-  const saved = await append(store, silo, `computer-${input.assistantId}`,
-    'takeover.renewed', data, input, facts.sequence, checkAccess);
+  const subject = `computer-${input.assistantId}`;
+  const event = envelope(silo, subject, TakeoverEvent.Renewed, data);
+  const command = writerCommand(event, input, facts.sequence, checkAccess);
+  const saved = await appendWriter(store, command, input);
   return checkedControl(saved.control);
 }
 /** Stop local input even if saving the request to return control fails. */
@@ -192,8 +215,10 @@ export async function returnWriter(store: EventStore, silo: string, raw: unknown
     || control.writerSessionId !== input.writerSessionId) throw new Error('Control conflict');
   const { commandId: _commandId, ...returnedData } = input;
   const data = takeoverReturnRequestedDataSchema.parse(returnedData);
-  const saved = await append(store, silo, `computer-${input.assistantId}`,
-    'takeover.return_requested', data, input, facts.sequence, checkAccess);
+  const subject = `computer-${input.assistantId}`;
+  const event = envelope(silo, subject, TakeoverEvent.ReturnRequested, data);
+  const command = writerCommand(event, input, facts.sequence, checkAccess);
+  const saved = await appendWriter(store, command, input);
   return checkedControl(saved.control);
 }
 
@@ -230,15 +255,17 @@ export async function endWriter(store: EventStore, silo: string, raw: unknown,
   if (!closureReceiptId) {
     const data = takeoverClosureUnknownDataSchema.parse({ ...binding,
       requestedEndReason: input.reason });
-    const saved = await append(store, silo, subject, 'takeover.closure_unknown',
-      data, input, facts.sequence, closureAccess, system);
+    const event = envelope(silo, subject, TakeoverEvent.ClosureUnknown, data);
+    const command = writerCommand(event, input, facts.sequence, closureAccess, system);
+    const saved = await appendWriter(store, command, input);
     return checkedControl(saved.control);
   }
   const data = takeoverEndedWithProofDataSchema.parse({ ...binding, reason: input.reason,
     closureReceiptId, startedAt: control.startedAt, endedAt: new Date().toISOString(),
     canStartNewWork: input.reason === 'returned' });
-  const saved = await append(store, silo, subject, 'takeover.ended',
-    data, input, facts.sequence, closureAccess, system);
+  const event = envelope(silo, subject, TakeoverEvent.Ended, data);
+  const command = writerCommand(event, input, facts.sequence, closureAccess, system);
+  const saved = await appendWriter(store, command, input);
   return checkedControl(saved.control);
 }
 /** Allow the system to close a writer even when the requester has lost access. */
