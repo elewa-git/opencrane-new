@@ -37,7 +37,6 @@ permits a participant. A team session always requires the creator and
 current team membership. Set `uploading` for writes to enforce the shared
 workspace rule. A delivery command checks both rights.
 
-
 Import `UploadInput` and `FileCommand` from `@opencrane/files-submission/options`.
 Upload input carries the original bytes. A command carries only the fields for
 a file event. Use the registered event schema before reading the chat.

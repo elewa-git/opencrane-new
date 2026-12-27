@@ -5,8 +5,9 @@
 Import `redactUrl` and `REDACTED_VALUE` from `@opencrane/observability-redaction`.
 The marker is `[Redacted]`. Remove the first `?` or `#` and all following
 text without parsing parameters or normalising the URL. This also covers
-malformed URLs. Preserve Fastify’s fixed ` not found` suffix on a missing
-route when the text starts with `Route `, an uppercase method and a colon.
+malformed URLs. For a missing Fastify route, preserve the space before
+`not found` and both words. The message must start with `Route`, a space,
+an uppercase method and a colon.
 
 Replace the private parts of these paths with the displayed placeholders.
 
