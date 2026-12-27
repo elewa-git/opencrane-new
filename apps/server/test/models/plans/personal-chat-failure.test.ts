@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 
+import * as personalChat from '@opencrane/conversations/personal-chat';
 import { createLogger } from '@opencrane/observability';
 import { REDACTED_VALUE } from '@opencrane/observability/redact';
 import { memorySink } from '@opencrane/observability/testing';
@@ -30,19 +31,10 @@ async function unavailableSetup()
     return privateDetail;
   }
   const failures = [error, Symbol(privateDetail), privateFunction, 42n] as const;
-  let failure: typeof failures[number] = error;
-
-  /** Simulate a failed model lookup without changing the chat or assistant. */
-  function failedRead(): never
-  {
-    throw failure;
-  }
-
-  const reads = vi.spyOn(options.store, 'readStream');
-  reads.mockImplementation(failedRead);
+  const lookup = vi.spyOn(personalChat, 'chatModel');
   try {
     for (const rejected of failures) {
-      failure = rejected;
+      lookup.mockRejectedValueOnce(rejected);
       const result = await withPersonalSetup(options, context, logger);
       assert.deepEqual(result, expected);
     }
@@ -59,7 +51,7 @@ async function unavailableSetup()
     assert.equal(Object.hasOwn(unsupportedFunction, 'err'), false);
     assert.equal(numeric['err'], 42);
   } finally {
-    reads.mockRestore();
+    lookup.mockRestore();
     await fixture.close();
   }
 }
