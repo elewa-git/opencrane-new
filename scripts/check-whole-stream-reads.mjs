@@ -8,7 +8,9 @@ import {
   budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { movedDeparture } from './whole-stream-departure.mjs';
-import { committedModelBuilder, consumesCommittedMove } from './whole-stream-history.mjs';
+import {
+  committedModelBuilder, consumesCommittedMove, sameRebuildMove,
+} from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { permissionReads } from './permission-moves.mjs';
 import { movedCommandSchema, sameAssistantReads } from './whole-stream-contracts.mjs';
@@ -436,7 +438,7 @@ function consumesMove(file, count, removed, program) {
 }
 
 /** Permit only a one-way move of the same rebuild to its own main package. */
-function compareRebuild(paths, before, after) {
+function compareRebuild(paths, before, after, program) {
   const previous = rebuildPath(before, paths);
   const file = rebuildPath(after, paths);
   const count = before[previous].count;
@@ -446,9 +448,14 @@ function compareRebuild(paths, before, after) {
   if (file !== paths[1] || count !== after[file].count) return problem;
   if (existsSync(previous) || !existsSync(file) || readAtBase(file) !== undefined) return problem;
   const original = readAtBase(previous);
-  if (original === undefined || !sameImplementation(original, readFileSync(file, 'utf8'))) {
+  if (original === undefined)
     return problem;
-  }
+  const request = {
+    previous, file, count, program, ledger: baselinePath, rebuild: true, isRead: isWholeStreamCall,
+  };
+  const current = readFileSync(file, 'utf8');
+  if (!sameRebuildMove(request, original, current))
+    return problem;
 }
 
 /** The route keeps its HTTP handlers and loses both reads to one new file. */
@@ -473,7 +480,7 @@ function compareWithBase(baseline, program) {
   const problems = [];
   const permissions = permissionReads(before.known, baseline.known, removed, problems);
   for (const paths of rebuildFiles) {
-    const problem = compareRebuild(paths, before.rebuild, baseline.rebuild);
+    const problem = compareRebuild(paths, before.rebuild, baseline.rebuild, program);
     if (problem) problems.push(problem);
   }
   for (const [file, count] of Object.entries(baseline.known)) {

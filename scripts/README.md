@@ -47,6 +47,9 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  A [rebuild](whole-stream-rebuild.test.mjs) can move only once to its own
+  main package. Check its separate allowance at every revision, even if a later
+  commit restores the file. The old and new paths must change in the same commit.
   For [Memory](whole-stream-memory.mjs), verify the extracted access types in
   the commit that moved the reader. That commit must move the reviewed
   contract once and delete its old path. A later type change cannot repair

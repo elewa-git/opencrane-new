@@ -79,15 +79,21 @@ export function committedModelBuilder(original, remainder, builder)
   return sameImplementation(original, parent) && sameImplementation(remainder, remaining);
 }
 
-/** Use the recorded allowance at each commit, including changes to the ledger alone. */
-function allowances(commit, ledger)
+/** Keep ordinary reads and rebuilds separate even when they have the same count. */
+function allowances(commit, ledger, rebuild = false)
 {
   if (!ledgers.has(commit))
   {
     const text = git(['show', commit + ':' + ledger]);
-    ledgers.set(commit, JSON.parse(text).known);
+    ledgers.set(commit, JSON.parse(text));
   }
-  return ledgers.get(commit);
+  const entries = ledgers.get(commit);
+  if (!rebuild)
+    return entries.known;
+  const counts = Object.create(null);
+  for (const [file, entry] of Object.entries(entries.rebuild))
+    counts[file] = entry.count;
+  return counts;
 }
 
 /** Only the current file may hold the recorded reads at a given revision. */
@@ -104,7 +110,7 @@ function oneOwner(known, paths, owner, count)
 /** Require every allowance to change hands in the same commit as its source. */
 function sameCount(request, base, transfers)
 {
-  const { ledger, count } = request;
+  const { ledger, count, rebuild } = request;
   let owner = transfers[0].previous;
   const paths = new Set([owner]);
   const destinations = new Map();
@@ -113,19 +119,19 @@ function sameCount(request, base, transfers)
     paths.add(transfer.file);
     destinations.set(transfer.move, transfer);
   }
-  if (!oneOwner(allowances(base, ledger), paths, owner, count))
+  if (!oneOwner(allowances(base, ledger, rebuild), paths, owner, count))
     return false;
   for (const revision of revisions(base, ledger))
   {
     const transfer = destinations.get(revision);
     if (transfer)
     {
-      const before = allowances(revision + '^', ledger);
+      const before = allowances(revision + '^', ledger, rebuild);
       if (transfer.previous !== owner || !oneOwner(before, paths, owner, count))
         return false;
       owner = transfer.file;
     }
-    if (!oneOwner(allowances(revision, ledger), paths, owner, count))
+    if (!oneOwner(allowances(revision, ledger, rebuild), paths, owner, count))
       return false;
   }
   return owner === request.file;
@@ -371,6 +377,31 @@ function ownershipChanges(base, previous, file)
   if (!changes)
     return [];
   return changes.split('\n');
+}
+
+/** Verify a single rebuild transfer and preserve each call through subsequent edits. */
+export function sameRebuildMove(request, original, current)
+{
+  const base = baseCommit();
+  const { previous, file } = request;
+  const moves = ownershipChanges(base, previous, file);
+  if (!moves.length)
+    return sameImplementation(original, current);
+  if (moves.length !== 1)
+    return false;
+  const [move] = moves;
+  const changes = movedPaths(move);
+  if (changes.get(previous) !== 'D' || changes.get(file) !== 'A')
+    return false;
+  const parent = readAtRevision(previous, move + '^');
+  const content = readAtRevision(file, move);
+  if (parent === undefined || content === undefined)
+    return false;
+  if (!sameImplementation(original, content) || !sameImplementation(parent, content))
+    return false;
+  const versions = [move, ...revisions(move, file)];
+  const transfer = { move, previous, file, content, versions };
+  return sameCount(request, base, [transfer]) && sameReads(request, base, [transfer]);
 }
 
 /** Six readers returned to their original locations. Reports has always stayed in chat. */
