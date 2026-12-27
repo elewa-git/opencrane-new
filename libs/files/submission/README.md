@@ -3,7 +3,7 @@
 ## What this is
 
 Check incoming files and record uploads, refusals and deliveries in the chat.
-In the [Files domain](../README.md), this package inspects the contents and
+In the [Files domain](../README.md), this package requests inspection and
 checks the virus scan before Server stores a file. A familiar filename can
 hide another format.
 
@@ -13,7 +13,7 @@ hide another format.
 and calls [uploadFile](src/upload.ts). The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 and [assistant uploads](../../../apps/server/src/files/artifacts.ts) use the
 same checks. [Server](../../../apps/server/src/files/inspection/README.md) starts a worker
-thread that runs the format checks in this package.
+thread that runs the [format checks](../inspection/README.md).
 [The scanner client](src/scanner.ts) sends the bytes to the separate
 [ClamAV service](../../../infra/clamav/service.mjs) over HTTPS.
 
@@ -28,10 +28,10 @@ before declaring the service ready.
 ```mermaid
 flowchart LR
   server["apps/server<br/>upload routes"] -.-> submission["libs/files/submission<br/>checks and uploads"]
-  setup["Development stack<br/>scanner check"] -.-> submission
   submission -.-> chat["libs/conversations<br/>chat participation"]
   submission -.-> store["libs/event-store<br/>saved upload results"]
-  submission -->|checks file format| worker["Worker thread<br/>document inspection"]
+  submission -->|requests format| worker["Server worker<br/>document inspection"]
+  worker -.-> parser["libs/files/inspection<br/>file parsers"]
   submission -->|sends bytes over HTTPS| scanner["ClamAV<br/>virus checks"]
   submission -->|stores accepted files| storage["MinIO<br/>private file storage"]
 ```
@@ -40,8 +40,7 @@ flowchart LR
 
 - Check who may upload or deliver a file and recognise an earlier attempt.
 - Check that an assistant's file matches the size and digest in its report.
-- Check the contents against the supported formats and filename.
-- Limit how much memory and time a document reader can use.
+- Ask the worker to check the contents before sending the bytes for scanning.
 - Match a scan result to the submitted bytes and the approved virus list.
 - Distinguish a refused file from a service outage.
 
@@ -83,7 +82,7 @@ const fileId = uploadIdentity('example', 'team-chat', 'member', 'request-1');
 
 ## Where to read more
 
-- [The domain map](../../../docs/architecture/areas.md#files) separates submission, delivery and storage.
-- [Source guide](src/README.md) locates the parser, scanner and refusal codes.
+- [The domain map](../../../docs/architecture/areas.md#files) describes the file packages.
+- [Source guide](src/README.md) explains how Server submits an upload.
 - [Inspection and scan contracts](README.robot.md) give the limits and settings.
 - [Upload API](../../../docs/architecture/upload-api.md) lists the reasons for refusals.

@@ -7,8 +7,9 @@ checking access. The result describes saved uploads and contains no file bytes.
 ## Package contracts
 
 - [Submission](../submission/README.robot.md) provides `scanFile`,
-  `ScanVerdict`, `FileRefusal`, `FileUnavailable`, `inspectionReason`,
+  `ScanVerdict`, `FileRefusal`, `FileUnavailable`,
   `isDependencyOutage` and `parseFileInput`.
+- [Inspection](../inspection/README.robot.md) provides `inspectionReason`.
 - [Storage](../storage/README.robot.md) provides `storageClient`. It imports
   `FileUnavailable` directly from Submission so all callers see the same class.
 

@@ -8,8 +8,6 @@
   "exports": {
     "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
-    "./format": "./src/types-worker.ts",
-    "./inspection-refusal": "./src/inspection-refusal.ts",
     "./options": "./src/options.types.ts",
     "./upload": "./src/upload.ts",
     "./refusals": "./src/refusals.ts",
@@ -27,13 +25,7 @@
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-files": "0.1.0",
-    "cfb": "1.2.2",
-    "fast-xml-parser": "5.11.2",
-    "file-type": "21.3.4",
-    "yauzl": "3.4.0",
+    "@opencrane/files-inspection": "0.1.0",
     "zod": "4.6.6"
-  },
-  "devDependencies": {
-    "@types/yauzl": "2.10.3"
   }
 }

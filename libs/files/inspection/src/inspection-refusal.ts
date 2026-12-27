@@ -1,3 +1,4 @@
+/** @file Pass a fixed refusal code from the inspection worker to the upload handler. */
 import { z } from 'zod';
 
 const inspectionCause = z.object({ reason: z.enum([
@@ -6,7 +7,9 @@ const inspectionCause = z.object({ reason: z.enum([
 ]) });
 type InspectionReason = z.infer<typeof inspectionCause>['reason'];
 
+/** Reject a file with a reason that survives transfer between worker threads. */
 export class InspectionRefusal extends Error {
+  /** Give the uploader a safe explanation without sharing the parser's error. */
   readonly reason: InspectionReason;
 
   /** Keep the reason available when the worker copies the error. */

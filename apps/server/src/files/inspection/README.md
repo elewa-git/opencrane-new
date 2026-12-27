@@ -6,8 +6,9 @@ before sending the bytes to the virus scanner.
 ## What it is responsible for
 
 Give uploads, screenshots and assistant files the same inspection settings.
-[Files](../../../../../libs/files/submission/README.md) decides which formats
-to accept and records the result in the conversation.
+[Inspection](../../../../../libs/files/inspection/README.md) decides which formats
+to accept. [Submission](../../../../../libs/files/submission/README.md) records
+the result in the conversation.
 
 ## Main files
 
@@ -15,7 +16,7 @@ to accept and records the result in the conversation.
 operation and to [assistant publications](../artifacts.ts).
 [The launcher](inspect-file.ts) caps the worker heap and waits for shutdown.
 [The worker](types-worker.ts) validates the input and runs the
-[format checks](../../../../../libs/files/submission/src/types-worker.ts).
+[format checks](../../../../../libs/files/inspection/src/types-worker.ts).
 [The startup message](inspection-messages.ts) begins the inspection deadline.
 After that, only the recognised media type or a safe failure crosses back to
 Server. Once shutdown starts, a late message cannot start another timer.

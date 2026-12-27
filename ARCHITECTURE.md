@@ -690,13 +690,17 @@ or public routes. [Conversations](libs/conversations/turns/src/agent-session.ts)
 checks the saved session before a turn, a credential request or a report.
 Server handles file publication when a report arrives. Only the three callers
 below supply bytes to [Files](libs/files/submission/src/upload.ts).
+[Server](apps/server/src/files/inspection/README.md) starts and stops the worker.
+Only that worker loads the [file parsers](libs/files/inspection/README.md).
+Submission imports the refusal codes separately.
 
 ```mermaid
 flowchart LR
   upload["Browser upload route"] --> submit["Files · submission"]
   capture["Screenshot route"] --> submit
   artifact["Computer artefact receiver"] --> submit
-  submit --> inspect["Files · inspection"]
+  submit -->|asks for format| worker["Server · worker thread"]
+  worker --> inspect["Files · inspection"]
   submit --> storage["Files · storage"]
   submit --> record["Record · append outcome"]
 ```

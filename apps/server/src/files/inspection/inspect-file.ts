@@ -4,7 +4,7 @@ import { Worker } from 'node:worker_threads';
 
 import {
   InspectionRefusal, inspectionReason,
-} from '@opencrane/files-submission/inspection-refusal';
+} from '@opencrane/files-inspection/refusal';
 
 import { inspectionReady } from './inspection-messages.ts';
 

@@ -138,16 +138,16 @@ apps/server/src/computers/writer-lease.ts,Move,libs/computers/viewing/src/contro
 apps/server/src/effects/routes.ts,Split,apps/server/src/effects/ + libs/models/main/src/budgets/settlement/,Models and spending / Budget and settlement,0,Keep effect routes. Share settlement evidence and resolution operations with accounting.
 apps/server/src/egress/domains.ts,Split,libs/admin/permissions/src/egress/ + libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/files/artifacts.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,Keep WebSocket retrieval in Server. Pass the bytes to the same submission operation as browser uploads.
-apps/server/src/files/commands.ts,Move,libs/files/submission/src/,Files / Submission,1,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/commands.ts,Move,libs/files/submission/src/,Files / Submission,1,"Check conversation access and conditionally record the file outcome."
 apps/server/src/files/delivery.ts,Keep,apps/server/src/files/,App wiring,0,Keep socket transfer and acknowledgement in the process that owns the connection.
-apps/server/src/files/inspection-refusal.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/inspection-refusal.ts,Move,libs/files/inspection/src/,Files / Inspection,0,"Recognise safe refusal codes across the worker boundary."
 apps/server/src/files/list.ts,Move,libs/files/delivery/src/,Files / Delivery,0,Check that the list is ready to serve before delivery.
 apps/server/src/files/refusals.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/routes.ts,Split,apps/server/src/files/ + libs/files/submission/src/,Files / Submission,0,"Keep Fastify and body handling. Extract findPreviousUpload, uploadIdentity and uploadFile for all three callers."
 apps/server/src/files/scanner.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
 apps/server/src/files/storage.ts,Move,libs/files/storage/src/,Files / Storage,0,Move the storage client with its public types. Update backup and restore consumers.
-apps/server/src/files/types-worker.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
-apps/server/src/files/types.ts,Move,libs/files/submission/src/,Files / Submission,0,"Own upload identity, inspection, refusal and the conditional file command. Move the inspection worker with its launcher."
+apps/server/src/files/types-worker.ts,Move,libs/files/inspection/src/,Files / Inspection,0,"Keep the worker entry point in Server. Inspect the bytes inside the worker."
+apps/server/src/files/types.ts,Move,libs/files/submission/src/,Files / Submission,0,"Give submission only the storage and scan operations it needs."
 apps/server/src/integrations/access-changes.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,4,"Keep Fastify handling in Server. Own the tool policy, its explanation and related change records."
 apps/server/src/integrations/access-explanation.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,1,"Own the tool policy, its explanation and related change records."
 apps/server/src/integrations/access-reads.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,1,"Keep Fastify handling in Server. Own the tool policy, its explanation and related change records."

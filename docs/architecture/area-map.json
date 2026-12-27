@@ -376,6 +376,12 @@
           ]
         },
         {
+          "name": "Inspection",
+          "paths": [
+            "libs/files/inspection/src/"
+          ]
+        },
+        {
           "name": "Storage",
           "paths": [
             "libs/files/storage/src/"

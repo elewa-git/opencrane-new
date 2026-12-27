@@ -7,7 +7,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts';
-import { inspectionReason } from './inspection-refusal.ts';
+import { inspectionReason } from '@opencrane/files-inspection/refusal';
 import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
 
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;

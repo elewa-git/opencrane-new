@@ -1,6 +1,6 @@
 /** @file Give file operations one set of safe refusals and dependency errors. */
 import { z } from 'zod';
-import type { InspectionRefusal } from './inspection-refusal.ts';
+import type { InspectionRefusal } from '@opencrane/files-inspection/refusal';
 
 /** Refuse access without revealing whether a requested file exists. */
 export const conversationRefused = 'conversation_refused';

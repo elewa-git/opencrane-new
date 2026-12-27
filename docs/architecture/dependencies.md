@@ -82,7 +82,9 @@ flowchart TB
 
 The [file submission operation](../../libs/files/submission/src/upload.ts) now
 serves all three callers. They share the checks for a repeated upload. Only the
-HTTP handler registers a route. Chat also takes the private provider settings
+HTTP handler registers a route. Server starts a worker for each inspection.
+Only that worker imports [the document parser](../../libs/files/inspection/src/types-worker.ts).
+Chat also takes the private provider settings
 from [Models](../../libs/models/main/src/admission/chatgpt/verification-options.types.ts).
 
 ```mermaid
@@ -96,6 +98,8 @@ flowchart LR
   routes["Server · file routes"] --> upload["Files · submission"]
   artefacts["Server · assistant files"] --> upload
   screenshots["Server · screenshots"] --> upload
+  upload -->|calls supplied inspector| worker["Server · inspection worker"]
+  worker --> parser["Files · inspection"]
   chat["Server · chat options"] --> settings["Private verification settings"]
   providers["Server · provider routes"] --> settings
 ```

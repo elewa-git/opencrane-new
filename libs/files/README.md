@@ -10,10 +10,11 @@ making the attachment available.
 ## Where it fits
 
 The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
-a file. Three packages help the server and the recovery tools handle its contents.
+a file. These packages help the server and the recovery tools handle its contents.
 
 - [Delivery](delivery/README.md) matches each request to an upload the member can see.
-- [Submission](submission/README.md) inspects documents and verifies the scan
+- [Inspection](inspection/README.md) identifies file contents in a worker started by Server.
+- [Submission](submission/README.md) checks the upload and verifies the scan
   returned by the [ClamAV service](../../infra/clamav/service.mjs).
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
 
@@ -26,12 +27,11 @@ because replaying events cannot recreate the original bytes.
 flowchart LR
   server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
   backup["infra/package<br/>backup and restore"] -.-> storage["Storage"]
+  server -.->|runs in a worker| inspection["File inspection"]
   server -.-> storage
-  files -.-> submission["Submission"]
   submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
-  server -.->|checks access and saves the result| submission
-  submission -.-> chat["Conversations<br/>session membership"]
+  server -.->|checks access and saves the result| submission["Submission"]
   submission -->|records the upload result| history["NATS JetStream<br/>conversation history"]
 ```
 
