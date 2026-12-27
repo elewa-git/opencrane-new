@@ -1,29 +1,51 @@
+/** @file Check delegated model calls before spending and keep public native calls disabled. */
+
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
+
+import { nativeDelegationTask } from '@opencrane/events-computers/delegation';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz/client';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
-import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
-  requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
-import { decisionActivity } from './decision-activity.ts';
-import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz/checks/turn-binding-check';
-import type { Computer, NativeReservation, NativeTurn, SignedTurn } from './native-call.types.ts';
-import type { BudgetActor } from './budgets/actor.ts';
+import {
+  requireCurrentComputer,
+  requireTurnDelegation,
+} from '@opencrane/authz/checks/turn-binding-check';
 import { priceTableId } from '@opencrane/models-pricing';
+
+import {
+  admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
+  requireRootActivity, requireSavedAdmission,
+} from './admission/descendant-admission.ts';
+import { decisionActivity } from './decision-activity.ts';
+import type {
+  Computer, NativeReservation, NativeTurn, SignedTurn,
+} from './native-call.types.ts';
+import type { BudgetActor } from './budgets/actor.ts';
 import { requestSchema } from './admission/model-request.ts';
 import { grantModelCall } from './call-retry.ts';
 
-type Start = ReturnType<typeof computerTurnStartedDataSchema.parse>;
-type Descendant = Extract<Start, { task: 'native_descendant' }>;
+const claimsRefusedMessage = 'Descendant claim refused';
+const recordRefusedMessage = 'Descendant record refused';
+const requestRefusedMessage = 'Descendant request refused';
 
-export class NativeDelegationDisabled extends Error {
-  constructor() {
+type Start = ReturnType<typeof computerTurnStartedDataSchema.parse>;
+type Descendant = Extract<Start, { task: typeof nativeDelegationTask }>;
+
+/** Deny an otherwise valid delegated call until native delivery is enabled. */
+export class NativeDelegationDisabled extends Error
+{
+  /** Keep the public refusal independent of the claims that were checked. */
+  constructor()
+  {
     super('Native delegation is disabled');
   }
 }
 
-function requireClaims(computer: Computer, turn: SignedTurn, binding: Descendant) {
+/** Match the signed turn and current Computer with the original saved delegation. */
+function requireClaims(computer: Computer, turn: SignedTurn, binding: Descendant)
+{
   const expected = { turn: binding.turnId, thread: binding.threadId,
     conversation: binding.conversationId, requester: binding.requesterId,
     assistant: binding.assistantId, task: binding.task, model: binding.model,
@@ -33,12 +55,12 @@ function requireClaims(computer: Computer, turn: SignedTurn, binding: Descendant
     'model', 'providerId', 'bindingSequence', 'sharingClass'] as const;
   for (const field of fields) {
     if (turn[field] !== expected[field]) {
-      throw new Error('Descendant claim refused');
+      throw new Error(claimsRefusedMessage);
     }
   }
   if (computer.assistant !== binding.assistantId || computer.computer !== binding.computerId ||
       computer.generation !== binding.generation) {
-    throw new Error('Descendant claim refused');
+    throw new Error(claimsRefusedMessage);
   }
   if (!binding.scopes.models.includes(turn.model)) {
     throw new Error('Descendant model scope refused');
@@ -46,36 +68,44 @@ function requireClaims(computer: Computer, turn: SignedTurn, binding: Descendant
 }
 
 /** Check saved identity, root activity and current access before refusing native calls. */
-export async function checkNativeCall(store: EventStore, access: Binding, checked: NativeTurn): Promise<void> {
+export async function checkNativeCall(store: EventStore, access: Binding,
+  checked: NativeTurn): Promise<void>
+{
   const { turn } = checked;
   requireTurnDelegation(turn);
-  if (turn.task !== 'native_descendant') return;
+  if (turn.task !== nativeDelegationTask)
+    return;
   await prepareNativeCall(store, access, checked);
   throw new NativeDelegationDisabled();
 }
 
-async function prepareNativeCall(store: EventStore, access: Binding, checked: NativeTurn) {
+/** Recheck the original turn, its delegation chain and current access within one deadline. */
+async function prepareNativeCall(store: EventStore, access: Binding, checked: NativeTurn)
+{
   const { computer, turn, computerSequence, started, deadline } = checked;
   requireTurnDelegation(turn);
-  if (turn.task !== 'native_descendant') {
-    throw new Error('Descendant claim refused');
+  if (turn.task !== nativeDelegationTask) {
+    throw new Error(claimsRefusedMessage);
   }
   const silo = access.silo;
   const delegationId = turn.delegation.at(-1)!;
   const agreement = await readDescendantAgreement(store, silo, computer.assistant,
     delegationId, deadline);
   const binding = computerTurnStartedDataSchema.parse(agreement.admission.event.data);
-  if (binding.task !== 'native_descendant') {
-    throw new Error('Descendant record refused');
+  if (binding.task !== nativeDelegationTask) {
+    throw new Error(recordRefusedMessage);
   }
   requireClaims(computer, turn, binding);
-  function take(summary: Parameters<typeof requireRoot>[0]) {
+  /** Keep a separate copy while later Computer records are being applied. */
+  function take(summary: Parameters<typeof requireRoot>[0])
+  {
     return structuredClone(summary);
   }
   const summary = await readStreamSummary(store, silo, `computer-${computer.assistant}`,
     admissions, deadline, take);
   const saved = summary.descendants.get(delegationId);
-  if (!saved || saved.closed) throw new Error('Descendant record refused');
+  if (!saved || saved.closed)
+    throw new Error(recordRefusedMessage);
   requireSavedAdmission(agreement.admission, saved.start.event);
   requireRoot(summary, binding);
   requireParent(summary, binding);
@@ -101,15 +131,16 @@ async function prepareNativeCall(store: EventStore, access: Binding, checked: Na
 
 /** Recover one internal call's permit and decision, then admit its send once. */
 export async function reserveNativeCall(actor: BudgetActor, store: EventStore, access: Binding,
-  checked: NativeTurn, reservation: NativeReservation) {
+  checked: NativeTurn, reservation: NativeReservation)
+{
   const { turn } = checked;
   const { raw, callId, allow } = reservation;
   if (actor.silo !== access.silo) {
-    throw new Error('Descendant claim refused');
+    throw new Error(claimsRefusedMessage);
   }
   const body = nativeRequest(raw);
   if (body.model !== turn.model) {
-    throw new Error('Descendant request refused');
+    throw new Error(requestRefusedMessage);
   }
   const { binding, fresh } = await prepareNativeCall(store, access, checked);
   const call = { model: binding.model!, priceTableId, providerId: binding.providerId,
@@ -126,11 +157,13 @@ export async function reserveNativeCall(actor: BudgetActor, store: EventStore, a
   return grantModelCall(actor, call, raw, fresh, undefined, allow, native);
 }
 
-function nativeRequest(raw: string) {
+/** Validate a native request without exposing its contents in a refusal. */
+function nativeRequest(raw: string)
+{
   try {
     return requestSchema.parse(JSON.parse(raw));
   } catch {
     // Keep request contents out of errors, including malformed JSON and extra fields.
-    throw new Error('Descendant request refused');
+    throw new Error(requestRefusedMessage);
   }
 }
