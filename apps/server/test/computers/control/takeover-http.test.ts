@@ -1,11 +1,10 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import * as crypto from 'node:crypto';
 import { createHmac } from 'node:crypto';
 import { Duplex, PassThrough } from 'node:stream';
+import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
-import { nextBinaryMessage, recordLeaseNotices } from '../../support/viewing/viewer-messages.ts';
-import * as crypto from 'node:crypto';
 import * as access from '@opencrane/conversations/access';
 import { encodeSession } from '@opencrane/auth/session';
 import { computerSummary } from '@opencrane/auth/computer-summary';
@@ -17,10 +16,58 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz/members';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
+import { nextBinaryMessage, recordLeaseNotices } from '../../support/viewing/viewer-messages.ts';
 import { socketClose } from '../../support/sockets/socket-close.ts';
 import { buildServer, buildProductionServer } from '../../../src/server.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import { takeoverProbe } from '../../support/desktop/takeover-probe.ts';
+import {
+  chatSubject, computerSubject, controlRequested, controlTimeout, ControlPhase, TakeoverRecord,
+} from './examples.ts';
+
+/** Keep wire examples independent of the code that grants control and records refusals. */
+const accountExamples = {
+  Author: 'alice',
+  Reader: 'bob',
+  Organisation: 'org-test',
+  Human: 'human',
+  Person: 'person',
+  Member: 'member',
+} as const;
+
+const chatExamples = {
+  Original: 'chat',
+  Text: 'text',
+  Session: 'agent_session',
+  Direct: 'direct',
+  Group: 'group',
+} as const;
+
+const scopeExamples = { Current: 'this_conversation', Other: 'other_work' } as const;
+const controlExamples = {
+  None: 'none',
+  Refused: 'refused',
+  NotApplicable: 'not_applicable',
+  Conflict: 'conflict',
+  Unavailable: 'unavailable',
+} as const;
+
+const refusalExamples = {
+  Access: 'access_refused',
+  Requester: 'requester_only',
+  Conflict: 'control_conflict',
+} as const;
+
+const auditExamples = {
+  Requester: 'Only the requester may take control',
+  Conflict: 'Control request conflicts with saved state',
+} as const;
+
+const methodExamples = { Get: 'GET', Post: 'POST' } as const;
+const authorSubject = 'member-alice';
+const desktopResource = 'shared_desktop';
+const refusalRecord = 'takeover.refused';
+const appendExamples = { Saved: 'appended', Conflict: 'conflict' } as const;
 
 /** Keep private references optional so the tests can check precisely who can see them. */
 const statusReply = z.strictObject({
@@ -48,17 +95,20 @@ let desktopCalls = 0;
 vi.mock('node:crypto', { spy: true });
 
 const cookies = new Map<string, string>();
-function noDesktop(): Promise<never> {
+function noDesktop(): Promise<never>
+{
   desktopCalls++;
   return Promise.reject(new Error('No desktop expected'));
 }
-async function cleanup() {
+async function cleanup()
+{
   vi.restoreAllMocks();
   await app?.close();
   await fixture?.close();
 }
 afterEach(cleanup);
-async function setup(requestsEnabled = true, open: Parameters<typeof viewFixture>[0] = noDesktop) {
+async function setup(requestsEnabled = true, open: Parameters<typeof viewFixture>[0] = noDesktop)
+{
   fixture = await viewFixture(open);
   desktopCalls = 0;
   cookies.clear();
@@ -66,19 +116,22 @@ async function setup(requestsEnabled = true, open: Parameters<typeof viewFixture
   const liveView = { ...chat, open };
   const options = { chat, liveView, audit: chat, takeoverRequestsEnabled: requestsEnabled };
   app = buildServer(fixture.config, options);
-  const message = await fixture.append('conversation-chat', 'message.posted', {
-    conversationId: 'chat', authorId: 'alice', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text',
+  const message = await fixture.append(chatSubject, 'message.posted', {
+    conversationId: 'chat', authorId: 'alice', authorKind: accountExamples.Human,
+    utterance: 'Saved conversation prose', contentType: chatExamples.Text,
   });
-  await fixture.append(grantStream('shared_desktop', 'desktop'), 'grant.given', {
-    resourceType: 'shared_desktop', resourceId: 'desktop', granteeId: 'alice',
-    granteeKind: 'member', grantedBy: 'owner',
+  await fixture.append(grantStream(desktopResource, 'desktop'), 'grant.given', {
+    resourceType: desktopResource, resourceId: 'desktop', granteeId: 'alice',
+    granteeKind: accountExamples.Member, grantedBy: 'owner',
   }, true);
   body = { commandId: 'control-one', requesterEventId: message.id, generation: 1 };
   // Keep response checks independent of CPU delays during short access checks.
-  vi.spyOn(performance, 'now').mockReturnValue(performance.now());
+  const steadyClock = vi.spyOn(performance, 'now');
+  steadyClock.mockReturnValue(performance.now());
 }
-function headers(member = 'alice', conversation = 'chat', orgId = 'org-test') {
+function headers(member: string = accountExamples.Author,
+  conversation: string = chatExamples.Original, orgId: string = accountExamples.Organisation)
+{
   const config = fixture.config;
   const session = { sub: member, orgId, roles: [], authTime: 1,
     exp: Math.floor(Date.now() / 1000) + 300 };
@@ -96,31 +149,41 @@ function headers(member = 'alice', conversation = 'chat', orgId = 'org-test') {
 /** Permit the extra field used to check strict request validation. */
 type SubmittedRequest = typeof body & { extra?: boolean };
 
-function post(payload: SubmittedRequest = body, member = 'alice', conversation = 'chat') {
-  const request = { method: 'POST' as const, url: `/api/conversations/${conversation}/takeover`,
+function post(payload: SubmittedRequest = body,
+  member: string = accountExamples.Author, conversation: string = chatExamples.Original)
+{
+  const request = { method: methodExamples.Post, url: `/api/conversations/${conversation}/takeover`,
     headers: headers(member, conversation), payload: JSON.stringify(payload) };
   return app.inject({ ...request, headers: { ...request.headers, 'content-type': 'application/json' } });
 }
-async function disabledRequests() {
+async function disabledRequests()
+{
   await setup(false);
   const before = await fixture.nats.store.head();
   const response = await post();
-  expect(response.statusCode).toBe(503);
-  expect(await fixture.nats.store.head()).toBe(before);
-  expect(desktopCalls).toBe(0);
+  const disabledCode = expect(response.statusCode);
+  disabledCode.toBe(503);
+  const unchangedHead = expect(await fixture.nats.store.head());
+  unchangedHead.toBe(before);
+  const disabledDesktopCalls = expect(desktopCalls);
+  disabledDesktopCalls.toBe(0);
 }
 it('keeps HTTP requests switched off without saving intent', disabledRequests);
-function get(member = 'alice', conversation = 'chat', server = app) {
+function get(member: string = accountExamples.Author,
+  conversation: string = chatExamples.Original, server = app)
+{
   const request = { url: `/api/conversations/${conversation}/takeover`,
     headers: headers(member, conversation) };
   return server.inject(request);
 }
-async function participant() {
+async function participant()
+{
   await fixture.append('participation-chat', 'participant.added', {
     conversationId: 'chat', participantId: 'bob', addedBy: 'alice',
   }, true);
 }
-async function checksHttpGuards() {
+async function checksHttpGuards()
+{
   await setup();
   const before = await fixture.nats.store.head();
   const url = '/api/conversations/chat/takeover';
@@ -136,136 +199,200 @@ async function checksHttpGuards() {
     { headers: valid, payload: '{', code: 400 },
   ];
   for (const entry of cases) {
-    const request = { method: 'POST' as const, url,
+    const request = { method: methodExamples.Post, url,
       headers: { ...entry.headers, 'content-type': 'application/json' }, payload: entry.payload };
-    expect((await app.inject(request)).statusCode).toBe(entry.code);
+    const guardCode = expect((await app.inject(request)).statusCode);
+    guardCode.toBe(entry.code);
   }
-  expect(await fixture.nats.store.head()).toBe(before);
-  expect((await post()).statusCode).toBe(202);
+  const unchangedHead = expect(await fixture.nats.store.head());
+  unchangedHead.toBe(before);
+  const validCode = expect((await post()).statusCode);
+  validCode.toBe(202);
 }
 it('checks session, Origin and chat-bound CSRF before strict JSON and intent', checksHttpGuards);
-async function readsEligibility() {
+async function readsEligibility()
+{
   await setup();
   await participant();
   const before = await fixture.nats.store.head();
   const alice = await get();
-  expect(alice.statusCode).toBe(200);
-  expect(statusReply.parse(alice.json())).toMatchObject({ status: 'none', controlPosition: 0, reason: 'none',
-    scope: 'this_conversation', eligibleActions: ['request'], csrf: headers()['x-csrf-token'] });
-  expect(statusReply.parse((await get('bob')).json())).toMatchObject({ eligibleActions: [] });
-  expect(statusReply.parse((await get('alice', 'chat', fixture.app)).json())).toMatchObject({ eligibleActions: [] });
-  expect(await fixture.nats.store.head()).toBe(before);
-  expect(desktopCalls).toBe(0);
+  const authorCode = expect(alice.statusCode);
+  authorCode.toBe(200);
+  const authorStatus = expect(statusReply.parse(alice.json()));
+  authorStatus.toMatchObject({
+    status: controlExamples.None, controlPosition: 0, reason: controlExamples.None,
+    scope: scopeExamples.Current, eligibleActions: ['request'], csrf: headers()['x-csrf-token'] });
+  const readerResponse = await get('bob');
+  const otherReaderStatus = expect(statusReply.parse(readerResponse.json()));
+  otherReaderStatus.toMatchObject({ eligibleActions: [] });
+  const disabledResponse = await get('alice', 'chat', fixture.app);
+  const disabledStatus = expect(statusReply.parse(disabledResponse.json()));
+  disabledStatus.toMatchObject({ eligibleActions: [] });
+  const readHead = expect(await fixture.nats.store.head());
+  readHead.toBe(before);
+  const readDesktopCalls = expect(desktopCalls);
+  readDesktopCalls.toBe(0);
   const refused = await post(body, 'bob');
-  expect(refused.statusCode).toBe(403);
-  expect(commandReply.parse(refused.json())).toEqual({ status: 'refused', reason: 'requester_only' });
-  expect(await fixture.nats.store.head('computer-assistant')).toBeLessThan(before);
+  const refusalCode = expect(refused.statusCode);
+  refusalCode.toBe(403);
+  const refusalBody = expect(commandReply.parse(refused.json()));
+  refusalBody.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Requester });
+  const computerHead = expect(await fixture.nats.store.head(computerSubject));
+  computerHead.toBeLessThan(before);
   await fixture.append('participation-chat', 'conversation.closed', {
     conversationId: 'chat', closedBy: 'alice',
   });
-  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
+  const closedResponse = await get();
+  const closedStatus = expect(statusReply.parse(closedResponse.json()));
+  closedStatus.toMatchObject({ eligibleActions: [] });
 }
 it('offers request only to the latest human author when requests are enabled', readsEligibility);
-async function retriesAndLostReplies() {
+async function retriesAndLostReplies()
+{
   await setup();
   await participant();
   const first = await post();
-  expect(first.statusCode).toBe(202);
+  const initialCode = expect(first.statusCode);
+  initialCode.toBe(202);
   const before = await fixture.nats.store.head();
-  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(first.json()));
-  expect(await fixture.nats.store.head()).toBe(before);
+  const repeatedResponse = await post();
+  const repeatedReply = expect(commandReply.parse(repeatedResponse.json()));
+  repeatedReply.toEqual(commandReply.parse(first.json()));
+  const retryHead = expect(await fixture.nats.store.head());
+  retryHead.toBe(before);
   for (const changed of [{ ...body, commandId: 'second-tab' },
     { ...body, requesterEventId: 'changed' }, { ...body, generation: 2 }]) {
-    expect((await post(changed)).statusCode).toBe(409);
+    const differentBinding = expect((await post(changed)).statusCode);
+    differentBinding.toBe(409);
   }
-  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(first.json()));
-  expect(statusReply.parse((await get()).json())).toMatchObject({ status: 'requested', commandId: body.commandId,
+  const recoveredResponse = await post();
+  const recoveredReply = expect(commandReply.parse(recoveredResponse.json()));
+  recoveredReply.toEqual(commandReply.parse(first.json()));
+  const requesterResponse = await get();
+  const requesterStatus = expect(statusReply.parse(requesterResponse.json()));
+  requesterStatus.toMatchObject({ status: ControlPhase.Requested, commandId: body.commandId,
     affectedTurnIds: [], eligibleActions: [] });
-  const bob = statusReply.parse((await get('bob')).json());
-  expect(bob['commandId']).toBeUndefined();
-  expect(bob['affectedTurnIds']).toBeUndefined();
-  expect((await get('outsider')).statusCode).toBe(403);
-  await fixture.append('conversation-chat', 'message.posted', {
-    conversationId: 'chat', authorId: 'alice', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text',
+  const bobResponse = await get('bob');
+  const bob = statusReply.parse(bobResponse.json());
+  const privateCommand = expect(bob['commandId']);
+  privateCommand.toBeUndefined();
+  const privateTurns = expect(bob['affectedTurnIds']);
+  privateTurns.toBeUndefined();
+  const outsiderCode = expect((await get('outsider')).statusCode);
+  outsiderCode.toBe(403);
+  await fixture.append(chatSubject, 'message.posted', {
+    conversationId: 'chat', authorId: 'alice', authorKind: accountExamples.Human,
+    utterance: 'Saved conversation prose', contentType: chatExamples.Text,
   });
-  expect((await post()).statusCode).toBe(409);
+  const staleRequest = expect((await post()).statusCode);
+  staleRequest.toBe(409);
 }
 it('recovers lost replies, hides private references and rejects changed retry bindings',
   retriesAndLostReplies);
-async function checksStateBeforeSaving() {
+async function checksStateBeforeSaving()
+{
   await setup();
   const before = await fixture.nats.store.head();
-  expect((await post({ ...body, generation: 2 })).statusCode).toBe(409);
+  const wrongGeneration = expect((await post({ ...body, generation: 2 })).statusCode);
+  wrongGeneration.toBe(409);
   body = { ...body, commandId: 'fresh-attempt' };
   const hidden = await get('outsider');
-  expect(hidden.statusCode).toBe(403);
-  await fixture.append('computer-assistant', 'computer.suspended', {
+  const outsiderCode = expect(hidden.statusCode);
+  outsiderCode.toBe(403);
+  await fixture.append(computerSubject, 'computer.suspended', {
     assistantId: 'assistant', computerId: 'desktop',
   });
   const suspended = await fixture.nats.store.head();
-  expect((await post()).statusCode).toBe(503);
-  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
-  expect(await fixture.nats.store.head()).toBe(suspended);
-  expect((await get('outsider')).body).toBe(hidden.body);
-  expect(suspended).toBeGreaterThan(before);
-  await fixture.append('computer-assistant', 'computer.ready', {
+  const suspendedRequest = expect((await post()).statusCode);
+  suspendedRequest.toBe(503);
+  const suspendedResponse = await get();
+  const suspendedActions = expect(statusReply.parse(suspendedResponse.json()));
+  suspendedActions.toMatchObject({ eligibleActions: [] });
+  const suspendedHead = expect(await fixture.nats.store.head());
+  suspendedHead.toBe(suspended);
+  const hiddenReply = expect((await get('outsider')).body);
+  hiddenReply.toBe(hidden.body);
+  const suspensionPosition = expect(suspended);
+  suspensionPosition.toBeGreaterThan(before);
+  await fixture.append(computerSubject, 'computer.ready', {
     assistantId: 'assistant', computerId: 'desktop', generation: 1,
   });
-  expect((await post()).statusCode).toBe(503);
-  expect(statusReply.parse((await get()).json())).toMatchObject({ eligibleActions: [] });
+  const restoredRequest = expect((await post()).statusCode);
+  restoredRequest.toBe(503);
+  const restoredResponse = await get();
+  const restoredActions = expect(statusReply.parse(restoredResponse.json()));
+  restoredActions.toMatchObject({ eligibleActions: [] });
 }
 it('rejects stale generations and unavailable computers without intent', checksStateBeforeSaving);
-async function removedMember() {
+async function removedMember()
+{
   await setup();
-  await fixture.append('member-alice', 'member.removed', { memberId: 'alice', removedBy: 'owner' });
-  await fixture.append('member-alice', 'member.invited', { memberId: 'alice',
-    invitationId: 'again', email: 'a@example.test', role: 'member', invitedBy: 'owner' });
-  expect(commandReply.parse((await post()).json())).toEqual({ status: 'refused', reason: 'access_refused' });
+  await fixture.append(authorSubject, 'member.removed', { memberId: 'alice', removedBy: 'owner' });
+  await fixture.append(authorSubject, 'member.invited', { memberId: 'alice',
+    invitationId: 'again', email: 'a@example.test', role: accountExamples.Member, invitedBy: 'owner' });
+  const deniedResponse = await post();
+  const deniedRequest = expect(commandReply.parse(deniedResponse.json()));
+  deniedRequest.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
   const response = await get();
-  expect(response.statusCode).toBe(403);
-  expect(commandReply.parse(response.json())).toEqual({ status: 'refused', reason: 'access_refused' });
+  const deniedCode = expect(response.statusCode);
+  deniedCode.toBe(403);
+  const deniedReply = expect(commandReply.parse(response.json()));
+  deniedReply.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
 }
 it('refuses removed then reinvited members without control fields', removedMember);
-async function otherChat() {
+async function otherChat()
+{
   await fixture.append('conversation-other', 'conversation.created', {
-    conversationId: 'other', assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session',
+    conversationId: 'other', assistantId: 'assistant', createdBy: 'alice', mode: chatExamples.Session,
   }, true);
   const message = await fixture.append('conversation-other', 'message.posted', {
-    conversationId: 'other', authorId: 'alice', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text',
+    conversationId: 'other', authorId: 'alice', authorKind: accountExamples.Human,
+    utterance: 'Saved conversation prose', contentType: chatExamples.Text,
   });
   return { ...body, commandId: 'other-command', requesterEventId: message.id };
 }
-async function competingRequests(sameCommand: boolean) {
+async function competingRequests(sameCommand: boolean)
+{
   await setup();
   const other = await otherChat();
-  if (sameCommand) other.commandId = body.commandId;
+  if (sameCommand)
+    other.commandId = body.commandId;
   const append = fixture.nats.store.append.bind(fixture.nats.store);
   const both = Promise.withResolvers<void>();
   let arrivals = 0;
-  async function together(command: AppendCommand) {
+  async function together(command: AppendCommand)
+  {
     arrivals++;
-    if (arrivals === 2) both.resolve();
+    if (arrivals === 2)
+      both.resolve();
     await both.promise;
     return append(command);
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementation(together);
+  const concurrentWrites = vi.spyOn(fixture.nats.store, 'append');
+  concurrentWrites.mockImplementation(together);
   const responses = await Promise.all([post(), post(other, 'alice', 'other')]);
-  function code(response: typeof responses[number]) { return response.statusCode; }
-  const codes = responses.map(code);
-  expect(codes.sort()).toEqual([202, 409]);
-  let intents = 0;
-  for await (const row of fixture.nats.store.readStream('computer-assistant')) {
-    if (row.event.type === 'takeover.requested') intents++;
+  function code(response: typeof responses[number])
+  {
+    return response.statusCode;
   }
-  expect(intents).toBe(1);
+  const codes = responses.map(code);
+  const sortedCodes = expect(codes.sort());
+  sortedCodes.toEqual([202, 409]);
+  let intents = 0;
+  for await (const row of fixture.nats.store.readStream(computerSubject)) {
+    if (row.event.type === TakeoverRecord.Requested)
+      intents++;
+  }
+  const requestCount = expect(intents);
+  requestCount.toBe(1);
   const retry = responses[0].statusCode === 202 ? await post() : await post(other, 'alice', 'other');
-  expect(retry.statusCode).toBe(202);
+  const retryCode = expect(retry.statusCode);
+  retryCode.toBe(202);
 }
 it.each([false, true])('saves one intent for competing chats, same command id: %s',
   competingRequests);
-async function privateStatusAndRestart() {
+async function privateStatusAndRestart()
+{
   await setup();
   const other = await otherChat();
   await fixture.append('participation-other', 'participant.added', {
@@ -273,23 +400,30 @@ async function privateStatusAndRestart() {
   }, true);
   for (const [conversationId, turnId] of [['chat', body.requesterEventId],
     ['other', other.requesterEventId]] as const) {
-    await fixture.append('computer-assistant', 'computer.turn_started', {
+    await fixture.append(computerSubject, 'computer.turn_started', {
       assistantId: 'assistant', computerId: 'desktop', conversationId, turnId,
       threadId: conversationId, requesterId: 'alice', task: 'chat_turn',
     });
   }
   const hidden = await get('bob');
-  expect(hidden.statusCode).toBe(403);
-  expect((await post()).statusCode).toBe(202);
+  const hiddenCode = expect(hidden.statusCode);
+  hiddenCode.toBe(403);
+  const initialCode = expect((await post()).statusCode);
+  initialCode.toBe(202);
   const before = await fixture.nats.store.head();
   const first = await get();
   const expected = statusReply.parse(first.json());
-  expect(expected['affectedTurnIds']).toEqual([body.requesterEventId]);
+  const ownTurnIds = expect(expected['affectedTurnIds']);
+  ownTurnIds.toEqual([body.requesterEventId]);
   const readOther = await get('bob', 'other');
-  expect(statusReply.parse(readOther.json())).toMatchObject({ status: 'requested', scope: 'other_work' });
-  expect(readOther.body).not.toContain(body.requesterEventId);
-  expect(readOther.body).not.toContain(body.commandId);
-  expect((await get('bob')).body).toBe(hidden.body);
+  const otherConversationStatus = expect(statusReply.parse(readOther.json()));
+  otherConversationStatus.toMatchObject({ status: ControlPhase.Requested, scope: scopeExamples.Other });
+  const otherTurnId = expect(readOther.body).not;
+  otherTurnId.toContain(body.requesterEventId);
+  const otherCommandId = expect(readOther.body).not;
+  otherCommandId.toContain(body.commandId);
+  const hiddenStatus = expect((await get('bob')).body);
+  hiddenStatus.toBe(hidden.body);
   const chat = { ...fixture, store: fixture.nats.store, silo: 'test' };
   const second = buildServer(fixture.config, { chat, takeoverRequestsEnabled: true });
   try {
@@ -297,348 +431,476 @@ async function privateStatusAndRestart() {
     for (const server of [app, second]) {
       const response = await get('alice', 'chat', server);
       const actual = statusReply.parse(response.json());
-      expect(response.headers['cache-control']).toBe('no-store');
-      expect(actual['serverTime']).toEqual(expect.any(String));
+      const cachePolicy = expect(response.headers['cache-control']);
+      cachePolicy.toBe('no-store');
+      const reportedTime = expect(actual['serverTime']);
+      reportedTime.toEqual(expect.any(String));
       delete actual['serverTime'];
-      expect(actual).toEqual(expected);
+      const visibleStatus = expect(actual);
+      visibleStatus.toEqual(expected);
     }
   } finally {
     await second.close();
   }
-  expect(await fixture.nats.store.head()).toBe(before);
-  expect(desktopCalls).toBe(0);
+  const readHead = expect(await fixture.nats.store.head());
+  readHead.toBe(before);
+  const readDesktopCalls = expect(desktopCalls);
+  readDesktopCalls.toBe(0);
 }
 it('returns only own chat turns and stable status across repeated reads and another server',
   privateStatusAndRestart);
-async function avoidsConversationReads(method: 'GET' | 'POST') {
+const methods = [methodExamples.Get, methodExamples.Post] as const;
+
+async function avoidsConversationReads(method: typeof methods[number])
+{
   await setup();
   const read = fixture.nats.store.readStream.bind(fixture.nats.store);
   let checking = false;
-  async function* wrapped(...args: Parameters<typeof read>) {
-    if (args[0] === 'member-alice') checking = true;
+  async function* wrapped(...args: Parameters<typeof read>)
+  {
+    if (args[0] === authorSubject)
+      checking = true;
     if (checking && args[0].startsWith('conversation-')) {
       throw new Error('Conversation read inside access check');
     }
     yield* read(...args);
   }
-  vi.spyOn(fixture.nats.store, 'readStream').mockImplementation(wrapped);
-  const response = method === 'GET' ? await get() : await post();
-  expect(checking).toBe(true);
-  expect(response.statusCode, response.body).toBe(method === 'GET' ? 200 : 202);
+  const streamReads = vi.spyOn(fixture.nats.store, 'readStream');
+  streamReads.mockImplementation(wrapped);
+  const response = method === methodExamples.Get ? await get() : await post();
+  const accessChecked = expect(checking);
+  accessChecked.toBe(true);
+  const responseCode = expect(response.statusCode, response.body);
+  responseCode.toBe(method === methodExamples.Get ? 200 : 202);
 }
-it.each(['GET', 'POST'] as const)('%s loads conversation history before checking access',
+it.each(methods)('%s loads conversation history before checking access',
   avoidsConversationReads);
-async function laterMessageDuringAccess() {
+async function laterMessageDuringAccess()
+{
   await setup();
   const read = fixture.nats.store.readStream.bind(fixture.nats.store);
   let added = false;
-  async function* changed(...args: Parameters<typeof read>) {
+  async function* changed(...args: Parameters<typeof read>)
+  {
     yield* read(...args);
-    if (args[0] !== 'member-alice' || added) return;
+    if (args[0] !== authorSubject || added)
+      return;
     added = true;
-    await fixture.append('conversation-chat', 'message.posted', {
-      conversationId: 'chat', authorId: 'alice', authorKind: 'human',
-      utterance: 'Saved conversation prose', contentType: 'text',
+    await fixture.append(chatSubject, 'message.posted', {
+      conversationId: 'chat', authorId: 'alice', authorKind: accountExamples.Human,
+      utterance: 'Saved conversation prose', contentType: chatExamples.Text,
     });
   }
-  vi.spyOn(fixture.nats.store, 'readStream').mockImplementation(changed);
-  expect((await post()).statusCode).toBe(409);
-  expect(added).toBe(true);
+  const streamReads = vi.spyOn(fixture.nats.store, 'readStream');
+  streamReads.mockImplementation(changed);
+  const changedAccessCode = expect((await post()).statusCode);
+  changedAccessCode.toBe(409);
+  const messageAdded = expect(added);
+  messageAdded.toBe(true);
 }
 it('rejects a newer human request arriving during the access check', laterMessageDuringAccess);
-async function ordinaryChat(mode: 'direct' | 'group') {
+const ordinaryModes = [chatExamples.Direct, chatExamples.Group] as const;
+
+async function ordinaryChat(mode: typeof ordinaryModes[number])
+{
   await setup();
   const details = { conversationId: 'ordinary', mode, createdBy: 'alice',
     participantIds: ['alice', 'bob'] };
   await fixture.append('conversation-ordinary', 'conversation.created', details, true);
-  expect(statusReply.parse((await get('alice', 'ordinary')).json())).toMatchObject({
-    status: 'not_applicable', eligibleActions: [], controlPosition: 0,
+  const ordinaryResponse = await get('alice', 'ordinary');
+  const ordinaryStatus = expect(statusReply.parse(ordinaryResponse.json()));
+  ordinaryStatus.toMatchObject({
+    status: controlExamples.NotApplicable, eligibleActions: [], controlPosition: 0,
   });
 }
-it.each(['direct', 'group'] as const)('returns not_applicable for a %s chat', ordinaryChat);
-async function revokedDesktop() {
+it.each(ordinaryModes)('returns not_applicable for a %s chat', ordinaryChat);
+async function revokedDesktop()
+{
   await setup();
-  await fixture.append(grantStream('shared_desktop', 'desktop'), 'grant.revoked', {
-    resourceType: 'shared_desktop', resourceId: 'desktop', granteeId: 'alice', revokedBy: 'owner',
+  await fixture.append(grantStream(desktopResource, 'desktop'), 'grant.revoked', {
+    resourceType: desktopResource, resourceId: 'desktop', granteeId: 'alice', revokedBy: 'owner',
   });
   const response = await post();
-  expect(response.statusCode).toBe(403);
-  expect(commandReply.parse(response.json())).toEqual({ status: 'refused', reason: 'access_refused' });
+  const hiddenCode = expect(response.statusCode);
+  hiddenCode.toBe(403);
+  const hiddenStatus = expect(commandReply.parse(response.json()));
+  hiddenStatus.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Access });
 }
 it('reports a saved desktop access revocation as forbidden', revokedDesktop);
-async function retryAfterStateChanged(field: 'requesterEventId' | 'generation') {
+const bindingExamples = { Requester: 'requesterEventId', Generation: 'generation' } as const;
+const retryBindings = [bindingExamples.Requester, bindingExamples.Generation] as const;
+
+async function retryAfterStateChanged(field: typeof retryBindings[number])
+{
   await setup();
-  expect((await post()).statusCode).toBe(202);
+  const initialCode = expect((await post()).statusCode);
+  initialCode.toBe(202);
   const changed = { ...body };
-  if (field === 'requesterEventId') {
-    const message = await fixture.append('conversation-chat', 'message.posted', {
-      conversationId: 'chat', authorId: 'alice', authorKind: 'human',
-      utterance: 'Saved conversation prose', contentType: 'text',
+  if (field === bindingExamples.Requester) {
+    const message = await fixture.append(chatSubject, 'message.posted', {
+      conversationId: 'chat', authorId: 'alice', authorKind: accountExamples.Human,
+      utterance: 'Saved conversation prose', contentType: chatExamples.Text,
     });
     changed.requesterEventId = message.id;
   } else {
-    await fixture.append('computer-assistant', 'computer.claimed', {
+    await fixture.append(computerSubject, 'computer.claimed', {
       assistantId: 'assistant', computerId: 'desktop', sandboxUid: 'sandbox',
       generation: 2, tokenId: 'token:second',
     });
-    await fixture.append('computer-assistant', 'computer.ready', {
+    await fixture.append(computerSubject, 'computer.ready', {
       assistantId: 'assistant', computerId: 'desktop', generation: 2, podUid: 'second',
     });
     changed.generation = 2;
   }
-  expect((await post(changed)).statusCode).toBe(409);
+  const changedRequestCode = expect((await post(changed)).statusCode);
+  changedRequestCode.toBe(409);
 }
-it.each(['requesterEventId', 'generation'] as const)(
+it.each(retryBindings)(
   'rejects a changed retry %s even when it matches current state', retryAfterStateChanged);
 
-async function overlappingRetries() {
+async function overlappingRetries()
+{
   await setup();
   const append = fixture.nats.store.append.bind(fixture.nats.store);
   const both = Promise.withResolvers<void>();
   let arrivals = 0;
   const requestedAt = new Date('2026-01-01T00:00:00.000Z').toISOString();
-  async function together(command: AppendCommand) {
+  async function together(command: AppendCommand)
+  {
     arrivals++;
     // Keep both retries byte-for-byte identical so the saved append can answer both.
     const parsed = parseEventByType(command.event);
-    if (!parsed.success) throw new Error('Expected a valid takeover event');
+    if (!parsed.success)
+      throw new Error('Expected a valid takeover event');
     parsed.event.time = requestedAt;
     command.event = parsed.event;
-    if (arrivals === 2) both.resolve();
+    if (arrivals === 2)
+      both.resolve();
     await both.promise;
     return append(command);
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementation(together);
+  const concurrentWrites = vi.spyOn(fixture.nats.store, 'append');
+  concurrentWrites.mockImplementation(together);
   const responses = await Promise.all([post(), post()]);
-  expect(arrivals).toBe(2);
-  for (const response of responses) expect(response.statusCode).toBe(202);
-  expect(commandReply.parse(responses[0].json())).toEqual(commandReply.parse(responses[1].json()));
-  let intents = 0;
-  for await (const row of fixture.nats.store.readStream('computer-assistant')) {
-    if (row.event.type === 'takeover.requested') intents++;
+  const arrivalCount = expect(arrivals);
+  arrivalCount.toBe(2);
+  for (const response of responses) {
+    const acceptedCode = expect(response.statusCode);
+    acceptedCode.toBe(202);
   }
-  expect(intents).toBe(1);
+  const matchingReplies = expect(commandReply.parse(responses[0].json()));
+  matchingReplies.toEqual(commandReply.parse(responses[1].json()));
+  let intents = 0;
+  for await (const row of fixture.nats.store.readStream(computerSubject)) {
+    if (row.event.type === TakeoverRecord.Requested)
+      intents++;
+  }
+  const requestCount = expect(intents);
+  requestCount.toBe(1);
 }
 it('returns the same saved command and position for overlapping identical retries',
   overlappingRetries);
 
-async function csrfBeforeLookup(tokenKind: 'length' | 'shape' | 'unequal') {
+const tokenExamples = { Length: 'length', Shape: 'shape', Unequal: 'unequal' } as const;
+const firstHexDigit = 'a';
+const otherHexDigit = 'b';
+const tokenChanges = [tokenExamples.Length, tokenExamples.Shape, tokenExamples.Unequal] as const;
+
+async function csrfBeforeLookup(tokenKind: typeof tokenChanges[number])
+{
   await setup();
   const lookup = vi.spyOn(fixture.feed, 'memberId');
   const compare = vi.mocked(crypto.timingSafeEqual);
   compare.mockClear();
   const valid = headers();
-  let token = 'a'.repeat(63);
-  if (tokenKind === 'shape') token = 'z'.repeat(64);
-  if (tokenKind === 'unequal') {
-    const first = valid['x-csrf-token'][0] === 'a' ? 'b' : 'a';
+  let token = firstHexDigit.repeat(63);
+  if (tokenKind === tokenExamples.Shape)
+    token = 'z'.repeat(64);
+  if (tokenKind === tokenExamples.Unequal) {
+    const first = valid['x-csrf-token'][0] === firstHexDigit ? otherHexDigit : firstHexDigit;
     token = first + valid['x-csrf-token'].slice(1);
   }
-  const request = { method: 'POST' as const, url: '/api/conversations/chat/takeover',
+  const request = { method: methodExamples.Post, url: '/api/conversations/chat/takeover',
     headers: { ...valid, 'x-csrf-token': token }, payload: body };
   const response = await app.inject(request);
-  expect(response.statusCode).toBe(403);
-  expect(lookup).not.toHaveBeenCalled();
-  if (tokenKind === 'unequal') {
-    expect(compare).toHaveBeenCalledExactlyOnceWith(
+  const invalidTokenCode = expect(response.statusCode);
+  invalidTokenCode.toBe(403);
+  const memberLookup = expect(lookup).not;
+  memberLookup.toHaveBeenCalled();
+  if (tokenKind === tokenExamples.Unequal) {
+    const constantTimeCheck = expect(compare);
+    constantTimeCheck.toHaveBeenCalledExactlyOnceWith(
       Buffer.from(token, 'hex'), Buffer.from(valid['x-csrf-token'], 'hex'));
   } else {
-    expect(compare).not.toHaveBeenCalled();
+    const comparisonSkipped = expect(compare).not;
+    comparisonSkipped.toHaveBeenCalled();
   }
 }
-it.each(['length', 'shape', 'unequal'] as const)(
+it.each(tokenChanges)(
   'rejects a CSRF token with wrong %s before member lookup', csrfBeforeLookup);
 
-async function disabledOrdering() {
+async function disabledOrdering()
+{
   await setup(false);
   const lookup = vi.spyOn(fixture.feed, 'memberId');
-  expect((await post({ ...body, extra: true })).statusCode).toBe(400);
-  expect((await post()).statusCode).toBe(503);
-  expect(lookup).not.toHaveBeenCalled();
+  const extraFieldCode = expect((await post({ ...body, extra: true })).statusCode);
+  extraFieldCode.toBe(400);
+  const disabledCode = expect((await post()).statusCode);
+  disabledCode.toBe(503);
+  const memberLookup = expect(lookup).not;
+  memberLookup.toHaveBeenCalled();
 }
 it('checks the disabled switch after body validation and before member lookup', disabledOrdering);
 
-async function oneReadCheck() {
+async function oneReadCheck()
+{
   await setup();
   const check = vi.spyOn(access, 'chatAccess');
-  expect((await get()).statusCode).toBe(200);
-  expect(check).toHaveBeenCalledTimes(1);
+  const readCode = expect((await get()).statusCode);
+  readCode.toBe(200);
+  const accessLookup = expect(check);
+  accessLookup.toHaveBeenCalledTimes(1);
 }
 it('checks GET access exactly once', oneReadCheck);
 
-async function terminalStatus(phase: 'paused' | 'failed') {
+const terminalPhases = [ControlPhase.Paused, ControlPhase.Failed] as const;
+
+async function terminalStatus(phase: typeof terminalPhases[number])
+{
   await setup();
-  expect((await post()).statusCode).toBe(202);
+  const acceptedCode = expect((await post()).statusCode);
+  acceptedCode.toBe(202);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: body.commandId, affectedTurnIds: [] };
-  if (phase === 'paused') {
-    await fixture.append('computer-assistant', 'takeover.pausing', { ...binding,
+  if (phase === ControlPhase.Paused) {
+    await fixture.append(computerSubject, TakeoverRecord.Pausing, { ...binding,
       bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor',
-      executionProof: 'exited', quietProof: 'unavailable' });
-    await fixture.append('computer-assistant', 'takeover.paused', { ...binding,
+      executionProof: 'exited', quietProof: controlExamples.Unavailable });
+    await fixture.append(computerSubject, TakeoverRecord.Paused, { ...binding,
       bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor', quietProof: 'complete' });
   } else {
-    await fixture.append('computer-assistant', 'takeover.failed', {
-      ...binding, reason: 'pause_timeout' });
+    await fixture.append(computerSubject, TakeoverRecord.Failed, {
+      ...binding, reason: controlTimeout });
   }
-  const position = await fixture.nats.store.head('computer-assistant');
+  const position = await fixture.nats.store.head(computerSubject);
   const response = await get();
-  expect(response.statusCode).toBe(200);
-  const reason = phase === 'failed' ? 'pause_timeout' : 'requester_requested';
-  expect(statusReply.parse(response.json())).toMatchObject({ status: phase, reason, controlPosition: position,
-    scope: 'this_conversation', commandId: body.commandId, eligibleActions: [] });
+  const resultCode = expect(response.statusCode);
+  resultCode.toBe(200);
+  const reason = phase === ControlPhase.Failed ? controlTimeout : controlRequested;
+  const savedStatus = expect(statusReply.parse(response.json()));
+  savedStatus.toMatchObject({ status: phase, reason, controlPosition: position,
+    scope: scopeExamples.Current, commandId: body.commandId, eligibleActions: [] });
 }
-it.each(['paused', 'failed'] as const)('returns saved %s status over HTTP', terminalStatus);
+it.each(terminalPhases)('returns saved %s status over HTTP', terminalStatus);
 
-async function productionDisabled() {
+async function productionDisabled()
+{
   await setup();
   await app.close();
   const chat = { ...fixture, store: fixture.nats.store, silo: 'test' };
   app = buildProductionServer(fixture.config, { chat, takeoverRequestsEnabled: true });
-  expect((await post()).statusCode).toBe(503);
+  const disabledCode = expect((await post()).statusCode);
+  disabledCode.toBe(503);
 }
 it('keeps requests disabled in the production route set', productionDisabled);
 
-async function refusalRows() {
+async function refusalRows()
+{
   const rows: StoredEvent[] = [];
   for await (const row of fixture.nats.store.readStream(`view-${body.commandId}`)) {
     rows.push(row);
   }
   return rows;
 }
-async function computerState() {
+async function computerState()
+{
   const state = computerSummary.empty();
-  for await (const row of fixture.nats.store.readStream('computer-assistant')) {
+  for await (const row of fixture.nats.store.readStream(computerSubject)) {
     computerSummary.add(state, row);
   }
   return state;
 }
-async function recordsSafeRefusal(controller: boolean) {
+async function recordsSafeRefusal(controller: boolean)
+{
   await setup();
   await participant();
-  await fixture.append('computer-assistant', 'computer.turn_started', {
+  await fixture.append(computerSubject, 'computer.turn_started', {
     assistantId: 'assistant', computerId: 'desktop', conversationId: 'private-chat',
     turnId: 'private-turn-canary', threadId: 'private-thread', requesterId: 'alice',
     task: 'chat_turn',
   });
   if (controller) {
-    expect((await post()).statusCode).toBe(202);
+    const initialCode = expect((await post()).statusCode);
+    initialCode.toBe(202);
     body = { ...body, commandId: 'second-tab' };
   }
-  const member = controller ? 'alice' : 'bob';
+  const member = controller ? accountExamples.Author : accountExamples.Reader;
   const before = await computerState();
   const accessOptions = { ...fixture, silo: 'test', store: fixture.nats.store };
   const viewer = await viewAccess(accessOptions, 'alice', 'chat');
   const bridge = await takeoverProbe(accessOptions);
-  expect(bridge.gate).toHaveBeenCalledTimes(controller ? 1 : 0);
+  const initialGateCalls = expect(bridge.gate);
+  initialGateCalls.toHaveBeenCalledTimes(controller ? 1 : 0);
   bridge.gate.mockClear();
-  const position = await fixture.nats.store.head('computer-assistant');
+  const position = await fixture.nats.store.head(computerSubject);
   const response = await post(body, member);
-  expect(response.statusCode).toBe(controller ? 409 : 403);
-  const expected = controller ? { status: 'conflict' }
-    : { status: 'refused', reason: 'requester_only' };
-  expect(commandReply.parse(response.json())).toEqual(expected);
-  expect(commandReply.parse((await post(body, member)).json())).toEqual(expected);
+  const refusalCode = expect(response.statusCode);
+  refusalCode.toBe(controller ? 409 : 403);
+  const expected = controller ? { status: controlExamples.Conflict }
+    : { status: controlExamples.Refused, reason: refusalExamples.Requester };
+  const refusalBody = expect(commandReply.parse(response.json()));
+  refusalBody.toEqual(expected);
+  const replayedResponse = await post(body, member);
+  const retryReply = expect(commandReply.parse(replayedResponse.json()));
+  retryReply.toEqual(expected);
   const rows = await refusalRows();
-  expect(rows).toHaveLength(1);
-  expect(rows[0]?.event).toMatchObject({ type: 'takeover.refused',
-    principal: { kind: 'human', id: member }, data: { attemptId: body.commandId,
-      actorId: member, reason: controller ? 'control_conflict' : 'requester_only' } });
-  expect(rows[0]?.event.data).toHaveProperty('inputDigest', expect.stringMatching(/^[a-f0-9]{64}$/u));
-  expect(await computerState()).toEqual(before);
-  expect(await viewAccess(accessOptions, 'alice', 'chat')).toMatchObject({
+  const refusalCount = expect(rows);
+  refusalCount.toHaveLength(1);
+  const refusalDetails = expect(rows[0]?.event);
+  refusalDetails.toMatchObject({ type: refusalRecord,
+    principal: { kind: accountExamples.Human, id: member }, data: { attemptId: body.commandId,
+      actorId: member, reason: controller ? refusalExamples.Conflict : refusalExamples.Requester } });
+  const inputDigest = expect(rows[0]?.event.data);
+  inputDigest.toHaveProperty('inputDigest', expect.stringMatching(/^[a-f0-9]{64}$/u));
+  const savedState = expect(await computerState());
+  savedState.toEqual(before);
+  const viewerAccess = expect(await viewAccess(accessOptions, 'alice', 'chat'));
+  viewerAccess.toMatchObject({
     computerId: viewer.computerId,
   });
-  expect(await fixture.nats.store.head('computer-assistant')).toBe(position);
+  const computerHead = expect(await fixture.nats.store.head(computerSubject));
+  computerHead.toBe(position);
   const after = await fixture.nats.store.head();
-  expect((await get(member)).statusCode).toBe(200);
-  expect(await fixture.nats.store.head()).toBe(after);
-  expect(desktopCalls).toBe(0);
+  const statusCode = expect((await get(member)).statusCode);
+  statusCode.toBe(200);
+  const readHead = expect(await fixture.nats.store.head());
+  readHead.toBe(after);
+  const readDesktopCalls = expect(desktopCalls);
+  readDesktopCalls.toBe(0);
   await bridge.control.send();
   await bridge.control.settled();
-  expect(bridge.send).not.toHaveBeenCalled();
-  expect(bridge.stopExecution).not.toHaveBeenCalled();
+  const bridgeMessages = expect(bridge.send).not;
+  bridgeMessages.toHaveBeenCalled();
+  const bridgeStops = expect(bridge.stopExecution).not;
+  bridgeStops.toHaveBeenCalled();
   await fixture.runner.initialise(auditTrail);
   await fixture.runner.run(auditTrail);
   const audit = await readAudit(fixture.db, 'test');
-  expect(audit.rows[0]?.records[0]).toMatchObject({ type: 'takeover.refused',
-    actor: { kind: 'person', id: member }, reason: controller
-      ? 'Control request conflicts with saved state' : 'Only the requester may take control' });
+  const recordedRefusal = expect(audit.rows[0]?.records[0]);
+  recordedRefusal.toMatchObject({ type: refusalRecord,
+    actor: { kind: accountExamples.Person, id: member }, reason: controller
+      ? auditExamples.Conflict : auditExamples.Requester });
   await fixture.runner.rebuild(auditTrail);
-  expect(await readAudit(fixture.db, 'test')).toEqual(audit);
-  expect(bridge.gate).not.toHaveBeenCalled();
-  expect(bridge.send).not.toHaveBeenCalled();
-  expect(bridge.stopExecution).not.toHaveBeenCalled();
+  const rebuiltAudit = expect(await readAudit(fixture.db, 'test'));
+  rebuiltAudit.toEqual(audit);
+  const gateAfterReplay = expect(bridge.gate).not;
+  gateAfterReplay.toHaveBeenCalled();
+  const messagesAfterReplay = expect(bridge.send).not;
+  messagesAfterReplay.toHaveBeenCalled();
+  const stopsAfterReplay = expect(bridge.stopExecution).not;
+  stopsAfterReplay.toHaveBeenCalled();
   const serialised = JSON.stringify([rows, audit.rows[0], commandReply.parse(response.json())]);
+  checkRefusalPrivacy(serialised, member);
+}
+
+/** Check the saved event, admin record and HTTP reply for private conversation details. */
+function checkRefusalPrivacy(serialised: string, member: string)
+{
   for (const forbidden of ['private-turn-canary', 'private-thread', 'private-chat',
     'affectedTurnIds', 'computerId', 'podUid', body.requesterEventId,
     headers(member).cookie, 'ciphertext']) {
-    expect(serialised).not.toContain(forbidden);
+    const safeResponse = expect(serialised).not;
+    safeResponse.toContain(forbidden);
   }
 }
 it.each([false, true])('records one safe refusal without changing work, controller=%s',
   recordsSafeRefusal);
 
-async function concurrentRefusals() {
+async function concurrentRefusals()
+{
   await setup();
   await participant();
   const append = fixture.nats.store.append.bind(fixture.nats.store);
   const both = Promise.withResolvers<void>();
   let arrivals = 0;
-  async function together(command: AppendCommand) {
+  async function together(command: AppendCommand)
+  {
     arrivals++;
-    if (arrivals === 2) both.resolve();
+    if (arrivals === 2)
+      both.resolve();
     await both.promise;
     return append(command);
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementation(together);
+  const concurrentWrites = vi.spyOn(fixture.nats.store, 'append');
+  concurrentWrites.mockImplementation(together);
   const replies = await Promise.all([post(body, 'bob'), post(body, 'bob')]);
-  expect(arrivals).toBe(2);
-  for (const reply of replies) expect(reply.statusCode).toBe(403);
-  expect(await refusalRows()).toHaveLength(1);
+  const arrivalCount = expect(arrivals);
+  arrivalCount.toBe(2);
+  for (const reply of replies) {
+    const refusalCode = expect(reply.statusCode);
+    refusalCode.toBe(403);
+  }
+  const refusalCount = expect(await refusalRows());
+  refusalCount.toHaveLength(1);
 }
 it('recovers one refusal for concurrent identical attempts', concurrentRefusals);
 
-async function uncertainRefusal(mode: 'lost' | 'append' | 'read') {
+const failureExamples = { Lost: 'lost', Append: 'append', Read: 'read' } as const;
+const uncertainOutcomes = [failureExamples.Lost, failureExamples.Append, failureExamples.Read] as const;
+
+async function uncertainRefusal(mode: typeof uncertainOutcomes[number])
+{
   await setup();
   await participant();
   const append = fixture.nats.store.append.bind(fixture.nats.store);
   let attempted = false;
   let committed = false;
-  async function uncertain(command: AppendCommand): Promise<never> {
+  async function uncertain(command: AppendCommand): Promise<never>
+  {
     attempted = true;
-    if (mode !== 'append') {
+    if (mode !== failureExamples.Append) {
       const result = await append(command);
-      committed = result.status === 'appended';
+      committed = result.status === appendExamples.Saved;
     }
     throw new Error('private-error-canary');
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementation(uncertain);
+  const uncertainWrites = vi.spyOn(fixture.nats.store, 'append');
+  uncertainWrites.mockImplementation(uncertain);
   const read = fixture.nats.store.readStream.bind(fixture.nats.store);
-  async function* unreadable(...args: Parameters<typeof read>) {
-    if (mode === 'read' && committed && args[0].startsWith('view-')) {
+  async function* unreadable(...args: Parameters<typeof read>)
+  {
+    if (mode === failureExamples.Read && committed && args[0].startsWith('view-')) {
       throw new Error('private-read-canary');
     }
     yield* read(...args);
   }
-  vi.spyOn(fixture.nats.store, 'readStream').mockImplementation(unreadable);
+  const unavailableReads = vi.spyOn(fixture.nats.store, 'readStream');
+  unavailableReads.mockImplementation(unreadable);
   const reply = await post(body, 'bob');
-  expect(attempted).toBe(true);
-  expect(reply.statusCode).toBe(mode === 'lost' ? 403 : 503);
-  expect(commandReply.parse(reply.json())).toEqual(mode === 'lost'
-    ? { status: 'refused', reason: 'requester_only' } : { status: 'unavailable' });
+  const attemptObserved = expect(attempted);
+  attemptObserved.toBe(true);
+  const refusalCode = expect(reply.statusCode);
+  refusalCode.toBe(mode === failureExamples.Lost ? 403 : 503);
+  const refusalBody = expect(commandReply.parse(reply.json()));
+  refusalBody.toEqual(mode === failureExamples.Lost
+    ? { status: controlExamples.Refused, reason: refusalExamples.Requester }
+    : { status: controlExamples.Unavailable });
   vi.restoreAllMocks();
-  expect(await refusalRows()).toHaveLength(mode === 'append' ? 0 : 1);
+  const recordCount = expect(await refusalRows());
+  recordCount.toHaveLength(mode === failureExamples.Append ? 0 : 1);
 }
-it.each(['lost', 'append', 'read'] as const)(
+it.each(uncertainOutcomes)(
   'confirms the saved refusal or reports unavailable after %s uncertainty', uncertainRefusal);
 
-async function refusalRestart() {
+async function refusalRestart()
+{
   await setup();
   await participant();
-  expect((await post(body, 'bob')).statusCode).toBe(403);
+  const initialCode = expect((await post(body, 'bob')).statusCode);
+  initialCode.toBe(403);
   const saved = await refusalRows();
-  expect(saved).toHaveLength(1);
+  const savedCount = expect(saved);
+  savedCount.toHaveLength(1);
   await app.close();
   await fixture.nats.stop();
   await fixture.nats.restart();
@@ -647,55 +909,77 @@ async function refusalRestart() {
   app = buildServer(fixture.config, { chat, takeoverRequestsEnabled: true });
   const append = vi.spyOn(store, 'append');
   // Require saved history to answer; broker duplicate detection cannot help here.
-  expect((await post(body, 'bob')).statusCode).toBe(403);
-  expect(append).not.toHaveBeenCalled();
+  const recoveredCode = expect((await post(body, 'bob')).statusCode);
+  recoveredCode.toBe(403);
+  const writesAfterRestart = expect(append).not;
+  writesAfterRestart.toHaveBeenCalled();
   for (const changed of [{ ...body, generation: 2 },
     { ...body, requesterEventId: 'changed' }]) {
-    expect((await post(changed, 'bob')).statusCode).toBe(409);
+    const changedBindingCode = expect((await post(changed, 'bob')).statusCode);
+    changedBindingCode.toBe(409);
   }
-  expect((await post(body, 'alice')).statusCode).toBe(409);
+  const changedMemberCode = expect((await post(body, 'alice')).statusCode);
+  changedMemberCode.toBe(409);
   await otherChat();
-  expect((await post(body, 'alice', 'other')).statusCode).toBe(409);
-  expect(await refusalRows()).toEqual(saved);
-  expect(append).not.toHaveBeenCalled();
+  const changedChatCode = expect((await post(body, 'alice', 'other')).statusCode);
+  changedChatCode.toBe(409);
+  const sameRefusal = expect(await refusalRows());
+  sameRefusal.toEqual(saved);
+  const writesAfterRetries = expect(append).not;
+  writesAfterRetries.toHaveBeenCalled();
 }
 it('recovers refusals after server restart and conflicts on changed actor or request',
   refusalRestart);
 
-async function removalDuringRefusal(stage: 'read' | 'append') {
+const removalSteps = [failureExamples.Read, failureExamples.Append] as const;
+
+async function removalDuringRefusal(stage: typeof removalSteps[number])
+{
   await setup();
   await participant();
   const store = fixture.nats.store;
   const read = store.readStream.bind(store);
   const append = store.append.bind(store);
   let removed = false;
-  async function removeMember() {
-    if (removed) return;
+  async function removeMember()
+  {
+    if (removed)
+      return;
     removed = true;
     await fixture.append('member-bob', 'member.removed', {
       memberId: 'bob', removedBy: 'alice',
     });
   }
-  async function* removeDuringRead(...args: Parameters<typeof read>) {
+  async function* removeDuringRead(...args: Parameters<typeof read>)
+  {
     yield* read(...args);
-    if (stage === 'read' && args[0] === `view-${body.commandId}`) await removeMember();
+    if (stage === failureExamples.Read && args[0] === `view-${body.commandId}`)
+      await removeMember();
   }
-  async function removeDuringAppend(command: AppendCommand) {
-    if (stage === 'append') await removeMember();
+  async function removeDuringAppend(command: AppendCommand)
+  {
+    if (stage === failureExamples.Append)
+      await removeMember();
     return append(command);
   }
-  vi.spyOn(store, 'readStream').mockImplementation(removeDuringRead);
-  vi.spyOn(store, 'append').mockImplementation(removeDuringAppend);
+  const reads = vi.spyOn(store, 'readStream');
+  reads.mockImplementation(removeDuringRead);
+  const writes = vi.spyOn(store, 'append');
+  writes.mockImplementation(removeDuringAppend);
   const response = await post(body, 'bob');
-  expect(removed).toBe(true);
-  expect(commandReply.parse(response.json())).not.toEqual({ status: 'refused', reason: 'requester_only' });
+  const membershipRemoval = expect(removed);
+  membershipRemoval.toBe(true);
+  const privateReason = expect(commandReply.parse(response.json())).not;
+  privateReason.toEqual({ status: controlExamples.Refused, reason: refusalExamples.Requester });
   vi.restoreAllMocks();
-  expect(await refusalRows()).toEqual([]);
+  const refusalsAfterRemoval = expect(await refusalRows());
+  refusalsAfterRemoval.toEqual([]);
 }
-it.each(['read', 'append'] as const)(
+it.each(removalSteps)(
   'saves no refusal when membership ends during refusal %s', removalDuringRefusal);
 
-async function retainsAuthorityDeadline() {
+async function retainsAuthorityDeadline()
+{
   await setup();
   const store = fixture.nats.store;
   const append = store.append.bind(store);
@@ -703,152 +987,216 @@ async function retainsAuthorityDeadline() {
   let originalDeadline: number | undefined;
   let refusalDeadline: number | undefined;
   let readbackDeadline: number | undefined;
-  async function conflict(command: AppendCommand) {
+  async function conflict(command: AppendCommand)
+  {
     const parsed = parseEventByType(command.event);
-    if (!parsed.success) throw new Error('Expected a valid event');
-    if (parsed.event.type === 'takeover.requested') {
+    if (!parsed.success)
+      throw new Error('Expected a valid event');
+    if (parsed.event.type === TakeoverRecord.Requested) {
       originalDeadline = command.deadline;
-      return { status: 'conflict' as const };
+      return { status: appendExamples.Conflict } as const;
     }
     refusalDeadline = command.deadline;
     return append(command);
   }
-  async function* readback(...args: Parameters<typeof read>) {
-    if (refusalDeadline && args[0] === `view-${body.commandId}`) readbackDeadline = args[2];
+  async function* readback(...args: Parameters<typeof read>)
+  {
+    if (refusalDeadline && args[0] === `view-${body.commandId}`)
+      readbackDeadline = args[2];
     yield* read(...args);
   }
-  vi.spyOn(store, 'append').mockImplementation(conflict);
-  vi.spyOn(store, 'readStream').mockImplementation(readback);
-  expect((await post()).statusCode).toBe(409);
-  expect(originalDeadline).toBeTypeOf('number');
-  expect(refusalDeadline).toBe(originalDeadline);
-  expect(readbackDeadline).toBe(originalDeadline);
-  expect(await refusalRows()).toHaveLength(1);
+  const conflictingWrite = vi.spyOn(store, 'append');
+  conflictingWrite.mockImplementation(conflict);
+  const confirmationRead = vi.spyOn(store, 'readStream');
+  confirmationRead.mockImplementation(readback);
+  const conflictCode = expect((await post()).statusCode);
+  conflictCode.toBe(409);
+  const firstDeadline = expect(originalDeadline);
+  firstDeadline.toBeTypeOf('number');
+  const saveDeadline = expect(refusalDeadline);
+  saveDeadline.toBe(originalDeadline);
+  const confirmationDeadline = expect(readbackDeadline);
+  confirmationDeadline.toBe(originalDeadline);
+  const recordCount = expect(await refusalRows());
+  recordCount.toHaveLength(1);
 }
 it('keeps the checked authority deadline after an intent append conflicts',
   retainsAuthorityDeadline);
 
-async function racesAcceptedAndRefused(first: 'requested' | 'refused') {
+const firstOutcomes = [ControlPhase.Requested, controlExamples.Refused] as const;
+
+async function racesAcceptedAndRefused(first: typeof firstOutcomes[number])
+{
   await setup();
   const stale = { ...body, generation: 2 };
   const append = fixture.nats.store.append.bind(fixture.nats.store);
   const both = Promise.withResolvers<void>();
   const firstSaved = Promise.withResolvers<void>();
   let arrivals = 0;
-  async function ordered(command: AppendCommand) {
+  async function ordered(command: AppendCommand)
+  {
     arrivals++;
-    if (arrivals === 2) both.resolve();
+    if (arrivals === 2)
+      both.resolve();
     await both.promise;
     const parsed = parseEventByType(command.event);
-    if (!parsed.success) throw new Error('Expected a valid event');
-    if (parsed.event.type !== `takeover.${first}`) await firstSaved.promise;
+    if (!parsed.success)
+      throw new Error('Expected a valid event');
+    if (parsed.event.type !== `takeover.${first}`)
+      await firstSaved.promise;
     const result = await append(command);
-    if (parsed.event.type === `takeover.${first}`) firstSaved.resolve();
+    if (parsed.event.type === `takeover.${first}`)
+      firstSaved.resolve();
     return result;
   }
-  vi.spyOn(fixture.nats.store, 'append').mockImplementation(ordered);
+  const orderedWrites = vi.spyOn(fixture.nats.store, 'append');
+  orderedWrites.mockImplementation(ordered);
   const replies = await Promise.all([post(), post(stale)]);
   vi.restoreAllMocks();
   const saved = await refusalRows();
-  for await (const row of fixture.nats.store.readStream('computer-assistant')) {
-    if (row.event.type === 'takeover.requested') saved.push(row);
+  for await (const row of fixture.nats.store.readStream(computerSubject)) {
+    if (row.event.type === TakeoverRecord.Requested)
+      saved.push(row);
   }
-  expect(saved).toHaveLength(1);
-  expect(saved[0]?.event.type).toBe(`takeover.${first}`);
-  expect(replies[0]?.statusCode).toBe(first === 'requested' ? 202 : 409);
-  expect(replies[1]?.statusCode).toBe(409);
+  const outcomeCount = expect(saved);
+  outcomeCount.toHaveLength(1);
+  const eventKind = expect(saved[0]?.event.type);
+  eventKind.toBe(`takeover.${first}`);
+  const firstCode = expect(replies[0]?.statusCode);
+  firstCode.toBe(first === ControlPhase.Requested ? 202 : 409);
+  const staleCode = expect(replies[1]?.statusCode);
+  staleCode.toBe(409);
   const before = await fixture.nats.store.head();
-  expect(commandReply.parse((await post()).json())).toEqual(commandReply.parse(replies[0]?.json()));
-  expect(commandReply.parse((await post(stale)).json())).toEqual(commandReply.parse(replies[1]?.json()));
-  expect(await fixture.nats.store.head()).toBe(before);
+  const repeatedRequest = await post();
+  const firstRetry = expect(commandReply.parse(repeatedRequest.json()));
+  firstRetry.toEqual(commandReply.parse(replies[0]?.json()));
+  const staleResponse = await post(stale);
+  const staleRetry = expect(commandReply.parse(staleResponse.json()));
+  staleRetry.toEqual(commandReply.parse(replies[1]?.json()));
+  const unchangedHead = expect(await fixture.nats.store.head());
+  unchangedHead.toBe(before);
 }
-it.each(['requested', 'refused'] as const)(
+it.each(firstOutcomes)(
   'saves one outcome when acceptance and refusal race, %s first', racesAcceptedAndRefused);
 
-async function refusalInConversationHistory() {
+async function refusalInConversationHistory()
+{
   await setup();
   await participant();
-  expect((await post(body, 'bob')).statusCode).toBe(403);
+  const initialCode = expect((await post(body, 'bob')).statusCode);
+  initialCode.toBe(403);
   await fixture.runner.initialise(auditTrail);
   await fixture.runner.run(auditTrail);
-  function history(member: string) {
+  function history(member: string)
+  {
     const request = { url: '/api/conversations/chat/history', headers: headers(member) };
     return app.inject(request);
   }
   const response = await history('bob');
-  expect(response.statusCode).toBe(200);
+  const historyCode = expect(response.statusCode);
+  historyCode.toBe(200);
   const expected = auditResponseSchema.parse(response.json());
-  expect(expected.rows).toHaveLength(1);
-  expect(expected.rows[0]).toMatchObject({ conversationId: 'chat', requesterId: 'bob',
-    records: [{ type: 'takeover.refused', actor: { kind: 'person', id: 'bob' } }] });
-  expect((await history('outsider')).statusCode).toBe(403);
-  expect(auditResponseSchema.parse((await history('alice')).json())).toMatchObject({ rows: [] });
+  const refusalCount = expect(expected.rows);
+  refusalCount.toHaveLength(1);
+  const firstRefusal = expect(expected.rows[0]);
+  firstRefusal.toMatchObject({ conversationId: 'chat', requesterId: 'bob',
+    records: [{ type: refusalRecord, actor: { kind: accountExamples.Person, id: 'bob' } }] });
+  const outsiderCode = expect((await history('outsider')).statusCode);
+  outsiderCode.toBe(403);
+  const authorResponse = await history('alice');
+  const authorHistory = expect(auditResponseSchema.parse(authorResponse.json()));
+  authorHistory.toMatchObject({ rows: [] });
   await fixture.runner.rebuild(auditTrail);
-  expect(auditResponseSchema.parse((await history('bob')).json())).toEqual(expected);
+  const rebuiltResponse = await history('bob');
+  const rebuiltHistory = expect(auditResponseSchema.parse(rebuiltResponse.json()));
+  rebuiltHistory.toEqual(expected);
   await fixture.append('member-bob', 'member.removed', {
     memberId: 'bob', removedBy: 'alice',
   });
-  expect((await history('bob')).statusCode).toBe(403);
+  const removedMemberCode = expect((await history('bob')).statusCode);
+  removedMemberCode.toBe(403);
 }
 it('shows a refusal only in its authenticated requester history, including after rebuild',
   refusalInConversationHistory);
 
-async function refusalKeepsPausedProofAndViewer() {
+async function refusalKeepsPausedProofAndViewer()
+{
   const readable = new PassThrough();
   const writable = new PassThrough();
   writable.resume();
   const desktop = Duplex.from({ readable, writable });
   const greeting = Buffer.from('RFB 003.008\n');
-  function open() {
+  function open()
+  {
     readable.write(greeting);
     return Promise.resolve(desktop);
   }
   await setup(true, open);
   await participant();
-  expect((await post()).statusCode).toBe(202);
+  const initialCode = expect((await post()).statusCode);
+  initialCode.toBe(202);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: body.commandId, affectedTurnIds: [],
     bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor' };
-  await fixture.append('computer-assistant', 'takeover.pausing', { ...binding,
-    executionProof: 'exited', quietProof: 'unavailable' });
-  await fixture.append('computer-assistant', 'takeover.paused', { ...binding,
+  await fixture.append(computerSubject, TakeoverRecord.Pausing, { ...binding,
+    executionProof: 'exited', quietProof: controlExamples.Unavailable });
+  await fixture.append(computerSubject, TakeoverRecord.Paused, { ...binding,
     quietProof: 'complete' });
   const before = await computerState();
   const accessOptions = { ...fixture, silo: 'test', store: fixture.nats.store };
   const bridge = await takeoverProbe(accessOptions);
   bridge.gate.mockClear();
   const admissionHeaders = { ...headers(), 'x-opencrane-view': '1' };
-  const admission = await app.inject({ method: 'POST', url: '/api/conversations/chat/view',
+  const admission = await app.inject({ method: methodExamples.Post, url: '/api/conversations/chat/view',
     headers: admissionHeaders });
-  expect(admission.statusCode).toBe(200);
+  const admissionCode = expect(admission.statusCode);
+  admissionCode.toBe(200);
   const { ticket } = liveViewAdmissionSchema.parse(admission.json());
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   const url = `${address.replace('http:', 'ws:')}/ws/conversations/chat/view`;
   const socket = new WebSocket(url, ['binary', ticket], { headers: admissionHeaders });
   const notices = recordLeaseNotices(socket);
   try {
-    expect(await nextBinaryMessage(socket)).toEqual(greeting);
+    const viewerGreeting = expect(await nextBinaryMessage(socket));
+    viewerGreeting.toEqual(greeting);
     body = { ...body, commandId: 'refused-while-paused' };
-    expect(commandReply.parse((await post(body, 'bob')).json())).toEqual({
-      status: 'refused', reason: 'requester_only',
+    const refusedResponse = await post(body, 'bob');
+    const refusalBody = expect(commandReply.parse(refusedResponse.json()));
+    refusalBody.toEqual({
+      status: controlExamples.Refused, reason: refusalExamples.Requester,
     });
-    expect(await refusalRows()).toHaveLength(1);
-    expect(await computerState()).toEqual(before);
-    expect(statusReply.parse((await get()).json())).toMatchObject({ status: 'paused' });
+    const refusalCount = expect(await refusalRows());
+    refusalCount.toHaveLength(1);
+    const pausedComputer = expect(await computerState());
+    pausedComputer.toEqual(before);
+    const pausedResponse = await get();
+    const pausedStatus = expect(statusReply.parse(pausedResponse.json()));
+    pausedStatus.toMatchObject({ status: ControlPhase.Paused });
     const count = notices.length;
-    function renewed() { return notices.length > count; }
+    function renewed()
+    {
+      return notices.length > count;
+    }
     await until(renewed);
-    for (const entry of notices) expect(entry.notice.lease).toBe('valid');
+    for (const entry of notices) {
+      const renewedLease = expect(entry.notice.lease);
+      renewedLease.toBe('valid');
+    }
     const security = nextBinaryMessage(socket);
     socket.send(greeting);
     readable.write(Buffer.from([1, 1]));
-    expect(await security).toEqual(Buffer.from([1, 1]));
-    expect(socket.readyState).toBe(WebSocket.OPEN);
+    const securityTypes = expect(await security);
+    securityTypes.toEqual(Buffer.from([1, 1]));
+    const viewerState = expect(socket.readyState);
+    viewerState.toBe(WebSocket.OPEN);
     await bridge.control.send();
     await bridge.control.settled();
-    expect(bridge.gate).not.toHaveBeenCalled();
-    expect(bridge.send).not.toHaveBeenCalled();
-    expect(bridge.stopExecution).not.toHaveBeenCalled();
+    const controlGate = expect(bridge.gate).not;
+    controlGate.toHaveBeenCalled();
+    const bridgeMessages = expect(bridge.send).not;
+    bridgeMessages.toHaveBeenCalled();
+    const bridgeStops = expect(bridge.stopExecution).not;
+    bridgeStops.toHaveBeenCalled();
   } finally {
     const closed = socketClose(socket);
     socket.terminate();
@@ -858,29 +1206,37 @@ async function refusalKeepsPausedProofAndViewer() {
 it('keeps quiet proof, bridge state and an open viewer after a refused attempt',
   refusalKeepsPausedProofAndViewer);
 
-async function unavailableOutcomeCheck() {
+async function unavailableOutcomeCheck()
+{
   await setup();
   await participant();
   const store = fixture.nats.store;
   const append = store.append.bind(store);
   const read = store.readStream.bind(store);
   let appending = false;
-  async function checkedAppend(command: AppendCommand) {
+  async function checkedAppend(command: AppendCommand)
+  {
     appending = true;
     return append(command);
   }
-  async function* unavailable(...args: Parameters<typeof read>) {
+  async function* unavailable(...args: Parameters<typeof read>)
+  {
     if (appending && args[0] === `view-${body.commandId}`) {
       throw new Error('Outcome read unavailable');
     }
     yield* read(...args);
   }
-  vi.spyOn(store, 'append').mockImplementation(checkedAppend);
-  vi.spyOn(store, 'readStream').mockImplementation(unavailable);
-  expect((await post(body, 'bob')).statusCode).toBe(503);
-  expect(appending).toBe(true);
+  const writes = vi.spyOn(store, 'append');
+  writes.mockImplementation(checkedAppend);
+  const reads = vi.spyOn(store, 'readStream');
+  reads.mockImplementation(unavailable);
+  const unavailableCode = expect((await post(body, 'bob')).statusCode);
+  unavailableCode.toBe(503);
+  const writeAttempt = expect(appending);
+  writeAttempt.toBe(true);
   vi.restoreAllMocks();
-  expect(await refusalRows()).toEqual([]);
+  const refusalCount = expect(await refusalRows());
+  refusalCount.toEqual([]);
 }
 it('saves nothing when the outcome check inside the refusal append is unavailable',
   unavailableOutcomeCheck);
