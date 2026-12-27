@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
-  LocalPermit, LocalRoute, McpDispatchOptions, McpPermitRequest, Permit,
+  McpDispatchOptions, McpPermitRequest, Permit,
   PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
@@ -18,7 +18,7 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
 import {
-  toolGenerationHeader, toolPermitHeader, toolRevisionHeader,
+  toolPermitHeader, toolRevisionHeader,
 } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import { forwardRemote } from '@opencrane/tools-remote/exchange';
@@ -27,8 +27,7 @@ import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget }
   from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
-import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
-import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
+import { forward } from '@opencrane/tools-local';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import {
   DispatchStartReplyLost,
@@ -38,7 +37,7 @@ import {
 } from './tool-dispatch.ts';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { request, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz-tools';
@@ -477,49 +476,6 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 
   const permits = { bindPolicy, setPermit, acknowledged };
   return { permits, receive: toolReceiver(handle) };
-}
-
-/** Send a permitted request to its bound upstream once and stream the reply to the caller. */
-function forward(route: LocalRoute, permit: LocalPermit, body: string, res: ServerResponse,
-  memoryContext?: string) {
-  const destination = new URL(`http://${route.upstream}`);
-  const method = permit.memory?.method ?? toolCallMethod;
-  const toolName = method === toolCallMethod ? permit.toolName : '';
-  const headers = { 'content-type': 'application/json', accept: 'application/json',
-    'mcp-protocol-version': toolProtocolVersion, 'mcp-method': method,
-    'mcp-name': toolName, 'x-request-id': permit.requestId,
-    [toolRevisionHeader]: permit.schemaDigest,
-    [toolGenerationHeader]: route.generation!,
-    ...(memoryContext ? { 'x-memory-context': memoryContext } : {}) };
-  const transport = { method: 'POST', headers };
-  destination.pathname = `/mcp/${route.serverId}/${route.connectionId}`;
-  /** Return the tool response without allowing it to set a Gateway decision header. */
-  function receive(upstream: IncomingMessage) {
-    const replyHeaders = { ...upstream.headers };
-    delete replyHeaders['x-opencrane-decision'];
-    res.writeHead(upstream.statusCode ?? 502, replyHeaders);
-    upstream.on('error', failed);
-    upstream.pipe(res);
-  }
-  // Require the backend to check both preconditions atomically before executing the tool.
-  // Never follow a redirect or retry a call whose outcome may be unknown.
-  const upstream = request(destination, transport, receive);
-  /** Report a failed upstream once. Close a partial reply instead of sending new headers. */
-  function failed() {
-    if (res.headersSent) {
-      res.destroy();
-      return;
-    }
-    res.writeHead(504);
-    res.end();
-  }
-  /** Close a stalled connection without repeating a call that may have reached the tool. */
-  function timedOut() {
-    upstream.destroy();
-  }
-  upstream.setTimeout(30_000, timedOut);
-  upstream.on('error', failed);
-  upstream.end(body);
 }
 
 /** Pass only the checked destination, request bytes and approved tool fields to the adapter. */

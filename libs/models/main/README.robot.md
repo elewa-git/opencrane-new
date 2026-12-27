@@ -317,6 +317,8 @@ The gateway sends installed tool calls to its private listener at `/dispatch/mcp
 check and deadline to the same queue. A personal credential limits the queue
 wait separately from the time allowed for the request. The writer remains
 in the same process and the event store keeps its existing credentials.
+The [local sender](../../tools/local/README.robot.md) receives the installed
+route and the approved request after the final checks. It has no key store.
 The [remote tool adapter](../../tools/remote/src/exchange.ts)
 attaches any released credential and reports the outcome before sending the reply.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery

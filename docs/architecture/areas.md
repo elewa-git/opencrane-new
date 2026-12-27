@@ -110,6 +110,10 @@ For an approved tool call, [credential release checks](../../libs/tools/credenti
 compare the saved decision, account and profile. The credential broker checks
 access again before it sends a key.
 
+[Local delivery](../../libs/tools/local/README.md) sends approved calls to
+installed tools. [Remote delivery](../../libs/tools/remote/README.md) uses
+the reviewed HTTPS address and handles any released personal key.
+
 Review tools, select an account, ask for consent and consume an approval once. Delegate secret material to Secrets.
 
 | Subdomain | Question | Proposed home | Starting example |

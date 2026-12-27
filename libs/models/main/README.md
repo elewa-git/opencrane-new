@@ -47,8 +47,9 @@ what a member decided or why the approval was cancelled.
 [Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
 [Recorded facts](../../memory/recorded-facts/README.md) checks whether a
 revision supplied to the assistant can still be used for this call.
-[The Memory verifier](../../memory/tools/README.md) checks the signed request
-when Server receives a Memory tool call. Models checks current access.
+[Memory](../../memory/tools/README.md) verifies signed requests from the
+[local sender](../../tools/local/README.md) after Models checks access.
+Only the [remote sender](../../tools/remote/README.md) can attach a personal key.
 
 ```mermaid
 flowchart LR

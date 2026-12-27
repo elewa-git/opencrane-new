@@ -618,6 +618,10 @@ only for a call with a current Allow rule or approved Ask.
 After each wait, [the request check](mcp-dispatch-request.ts) refuses a
 disconnected caller or an expired permit. The original access deadline still applies.
 
+For an installed route, pass the original bytes, checked destination and optional
+signed Memory context to [local delivery](../../../tools/local/README.robot.md).
+Keep the permit map and permission checks with the dispatcher.
+
 For published tools, [dispatch](mcp-dispatch.ts) requires both `status` and
 `outcome.kind` to be `appended` for the start. The store also returns an
 `appended` status when it finds a previously saved command. In that case

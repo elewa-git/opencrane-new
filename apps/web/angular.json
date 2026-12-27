@@ -298,6 +298,7 @@
                 "@opencrane/tools-images-vulnerabilities",
                 "@opencrane/tools-instances",
                 "@opencrane/tools-instances-results",
+                "@opencrane/tools-local",
                 "@opencrane/tools-offers",
                 "@opencrane/tools-registry",
                 "@opencrane/tools-remote",

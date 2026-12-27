@@ -22,8 +22,8 @@ Choose a model, check access before sending and account for usage afterwards.
   to decide whether consent still covers a tool call.
 - [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
   the deadline and client connection again before sending.
-- [Tool dispatch](mcp-dispatch.ts) checks the route and passes remote responses to
-  [Tools](../../../tools/remote/README.md) before replying to the computer.
+- [Tool dispatch](mcp-dispatch.ts) checks the route and selects the
+  [local sender](../../../tools/local/README.md) or the [remote sender](../../../tools/remote/README.md).
 - [Credential release](credential-release.ts) reads the saved evidence and calls
   [Tools](../../../tools/credentials/release/README.md) to check the decision and
   account. The [broker](credential-broker.ts) can then send the credential once.

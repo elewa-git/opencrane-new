@@ -129,6 +129,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/tools-local": "0.1.0",
     "@opencrane/tools-remote": "0.1.0",
     "@opencrane/tools-credentials-consent": "0.1.0",
     "@opencrane/tools-credentials-history": "0.1.0",

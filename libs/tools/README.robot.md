@@ -4,6 +4,12 @@ Use each operation through its own package export. Server and Ops supply
 network clients, deadlines and database connections. Agent Gateway owns
 the workers that discover remote tools and apply the approved catalogue.
 
+## Tool delivery
+
+After consuming a permit, the dispatcher selects the [local HTTP sender](local/README.robot.md)
+for an installed route or the [remote HTTPS sender](remote/README.robot.md)
+for a checked remote address. Only the latter can attach a personal account key.
+
 ## Personal profile checks
 
 Read [registered addresses](credentials/registration/README.robot.md#server-status)

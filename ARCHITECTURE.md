@@ -496,6 +496,11 @@ permits in process memory. A different replica cannot redeem one. Before
 scaling out, [verify that each approved request can be sent at most once](docs/architecture/migration-plan.md#cross-replica-checks)
 even if the issuing replica disappears.
 
+For an approved call, the dispatcher selects the [local HTTP sender](libs/tools/local/README.md)
+for an installed tool or the [remote HTTPS sender](libs/tools/remote/README.md)
+for a reviewed remote address. Only the remote sender can attach a personal
+account key. Neither sender grants permission or starts a listener.
+
 ### How spending is reserved, settled and recovered
 
 Budget alone holds the writer lease for the silo. For a paid call, Approver

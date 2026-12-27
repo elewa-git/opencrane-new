@@ -1,17 +1,14 @@
 /** @file Bind a single-use permit to the exact request, route, budget and access decision. */
 import type { ServerResponse } from 'node:http';
 
-import type { z } from 'zod';
-
 import type { DispatchQueueDeadline } from '@opencrane/budgets-writer';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { mcpDispatchAdmittedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { MemoryDispatch } from '@opencrane/memory-tools/tool-context.types';
 import type { ApprovedTool, RemoteTarget } from '@opencrane/tools-remote/exchange.types';
-import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
+import type { LocalRoute } from '@opencrane/tools-local/types';
 
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { mcpPolicy } from './mcp.ts';
@@ -46,19 +43,6 @@ export interface ToolDispatchServices extends ToolEventLog
     deadline: number | DispatchQueueDeadline,
   ): Promise<void>;
 }
-
-/** Supply the installed destination and revision contract to the local HTTP adapter. */
-export type LocalRoute = z.infer<typeof mcpDispatchRouteSchema>;
-
-/** Supply only the approved identifiers and optional Memory method to local delivery. */
-export type LocalPermit = Pick<z.infer<typeof mcpDispatchAdmittedDataSchema>,
-  'requestId' | 'schemaDigest' | 'toolName'> & {
-  /** Use this method when forwarding a signed Memory request. */
-  readonly memory?: {
-    /** Forward the approved method, including operations without a tool name. */
-    readonly method: string;
-  };
-};
 
 /** Bind an approved request to its tool server and connection. */
 export type Route = LocalRoute & {

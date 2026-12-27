@@ -160,7 +160,7 @@ The app then supplies an answer or operation.
    [connection registration](../../libs/tools/credentials/registration/README.md),
    [credential release checks](../../libs/tools/credentials/release/README.md),
    [personal account selection](../../libs/tools/credentials/selection/README.md), then tool checks
-   (`libs/tools/dispatch` and `libs/tools/remote`)
+   (`libs/tools/dispatch`, `libs/tools/local` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
    [refusal audits](../../libs/models/decision-audit/README.md),
@@ -215,9 +215,10 @@ checks access. Rebuilding a profile cannot call Models or an account command.
 Tool review checks saved choices and prepares the list of published tools.
 Both Models and the catalogue need that list. Keep review independent of
 Models, account selection, the catalogue worker and approval workflows.
-Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md)
-and [remote reply checks](../../libs/tools/remote/README.md) during dispatch.
-Both packages run without a gateway process or permission store. They cannot
+Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md),
+[local delivery](../../libs/tools/local/README.md) and
+[remote reply checks](../../libs/tools/remote/README.md) during dispatch.
+These packages run without a gateway process or permission store. They cannot
 import Models or the later Tools packages. Catalogue publication and approval
 checks depend on Models. Importing either back into Models would make each
 side depend on the other.
