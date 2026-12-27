@@ -43,10 +43,11 @@ and [command helpers](requests/README.md).
 
 ## How it connects
 
-[Protocol](../../../../libs/protocol/agents/onboarding/README.md) checks each
-saved answer and persona revision. Each screen passes its own progress check
-to the same reader. Review and Welcome keep the step numbers only. Review checks the current revision while Survey reads
-the answers and the next step. Welcome chat checks approval before starting.
+Each screen gives the progress reader its own check.
+[Progress](../../../../libs/protocol/agents/progress/README.md) restores the survey
+answers and the next step. Review and welcome chat keep only the step numbers.
+[Persona](../../../../libs/protocol/agents/persona/README.md) checks the revision.
+[Welcome chat](../../../../libs/protocol/agents/welcome/README.md) checks approval before starting.
 It can also recover a missing survey generation before sending an answer.
 The welcome store keeps the command ID and operation while it waits for
 a receipt. If a reply is lost, it checks that ID without sending the

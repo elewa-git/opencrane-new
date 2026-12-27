@@ -92,13 +92,13 @@ flowchart LR
   models["libs/models<br/>model access and spending"] -.-> protocol
   views["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> events["libs/events<br/>shared field checks"]
-  protocol -.-> onboarding["protocol/agents/onboarding<br/>welcome checks"]
+  protocol -.-> agents["protocol/agents<br/>pages, progress and replies"]
 ```
 
 ## What it is responsible for
 
 - Define the fields and possible outcomes of requests, replies and live updates.
-- Check which kind of saved answer the welcome survey can display.
+- Check [saved progress](agents/progress/README.md) before restoring a survey answer.
 - Check the current persona and recognise a confirmed approval.
 - Recognise a saved welcome question and a confirmed archive choice.
 - Distinguish a value that is missing or still updating from a confirmed empty result.
@@ -114,8 +114,7 @@ flowchart LR
    or an extra private member ID. The website reports that loading failed
    and leaves the unchecked data off the screen.
 3. **A person returns to the survey.** [Agent setup](../agents/personal/onboarding/README.md)
-   works out which answers still apply. The website uses Protocol to check the
-   fields in each one before filling in the form.
+   selects the current answers. Web checks each field before restoring the form.
 
 ## How to run or test it
 
@@ -124,7 +123,7 @@ exercise accepted and refused replies without a browser or server.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-people-members
-nice -n 10 npx vitest run libs/protocol/people/members/test/account.test.ts libs/protocol/agents/onboarding/test/survey.test.ts
+nice -n 10 npx vitest run libs/protocol/people/members/test/account.test.ts libs/protocol/agents/progress/test/progress.test.ts
 ```
 
 Check a reply while the member's assistant is being prepared and their groups
@@ -144,7 +143,7 @@ const account = accountResponseSchema.safeParse({
 - [Message contracts](main/README.robot.md) explain the available fields and limits.
 - [Survey](agents/survey/README.md) checks each answer and the request to change it.
 - [Welcome chat](agents/welcome/README.md) checks requests and saved welcome replies.
-- [Welcome setup](agents/onboarding/README.md) explains how Web restores answers.
+- [Welcome setup](agents/onboarding/README.md) names the pages and routes.
 - [Persona review](agents/persona/README.md) checks revisions and approvals.
 - [Account definitions](people/members/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/features/account/README.md) explains how members use Account.

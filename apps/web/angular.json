@@ -227,6 +227,7 @@
                 "@opencrane/protocol",
                 "@opencrane/protocol-agents-onboarding",
                 "@opencrane/protocol-agents-persona",
+                "@opencrane/protocol-agents-progress",
                 "@opencrane/protocol-agents-shared",
                 "@opencrane/protocol-agents-survey",
                 "@opencrane/protocol-agents-welcome",

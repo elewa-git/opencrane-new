@@ -22,7 +22,7 @@ with the actions for starting and answering a welcome.
 ## How it connects
 
 [The stores](../README.md) supply the command and the matching
-[Protocol validator](../../../../../libs/protocol/agents/onboarding/README.md).
+[Protocol validator](../../../../../libs/protocol/agents/README.md).
 They keep the command id and check it with Server if confirmation is lost.
 The reader keeps private answers out of error reports.
 

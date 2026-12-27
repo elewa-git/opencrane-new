@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { savedName, savedStyle, savedTasks, savedWork } from '@opencrane/protocol-agents-survey';
 import { SurveyStep, surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
 
-import { SetupPage, WelcomeStatus } from './entry.ts';
+import { SetupPage, WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 
 /** Distinguish survey and review from the states of the welcome conversation. */
 export const OnboardingState = {

@@ -21,7 +21,8 @@ for a new assistant. The session picker reads a smaller set of fields.
 
 [Survey](survey/README.md) checks answers and requests for changes.
 [Welcome](welcome/README.md) checks the saved chat and receipts.
-[Onboarding](onboarding/README.md) checks entry and saved progress.
+[Onboarding](onboarding/README.md) checks the next page and names the setup routes.
+[Progress](progress/README.md) checks the saved answers or a summary of the steps.
 [Persona](persona/README.md) checks the current revision before approval.
 
 ## How it connects
@@ -45,5 +46,6 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/persona/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/welcome/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/survey/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/progress/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/shared/test
 ```

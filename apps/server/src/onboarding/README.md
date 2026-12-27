@@ -35,6 +35,7 @@ for eligible personal turns.
 flowchart LR
   web["Website"] -->|HTTP| routes["Server · Account and welcome"]
   routes -.->|checks session| members["Members"]
+  routes -.->|names the saved state| progress["Protocol · progress"]
   routes -.->|reads progress and saves commands| agents["Agents · personal onboarding"]
   ops["Ops"] -.->|confirms saved answers| agents
   agents -.->|reads and appends| store["Event Store"]

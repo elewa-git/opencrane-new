@@ -10,14 +10,14 @@ recognise each saved answer before it can fill in a form again.
 
 These [assistant messages](../README.md) run in memory. The
 [Web survey store](../../../../apps/web/state/onboarding/survey/README.md)
-reads saved answers while [onboarding progress](../onboarding/README.md)
+reads saved answers while [progress](../progress/README.md)
 checks the order of the steps. [Personal onboarding](../../../agents/personal/onboarding/README.md)
 checks who may make a change before saving it in the event log.
 
 ```mermaid
 flowchart LR
   web["Web<br/>survey drafts"] -.-> fields["Survey<br/>saved answers"]
-  progress["Onboarding<br/>progress"] -.-> fields
+  progress["Progress<br/>saved steps"] -.-> fields
   agent["Personal onboarding"] -.-> command["Survey<br/>change requests"]
   command -.-> events["Events<br/>answer and ID rules"]
   fields -.-> choices["Events<br/>saved survey choices"]

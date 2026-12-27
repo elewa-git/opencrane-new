@@ -16,7 +16,7 @@ to the selection before Web offers approval.
 
 ## How it connects
 
-The [survey summary](../../onboarding/src/progress.ts) supplies the saved step
+The [survey summary](../../progress/src/progress.ts) supplies the saved step
 numbers. The [survey package](../../survey/README.md) checks change requests
 and names the status that confirms a save.
 

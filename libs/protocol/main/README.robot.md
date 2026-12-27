@@ -63,7 +63,7 @@ tasks, menu permissions and source times.
 [Entry](../agents/onboarding/README.robot.md#entry) exports
 `onboardingEntrySchema` for checking the next page after sign-in.
 
-[Onboarding](../agents/onboarding/README.robot.md) checks progress using
+[Progress](../agents/progress/README.robot.md) checks saved steps using
 [Survey](../agents/survey/README.robot.md). The [survey tests](../agents/survey/test/survey.test.ts)
 check saved answers and commands. [Identity tests](../identity/sessions/test/name-suggestion.test.ts)
 check when a session can suggest a name.

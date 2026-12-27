@@ -655,7 +655,7 @@ approved spec first.
 The Angular build, both TypeScript projects and test discovery include
 `apps/web/state/`. Survey, persona review and welcome chat share the
 [progress request](../../apps/web/state/onboarding/progress/onboarding-progress.store.ts).
-Each store supplies its own [reply check](../../libs/protocol/agents/onboarding/README.md).
+Each store supplies its own [reply check](../../libs/protocol/agents/progress/README.md).
 Persona review keeps editing, approval, restart and status recovery together so
 that a missing reply cannot lose the pending command.
 

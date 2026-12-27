@@ -1,22 +1,24 @@
-# Restoring welcome progress
+# Choosing a setup page
 
-These examples show which answers a person can reopen after signing in.
+Check the next screen Web can safely open after sign-in.
 
 ## What it is responsible for
 
-Check the saved answers, the position and the next step a member can resume.
+Keep accepted page names explicit. Reject arbitrary addresses and missing
+choices while allowing a reply to include fields Web does not yet use.
 
 ## Main files
 
-[Entry checks](onboarding-entry.test.ts) reject arbitrary addresses after sign-in.
-[Progress examples](survey.test.ts) cover the saved answer in all six states,
-malformed times, positions and steps, and answers that need correcting.
+[Entry examples](onboarding-entry.test.ts) cover survey, persona, welcome and
+workspace, plus local and external addresses that must be refused.
 
 ## How it connects
 
-The tests use [progress](../src/progress.ts) and [survey answers](../../survey/README.md) in memory.
-They need neither a browser nor a running Server.
+The examples use [the entry check](../src/entry.ts) in memory.
+The [Server survey tests](../../../../../apps/server/test/survey/README.md)
+exercise the HTTP routes and sign-in redirect.
 
 ## How to run or test it
 
-From the root run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test`.
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test`
+from the repository root. These cases need no running services.

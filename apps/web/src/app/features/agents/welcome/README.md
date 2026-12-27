@@ -52,7 +52,7 @@ and [welcome chat](chat/README.md) follow the same saved setup.
 [The website](../../../navigation/app-page.component.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
 confirms each saved answer. The three screens use
-[Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)
+[Protocol](../../../../../../../libs/protocol/agents/progress/README.md)
 to check progress before restoring the form. The
 [screen contracts](README.robot.md) describe the requests and replies.
 

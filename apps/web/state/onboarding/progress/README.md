@@ -18,7 +18,7 @@ signal. Each screen creates a fresh store and clears it when access ends.
 ## How it connects
 
 [Survey](../survey/README.md), [persona review](../persona/README.md)
-and [chat](../chat/README.md) each supply the [Protocol check](../../../../../libs/protocol/agents/onboarding/README.md)
+and [chat](../chat/README.md) each supply the [Protocol check](../../../../../libs/protocol/agents/progress/README.md)
 for the fields they need from [Server](../../../../server/src/onboarding/README.md).
 
 ## How to run or test it

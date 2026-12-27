@@ -23,7 +23,7 @@ The survey accepts `welcome_active`, `completion_pending` and `completed` progre
 as well as the earlier survey states. Reopening those saved answers reads progress
 without sending a command. A recovery installation still refuses writes at the server.
 
-The stores import the [welcome contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
+The stores import the [progress checks](../../../../../../../libs/protocol/agents/progress/README.robot.md)
 and [survey fields](../../../../../../../libs/protocol/agents/survey/README.robot.md) directly. [OnboardingProgressStore](../../../../../state/onboarding/progress/onboarding-progress.store.ts)
 reads and checks progress. SurveyStore reads that signal and keeps the draft
 separate so a conflict can be reviewed without losing an edit.

@@ -17,7 +17,7 @@ still match the messages a caller sends.
 ## How it connects
 
 The examples import the [answer checks](../src/survey.ts) and
-[command checks](../src/survey-commands.ts) directly. The [progress tests](../../onboarding/test/README.md)
+[command checks](../src/survey-commands.ts) directly. The [progress tests](../../progress/test/README.md)
 cover reopening an answer after leaving the survey.
 
 ## How to run or test it

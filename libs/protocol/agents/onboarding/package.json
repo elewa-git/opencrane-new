@@ -3,19 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check the saved answers returned by the welcome survey.",
+  "description": "Name setup pages and share the HTTP paths for personal onboarding.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./entry": "./src/entry.ts",
-    "./routes": "./src/routes.ts",
-    "./progress": "./src/progress.ts",
-    "./types": "./src/progress.types.ts"
+    "./routes": "./src/routes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/protocol-agents-survey": "0.1.0",
     "zod": "4.6.6"
   }
 }

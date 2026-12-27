@@ -6,7 +6,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 
 import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
-import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { progressSchema } from '@opencrane/protocol-agents-progress';
 import {
   personaApprovalReceiptSchema,
   personaDetailSchema,

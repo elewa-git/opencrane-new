@@ -17,7 +17,7 @@ archive choice, which changes how the chat appears in the conversation list.
 
 ## How it connects
 
-The checks use [step numbers](../../onboarding/src/progress.ts) and
+The checks use [step numbers](../../progress/src/progress.ts) and
 [conversation IDs](../../../../events/conversations/main/src/ids.ts).
 The handler checks that the saved revision and member still have access.
 

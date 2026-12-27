@@ -14,6 +14,8 @@ These [assistant messages](../README.md) run in memory. The
 reads the saved question. [Personal onboarding](../../../agents/personal/onboarding/welcome/README.md)
 checks requests against the member’s history in the event log and records
 accepted changes. A worker can finish the welcome after Web has closed.
+[Onboarding](../onboarding/README.md) names the saved welcome states.
+[Progress](../progress/README.md) checks the step numbers without keeping private answers.
 
 ```mermaid
 flowchart LR
@@ -22,7 +24,7 @@ flowchart LR
   agents -.-> replies
   replies -.-> request
   replies -.-> survey["Survey<br/>save confirmation"]
-  replies -.-> progress["Onboarding<br/>saved step numbers"]
+  replies -.-> progress["Progress<br/>saved step numbers"]
   request -.-> ids["Conversations<br/>identifier rules"]
   replies -.-> ids
   agents -.->|identify a blocked start| required["Welcome refusal"]

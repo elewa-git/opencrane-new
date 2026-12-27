@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { recordIdSchema as revisionIdSchema } from '@opencrane/events-fields/ids';
-import { surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { surveySummarySchema } from '@opencrane/protocol-agents-progress';
 import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
 
 /** Identify which saved change a persona receipt confirms. */

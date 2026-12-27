@@ -1,49 +1,44 @@
-# Welcome progress
+# Personal setup pages and routes
 
 ## What this is
 
-Check the saved answers returned by the welcome survey.
-A member can leave setup and return later. Web needs to recognise the next
-page and the saved steps before it can fill in the form. A review or welcome
-chat only needs the step numbers, so the checks can leave out private answers.
+Name setup pages and share the HTTP paths for personal onboarding.
+A member who signs in or accepts an invitation should reach the next
+unfinished step. Server returns a page name. Web checks it before choosing
+a local address.
 
 ## Where it fits
 
-The [route names](src/routes.ts) connect each Web store to the matching Server handler.
-The store sends the request. Server checks the member before reading or changing a record.
-
 This package belongs to [assistant messages](../README.md).
-[Server](../../../../apps/server/src/onboarding/routes.ts) checks access.
-[Personal onboarding](../../../agents/personal/onboarding/README.md) reads the
-current survey from the event log. The [Web progress store](../../../../apps/web/state/onboarding/progress/README.md)
-checks that reply in memory. The checks use [Survey](../survey/README.md)
-for the content of each answer.
+[Personal onboarding](../../../agents/personal/onboarding/welcome/README.md)
+chooses a page from the member’s saved records. [Server](../../../../apps/server/src/onboarding/routes.ts)
+checks access and returns that choice. The [Web entry check](../../../../apps/web/state/onboarding/entry.ts)
+uses the page names here before opening a screen. [Progress](../progress/README.md)
+uses the saved welcome states to recognise a survey reply.
 
 ```mermaid
 flowchart LR
-  web["Web<br/>progress store"] -->|asks for progress| server["Server<br/>onboarding"]
-  server -.-> personal["Personal onboarding<br/>saved changes"]
+  web["Web<br/>entry check"] -->|asks for next page| server["Server<br/>onboarding"]
+  server -.-> personal["Personal onboarding<br/>next page"]
   server -.->|register paths| paths["Onboarding routes"]
   web -.->|select path| paths
-  web -.-> checks["Onboarding<br/>progress and entry"]
-  chat["Welcome chat"] -.-> checks
-  review["Persona review"] -.-> checks
-  checks -.-> survey["Survey<br/>answer fields"]
+  web -.-> entry["Setup pages and welcome states"]
+  personal -.-> entry
+  progress["Progress<br/>saved survey"] -.-> entry
 ```
 
 ## What it is responsible for
 
 - Recognise the next setup page after sign-in or an accepted invitation.
-- Check the survey generation, position and order of the saved steps.
-- Keep the step number if an answer needs to be corrected.
-- Share the saved step numbers with [persona review](../persona/README.md) and welcome chat.
+- Name the four states of a saved welcome conversation.
+- Give Web and Server matching routes for survey, persona and welcome requests.
+- Encode a receipt or revision identifier as one path segment.
 
 ## Processes it handles
 
-A member returns to the survey after another device has saved the name.
-If Web can read that answer, it restores the fields. When the name cannot
-be read, Web can still recognise the first step and offer a fresh draft.
-An out-of-order step fails the whole progress check.
+A member signs in with a persona still to approve. Server returns `persona`
+and Web opens the local review screen. A URL in place of that name fails the
+check. Web fetches the [current draft](../persona/README.md) separately.
 
 ## How to run or test it
 
@@ -64,6 +59,5 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
 
 ## Where to read more
 
-See the [reply fields](README.robot.md), [source guide](src/README.md),
-[progress examples](test/README.md), [welcome chat](../welcome/README.md) and
-[domain map](../../../../docs/architecture/areas.md).
+See the [routes and reply fields](README.robot.md), [source guide](src/README.md),
+[page examples](test/README.md) and [domain map](../../../../docs/architecture/areas.md).

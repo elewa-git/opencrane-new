@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { SetupPage, WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
-import { surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { surveySummarySchema } from '@opencrane/protocol-agents-progress';
 import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
 
 import { WelcomeEvent } from './choices.types.ts';

@@ -108,6 +108,7 @@
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
+    "@opencrane/protocol-agents-progress": "0.1.0",
     "@opencrane/protocol-agents-survey": "0.1.0",
     "@opencrane/protocol-agents-welcome": "0.1.0",
     "@opencrane/protocol-computers-inventory": "0.1.0",

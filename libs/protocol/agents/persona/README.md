@@ -14,7 +14,7 @@ These [assistant messages](../README.md) run in memory.
 replies from [Server](../../../../apps/server/src/onboarding/routes.ts).
 [Personal onboarding](../../../agents/personal/onboarding/README.md)
 checks access and records the change. The checks here need only the numbers
-of the completed steps from [Onboarding](../onboarding/README.md).
+of the completed steps from [Progress](../progress/README.md).
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ flowchart LR
   web -.-> messages["Persona<br/>revision and approval checks"]
   messages -.-> survey["Survey<br/>save confirmation"]
   messages -.-> ids["Event fields<br/>record IDs"]
-  messages -.-> progress["Onboarding<br/>step numbers"]
+  messages -.-> progress["Progress<br/>step numbers"]
 ```
 
 ## What it is responsible for

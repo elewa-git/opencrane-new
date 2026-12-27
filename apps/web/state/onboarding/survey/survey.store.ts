@@ -1,7 +1,7 @@
 /** @file Guide one member through the survey and confirm each saved answer. */
 import { computed, signal } from '@angular/core';
-import { OnboardingState, progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
-import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
+import { OnboardingState, progressSchema } from '@opencrane/protocol-agents-progress';
+import type { Progress } from '@opencrane/protocol-agents-progress/types';
 import {
   savedName, savedStyle, savedTasks, surveyReceiptSchema, unknownSurveyStatusSchema,
 } from '@opencrane/protocol-agents-survey';

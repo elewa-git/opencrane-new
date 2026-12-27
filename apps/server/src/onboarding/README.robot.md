@@ -42,6 +42,11 @@ The sign-in callback uses the same progress for `/workspace` and every path unde
 It keeps the original workspace link after the member completes or skips welcome.
 It honours an invitation return path so the person can accept it first.
 
+Use `OnboardingState` from `@opencrane/protocol-agents-progress` for the
+`state` field in `GET /api/onboarding`. [The progress checks](../../../../libs/protocol/agents/progress/README.robot.md)
+keep the saved answers for the survey. Review and welcome use the summary,
+which retains only the number of each saved step.
+
 Check the member and origin before parsing a command. Use the Survey or Welcome
 schema from Protocol. Reject a valid command on the wrong form with 422.
 Fastify caps all four POST bodies at 16,384 bytes. For Survey, Persona and Welcome,

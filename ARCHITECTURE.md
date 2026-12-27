@@ -879,6 +879,11 @@ Checking the receipt never sends the answer a second time.
 flowchart TB
   web["Web · WelcomeChatStore"] -->|send answer or check receipt| server
   web -->|validate reply| protocol["Protocol · welcome"]
+  protocol -.->|check step numbers| summary["Protocol · progress"]
+  summary -.-> entry["Protocol · setup pages and welcome states"]
+  summary -.-> fields["Protocol · saved survey answers"]
+  protocol -.-> entry
+  server -.->|name the saved state| summary
   server["Server · onboarding routes"] -->|check and save answer| agents["Agents · welcome"]
   dispatcher["Ops · dispatcher"] -->|confirm or recover| completion["Agents · completion"]
   completion -->|record completion| log
@@ -915,7 +920,9 @@ libs/protocol/agents/survey/src/
   survey-commands.ts          Save, skip, restart, revise or approve
 libs/protocol/agents/onboarding/src/
   entry.ts                    Next page after sign-in
-  progress.ts                 Shared progress reply
+  routes.ts                   Shared paths for setup requests
+libs/protocol/agents/progress/src/
+  progress.ts                 Saved answers and a summary without private text
 libs/protocol/agents/persona/src/
   persona.ts                  Revision and approval contracts
 libs/protocol/agents/welcome/src/

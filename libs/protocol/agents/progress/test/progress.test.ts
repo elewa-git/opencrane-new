@@ -1,7 +1,7 @@
 import { assert, it } from 'vitest';
 import type { NameAnswers } from '@opencrane/protocol-agents-survey/types';
-import { progressSchema, surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
-import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
+import { progressSchema, surveySummarySchema } from '@opencrane/protocol-agents-progress';
+import type { Progress } from '@opencrane/protocol-agents-progress/types';
 
 // Keep this reply independent of the commands that create a new answer.
 const progressExample = { survey: 'survey', skip: 'skip' } as const;
