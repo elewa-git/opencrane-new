@@ -26,7 +26,9 @@ import { rememberToolResult } from '@opencrane/memory-tool-writes/remember';
 import type { ChangeReceipt } from '@opencrane/memory-tool-writes/tool-receipts.types';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryRights } from '@opencrane/models/memory-context';
-import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import {
+  CacheScope, completeReply, InventoryMethod,
+} from '@opencrane/protocol-tools-requests/inventory';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 
 import type { MemoryCallReply } from './mcp.types.ts';
@@ -44,7 +46,8 @@ const maximumLivePermits = 1_024;
 const refused = 'refused';
 const forbidden = 403;
 
-const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
+// Supply a fresh catalogue on every request and never let another client reuse it.
+const cache = { resultType: completeReply, ttlMs: 0, cacheScope: CacheScope.Private };
 const toolList = { ...cache, tools: [recallTool] };
 const discovery = { ...cache, supportedVersions: [toolProtocolVersion], capabilities: { tools: {} },
   _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo } };
