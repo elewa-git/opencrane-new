@@ -1,19 +1,35 @@
-import { expect, it } from 'vitest';
+/** @file Check saved website rules against their administrator and installation. */
+
+import { assert, it } from 'vitest';
+
 import { parseEventByType } from '@opencrane/events/parse';
 
-function acceptsOrganisationDomainSetting() {
-  const saved = { id: 'domain-setting', commandId: 'domain-setting', subject: 'egress-policy-test',
-    silo: 'test', type: 'egress.domains_set', source: 'opencrane-server',
-    time: '2026-11-29T12:00:00.000Z', correlation: {},
-    principal: { kind: 'human' as const, id: 'owner' },
-    data: { domains: ['example.com'], expectedSequence: 0, changedBy: 'owner' } };
-  expect(parseEventByType(saved).success).toBe(true);
-  expect(parseEventByType({ ...saved, data: { ...saved.data, domains: [] } }).success).toBe(true);
-  expect(parseEventByType({ ...saved, data: { ...saved.data, domains: ['*.com'] } }).success)
-    .toBe(false);
-  expect(parseEventByType({ ...saved, principal: { kind: 'human', id: 'other' } }).success)
-    .toBe(false);
-  expect(parseEventByType({ ...saved, subject: 'egress-policy-other' }).success).toBe(false);
+const domainsSet = 'egress.domains_set';
+const administrator = 'human';
+const saved = {
+  id: 'domain-setting',
+  commandId: 'domain-setting',
+  subject: 'egress-policy-test',
+  silo: 'test',
+  type: domainsSet,
+  source: 'opencrane-server',
+  time: '2026-11-29T12:00:00.000Z',
+  correlation: {},
+  principal: { kind: administrator, id: 'owner' },
+  data: { domains: ['example.com'], expectedSequence: 0, changedBy: 'owner' },
+};
+
+function acceptsOrganisationDomainSetting()
+{
+  const cleared = { ...saved, data: { ...saved.data, domains: [] } };
+  const wildcard = { ...saved, data: { ...saved.data, domains: ['*.com'] } };
+  const changedWriter = { ...saved, principal: { kind: administrator, id: 'other' } };
+  const otherInstallation = { ...saved, subject: 'egress-policy-other' };
+  assert.isTrue(parseEventByType(saved).success);
+  assert.isTrue(parseEventByType(cleared).success);
+  assert.isFalse(parseEventByType(wildcard).success);
+  assert.isFalse(parseEventByType(changedWriter).success);
+  assert.isFalse(parseEventByType(otherInstallation).success);
 }
 it('accepts an optional organisation domain list with the saved admin identity',
   acceptsOrganisationDomainSetting);
