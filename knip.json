@@ -17,6 +17,7 @@
         "scripts/private-memory-qualification/journey.mjs",
         "scripts/private-memory-qualification/*.test.ts",
         "infra/dev-stack/key-check-certificates.test.ts",
+        "infra/dev-stack/mcp-journey.ts",
         "infra/dev-stack/private-services.ts",
         "infra/package/key-check-secrets.test.ts",
         "infra/package/key-check-secrets.ts",
