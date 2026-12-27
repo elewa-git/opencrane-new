@@ -1,20 +1,42 @@
-import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+/** @file Check whether a saved review matches the configuration loaded by the gateway. */
 import { z } from 'zod';
 
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
-const evidence = z.object({ status: z.string(),
-  changeRef: recordIdSchema, generation: z.int().positive(),
-  fragmentDigest: digest, recordDigest: digest, configDigest: digest,
-  requestedAt: z.iso.datetime(), observedAt: z.iso.datetime() });
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
-const readySchema = evidence.extend({ status: z.literal('ready') });
+/** Check what Server has confirmed about the latest publication. */
+export const PublicationResult = {
+  /** Server confirmed the publication and returned the matching evidence. */
+  Ready: 'ready',
+  /** Wait for the reviewed tools to become available. */
+  Applying: 'applying',
+  /** Check the original change before assuming publication succeeded. */
+  Unknown: 'unknown',
+  /** Calls remain paused until an administrator finishes the review. */
+  Disabled: 'disabled',
+} as const;
+
+const text = z.string();
+const digest = text.regex(/^[a-f0-9]{64}$/u);
+const integer = z.int();
+const evidence = z.object({
+  status: z.string(),
+  changeRef: recordIdSchema,
+  generation: integer.positive(),
+  fragmentDigest: digest,
+  recordDigest: digest,
+  configDigest: digest,
+  requestedAt: z.iso.datetime(),
+  observedAt: z.iso.datetime(),
+});
+
+const readySchema = evidence.extend({ status: z.literal(PublicationResult.Ready) });
 const pendingSchema = z.object({
-  status: z.enum(['applying', 'unknown']),
+  status: z.enum([PublicationResult.Applying, PublicationResult.Unknown]),
   changeRef: recordIdSchema,
 });
-const disabledSchema = z.object({ status: z.literal('disabled') });
+const disabledSchema = z.object({ status: z.literal(PublicationResult.Disabled) });
 
 /** Distinguish a pending publication from one with complete gateway evidence. */
 export const toolPublicationStatusSchema = z.discriminatedUnion('status', [
@@ -32,25 +54,43 @@ export function isReadyPublication(
 ): boolean
 {
   const parsed = readySchema.safeParse(raw);
-  if (!parsed.success || !policy?.expiresAt) return false;
+  if (!parsed.success || !policy?.expiresAt)
+  {
+    return false;
+  }
   const status = parsed.data;
   const now = Date.now();
-  if (Date.parse(policy.expiresAt) <= now || Date.parse(status.observedAt) > now ||
-      Date.parse(status.requestedAt) > Date.parse(status.observedAt)) return false;
-  if (policy.publication) {
+  if (Date.parse(policy.expiresAt) <= now)
+  {
+    return false;
+  }
+  const observedAt = Date.parse(status.observedAt);
+  if (observedAt > now || Date.parse(status.requestedAt) > observedAt)
+  {
+    return false;
+  }
+  if (policy.publication)
+  {
     const matchesIntent = policy.publication.commandId === status.changeRef &&
       policy.publication.fragmentDigest === status.fragmentDigest &&
       policy.publication.reviewRevision === policy.reviewRevision;
-    if (!matchesIntent) return false;
+    if (!matchesIntent)
+    {
+      return false;
+    }
     return !requireIntent || matchesObservation(policy, status);
   }
   return !requireIntent;
 }
 
 /** Check that the configuration receipt describes this publication. */
-function matchesObservation(policy: ToolPolicy, status: z.infer<typeof readySchema>): boolean {
+function matchesObservation(policy: ToolPolicy, status: z.infer<typeof readySchema>): boolean
+{
   const receipt = policy.configurationObservation;
-  if (!receipt || !policy.publication) return false;
+  if (!receipt || !policy.publication)
+  {
+    return false;
+  }
   const sameReview = receipt.serverId === policy.serverId &&
     receipt.changeRef === status.changeRef && receipt.reviewRevision === policy.reviewRevision &&
     receipt.fragmentDigest === status.fragmentDigest;

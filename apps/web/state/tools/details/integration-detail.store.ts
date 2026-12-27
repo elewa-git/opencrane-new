@@ -3,6 +3,7 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
+  PublicationResult,
   toolPublicationStatusSchema,
   type toolPublicationCommandSchema,
   isReadyPublication,
@@ -19,7 +20,7 @@ import { buildIntegrationFacts } from './facts/integration-facts-map';
 import { integrationServerUrl, registrationsUrl } from '../register-address';
 import { requestIntegrationRegister, readIntegrationRegister } from '../register-api';
 import { findIntegrationRow } from '../register/integration-filters';
-import { PublicationChangeState, PublicationResult } from './integration-status.types';
+import { PublicationChangeState } from './integration-status.types';
 import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';
 import { ToolsReadState } from './facts/integration-facts.types';
 import { compareToolCatalogues } from '../comparison/tool-changes';

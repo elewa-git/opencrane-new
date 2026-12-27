@@ -19,6 +19,9 @@ The [page callbacks](integration-detail.types.ts) coordinate focus after a refus
 
 ## How it connects
 
+The [publication contract](../../../../../libs/protocol/tools/publication/README.md)
+names the results Server can confirm. Web keeps the current step of a
+review separately so a lost reply leaves the right action available.
 The [register API](../register-api.ts) checks the list before this store looks for
 the selected server. The [detail
 page](../../../src/app/features/tools/integrations/details/integration-detail.component.ts) displays

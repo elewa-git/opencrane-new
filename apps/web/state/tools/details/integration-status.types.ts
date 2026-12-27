@@ -1,21 +1,7 @@
 /** @file Distinguish progress on a review from the result of publishing it. */
 
-import { toolPublicationStatusSchema } from '@opencrane/protocol-tools-publication';
+import { PublicationResult } from '@opencrane/protocol-tools-publication';
 import { PresentationState } from '../../../src/app/core/presentation.types';
-
-const [ready, pending, disabled] = toolPublicationStatusSchema.options;
-
-/** Check what Server has confirmed about the latest publication. */
-export const PublicationResult = {
-  /** Server confirmed the publication and returned the matching evidence. */
-  Ready: ready.shape.status.value,
-  /** Wait for the reviewed tools to become available. */
-  Applying: pending.shape.status.enum.applying,
-  /** Check the original change before assuming publication succeeded. */
-  Unknown: pending.shape.status.enum.unknown,
-  /** Calls remain paused until an administrator finishes the review. */
-  Disabled: disabled.shape.status.value,
-} as const;
 
 /** Track review and publication separately so a lost reply never confirms a change. */
 export const PublicationChangeState = {

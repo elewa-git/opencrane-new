@@ -9,7 +9,9 @@ Import the schemas and `isReadyPublication` from
 The [Server command](../../../tools/review/src/tool-policy.ts) also checks
 the format of the command ID before saving it.
 
-`toolPublicationStatusSchema` requires a record ID in `changeRef` for
+Use `PublicationResult` for the four publication states. `Unknown` is a
+wire value that leaves the change unconfirmed. It does not make the
+other fields optional. `toolPublicationStatusSchema` requires a record ID in `changeRef` for
 `applying` and `unknown`. A `disabled` reply needs no reference.
 A `ready` reply must also include a positive generation, fragment, record
 and configuration digests, and the request and observation times.
