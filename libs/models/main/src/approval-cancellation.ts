@@ -1,5 +1,15 @@
+/** @file Decide when a saved tool approval no longer covers the pending request. */
+import { z } from 'zod';
+
+import { ComputerControlPhase, readComputerControl } from '@opencrane/auth/computer-summary';
 import { grantStream } from '@opencrane/authz/members';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
+import { computerClaimed, computerReady, computerResumed } from '@opencrane/events-computers/lifecycle';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import {
@@ -9,8 +19,6 @@ import {
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
-import { z } from 'zod';
-import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { history } from '@opencrane/event-store/event-history';
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
@@ -18,16 +26,18 @@ type Reason = NonNullable<ApprovalCard['cancelReason']>;
 
 export async function approvalGrantRevoked(store: EventStore, silo: string, request: Request,
   requestPosition: number, deadline: number) {
-  const subject = grantStream('mcp_server', request.serverId);
+  const subject = grantStream(AssistantGrantResource.ToolServer, request.serverId);
   for await (const { event } of store.readStream(subject, requestPosition + 1, deadline)) {
     if (event.silo !== silo) throw new Error('Wrong silo');
-    if (event.type !== 'grant.revoked') continue;
+    if (event.type !== GrantEventType.Revoked)
+      continue;
     const grant = grantRevokedDataSchema.parse(event.data);
-    if (grant.resourceType !== 'mcp_server' || grant.resourceId !== request.serverId) continue;
+    if (grant.resourceType !== AssistantGrantResource.ToolServer || grant.resourceId !== request.serverId)
+      continue;
     const requester = grant.granteeId === request.requesterId &&
-      (grant.granteeKind === undefined || grant.granteeKind === 'member');
+      (grant.granteeKind === undefined || grant.granteeKind === GranteeKind.Member);
     const assistant = grant.granteeId === request.assistantId &&
-      (grant.granteeKind === undefined || grant.granteeKind === 'assistant');
+      (grant.granteeKind === undefined || grant.granteeKind === GranteeKind.Assistant);
     if (requester || assistant) {
       return true;
     }
@@ -63,23 +73,32 @@ export async function approvalPolicyChange(store: EventStore, silo: string, requ
 
 /** Explain which change to the reviewed tool invalidates a pending approval. */
 export function policyReason(type: string, data: unknown, request: Request): Reason | undefined {
-  if (type === 'mcp.server_unpublished') return 'unpublished';
+  if (type === ToolReviewEventType.Unpublished)
+    return ApprovalCancelReason.Unpublished;
   if (type === ToolDiscoveryEventType.ToolsChanged)
-    return 'schema_changed';
+    return ApprovalCancelReason.SchemaChanged;
   if (type === ToolDiscoveryEventType.Discovered) {
     const saved = mcpServerDiscoveredDataSchema.parse(data);
-    if (saved.connectionId !== request.connectionId) return 'connection_changed';
-    if (saved.accountMode !== request.profile) return 'profile_changed';
-    if (saved.schemaDigest !== request.schemaDigest) return 'schema_changed';
-    return 'policy_changed';
+    if (saved.connectionId !== request.connectionId)
+      return ApprovalCancelReason.ConnectionChanged;
+    if (saved.accountMode !== request.profile)
+      return ApprovalCancelReason.ProfileChanged;
+    if (saved.schemaDigest !== request.schemaDigest)
+      return ApprovalCancelReason.SchemaChanged;
+    return ApprovalCancelReason.PolicyChanged;
   }
-  const changesRules = [
-    'mcp.server_registered', ToolReviewEventType.Reviewed, ToolReviewEventType.Published,
-    'mcp.server_rejected', ToolReviewEventType.ModeSet, ToolDiscoveryEventType.Checked,
+  const changesRules: readonly string[] = [
+    ToolRegistrationEventType.Registered, ToolReviewEventType.Reviewed,
+    ToolReviewEventType.Published,
+    ToolRegistrationEventType.Rejected, ToolReviewEventType.ModeSet, ToolDiscoveryEventType.Checked,
   ];
-  if (changesRules.includes(type)) return 'policy_changed';
+  if (changesRules.includes(type))
+    return ApprovalCancelReason.PolicyChanged;
   return undefined;
 }
+
+/** Recover the Computer generation that held the turn at the time of the request. */
+const computerIdentityEvents = new Set<string>([computerClaimed, computerReady, computerResumed]);
 
 const computerIdentity = z.object({ assistantId: z.string(), computerId: z.string(),
   generation: z.int().positive().optional() });
@@ -87,8 +106,10 @@ const computerIdentity = z.object({ assistantId: z.string(), computerId: z.strin
 export async function approvalTakenOver(store: EventStore, silo: string, request: Request,
   requestPosition: number, deadline: number) {
   const control = await readComputerControl(store, silo, request.assistantId, deadline);
-  if (!control || control.phase === 'unverified' || control.assistantId !== request.assistantId
-    || !control.affectedTurnIds.includes(request.turnId)) return false;
+  if (!control || control.phase === ComputerControlPhase.Unverified ||
+      control.assistantId !== request.assistantId ||
+      !control.affectedTurnIds.includes(request.turnId))
+    return false;
   const identity = await approvalComputerIdentity(store, silo, request, requestPosition, deadline);
   return identity?.assistantId === request.assistantId
     && identity.computerId === control.computerId && identity.generation === control.generation;
@@ -102,7 +123,7 @@ async function approvalComputerIdentity(store: EventStore, silo: string, request
   for await (const row of store.readStream(subject, 1, deadline)) {
     if (row.event.silo !== silo) throw new Error('Wrong silo');
     if (row.sequence >= requestPosition) break;
-    if (!['computer.claimed', 'computer.ready', 'computer.resumed'].includes(row.event.type)) {
+    if (!computerIdentityEvents.has(row.event.type)) {
       continue;
     }
     const next = computerIdentity.parse(row.event.data);

@@ -165,7 +165,7 @@ export const mcpEvents = [
     { serverId: 'mcp_1', publishedBy: 'mem_1' },
   ),
   event(
-    'mcp.server_unpublished',
+    ToolReviewEventType.Unpublished,
     'mcp',
     'An admin unpublished an MCP server, removing its gateway route.',
     mcpServerUnpublishedDataSchema,

@@ -3,6 +3,7 @@ import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
@@ -17,9 +18,9 @@ import type { Projection } from './runner.ts';
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
   ToolAdmissionEventType.DispatchAdmitted, ToolDiscoveryEventType.Checked, 'mcp.hosted_start_observed',
-  'mcp.server_registered',
-  ToolDiscoveryEventType.Discovered, 'mcp.server_rejected', ToolReviewEventType.Reviewed,
-  ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet,
+  ToolRegistrationEventType.Registered,
+  ToolDiscoveryEventType.Discovered, ToolRegistrationEventType.Rejected, ToolReviewEventType.Reviewed,
+  ToolReviewEventType.Published, ToolReviewEventType.Unpublished, ToolReviewEventType.ModeSet,
   ToolDiscoveryEventType.ToolsChanged,
   'mcp.oauth_configuration_recorded',
 ]);
@@ -112,7 +113,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       const savedPolicy = existing.rows[0]?.['policy'];
       const current = savedPolicy ? toolPolicySchema.parse(savedPolicy) : emptyToolPolicy();
       const policy = applyToolPolicy(current, event, position);
-      if (event.type === 'mcp.server_registered') {
+      if (event.type === ToolRegistrationEventType.Registered) {
         await db.query(`INSERT INTO ${tables.catalogue} (silo, server_id, source_kind, locator, catalogue_ref, server_name, server_version, tool_count, lifecycle, changed_at, position, policy) VALUES ($1, $2, $3, $4, $5, NULL, NULL, NULL, 'registered', $6, $7, $8)
         ON CONFLICT (silo, server_id) DO UPDATE SET source_kind = $3, locator = $4,
         catalogue_ref = $5, server_name = NULL, server_version = NULL,

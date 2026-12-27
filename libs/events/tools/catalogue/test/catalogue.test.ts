@@ -34,6 +34,7 @@ function savedReviewEvents()
     Reviewed: 'mcp.server_reviewed',
     ModeSet: 'mcp.tool_mode_set',
     Published: 'mcp.server_published',
+    Unpublished: 'mcp.server_unpublished',
   });
 }
 

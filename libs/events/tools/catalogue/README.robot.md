@@ -37,7 +37,9 @@ administrators supply a tool name of one to 200 characters. Check it with
 `toolChoiceNameSchema` from the same module.
 
 Use `@opencrane/events-tools-catalogue/review` for the accepted review, rejection
-and mode change schemas. A review lists at most 1,000 tools. The mode is
+and mode change schemas. `ToolReviewEventType` names the review, mode change,
+publication and withdrawal events. A withdrawal clears publication and cancels
+pending approvals for that revision. A review lists at most 1,000 tools. The mode is
 `allow`, `ask` or `block`. A mode change can omit the connection and tool revision
 when replaying older records.
 

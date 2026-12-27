@@ -13,6 +13,8 @@ export const ToolReviewEventType = {
   ModeSet: 'mcp.tool_mode_set',
   /** Request publication of the reviewed choices. Gateway still has to confirm them. */
   Published: 'mcp.server_published',
+  /** Withdraw the published server and close approvals for that revision. */
+  Unpublished: 'mcp.server_unpublished',
 } as const;
 
 const maxIdentityToolLength = 128;

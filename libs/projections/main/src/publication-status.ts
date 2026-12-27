@@ -1,5 +1,7 @@
+/** @file Rebuild the publication history and match each review to Gateway's receipt. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { z } from 'zod';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -10,7 +12,8 @@ import type { Query } from './db.ts';
 import { isToolPolicyAvailable, isToolReviewCurrent } from './tool-policy.ts';
 
 const types = new Set(['gateway.configuration_requested', 'gateway.configuration_observed',
-  ToolReviewEventType.Published, 'mcp.server_unpublished', 'mcp.server_registered']);
+  ToolReviewEventType.Published, ToolReviewEventType.Unpublished,
+  ToolRegistrationEventType.Registered]);
 const identifier = recordIdSchema;
 const unknown = { status: 'unknown', stage: 'read', reason: 'unavailable' };
 type Configuration = z.infer<typeof gatewayConfigurationSchema>;
@@ -32,7 +35,7 @@ export async function applyPublicationRecord(db: Query, table: string,
   event: EventEnvelope, position: number) {
   if (!types.has(event.type)) return;
   let data = getEventDefinition(event.type)!.dataSchema.parse(event.data);
-  if (event.type === 'mcp.server_registered') {
+  if (event.type === ToolRegistrationEventType.Registered) {
     // Keep the original command's type without copying its address or image locator.
     const fields = z.object({ serverId: z.string(), kind: z.string() });
     const registration = fields.parse(data);
@@ -94,8 +97,10 @@ export async function publicationChange(db: Query, silo: string, commandId: stri
     if (result.rows.length === 0) return null;
     if (result.rows.length !== 1) return unknown;
     const original = result.rows[0]!;
-    if (original.type === 'mcp.server_registered') return null;
-    if (original.type !== ToolReviewEventType.Published && original.type !== 'mcp.server_unpublished') {
+    if (original.type === ToolRegistrationEventType.Registered)
+      return null;
+    if (original.type !== ToolReviewEventType.Published &&
+        original.type !== ToolReviewEventType.Unpublished) {
       return unknown;
     }
     const data = z.object({ serverId: identifier }).parse(original.data);
@@ -123,7 +128,7 @@ function publicationStatus(rows: Row[], serverId: string, now: Date) {
   if (!policy || !intent) return { status: 'disabled' };
   const published = rowOfType(rows, ToolReviewEventType.Published);
   if (!published) return unknown;
-  const withdrawn = rowOfType(rows, 'mcp.server_unpublished');
+  const withdrawn = rowOfType(rows, ToolReviewEventType.Unpublished);
   if (withdrawn && Number(withdrawn.position) > Number(published.position)) {
     return { status: 'disabled' };
   }

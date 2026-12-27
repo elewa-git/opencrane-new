@@ -15,6 +15,7 @@ import {
 } from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema, ToolReviewEventType }
   from '@opencrane/events-tools-catalogue/review';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -31,6 +32,12 @@ const sequenceOnlyEvents = new Set([
   ToolAdmissionEventType.DispatchAdmitted,
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
   'mcp.oauth_configuration_recorded',
+]);
+
+/** Stop publishing when a review is withdrawn, rejected or invalidated by a tool change. */
+const withdrawalEvents = new Set<string>([
+  ToolReviewEventType.Unpublished, ToolRegistrationEventType.Rejected,
+  ToolDiscoveryEventType.ToolsChanged,
 ]);
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
@@ -66,7 +73,7 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   // Keep approval bindings stable when only the check date changes.
   let next: ToolPolicy = { ...state, ...identity, sequence, policyRevision: sequence,
     configurationObservation: undefined, publicationRevision: undefined };
-  if (event.type === 'mcp.server_registered') {
+  if (event.type === ToolRegistrationEventType.Registered) {
     const startupReviewRequired = requiresStartupReview(data);
     next = { ...emptyToolPolicy(), ...identity, sequence, policyRevision: sequence,
       startupReviewRequired, driftHeld: state.driftHeld === true, rejected: state.rejected === true };
@@ -84,11 +91,10 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   if (event.type === ToolReviewEventType.Published) {
     return applyPublication(state, next, data);
   }
-  if (event.type === 'mcp.server_rejected') {
+  if (event.type === ToolRegistrationEventType.Rejected) {
     next = applyRejection(next, data);
   }
-  if (['mcp.server_unpublished', 'mcp.server_rejected', ToolDiscoveryEventType.ToolsChanged]
-    .includes(event.type)) {
+  if (withdrawalEvents.has(event.type)) {
     next.published = false;
   }
   if (event.type === ToolDiscoveryEventType.ToolsChanged) {
