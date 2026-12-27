@@ -26,7 +26,7 @@ import { egressEvents } from '@opencrane/events-egress';
 
 import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
-  from '@opencrane/events-conversations/preferences';
+  from '@opencrane/events-conversations-membership/preferences';
 import {
   maintenanceRecordedExample,
   MaintenanceEventType,

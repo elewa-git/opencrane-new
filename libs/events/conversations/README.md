@@ -11,8 +11,9 @@ Check the words in a conversation and name the reports from an agent’s Compute
 
 ## Main files
 
-[Conversation checks](main/README.md) cover IDs, event names, subjects and preferences.
-[Membership](membership/README.md) checks creation, groups, shared children, participation and closure.
+[Conversation checks](main/README.md) cover IDs, event names, subjects and preference authors.
+[Membership](membership/README.md) checks creation, participation and closure for each
+kind of chat. Archive and read choices refer to the join that gave a member access.
 [Child work](children/README.md) follows requests, failed attempts, retries and published results.
 [Conversation text](prose/README.md) checks the characters and length of saved text.
 [Computer reports](reports/README.md) names the accepted updates, labels and failure reasons.

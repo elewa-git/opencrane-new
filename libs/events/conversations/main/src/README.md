@@ -13,12 +13,12 @@ Check identifiers, event subjects and personal preferences without querying anot
 - [Subjects](conversation.ts) match an event subject to the chat and member.
 - [Event names](chat-event-type.ts) distinguish messages, participation,
   preferences, stop requests and closure.
-- [Preferences](preferences.ts) checks read positions and archive settings.
 
 ## How it connects
 
 The [package guide](../README.md) explains how Protocol and the event registry
 use these Zod checks. The [event envelope](../../../envelope/README.md) identifies the writer.
+[Membership](../../membership/src/preferences.ts) checks the archive and read fields for one join.
 
 ## How to run or test it
 

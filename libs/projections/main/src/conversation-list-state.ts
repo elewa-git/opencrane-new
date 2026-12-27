@@ -1,7 +1,7 @@
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
-} from '@opencrane/events-conversations/preferences';
+} from '@opencrane/events-conversations-membership/preferences';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

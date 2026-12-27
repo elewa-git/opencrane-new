@@ -4,7 +4,7 @@ import { assert, it } from 'vitest';
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
-} from '@opencrane/events-conversations/preferences';
+} from '../src/preferences.ts';
 
 const participant = { conversationId: 'chat_1', memberId: 'member_1' };
 const membership = { ...participant, joinEventId: 'join_1' };

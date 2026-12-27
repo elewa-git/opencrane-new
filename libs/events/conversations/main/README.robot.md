@@ -25,8 +25,8 @@ to check the recorded ID against a current or earlier conversation subject.
 
 ## Preferences
 
-`@opencrane/events-conversations/preferences` checks [saved preferences](src/preferences.ts).
-Archive settings carry a boolean. A read position needs a positive position and
-the ID of the event at that position. Both record the conversation, member and
-join event. [The subject checks](src/conversation.ts) compare the
-surrounding record with the member who issued the command.
+Import `validPreferenceIdentity` from `@opencrane/events-conversations/identity`.
+[The subject checks](src/conversation.ts) require a command ID, a human writer
+matching `data.memberId` and the subject `chat-state-<memberId>`.
+[Membership](../membership/README.robot.md#preferences) checks the join,
+archive setting and read position.

@@ -1,7 +1,7 @@
 /** @file Tie archive and read positions to a particular membership of a conversation. */
 import { z } from 'zod';
 
-import { chatIdSchema, conversationId } from './ids.ts';
+import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
 
 const text = z.string();
 const eventId = text.min(1);

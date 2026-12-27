@@ -12,6 +12,7 @@ Identify the first participants and check how a writer names someone joining or 
 Its reader returns participant IDs from a checked creation record.
 [Groups](groups.ts) check direct and group audiences and the limits for new and saved groups.
 [Children](children.ts) check the order of the joins, parent message and request.
+[Preferences](preferences.ts) tie an archive flag or read position to one join.
 
 ## How it connects
 

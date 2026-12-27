@@ -14,7 +14,7 @@ They reject missing identifiers, invalid positions and fields from the other rec
 
 ## How it connects
 
-These tests exercise the [saved fields](../../main/src/preferences.ts) in memory.
+These tests exercise the [saved fields](../src/preferences.ts) in memory.
 The [Server tests](../../../../../apps/server/test/conversations/direct/closing.test.ts)
 also check that leaving and rejoining starts a fresh set of choices.
 

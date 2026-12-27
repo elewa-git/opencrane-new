@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/membership.ts",
     "./children": "./src/children.ts",
-    "./groups": "./src/groups.ts"
+    "./groups": "./src/groups.ts",
+    "./preferences": "./src/preferences.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

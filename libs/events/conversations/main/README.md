@@ -3,22 +3,24 @@
 ## What this is
 
 Check conversation identifiers, saved event subjects and member preferences.
-Each member can keep a separate read position and archive setting.
+Confirm who changed an archive setting or read position before replaying it.
 
 ## Where it fits
 
 This [Conversation events](../README.md) package checks data in memory.
 [Protocol](../../../protocol/main/src/chat.ts) uses its identifiers on incoming requests.
 [Membership](../membership/README.md) uses these IDs and modes when checking the audience.
-The [event registry](../../main/src/registry.ts) uses the same rules during replay.
+The [event parser](../../main/src/parse.ts) checks who issued a preference command.
+Membership checks the saved fields, including which join they refer to.
 These checks make no calls to the event log or to OpenFGA, the access service.
 
 ```mermaid
 flowchart LR
-  protocol["Protocol<br/>request fields"] -.-> checks["Conversation records<br/>IDs and preferences"]
-  members["Membership<br/>group and child checks"] -.-> checks
+  protocol["Protocol<br/>request fields"] -.-> checks["Conversation records<br/>IDs and subjects"]
+  members["Membership<br/>audience and preferences"] -.-> checks
   checks -.-> envelope["Envelope<br/>principal and subject"]
-  events["Events<br/>saved records"] -.-> checks
+  events["Event parser"] -.-> checks
+  events -.-> members
   store["Event Store<br/>checked writes"] -.-> events
   store -->|saves changes| log["NATS JetStream<br/>event log"]
 ```
@@ -29,7 +31,7 @@ flowchart LR
 - Reject identifiers that could change how the event log interprets a subject.
 - Name the changes that start, update and close a conversation.
 - Match a conversation ID to the stream that saved the event.
-- Keep each read position and archive setting tied to the member's original join.
+- Match a preference command to the person whose archive or read setting it changes.
 
 ## Processes it handles
 
@@ -57,6 +59,6 @@ const refused = chatIdSchema.safeParse('team 1');
 
 ## Where to read more
 
-- [Field checks and limits](README.robot.md) describes the five public modules.
+- [Field checks and limits](README.robot.md) covers IDs, modes, names and subjects.
 - [Source guide](src/README.md) links each responsibility to its check.
 - [Event catalogue](../../../../docs/architecture/events.md) lists the changes saved in the log.

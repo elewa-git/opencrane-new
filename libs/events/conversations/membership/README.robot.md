@@ -32,6 +32,16 @@ participant changes and child records with reviewed joins. Use
 `conversationClosedDataSchema` for the conversation and the member closing it.
 The surrounding event and the caller’s current access are checked separately.
 
+## Preferences
+
+Import the two [saved record checks](src/preferences.ts) from
+`@opencrane/events-conversations-membership/preferences`. Both require
+`conversationId`, `memberId` and a non-empty `joinEventId`.
+`conversationArchiveSetDataSchema` requires a boolean `archived`.
+`conversationReadAdvancedDataSchema` requires a positive integer `throughPosition`
+and a non-empty `throughEventId`. Both reject extra fields. The
+[subject check](../main/README.robot.md#preferences) verifies the author.
+
 ## Verification
 
 The [preference tests](test/preferences.test.ts) require a join ID for both archive

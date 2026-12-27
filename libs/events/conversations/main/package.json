@@ -8,7 +8,6 @@
   "exports": {
     "./ids": "./src/ids.ts",
     "./modes": "./src/modes.ts",
-    "./preferences": "./src/preferences.ts",
     "./identity": "./src/conversation.ts",
     "./names": "./src/chat-event-type.ts"
   },

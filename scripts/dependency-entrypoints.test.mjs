@@ -118,8 +118,11 @@ function conversationEntrypoints(rule)
 function conversationRecords()
 {
   const rule = configuration.forbidden.find(conversationEntrypoints);
-  const modules = ['conversation.ts', 'chat-event-type.ts', 'ids.ts', 'modes.ts', 'preferences.ts'];
+  const modules = ['conversation.ts', 'chat-event-type.ts', 'ids.ts', 'modes.ts'];
   checkFieldOwner(rule, 'libs/events/conversations/main/src/', modules);
+  const publicFields = new RegExp(rule.to.pathNot);
+  const previous = expect(publicFields.test('libs/events/conversations/main/src/preferences.ts'));
+  previous.toBe(false);
 }
 it('publishes the conversation record checks from their owner', conversationRecords);
 
@@ -133,7 +136,7 @@ function membershipEntrypoints(rule)
 function membershipRecords()
 {
   const rule = configuration.forbidden.find(membershipEntrypoints);
-  const modules = ['membership.ts', 'children.ts', 'groups.ts'];
+  const modules = ['membership.ts', 'children.ts', 'groups.ts', 'preferences.ts'];
   checkFieldOwner(rule, 'libs/events/conversations/membership/src/', modules);
 }
 it('publishes conversation membership at its own boundary', membershipRecords);
