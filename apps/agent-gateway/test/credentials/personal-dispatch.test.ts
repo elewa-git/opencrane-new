@@ -120,7 +120,8 @@ function serverOperations()
 {
   const keys = Reflect.ownKeys(installed.gatewayServices);
   keys.sort();
-  assert.deepEqual(keys, ['remoteCatalogueWatch', 'startGateway', 'startRelays']);
+  const expected = ['gatewayUsageReader', 'remoteCatalogueWatch', 'startGateway', 'startRelays'];
+  assert.deepEqual(keys, expected);
 }
 it('keeps the credential loader out of the operations supplied to Server', serverOperations);
 

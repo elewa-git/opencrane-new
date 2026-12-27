@@ -1,59 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, relative } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
-const cruiser = fileURLToPath(new URL('../node_modules/.bin/depcruise', import.meta.url));
-const report = new URL('./dependency-report.mjs', import.meta.url);
-const config = '.dependency-cruiser.cjs';
-const testConfig = '.dependency-cruiser-tests.mjs';
-let repository;
-
-function write(path, content) {
-  const target = join(repository, path);
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, content);
-}
-
-function library(path, name, entries = {}) {
-  const directory = 'libs/' + path;
-  const exports = { '.': './src/index.ts', ...entries };
-  write(directory + '/package.json', JSON.stringify({ name, type: 'module', exports }));
-  write(directory + '/src/index.ts', 'export type Value = string;');
-  const link = join(repository, 'node_modules', name);
-  mkdirSync(dirname(link), { recursive: true });
-  symlinkSync(join(repository, directory), link, 'dir');
-}
-
-function setup() {
-  repository = mkdtempSync(join(tmpdir(), 'dependency-graph-'));
-  copyFileSync(config, join(repository, config));
-  copyFileSync(testConfig, join(repository, testConfig));
-  copyFileSync('tsconfig.base.json', join(repository, 'tsconfig.base.json'));
-  library('events', '@opencrane/events');
-  library('people', '@opencrane/people');
-  write('libs/people/src/private.ts', 'export const value = 1;');
-  library('agents', '@opencrane/agents');
-}
-
-function cleanup() {
-  rmSync(repository, { recursive: true, force: true });
-}
+import { cleanup, library, ruleNames, setup, testConfig, write }
+  from './test/support/dependency-repository.mjs';
 
 beforeEach(setup);
 afterEach(cleanup);
-
-function ruleNames(roots, configuration = config) {
-  const args = [...roots, '--config', configuration, '--output-type', 'plugin:' + report.href];
-  const options = { cwd: repository, encoding: 'utf8', stdio: 'pipe' };
-  const violations = JSON.parse(execFileSync(cruiser, args, options));
-  function ruleName(violation) {
-    return violation.rule.name;
-  }
-  return violations.map(ruleName);
-}
 
 function refuseTestFixturesAtRuntime()
 {
@@ -423,10 +375,19 @@ const reverseBudgetImports = [
   ['models/pricing', 'models', 'library-order-models-pricing'],
   ['budgets/ceilings', 'models', 'library-order-budgets'],
   ['budgets/choices', 'models', 'library-order-budgets'],
-  ['budgets/replay', 'models', 'library-order-budgets'],
 ];
 const reverseBudgetImport = test.each(reverseBudgetImports);
 reverseBudgetImport('rejects a budget type from %s into %s', refusesBudgetCycle);
+
+/** Replay sits below the other budget packages, so its own rule refuses Models as well. */
+function refusesModelsInBudgetReplay()
+{
+  budgetPackages();
+  write('libs/budgets/replay/src/use.ts', "import type {Value} from '@opencrane/models';");
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual(['library-order-budgets', 'library-order-budgets-replay']);
+}
+test('rejects a budget type from budgets/replay into models', refusesModelsInBudgetReplay);
 
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {

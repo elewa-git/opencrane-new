@@ -68,12 +68,12 @@ async function checksPackagedRecordIds()
   try {
     await prepareRuntime(directory);
     const packages = join(directory, 'node_modules/@opencrane');
-    const events = await realpath(join(packages, 'events/LICENSE'));
+    const digest = await realpath(join(packages, 'events-digest/LICENSE'));
     const fields = await realpath(join(packages, 'events-fields/LICENSE'));
-    const peerLicence = join(dirname(events), '../events-fields/LICENSE');
+    const peerLicence = join(dirname(digest), '../events-fields/LICENSE');
     strictEqual(fields, peerLicence);
     const textLicence = await realpath(join(packages, 'events-memory-text/LICENSE'));
-    strictEqual(textLicence, join(dirname(events), '../events-memory-text/LICENSE'));
+    strictEqual(textLicence, join(dirname(digest), '../events-memory-text/LICENSE'));
     const result = await execute(process.execPath,
       ['--experimental-strip-types', '--input-type=module', '-e', code], { cwd: directory });
     strictEqual(result.stdout.trim(), 'PASS packaged record IDs');
