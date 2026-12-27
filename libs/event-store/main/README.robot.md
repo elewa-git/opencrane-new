@@ -70,6 +70,8 @@ The package root has no runtime or type export. This lets readers use the event 
 without loading the NATS connection or the test fixtures.
 
 - [`/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+  `decodeEvent` reports invalid records or a different subject with
+  `invalidStoredEventMessage`. Bad JSON still throws `SyntaxError` before validation.
 - [`/jetstream`](src/jetstream.ts) opens the store. [`/nats-connection`](src/nats-connection.ts)
   connects clients that also need the underlying NATS connection.
 - [`/server-event`](src/server-event.ts) and [`/model-event`](src/model-event.ts) name

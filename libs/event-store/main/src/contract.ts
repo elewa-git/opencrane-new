@@ -69,11 +69,17 @@ export function wireSubject(subject: string): string {
   return `ev.${parts[1]}.${parts[2]}`;
 }
 
-export function decodeEvent(data: Uint8Array, subject: string): EventEnvelope {
-  const input: unknown = JSON.parse(new TextDecoder().decode(data));
-  const parsed = parseEventByType(input);
+/** Identify invalid stored records without disclosing their contents to a caller. */
+export const invalidStoredEventMessage = 'Invalid stored event';
+
+/** Check the recorded event and its stream before allowing replay. */
+export function decodeEvent(data: Uint8Array, subject: string): EventEnvelope
+{
+  const decoder = new TextDecoder();
+  const text = decoder.decode(data);
+  const parsed = parseEventByType(JSON.parse(text));
   if (!parsed.success || wireSubject(parsed.event.subject) !== subject) {
-    throw new Error("Invalid stored event");
+    throw new Error(invalidStoredEventMessage);
   }
   return parsed.event;
 }
