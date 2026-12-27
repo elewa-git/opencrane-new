@@ -11,11 +11,15 @@ private data or request a different operation.
 
 [Reference examples](reference.test.ts) supply independent requests and
 decisions, including a registration that no longer matches the operation.
+[Authority tests](decision.test.ts) change the registered server or policy
+between pages and verify that the old permission ends.
 
 ## How it connects
 
 The tests call the [validators](../src/reference.ts) through their public
-package export. These examples need no remote server or credentials.
+package export. The authority tests use a disposable NATS server and a
+local [agent](../../../agents/catalogue/README.md) reader. No external server
+or credential is needed.
 
 ## How to run or test it
 

@@ -12,6 +12,9 @@ export const CatalogueOperation = {
   Refresh: 'catalogue.refresh.v1',
 } as const;
 
+/** Limit the saved permission check and Gateway's wait for a single reply to two seconds. */
+export const catalogueDecisionWindowMs = 2_000;
+
 const sequence = z.int();
 const position = sequence.positive();
 const fields = z.strictObject({

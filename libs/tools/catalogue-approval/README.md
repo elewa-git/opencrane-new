@@ -18,7 +18,8 @@ page cursor. The permission request carries only references to saved records.
 flowchart LR
   agent["Catalogue agent"] -->|request a page| gateway["Gateway"]
   gateway -.->|check request| package["Catalogue approval"]
-  approver["Approver"] -.->|check reply| package
+  approver["Approver"] -.->|decide one read| package
+  package -->|read saved policy| history["Event store"]
   package -.->|allowed reads| protocol["Tool requests"]
   package -.->|record IDs| events["Event fields"]
 ```
@@ -33,11 +34,14 @@ flowchart LR
 
 For an installation, the policy revision must identify the registration.
 For a refresh it must follow that registration. The shape check catches a
-request that mixes the two jobs. The caller must still check current access.
+request that mixes the two jobs. The decision checks the latest registration
+and policy. Replacing or rejecting a registration stops an old request.
+An expired or unpublished catalogue can still be read again at its new
+revision. That read gives no permission to run the tools it describes.
 
 ## How to run or test it
 
-Run these checks from the repository root.
+Run these checks from the repository root with the NATS test binary available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-catalogue-approval

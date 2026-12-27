@@ -230,6 +230,13 @@ const catalogueTransport = _restrictedEntry('catalogue-transport-only-in-gateway
     'infra/dev-stack/stage-b-local.test.ts',
   ]);
 
+// Gateway can ask for a catalogue read. Only Approver may decide if that read can go ahead.
+const catalogueDecision = _restrictedEntry('catalogue-decision-only-in-approver',
+  'libs/tools/catalogue-approval/src/decision.ts', [
+    'apps/approver/src/permissions/catalogue.ts',
+    'libs/tools/catalogue-approval/test/decision.test.ts',
+  ]);
+
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
@@ -408,6 +415,7 @@ module.exports = {
     hostedAdmission,
     registrationReview,
     catalogueTransport,
+    catalogueDecision,
     approvalRequests,
     computerDestinations,
     destinationTypes,

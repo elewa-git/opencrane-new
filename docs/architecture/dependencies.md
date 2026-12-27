@@ -245,6 +245,11 @@ and [refresh worker](../../apps/agent-gateway/src/discovery/remote-catalogue-wat
 may use the [HTTPS transport](../../libs/tools/discovery/src/remote.ts) in production.
 Isolated tests exercise it in Tool Discovery and the local development stack.
 
+Only Approver may import the [catalogue decision](../../libs/tools/catalogue-approval/src/decision.ts)
+in production. Gateway checks the [request and reply](../../libs/tools/catalogue-approval/src/reference.ts)
+and keeps the remote address and page cursor. A decision covers one catalogue
+read and gives no permission to run a tool.
+
 Models and Conversations can check the facts recorded for a turn before
 a call. The recorded facts package cannot import either caller or another
 Memory package. Shared Memory may read recorded facts, but it cannot import

@@ -7,14 +7,24 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./reference": "./src/reference.ts",
-    "./reference.types": "./src/reference.types.ts"
+    "./reference.types": "./src/reference.types.ts",
+    "./decision": "./src/decision.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/models": "0.1.0",
     "@opencrane/protocol-tools-requests": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/agents-catalogue": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0"
   }
 }
