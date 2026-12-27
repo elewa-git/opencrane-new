@@ -29,7 +29,8 @@ import { activeMember, MemberAccessRefused } from '@opencrane/people-access/memb
 import {
   RequiredMemberPermission, unavailableMemberCheck,
 } from '@opencrane/people-access/member-permissions';
-import { applyProvider, type ProviderState } from '@opencrane/projections-models-providers';
+import { applyProvider } from '@opencrane/projections-models-providers/state';
+import type { ProviderState } from '@opencrane/projections-models-providers/state.types';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
 import {
   ProviderAction, ProviderStatus, providerTestStatus,

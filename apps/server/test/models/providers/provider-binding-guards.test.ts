@@ -12,7 +12,8 @@ import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture'
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { applyProvider, providers } from '@opencrane/projections-models-providers';
+import { providers } from '@opencrane/projections-models-providers';
+import { applyProvider } from '@opencrane/projections-models-providers/state';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { routines } from '@opencrane/projections-routines';
 import { ProjectionRunner } from '@opencrane/projections/runner';

@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/providers.ts",
-    "./rebuild": "./src/provider-rebuild.ts"
+    "./rebuild": "./src/provider-rebuild.ts",
+    "./state": "./src/provider-state.ts",
+    "./state.types": "./src/provider-state.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
