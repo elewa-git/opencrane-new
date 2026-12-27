@@ -29,9 +29,9 @@ import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';
 
-type State = Awaited<ReturnType<typeof commandHistory>>;
-type FactData = ReturnType<typeof memoryValueEventSchema.parse>['data'];
-type VersionedFact = Extract<FactData, { schemaVersion: 1 }>;
+import type {
+  ChangeAudience, ChangeHistory as State, JournalEntry, VersionedFact,
+} from './commands.types.ts';
 
 /** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string) {
@@ -60,7 +60,7 @@ function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
 }
 /** Confirm the saved correction matches the retry before returning its receipt. */
 function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
-  directory: string, audience: { kind: string; ownerId: string },
+  directory: string, audience: ChangeAudience,
   dependsOn?: MemoryAgentCorrectionCommand['dependsOn']) {
   if (row.event.type !== 'memory.corrected') {
     throw new MemoryConflict();
@@ -222,7 +222,7 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
 }
 /** Check the replacement event with room for the encrypted text before writing a key. */
 function correctionEvent(options: MemoryOptions, input: Input,
-  entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
+  entry: JournalEntry,
   previous: ReturnType<typeof targetValue>, agent?: AgentChange) {
   const { identity, requester } = entry;
   const { scopeId, memoryId } = identity;
@@ -248,7 +248,7 @@ function correctionEvent(options: MemoryOptions, input: Input,
 }
 /** Retain the original sources and save the new revision only while access still holds. */
 async function appendCorrection(options: MemoryOptions, input: Input,
-  entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
+  entry: JournalEntry,
   previous: ReturnType<typeof targetValue>, fresh: WriteAuthority,
   rows: StoredEvent[], agent?: AgentChange) {
   const { identity, requester, expectedSequence } = entry;

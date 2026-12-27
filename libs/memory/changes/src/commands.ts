@@ -4,7 +4,7 @@ import { commandInput } from '@opencrane/protocol-memory-save';
 import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save/types';
 import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
-import type { AgentWrite } from './commands.types.ts';
+import type { AgentWrite, ChangeAudience, JournalEntry } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
@@ -39,7 +39,7 @@ export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9
   commandId: identifier });
 
 /** Return the saved identity and revision without exposing the text. */
-function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: string }) {
+function savedReceipt(row: StoredEvent, audience: ChangeAudience) {
   const saved = memoryWrittenEventSchema.parse(row.event);
   if (!('schemaVersion' in saved.data)) {
     throw new MemoryRefused();
@@ -66,7 +66,7 @@ function originalInput(row: StoredEvent, keys: ReturnType<typeof memoryKeys>) {
 }
 /** Check a repeated save against the original before returning its receipt. */
 function originalReceipt(row: StoredEvent, keys: ReturnType<typeof memoryKeys>, input: Input,
-  rows: StoredEvent[], audience: { kind: string; ownerId: string }) {
+  rows: StoredEvent[], audience: ChangeAudience) {
   if (row.event.type !== 'memory.written') {
     throw new MemoryConflict();
   }
@@ -218,7 +218,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
 /** Check for a competing save while holding the command lock before preparing a new key. */
 async function rememberLocked(options: MemoryOptions, requester: string, scope: Scope,
   input: Input, reference: string, rows: StoredEvent[],
-  fresh: Awaited<ReturnType<typeof authorityFence>>, audience: { kind: string; ownerId: string },
+  fresh: Awaited<ReturnType<typeof authorityFence>>, audience: ChangeAudience,
   principalKind: PrincipalKind, agent?: AgentWrite) {
   const keys = memoryKeys(options.keyDirectory!);
   const identity = { silo: options.silo, ...scope, memoryId: reference, revision: 1 };
@@ -259,9 +259,9 @@ async function rememberLocked(options: MemoryOptions, requester: string, scope: 
 }
 /** Record the attempt before appending so a lost reply can be checked without a second save. */
 async function appendPrepared(options: MemoryOptions, input: Input,
-  entry: NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>,
+  entry: JournalEntry,
   rows: StoredEvent[], fresh: Awaited<ReturnType<typeof authorityFence>>,
-  audience: { kind: string; ownerId: string }, agent?: AgentWrite) {
+  audience: ChangeAudience, agent?: AgentWrite) {
   const { identity, requester, principalKind } = entry;
   const reference = identity.memoryId;
   const scope = { scopeId: identity.scopeId, scopeKind: identity.scopeKind, ownerId: identity.ownerId };

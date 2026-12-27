@@ -11,7 +11,7 @@ import { JournalStage } from '@opencrane/memory-command-recovery/command-history
 import { commandJournal } from '@opencrane/memory-command-recovery/journal';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 
-type JournalEntry = NonNullable<ReturnType<ReturnType<typeof commandJournal>['read']>>;
+import type { JournalEntry } from './commands.types.ts';
 
 /** Wait until the original append deadline before checking whether a retry is safe. */
 export function appendCanStillFinish(entry: JournalEntry)

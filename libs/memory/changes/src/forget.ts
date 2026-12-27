@@ -27,6 +27,8 @@ import { acquireMemoryWrite } from '@opencrane/memory-write-admission/admission'
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';
 
+import type { ChangeAudience, ChangeHistory } from './commands.types.ts';
+
 /** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {
   const saved = row.event.type === 'memory.corrected'
@@ -79,7 +81,7 @@ function correctionStatus(saved: ReturnType<typeof changeEvent>, rows: StoredEve
 }
 /** Show the accepted revision and any later cleanup without returning fact text. */
 export function changeReceipt(row: StoredEvent, rows: StoredEvent[],
-  audience: { kind: string; ownerId: string }, directory?: string) {
+  audience: ChangeAudience, directory?: string) {
   const saved = changeEvent(row);
   const data = saved.data;
   const { cleanupStatus, forgottenAt } = cleanupReceipt(saved, rows, row.sequence);
@@ -96,7 +98,7 @@ export function changeReceipt(row: StoredEvent, rows: StoredEvent[],
 }
 /** Check that a retry refers to the same fact and revision as the saved deletion. */
 function originalForget(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
-  audience: { kind: string; ownerId: string }) {
+  audience: ChangeAudience) {
   if (row.event.type !== 'memory.forgotten') {
     throw new MemoryConflict();
   }
@@ -212,9 +214,9 @@ async function humanAuthority(options: MemoryOptions, requester: string, scope: 
 }
 /** Check for a saved receipt again before recording the deletion of this revision. */
 async function forgetLocked(options: MemoryOptions, requester: string, scope: Scope,
-  memoryId: string, input: Input, state: Awaited<ReturnType<typeof commandHistory>>,
+  memoryId: string, input: Input, state: ChangeHistory,
   fresh: WriteAuthority, reference: string,
-  audience: { kind: string; ownerId: string }, agent?: AgentChange) {
+  audience: ChangeAudience, agent?: AgentChange) {
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
   const journal = commandJournal(options.keyDirectory!, reference);
   const factReference = commandReference(options.silo, scope.scopeId, requester, memoryId);
