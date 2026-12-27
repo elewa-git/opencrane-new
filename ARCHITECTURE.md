@@ -574,7 +574,7 @@ the budget writer, database queries and stream administration out of
 The [credential broker](libs/models/main/src/credential-broker.ts)
 checks release and passes the remaining access time to the
 [MCP adapter](libs/tools/remote/src/exchange.ts). For both bearer keys and OAuth
-tokens, the [HTTPS sender](libs/isolation/main/src/network/remote-https.ts) waits
+tokens, the [HTTPS sender](libs/isolation/network/https/src/remote-https.ts) waits
 for the peer certificate check before sending any HTTP headers or body. If the
 access window or an earlier expiry has passed, it closes the connection. The
 agent cannot reuse the permit, even when no request reached the MCP.

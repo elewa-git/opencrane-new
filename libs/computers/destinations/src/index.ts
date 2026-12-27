@@ -10,7 +10,7 @@ import {
   egressDomainsDataSchema, egressDomainsEvent, egressPolicySubject,
 } from '@opencrane/events-egress/domains';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
+import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import { ProviderConflict } from '@opencrane/models/providers';
 import {
   activeMember, MemberAccessRefused, readActiveMember,

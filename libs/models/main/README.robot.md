@@ -881,7 +881,7 @@ Evidence storage, leases and evidence GET remain for P3-6 PR 4d.
 
 ## Published remote HTTPS calls (Part of #45)
 
-[Isolation](../../isolation/main/src/network/remote-https.ts) checks DNS and sends the
+[Isolation](../../isolation/network/https/src/remote-https.ts) checks DNS and sends the
 HTTPS request to a checked address. Discovery and account sign-in share that client.
 Only discovery maps HTTP 401 and 403 to `discovery_sign_in` and `discovery_denied`
 respectively. Other calls keep their existing refusal reasons.

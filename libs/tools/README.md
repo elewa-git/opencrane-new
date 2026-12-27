@@ -122,7 +122,7 @@ Ask a tool server about its capabilities. The caller supplies the stored
 address, a network client and a signal to cancel the request.
 
 ```ts
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 

@@ -11,7 +11,7 @@ reviewed, even if several workers receive the same notification.
 
 Within [Tools and accounts](../README.md), this package uses
 [Discovery](../discovery/README.md) to check a catalogue before publication. [Agent Gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
-asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
+asks for descriptions using the HTTPS client from [Isolation](../../isolation/network/https/src/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. [Models](../../models/main/README.md)

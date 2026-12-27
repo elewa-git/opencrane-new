@@ -1,7 +1,7 @@
 /** @file Check public registry replies and select tool addresses for review. */
 import { z } from 'zod';
 
-import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   maximumAddressLength, maximumDescriptionLength, maximumLabelLength, maximumResults,

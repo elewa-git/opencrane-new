@@ -2,7 +2,7 @@
 
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 
 import { gatewayIdentity } from '../../../apps/agent-gateway/src/credentials/identity.ts';
 import { personalKeyApproval } from '../../../apps/approver/src/personal-key.ts';

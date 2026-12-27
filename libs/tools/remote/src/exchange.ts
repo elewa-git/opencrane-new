@@ -3,10 +3,10 @@ import type { OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { constants as status } from 'node:http2';
 
 import { ToolDispatchOutcome } from '@opencrane/events-tools-calls/dispatch';
-import { exchangeRemote } from '@opencrane/isolation/network/remote-https';
+import { exchangeRemote } from '@opencrane/isolation-network-https';
 import type {
   RemoteNetwork, RemoteSendDeadline,
-} from '@opencrane/isolation/network/remote-https.types';
+} from '@opencrane/isolation-network-https/types';
 import { createLogger } from '@opencrane/observability';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';

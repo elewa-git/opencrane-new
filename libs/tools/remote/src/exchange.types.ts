@@ -1,8 +1,8 @@
 /** @file Give the remote tool adapter the approved operation and a way to record its outcome. */
 import type { ServerResponse } from 'node:http';
 
-import type { prepareRemote } from '@opencrane/isolation/network/remote-https';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { prepareRemote } from '@opencrane/isolation-network-https';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import type { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 
 /** Identify the operation without exposing the member's account or budget to the transport. */

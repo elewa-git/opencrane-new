@@ -12,7 +12,7 @@ This part of [Computers](../README.md) runs inside Server and Admin API. The
 [settings route](../../admin/permissions/src/egress/domains.ts) passes the member
 and the organisation’s settings to [these operations](src/index.ts).
 [People](../../people/README.md) checks current membership and permissions.
-[Isolation](../../isolation/main/src/network/egress-domains.ts) reads the latest
+[Isolation](../../isolation/network/egress/src/egress-domains.ts) reads the latest
 saved list from the event log in NATS JetStream.
 The [Admin API tests](../../../apps/admin-api/test/README.md) also require
 Agent Gateway to confirm the same admin rights through Approver.

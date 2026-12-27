@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { sha256Hex } from '@opencrane/events-digest';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
 import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 

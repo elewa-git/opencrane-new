@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { RemotePost } from '@opencrane/isolation/network/remote-https.types';
+import type { RemotePost } from '@opencrane/isolation-network-https/types';
 
 import { discoveryRequestSchema } from '../src/inventory.validator.ts';
 import { remoteRequest } from '../src/remote.ts';
@@ -34,7 +34,7 @@ function exchangeRemote(_address: string, post: RemotePost)
   return { data: Buffer.from(reply) };
 }
 
-vi.mock('@opencrane/isolation/network/remote-https', mockIsolation);
+vi.mock('@opencrane/isolation-network-https', mockIsolation);
 
 function readReply(reply: string | Buffer)
 {

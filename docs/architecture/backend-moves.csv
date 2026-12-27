@@ -303,7 +303,7 @@ libs/models/main/src/admission/descendant-admission.ts,Split,libs/conversations/
 libs/models/src/accounting.ts,Split,libs/models/main/src/budgets/accounting/ + libs/projections/main/src/budgets/,Models and spending / Budget and settlement + Record / Projection and replay,0,Keep the accounting rules with Models. Separate table IO and rebuild mechanics from how costs are calculated.
 libs/models/src/actor.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,9,Keep the single budget writer in Models. Retire the unrelated envelope and history exports as their callers move.
 libs/models/src/addon-requests.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Handle add-on requests, publication checks and catalogue observation."
-libs/models/src/address-policy.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/address-policy.ts,Move,libs/isolation/network/addresses/src/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/append-checked-state.ts,Move,libs/event-store/main/src/,Record / Append outcome,0,Reuse conditional append primitives. Keep caller-specific confirmation and deadlines explicit.
 libs/models/src/approval-cancellation.ts,Move,libs/tools/main/src/approvals/,Tools and accounts / Approval,2,"Own approval decisions, cancellation, receipts and the original tool call status."
 libs/models/src/approval-invalidation.ts,Split,libs/tools/main/src/approvals/ + libs/conversations/main/src/turns/,Tools and accounts / Approval + Conversations / Turns,0,Use turn closure from Conversations when deciding approval expiry or cancellation.
@@ -384,10 +384,10 @@ libs/models/src/decision.ts,Split,apps/decisions/src/ + libs/models/main/src/adm
 libs/models/src/descendant-admission.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,2,Decide which child request or delegated turn belongs to the active conversation.
 libs/models/src/egress-admission.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-capability.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
-libs/models/src/egress-client-hello.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-client-hello.ts,Move,libs/isolation/network/egress/src/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-domains.ts,Move,libs/computers/destinations/src/,Computers / Network destinations,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-gateway.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
-libs/models/src/egress-guard.ts,Move,libs/isolation/main/src/network/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/egress-guard.ts,Move,libs/isolation/network/egress/src/,Isolation / Network enforcement,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/egress-history.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-receipt.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,1,Keep admission and its supporting facts independent of the calling app.
 libs/models/src/egress-relay.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Keep admission and its supporting facts independent of the calling app.
@@ -466,7 +466,7 @@ libs/models/src/personal-tool-context.ts,Move,libs/tools/accounts/src/personal/,
 libs/models/src/private-callers.ts,Group,libs/models/main/src/admission/,Models and spending / Call admission,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/provider-bindings.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,4,"Provider catalogue, model binding and retirement decisions stay with Models."
 libs/models/src/provider-drain.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,1,"Handle provider readiness, switching, verification and per-turn admission."
-libs/models/src/provider-gateway.ts,Split,libs/models/main/src/admission/providers/ + libs/isolation/main/src/network/,Models and spending / Call admission + Isolation / Network enforcement,0,Separate the provider route description from gateway configuration.
+libs/models/src/provider-gateway.ts,Split,libs/models/main/src/admission/providers/ + libs/isolation/network/egress/src/,Models and spending / Call admission + Isolation / Network enforcement,0,Separate the provider route description from gateway configuration.
 libs/models/src/provider-retirement-preview.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,1,"Provider catalogue, model binding and retirement decisions stay with Models."
 libs/models/src/provider-routine-presence.ts,Move,libs/projections/main/src/,Record / Projection and replay,0,Share the provider usage fact with member inventory and Models.
 libs/models/src/provider-secrets.ts,Move,libs/secrets/files/src/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.

@@ -23,7 +23,7 @@ import { refreshAccess, refreshInput } from './oauth-refresh.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 
 type Input = z.input<typeof refreshInput>;
 type ClaimReceipt = Awaited<ReturnType<typeof claimPersonalOAuthRefresh>>;

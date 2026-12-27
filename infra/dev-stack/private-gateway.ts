@@ -1,6 +1,6 @@
 /** @file Supply the gateway operations used by the private launcher and its integration tests. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import type { ChildStartHandler } from '@opencrane/models/decision-operations.types';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';

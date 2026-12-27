@@ -14,7 +14,7 @@ import type {
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { connectionEndpointDigest } from '@opencrane/tools-credentials-registration/server';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
-import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 

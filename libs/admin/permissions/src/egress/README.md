@@ -22,7 +22,7 @@ Destinations checks current admin rights and saves the change only if the list
 is still at the position supplied by the caller.
 In the [Admin API tests](../../../../../apps/admin-api/test/README.md),
 `approvedWebsiteWrite` also requires the Gateway to confirm that request.
-[Isolation](../../../../isolation/main/src/network/egress-domains.ts)
+[Isolation](../../../../isolation/network/egress/src/egress-domains.ts)
 reads the current list and its saved position for the admin page and the gateway.
 The [models library](../../../../models/README.md) checks access and uses the
 saved list when the gateway admits a web connection. Settings are events in the

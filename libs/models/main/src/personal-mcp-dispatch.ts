@@ -1,6 +1,6 @@
 /** @file Prepare one personal tool delivery before the gateway enters the shared budget queue. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { RemoteSendDeadline } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteSendDeadline } from '@opencrane/isolation-network-https/types';
 import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { forwardPersonal, remoteExchange } from '@opencrane/tools-remote/exchange';
 import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';

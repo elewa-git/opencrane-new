@@ -261,7 +261,7 @@ Both credential release and dispatch in Models check whether access changed
 since approval. [Authz](../../libs/authz/tools/src/mcp-position.ts)
 allows other calls to start on the same tool server during that interval.
 A policy change still stops the call.
-[Isolation](../../libs/isolation/main/src/network/remote-https.ts) checks the
+[Isolation](../../libs/isolation/network/https/src/remote-https.ts) checks the
 network addresses and connects to a checked address for Models and Tools.
 [Models](../../libs/models/main/src/mcp-dispatch-request.ts) still distinguishes
 an unsent request from one that may have reached the tool. Moving these shared
@@ -301,7 +301,7 @@ Decisions handler and native model calls both need this check. Putting it in Con
 planned would make Models depend on a library that already uses Models.
 Authz checks the supplied facts without reading the conversation again.
 
-[Isolation](../../libs/isolation/main/src/network/egress-domains.ts) reads the
+[Isolation](../../libs/isolation/network/egress/src/egress-domains.ts) reads the
 saved destination list from the event store. This keeps the network rules together
 and avoids a dependency from Models back to Computers. The
 [admission check](../../libs/models/main/src/admission/egress-admission.ts)

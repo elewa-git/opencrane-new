@@ -544,7 +544,9 @@
         {
           "name": "Network enforcement",
           "paths": [
-            "libs/isolation/main/src/network/"
+            "libs/isolation/network/addresses/src/",
+            "libs/isolation/network/egress/src/",
+            "libs/isolation/network/https/src/"
           ]
         }
       ],

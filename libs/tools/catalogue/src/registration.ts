@@ -2,7 +2,7 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
-import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

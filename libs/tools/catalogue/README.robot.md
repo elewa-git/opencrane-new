@@ -48,7 +48,7 @@ Run `nice -n 10 npx vitest run apps/server/test/tools/catalogue/mcp-discovery.te
 ## Remote catalogue
 
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and the
-`RemoteNetwork` type from `@opencrane/isolation/network/remote-https.types`.
+`RemoteNetwork` type from `@opencrane/isolation-network-https/types`.
 [remote.ts](../discovery/src/remote.ts) accepts `server/discover` and `tools/list`.
 It supplies the protocol version and a new request id. Discovery passes no caller
 headers or credentials. Requests have a 1 MiB limit. Replies have a 4 MiB limit.

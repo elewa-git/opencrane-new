@@ -2,11 +2,11 @@
 import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
-import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
+import { remoteEndpoint } from '@opencrane/isolation-network-addresses';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation-network-https';
 import {
   RemoteReply, type RemoteNetwork,
-} from '@opencrane/isolation/network/remote-https.types';
+} from '@opencrane/isolation-network-https/types';
 import type { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 
 import { oauthRedirectUri } from './oauth-redirect.ts';

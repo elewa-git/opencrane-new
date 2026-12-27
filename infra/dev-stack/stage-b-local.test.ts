@@ -3,7 +3,7 @@ import type { LookupOptions } from 'node:dns';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation-network-https';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';

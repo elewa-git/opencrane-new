@@ -73,7 +73,7 @@ For a startup contract, import `startupContractRejection` directly from
 Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-catalogue/gateway/prepare`. For
 [discovery](catalogue/README.robot.md#remote-catalogue), import `remoteRequest`
 from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from
-`@opencrane/isolation/network/remote-https.types`.
+`@opencrane/isolation-network-https/types`.
 To check the returned tool list, import `discoverInventory` directly from
 [`@opencrane/agents-catalogue/discover`](catalogue/README.robot.md#reviewing-a-catalogue).
 Import `captureHostedStart` from [`@opencrane/tools-hosted-capture`](hosted/capture/README.robot.md).

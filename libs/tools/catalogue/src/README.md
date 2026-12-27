@@ -26,7 +26,7 @@ before asking Models to prepare gateway settings.
 
 The [installation worker](../../../../apps/agent-gateway/src/discovery/install-worker.ts)
 and [catalogue monitor](../../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts)
-use [Isolation's HTTPS client](../../../isolation/main/src/network/remote-https.ts) through Tools.
+use [Isolation's HTTPS client](../../../isolation/network/https/src/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
 and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/admission/gateway-generation.ts).
 [Delivery](gateway/README.md) uses the same lock.

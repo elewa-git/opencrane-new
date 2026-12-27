@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/isolation-network-egress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read allowed domains and check outgoing connections against the approved destination.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./domains": "./src/egress-domains.ts",
+    "./guard": "./src/egress-guard.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0"
+  }
+}

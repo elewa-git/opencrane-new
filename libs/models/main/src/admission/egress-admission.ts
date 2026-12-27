@@ -22,7 +22,7 @@ import { budgetCallDispatchAdmittedDataSchema }
   from '@opencrane/events-budgets-records/reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
+import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz/checks/authority';

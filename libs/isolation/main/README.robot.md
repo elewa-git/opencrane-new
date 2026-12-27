@@ -7,8 +7,8 @@ For people, read [README.md](README.md) first.
 
 ## Saved web domains
 
-Import [readEgressDomains](src/network/egress-domains.ts) from
-`@opencrane/isolation/network/egress-domains`. It reads the latest position
+Import [readEgressDomains](../network/egress/src/egress-domains.ts) from
+`@opencrane/isolation-network-egress/domains`. It reads the latest position
 on the silo's policy stream and then reads that exact event. Both operations
 share the caller's deadline. Position zero returns an empty list. A missing
 event at a non-zero position, a different silo or the wrong event type fails.
@@ -90,19 +90,19 @@ with the collector's Vitest configuration on a machine with local Docker access.
 
 ## Address checks
 
-Import both checks from `@opencrane/isolation/network/address-policy`.
+Import both checks from `@opencrane/isolation-network-addresses`.
 Neither reads environment settings.
 `remoteEndpoint(value)` returns a parsed HTTPS URL or throws `invalid_endpoint`.
 It checks the address format without contacting DNS. The transport must check the
 answers at connection time. `isPublicAddress({ address, family })` checks a single
 resolver answer against the public IPv4 and IPv6 ranges.
-The address rules retain the source credit in [address-policy.ts](src/network/address-policy.ts).
+The address rules retain the source credit in [address-policy.ts](../network/addresses/src/address-policy.ts).
 
 ## Remote HTTPS requests
 
-Import `prepareRemote` and `exchangeRemote` from `@opencrane/isolation/network/remote-https`.
+Import `prepareRemote` and `exchangeRemote` from `@opencrane/isolation-network-https`.
 Import `RemoteNetwork` and `RemoteReply` from
-`@opencrane/isolation/network/remote-https.types`. Import `RemoteRefusal`
+`@opencrane/isolation-network-https/types`. Import `RemoteRefusal`
 from `@opencrane/events-egress` and its type from `@opencrane/events-egress/types`. The reply mode defaults to JSON.
 Use the revocation mode for a token withdrawal and the discovery mode to tell
 a request that needs sign-in from one that was denied.
@@ -111,7 +111,7 @@ signal to `prepareRemote`. It checks every address and selects the first only
 when all are public. Pass that result to `exchangeRemote`, then the
 `RemotePost` with its encoded body and matching headers, network settings,
 cancellation signal and `RemoteResponseChecks`. Set `maximumBytes` on every
-request and choose `replyType` when the default JSON checks do not apply. The [client](src/network/remote-https.ts) sends one POST to the
+request and choose `replyType` when the default JSON checks do not apply. The [client](../network/https/src/remote-https.ts) sends one POST to the
 checked address. TLS still checks the original hostname.
 
 With `RemoteNetwork.sendDeadline`, withhold the body and headers until the
@@ -136,7 +136,7 @@ the address, certificate, size and cancellation checks with local services.
 
 ## Egress socket checks
 
-Use `@opencrane/isolation/network/egress-guard` for the connection and transport.
+Use `@opencrane/isolation-network-egress/guard` for the connection and transport.
 `connectEgressDestination(incoming, destination, transport)` checks host and port
 with `egressDestinationSchema`, reads the TLS ClientHello, resolves every address
 and checks all answers before connecting to the first checked IP.

@@ -5,7 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LookupFunction } from 'node:net';
 import { afterEach, beforeEach, describe, it } from 'vitest';
 
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 
 import { oauthProviderReplySchema, oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';

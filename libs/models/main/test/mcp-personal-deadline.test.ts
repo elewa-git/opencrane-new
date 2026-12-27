@@ -13,7 +13,7 @@ import { DecisionEventType } from '@opencrane/events-decisions';
 import {
   ToolDispatchEvidence, ToolDispatchOutcome, toolDispatchRecordedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
-import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation-network-https';
 
 import {
   body, permit, requestFromPermit, selectedPersonalFixture, send,

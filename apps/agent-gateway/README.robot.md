@@ -55,7 +55,7 @@ The [agent](../../libs/agents/personal/verification/README.robot.md) receives
 only the tool name. It requests that tool with empty arguments. Resolve the pinned
 address and confirm permission before building the bearer header. Start
 the two-second limit before confirmation. Pass it and the saved catalogue
-expiry to the [HTTPS client](../../libs/isolation/main/src/network/remote-https.ts).
+expiry to the [HTTPS client](../../libs/isolation/network/https/src/remote-https.ts).
 A late handshake cancels the send. After a timely send, the response still
 uses the original request timeout. Never retry.
 Reject more than 16,384 bytes, invalid UTF-8, ambiguous JSON, a different request

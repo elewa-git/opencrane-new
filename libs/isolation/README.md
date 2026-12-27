@@ -13,7 +13,10 @@ when the assistant actually tries to open it.
 code to the processes that carry out an approved action. [Models](../models/README.md)
 decides whether a request may proceed. [Computers](../computers/README.md)
 decides when an assistant's computer should run. The [main package](main/README.md)
-checks the destination or running computer before acting on those decisions.
+handles process protection and workloads, checking the running computer
+before acting on those decisions. The peer [network libraries](network/README.md)
+(`network/addresses`, `network/https` and `network/egress`) check website
+destinations, send remote HTTPS requests and handle outbound connections.
 Server also asks Isolation to check the private key directory before using
 personal Memory. Replacing the directory invalidates a check already in progress.
 
@@ -67,7 +70,7 @@ Check a single address without creating a connection. This returns `false`
 because the address refers to the local machine.
 
 ```ts
-import { isPublicAddress } from '@opencrane/isolation/network/address-policy';
+import { isPublicAddress } from '@opencrane/isolation-network-addresses';
 
 const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 ```
@@ -75,5 +78,5 @@ const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 ## Where to read more
 
 - [Computer and tool clients](main/src/workloads/kubernetes/README.md) explain how workers manage running services.
-- [Network checks](main/src/network/README.md) describe when a connection is refused.
+- [Network checks](network/README.md) describe when a connection is refused.
 - [Isolation contracts](main/README.robot.md) cover time limits and process protection.

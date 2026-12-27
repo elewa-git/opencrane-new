@@ -11,7 +11,7 @@ import { TLSSocket } from 'node:tls';
 import { RemoteRefusal } from '@opencrane/events-egress';
 import type { RemoteRefusal as RemoteRefusalCode } from '@opencrane/events-egress/types';
 
-import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
+import { isPublicAddress, remoteEndpoint } from '@opencrane/isolation-network-addresses';
 import {
   RemoteReply,
   type RemoteNetwork, type RemotePost, type RemoteResponseChecks, type RemoteSendDeadline,

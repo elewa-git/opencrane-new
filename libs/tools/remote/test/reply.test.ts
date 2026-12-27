@@ -5,7 +5,7 @@ import { Socket } from 'node:net';
 
 import { assert, it } from 'vitest';
 
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 
 import { forwardRemote, remoteExchange } from '../src/exchange.ts';
 import { requireRemoteReply } from '../src/reply.ts';

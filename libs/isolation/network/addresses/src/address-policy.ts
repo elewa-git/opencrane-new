@@ -1,3 +1,4 @@
+/** @file Reject private addresses and unsafe endpoint URLs before making a connection. */
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
 import { isIP } from "node:net";
 

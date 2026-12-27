@@ -11,7 +11,7 @@ Check computer and volume ownership. Keep network checks together. The caller de
 - [The package manifest](../package.json) lists the supported paths to each operation.
 - [protection](protection/README.md) checks that Linux cannot dump private process memory.
 - [workloads](workloads/README.md) checks ownership before changing computers or stopping tools.
-- [network](network/README.md) checks site names, addresses and connections.
+- [network](../../network/README.md) checks site names, addresses and connections.
 
 ## How it connects
 

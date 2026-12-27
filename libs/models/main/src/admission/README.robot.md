@@ -102,7 +102,7 @@ checks the computer generation. The caller retains the original access deadline.
 
 ## Recorded web domains
 
-[Isolation](../../../../isolation/main/src/network/egress-domains.ts) reads the
+[Isolation](../../../../isolation/network/egress/src/egress-domains.ts) reads the
 saved list and position for the caller's silo. Models checks whether a pass
 can be used for the requested destination, then rechecks before connecting.
 
@@ -313,7 +313,7 @@ reproduced; its cause remains unresolved until a live run captures the diagnosti
 ## Egress socket checks
 
 The relay uses [`connectEgressDestination`](../../../../isolation/main/README.robot.md#egress-socket-checks)
-from `@opencrane/isolation/network/egress-guard`. Isolation checks the TLS ClientHello and
+from `@opencrane/isolation-network-egress/guard`. Isolation checks the TLS ClientHello and
 all DNS answers before opening a socket. The relay forwards the buffered bytes and owns both sockets.
 Remote MCP discovery uses the same [address checks](../../../../isolation/main/README.robot.md#address-checks).
 The existing gateway assertions remain. Additional cases use these socket checks

@@ -19,7 +19,7 @@ checks the browser session. Tools defines the [saved consent fields](src/oauth/p
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
 reply and verifies the identity. Registration checks identify the [endpoint](../credentials/registration/src/server.ts)
 while [Tool credentials](../credentials/oauth/src/oauth-refresh-fold.ts) checks token renewal.
-[Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
+[Isolation](../../isolation/network/https/src/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.
 The [personal key route](../../../apps/server/src/integrations/personal/personal-key-routes.ts)

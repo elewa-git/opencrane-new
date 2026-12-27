@@ -4,7 +4,7 @@
 
 Import `remoteRequest` from `@opencrane/tools-discovery/remote`.
 The adapter uses `RemoteReply.Discovery` and `RemoteNetwork` from
-`@opencrane/isolation/network/remote-https.types`.
+`@opencrane/isolation-network-https/types`.
 Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.

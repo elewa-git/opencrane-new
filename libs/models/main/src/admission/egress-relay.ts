@@ -6,7 +6,7 @@ import {
   connectEgressDestination,
   systemTransport,
   type EgressTransport,
-} from '@opencrane/isolation/network/egress-guard';
+} from '@opencrane/isolation-network-egress/guard';
 import type {
   CloseReason, CloseRecord, Destination, EgressCloseRecord, Prepare, RecheckReason, Registration,
   RelayHost, RelayListener,

@@ -5,7 +5,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type {
   CredentialRelease, PersonalCredentialRelease,
 } from '@opencrane/events-tools-credentials/types';
-import type { RemoteSendDeadline } from '@opencrane/isolation/network/remote-https.types';
+import type { RemoteSendDeadline } from '@opencrane/isolation-network-https/types';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { foldConnection } from '@opencrane/tools-credentials-history/personal';

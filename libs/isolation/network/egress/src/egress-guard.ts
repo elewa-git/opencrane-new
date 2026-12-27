@@ -1,13 +1,17 @@
+/** @file Open a connection only after the TLS name and all destination addresses pass inspection. */
 import { lookup } from 'node:dns/promises';
 import type { LookupAddress } from 'node:dns';
 import { once } from 'node:events';
 import { connect, type Socket } from 'node:net';
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { isPublicAddress } from './address-policy.ts';
+import { isPublicAddress } from '@opencrane/isolation-network-addresses';
 import { readEgressHello } from './egress-client-hello.ts';
 
+/** Supply the resolver and connector for one approved destination. */
 export type EgressTransport = {
+  /** Return every address so a single unsafe answer can stop the connection. */
   resolve: (host: string) => Promise<LookupAddress[]>;
+  /** Connect to the checked numeric address without resolving the name again. */
   connect: (address: string, port: number) => Socket;
 };
 /** Get every address so the caller can refuse the whole set if any answer is unsafe. */
@@ -18,6 +22,7 @@ function resolveAll(host: string) {
 function connectAddress(address: string, port: number) {
   return connect({ host: address, port });
 }
+/** Use the system resolver and TCP connector for ordinary relay traffic. */
 export const systemTransport: EgressTransport = { resolve: resolveAll, connect: connectAddress };
 
 /** Stop waiting for DNS when the client closes or the lookup deadline passes. */

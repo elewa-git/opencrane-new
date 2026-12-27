@@ -1,6 +1,6 @@
 /** @file Check provider consent and report the account selected by this member. */
 import { ProfileAction } from '@opencrane/events-connections/profiles';
-import { prepareRemote } from '@opencrane/isolation/network/remote-https';
+import { prepareRemote } from '@opencrane/isolation-network-https';
 import {
   changeConnectionSelection,
   ConnectionSelectionStatus,

@@ -1,3 +1,4 @@
+/** @file Verify the requested host in the first TLS message before connecting upstream. */
 import type { Socket } from 'node:net';
 
 /** Keep malformed handshake bytes out of error reports. */
