@@ -18,6 +18,7 @@ dedicated TLS connection and prepares the reader for approved tool calls.
 
 [main.ts](main.ts) starts the process after Models verifies the executable.
 [Commands](commands/README.md) accepts signed requests from Server on a separate port.
+[Usage](usage/README.md) keeps one report file and read position for the active writer.
 [private-http.ts](private-http.ts) opens a loopback socket and waits for accepted work at shutdown.
 [maintenance-listener.ts](maintenance-listener.ts) accepts saved night references
 from the dispatcher. It waits for active writes before releasing the writer lease.

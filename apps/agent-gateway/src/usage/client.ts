@@ -8,7 +8,7 @@ import { gatewayUsageReceipt, gatewayUsageReport } from '@opencrane/events-effec
 import type { GatewayUsageReport } from '@opencrane/events-effects/types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
 
-import { budgetRequest } from './budget-request.ts';
+import { budgetRequest } from '../commands/budget-request.ts';
 
 const unavailable = 'Usage receipt unavailable';
 

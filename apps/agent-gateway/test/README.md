@@ -10,7 +10,7 @@ single use, loss of access, expiry and failed startup.
 
 ## Main files
 
-[Usage reports](commands/README.md) check the destination, port, TLS protocol
+[Usage reports](usage/README.md) check the destination, port, TLS protocol
 and refusal of untrusted amounts before a request leaves the Gateway.
 [Credential tests](credentials/README.md) use real service certificates on
 the private listener and check the reader that dispatch receives.

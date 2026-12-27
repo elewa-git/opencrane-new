@@ -17,7 +17,7 @@ check. Only the first allows the launcher to retry.
 
 [Transport tests](transport.test.ts) interrupt a reply after saving a report.
 They replay that line and check the recorded amount at settlement. One
-[Gateway reader](../../../agent-gateway/src/commands/usage-reader.ts)
+[Gateway reader](../../../agent-gateway/src/usage/reader.ts)
 uses the same file after a refused report, then a replacement replays
 the saved lines and rejects an incomplete last line. Repeating
 an unmatched permit raises one alert without charging anyone. A temporary

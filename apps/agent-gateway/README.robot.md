@@ -141,7 +141,7 @@ a signed request can contain confidential data. Shutdown waits for accepted work
 ## Gateway usage file
 
 The [launcher](../server/src/models-main.ts) supplies a directory and one
-reporter for the active Budget lease. [The reader](src/commands/usage-reader.ts)
+reporter for the active Budget lease. [The reader](src/usage/reader.ts)
 gives the child its `usage.jsonl` path. Each `poll()` continues at the first
 byte the writer has not confirmed. Give the same reader one `finish()`
 call after the child has stopped and the launcher has checked the original
@@ -155,7 +155,7 @@ cursor lives in memory. This does not recover unsaved bytes after a crash.
 
 ## Private usage reporter
 
-[usageClient](src/commands/usage.ts) submits one checked provider report over
+[usageClient](src/usage/client.ts) submits one checked provider report over
 mutual TLS. Only the [disposable fixture](../../infra/dev-stack/test/usage.ts)
 selects it. The installed launcher still calls the writer locally.
 Keep tool observations and denials in the Gateway's own log.
@@ -166,7 +166,7 @@ instead of loopback. Each `POST /usage` has a five-second deadline. Send no
 member token, price, tariff or amount. Expect HTTP 200 and exactly one `id`
 matching the permit. Reject a redirect or malformed, oversized or ambiguous
 receipt. On failure leave the cursor at this record. Do not retry within the
-client or switch to a local writer. [The client tests](test/commands/README.md)
+client or switch to a local writer. [The client tests](test/usage/README.md)
 count connections and verify service names and refusal of plain HTTP.
 See [Budget](../budget/README.robot.md#private-provider-evidence).
 

@@ -3,8 +3,8 @@
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { GatewayUsageReporter } from '@opencrane/models/gateway-types';
 
-import { gatewayUsageReader } from '../../../apps/agent-gateway/src/commands/usage-reader.ts';
-import { usageClient } from '../../../apps/agent-gateway/src/commands/usage.ts';
+import { gatewayUsageReader } from '../../../apps/agent-gateway/src/usage/reader.ts';
+import { usageClient } from '../../../apps/agent-gateway/src/usage/client.ts';
 
 /** Keep tool and denial evidence on the Gateway side of the test connection. */
 export function usageReporter(

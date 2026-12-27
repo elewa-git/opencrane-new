@@ -22,7 +22,7 @@ the installed writer.
 
 ## How it connects
 
-[The Gateway client](../../../agent-gateway/src/commands/usage.ts) has its
+[The Gateway client](../../../agent-gateway/src/usage/client.ts) has its
 own certificate. [Effects](../../../../libs/events/effects/README.md)
 checks the report. [The writer](../../../../libs/models/main/src/budgets/actor.ts)
 checks the permit and uses the price table saved on its reservation.

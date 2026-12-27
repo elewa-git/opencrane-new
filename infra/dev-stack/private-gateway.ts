@@ -11,7 +11,7 @@ import { personalDispatchOptions } from '../../apps/agent-gateway/src/credential
 import { startDiscovery as startInstaller } from '../../apps/agent-gateway/src/discovery/main.ts';
 import { remoteCatalogueWatch as watchRemote } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
 import { startGateway } from '../../apps/agent-gateway/src/main.ts';
-import { gatewayUsageReader } from '../../apps/agent-gateway/src/commands/usage-reader.ts';
+import { gatewayUsageReader } from '../../apps/agent-gateway/src/usage/reader.ts';
 import { startRelays } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener as startTools } from '../../apps/agent-gateway/src/tool-listener.ts';
 import { catalogueApproval } from '../../apps/approver/src/permissions/catalogue.ts';

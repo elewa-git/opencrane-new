@@ -15,7 +15,7 @@ import {
   ensureBudgetCommandCredentials, ensureUsageCredentials,
 } from '../../../../infra/dev-stack/key-check-certificates.ts';
 import { localService } from '../../../../infra/dev-stack/test/service-name.ts';
-import { usageClient } from '../../src/commands/usage.ts';
+import { usageClient } from '../../src/usage/client.ts';
 
 const loopback = '127.0.0.1';
 const namespace = 'north-test';

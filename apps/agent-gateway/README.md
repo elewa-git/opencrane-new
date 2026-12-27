@@ -59,7 +59,7 @@ Without access to the saved credential store, personal dispatch stays disabled.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. The
-[usage reader](src/commands/usage-reader.ts) sends complete reports to the
+[usage reader](src/usage/reader.ts) sends complete reports to the
 budget writer. It remembers where to resume if a report fails and checks
 the final line when the child stops.
 
@@ -75,7 +75,7 @@ checks the caller’s authority before acting. A paid provider test goes
 through the [verification agent](../../libs/agents/verification/README.md).
 In tests a [private client](src/commands/budget.ts) sends the signed spending
 change to Budget once. A lost reply leaves Server to check the original command.
-The [usage client](src/commands/usage.ts) tests a different private connection.
+The [usage client](src/usage/client.ts) tests a different private connection.
 It waits for the writer to confirm one permit before reading the next report.
 
 The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope

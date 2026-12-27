@@ -19,17 +19,10 @@ Tests supply the
 With a namespace the client checks the exact Service name on the writer's
 certificate. A connection failure returns a refusal without calling the writer locally.
 
-[The usage reader](usage-reader.ts) supplies the child's file path.
-It keeps one read position for polling and the last read after the child
-stops. The installed reporter sends provider evidence to the local writer.
-
-[The usage client](usage.ts) reports provider counts or a failure over
-a separate connection. Only [isolated tests](../../../budget/test/usage/README.md)
-use this client. It never receives a signed spending change.
-
 [The shared request](budget-request.ts) checks the Budget address and starts
-one bounded request. Each client supplies its own certificate and verifies the
-matching writer. Only a signed spending change carries a bearer header.
+one bounded request. The spending client and [usage client](../usage/README.md)
+each supply their own certificate and verify the matching writer. Only a
+signed spending change carries a bearer header.
 
 ## How it connects
 
