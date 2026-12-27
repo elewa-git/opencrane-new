@@ -31,3 +31,10 @@ export type QueueRow = {
   /** Read a returned value by its SQL column name or alias. */
   [column: string]: QueueValue;
 };
+
+/** Carry the first database failure through one attempt to load queue settings. */
+export interface QueueStartup
+{
+  /** Throw the original rejection before pollers can start, even when no reason was supplied. */
+  rethrow?: () => never;
+}

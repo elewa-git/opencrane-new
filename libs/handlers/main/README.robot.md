@@ -116,9 +116,10 @@ After creating and checking queues, startup stops and starts pg-boss with
 This reloads all queue settings in one read before the pollers begin. Without it,
 queue creation removes settings from pg-boss's cache and every new poller can ask
 for the same settings at once.
-The supplied database adapter preserves errors during each `start()` call. If pg-boss
-swallows a startup read error, the runtime throws that original error before starting
-pollers or reporting readiness. No read is retried.
+The adapter remembers how to rethrow the first failed query during each `start()` call.
+If pg-boss swallows it, the runtime throws the original rejection before polling or
+reporting readiness. This applies even when the query supplied no reason. Startup
+clears the saved failure as it exits. No read is retried.
 The worker locks the fetched queue attempt through its SQL transaction;
 handler writes and the event-id receipt commit together. Abort rolls back even
 when a callback never settles; SQL calls are serialised and each statement

@@ -8,7 +8,7 @@ import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability-handlers';
 import type { Query } from "@opencrane/projections/db";
-import type { QueueRow, QueueValue, RuntimeOptions } from './queue.types.ts';
+import type { QueueRow, QueueStartup, QueueValue, RuntimeOptions } from './queue.types.ts';
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 
@@ -42,7 +42,7 @@ async function retainJob(
 /** Use a dedicated pg-boss schema in the supplied silo database. */
 export class HandlerRuntime {
   private scheduler: PgBoss | undefined;
-  private startupErrors: unknown[] | undefined;
+  private startup: QueueStartup | undefined;
   private readonly enqueueDatabase = new AsyncLocalStorage<Query>();
   /** Use this queue for the registered reactions and their recovery jobs. */
   readonly boss: PgBoss;
@@ -64,14 +64,22 @@ export class HandlerRuntime {
     this.boss.on("error", queueFailed);
   }
 
-  private async executeSql(sql: string, values?: QueueValue[]) {
+  /** Share the enqueue transaction and preserve the first failure while loading settings. */
+  private async executeSql(sql: string, values?: QueueValue[])
+  {
     // Keep queue-setting reads on the enqueue transaction too, so a full
     // reaction pool cannot make dispatch borrow another connection.
     const database = this.enqueueDatabase.getStore() ?? this.options.db;
     try {
       return await database.query<QueueRow>(sql, values);
     } catch (error) {
-      this.startupErrors?.push(error);
+      /** Pass the original rejection back to startup, even if the driver supplied no reason. */
+      function rethrow(): never
+      {
+        throw error;
+      }
+      if (this.startup && !this.startup.rethrow)
+        this.startup.rethrow = rethrow;
       throw error;
     }
   }
@@ -104,18 +112,16 @@ export class HandlerRuntime {
     await this.startBoss();
   }
 
-  private async startBoss(): Promise<void> {
-    // Keep failures from the supplied database: pg-boss can swallow a settings
-    // read error during start, leaving pollers to repeat the failed read together.
-    const errors: unknown[] = [];
-    this.startupErrors = errors;
+  /** Stop startup if pg-boss caught a failed settings read instead of reporting it. */
+  private async startBoss(): Promise<void>
+  {
+    const startup: QueueStartup = {};
+    this.startup = startup;
     try {
       await this.boss.start();
-      if (errors.length > 0) {
-        throw errors[0];
-      }
+      startup.rethrow?.();
     } finally {
-      this.startupErrors = undefined;
+      this.startup = undefined;
     }
   }
 
