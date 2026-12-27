@@ -350,10 +350,12 @@ generation. Its installed copyright file declares Apache-2.0. This image is only
 for the rehearsal; customer runtime images are unchanged.
 The PID and start time must still match before the server is stopped.
 
-`stage-b-entry.ts` checks both production entrypoint sources before loading services.
-A test-only Node load hook supplies the local network to OAuth consent, refresh,
-catalogue watching and Gateway dispatch. It checks that Server still uses the
-private verification client. Missing or repeated matching code refuses launch.
+`stage-b-live.ts` and `stage-b-entry.ts` check the same three source files before
+loading services. A test-only Node load hook supplies the local network to OAuth
+consent and renewal in Server, catalogue watching and dispatch in the private
+launcher, and renewal in Gateway's `credentials/personal-dispatch.ts`. The check
+also requires Server to use the private verification client. Missing or repeated
+matching code refuses launch.
 Product entrypoints never import fixtures. No production setting enables this transport.
 Dispatch, discovery and the verification agent share the fixture supplied through
 `McpDispatchOptions.remoteNetwork`. The launch

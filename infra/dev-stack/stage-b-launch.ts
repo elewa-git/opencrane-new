@@ -1,40 +1,77 @@
-function replaceOnce(source: string, expected: string, replacement: string) {
-  if (source.split(expected).length !== 2) {
-    throw new Error('Required network injection unavailable');
-  }
+/** @file Bind the local rehearsal network before starting Server or any private service. */
+import { readFile } from 'node:fs/promises';
+
+const networkUnavailable = 'Required network injection unavailable';
+
+/** Refuse a missing or ambiguous call before it can reach a real provider. */
+function requireOnce(source: string, expected: string)
+{
+  if (source.split(expected).length !== 2)
+    throw new Error(networkUnavailable);
+}
+
+/** Keep every production argument except the selected test network. */
+function replaceOnce(source: string, expected: string, replacement: string)
+{
+  requireOnce(source, expected);
   return source.replace(expected, replacement);
 }
 
+/** Check that the key form still uses the private verification client. */
+function requireVerificationClient(server: string)
+{
+  requireOnce(server,
+    'const verifyPersonalKey = connectionCustody ? await installedKeyCheck(process.env) : undefined;');
+  requireOnce(server,
+    'settings.personalKeys = {\n      custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey,\n    };');
+}
+
 /** Route all remote checks through the local fixture and refuse ambiguous settings. */
-export function stageBLaunchSources(server: string, models: string) {
-  // Refuse changed entrypoints instead of silently running any real outbound transport.
-  // Installation now shares the gateway's dispatch transport. A second route on Server
-  // would bypass the local test network.
+export function stageBLaunchSources(server: string, models: string, gateway: string)
+{
+  // Installation shares Gateway's dispatch transport. A second route could bypass the fixture.
   if (/\bdiscovery\s*:/u.test(server))
-    throw new Error('Required network injection unavailable');
-  // The verification agent must reach the fixture through Gateway's remote network.
-  const expected = 'personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey }';
-  if (server.split(expected).length !== 2)
-    throw new Error('Required network injection unavailable');
+    throw new Error(networkUnavailable);
+  requireVerificationClient(server);
   const consentSource = replaceOnce(server,
-    'personalOAuth: { custody: connectionCustody, db: modelDb.db }',
-    'personalOAuth: { custody: connectionCustody, db: modelDb.db, network: stageBNetwork }');
+    'settings.personalOAuth = { custody: connectionCustody, db: modelDb.db };',
+    'settings.personalOAuth = { custody: connectionCustody, db: modelDb.db, network: stageBNetwork };');
   const serverSource = replaceOnce(consentSource,
     'custody: connectionCustody, loadConfiguration:',
     'custody: connectionCustody, network: stageBNetwork, loadConfiguration:');
   const watchSource = replaceOnce(models,
     'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);',
     'remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader, stageBNetwork);');
-  const dispatchSource = replaceOnce(watchSource,
+  const modelsSource = replaceOnce(watchSource,
     'const dispatchOptions = { acknowledged, routes:',
     'const dispatchOptions = { remoteNetwork: stageBNetwork, acknowledged, routes:');
-  const modelsSource = replaceOnce(dispatchSource,
-    'const refreshOptions = { ...credentialDispatch,',
-    'const refreshOptions = { ...credentialDispatch, network: stageBNetwork,');
-  return { server: serverSource, models: modelsSource };
+  const gatewaySource = replaceOnce(gateway,
+    'const refreshOptions = { db: database, custody, store: actor.store, binding, loadConfiguration };',
+    'const refreshOptions = { db: database, custody, network: stageBNetwork, store: actor.store, binding, loadConfiguration };');
+  return { server: serverSource, models: modelsSource, gateway: gatewaySource };
 }
 
-export function stageBComposeOverride(root: string, directory: string, id: string, oauth = false) {
+/** Read all three modules for the host preflight and the test-only Node loader. */
+export async function readStageBLaunch()
+{
+  const root = new URL('../../', import.meta.url);
+  const server = new URL('apps/server/src/main.ts', root);
+  const models = new URL('apps/server/src/models-main.ts', root);
+  const gateway = new URL('apps/agent-gateway/src/credentials/personal-dispatch.ts', root);
+  const serverSource = await readFile(server, 'utf8');
+  const modelsSource = await readFile(models, 'utf8');
+  const gatewaySource = await readFile(gateway, 'utf8');
+  const sources = stageBLaunchSources(serverSource, modelsSource, gatewaySource);
+  return new Map([
+    [server.href, sources.server],
+    [models.href, sources.models],
+    [gateway.href, sources.gateway],
+  ]);
+}
+
+/** Mount only the claimed stack and the local demo socket in the rehearsal container. */
+export function stageBComposeOverride(root: string, directory: string, id: string, oauth = false)
+{
   // Share only the claim and demo socket; keep the stack's private key folders outside models.
   const volumes = [
     `${directory}/stack-owner:${directory}/stack-owner:ro`,

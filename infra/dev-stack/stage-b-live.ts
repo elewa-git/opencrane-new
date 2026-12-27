@@ -6,16 +6,14 @@ import { homedir } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { requireStageBStack } from './stage-b-guard.ts';
-import { stageBComposeOverride, stageBLaunchSources } from './stage-b-launch.ts';
+import { readStageBLaunch, stageBComposeOverride } from './stage-b-launch.ts';
 import { recordDemoCalls } from './record-demo-calls.ts';
 
 const root = new URL('../../', import.meta.url).pathname.slice(0, -1);
 const id = process.env['DEV_STACK_ID'];
 const directory = await requireStageBStack(id, process.env['STAGE_B_CLAIMED_ID'] ?? '',
   homedir(), root);
-const serverSource = await readFile(`${root}/apps/server/src/main.ts`, 'utf8');
-const modelsSource = await readFile(`${root}/apps/server/src/models-main.ts`, 'utf8');
-stageBLaunchSources(serverSource, modelsSource);
+await readStageBLaunch();
 const { readEnv } = await import('./config.ts');
 const settings = await readEnv('settings');
 assert.notEqual(settings['DEV_REAL_PROVIDER'], '1', 'Only the free model may run');

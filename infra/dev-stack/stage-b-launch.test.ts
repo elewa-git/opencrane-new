@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import type { DispatchOptions } from '@opencrane/models/decision-types';
+import { readStageBLaunch, stageBLaunchSources } from './stage-b-launch.ts';
 import { checkStageBApproval } from './stage-b-evidence.ts';
 import { approvalEvidence } from './test/stage-b-evidence.ts';
 
@@ -34,33 +34,60 @@ async function refuseWrongSlot() {
 }
 test('the launch entry refuses the owner before loading settings or services', refuseWrongSlot);
 
-async function preserveProductionWiring() {
-  const { stageBLaunchSources } = await import('./stage-b-launch.ts');
+async function productionSources()
+{
   const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
   const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
-  const sources = stageBLaunchSources(server, models);
+  const path = 'apps/agent-gateway/src/credentials/personal-dispatch.ts';
+  const gateway = await readFile(new URL(path, root), 'utf8');
+  return { server, models, gateway };
+}
+
+async function preserveProductionWiring()
+{
+  const { server, models, gateway } = await productionSources();
+  const sources = stageBLaunchSources(server, models, gateway);
   assert.doesNotMatch(sources.server, /\bdiscovery\s*:/u);
-  const restoredKeys = sources.server.replaceAll('db: modelDb.db, network: stageBNetwork',
+  assert.match(sources.server, /verify: verifyPersonalKey,/u);
+  assert.match(sources.server, /personalOAuth = \{ [^}]+network: stageBNetwork \}/u);
+  const restoredConsent = sources.server.replace('db: modelDb.db, network: stageBNetwork',
     'db: modelDb.db');
-  const restoredRefresh = restoredKeys.replace('custody: connectionCustody, network: stageBNetwork,',
+  const restoredRefresh = restoredConsent.replace('custody: connectionCustody, network: stageBNetwork,',
     'custody: connectionCustody,');
   assert.equal(restoredRefresh, server);
   const restoredWatch = sources.models.replace('requireDispatchLeader, stageBNetwork);',
     'requireDispatchLeader);');
   const restoredDispatch = restoredWatch.replace('remoteNetwork: stageBNetwork, acknowledged,',
     'acknowledged,');
-  const restoredModelsRefresh = restoredDispatch.replace('...credentialDispatch, network: stageBNetwork,',
-    '...credentialDispatch,');
-  assert.equal(restoredModelsRefresh, models);
+  assert.equal(restoredDispatch, models);
+  const restoredGateway = sources.gateway.replace('custody, network: stageBNetwork, store:',
+    'custody, store:');
+  assert.equal(restoredGateway, gateway);
 }
+
+async function preparesEveryModule()
+{
+  const { server, models, gateway } = await productionSources();
+  const expected = stageBLaunchSources(server, models, gateway);
+  const installed = await readStageBLaunch();
+  const serverUrl = new URL('apps/server/src/main.ts', root);
+  const modelsUrl = new URL('apps/server/src/models-main.ts', root);
+  const gatewayUrl = new URL('apps/agent-gateway/src/credentials/personal-dispatch.ts', root);
+  assert.equal(installed.size, 3);
+  assert.equal(installed.get(serverUrl.href), expected.server);
+  assert.equal(installed.get(modelsUrl.href), expected.models);
+  assert.equal(installed.get(gatewayUrl.href), expected.gateway);
+}
+test('the local network override covers exactly the three modules that open connections',
+  preparesEveryModule);
+
 test('only discovery, identity, refresh, watch and dispatch transports change in the entrypoints',
   preserveProductionWiring);
 
-async function suppliesDispatchNetwork() {
-  const { stageBLaunchSources } = await import('./stage-b-launch.ts');
-  const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
-  const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
-  const sources = stageBLaunchSources(server, models);
+async function suppliesDispatchNetwork()
+{
+  const { server, models, gateway } = await productionSources();
+  const sources = stageBLaunchSources(server, models, gateway);
   const declaration = /const dispatchOptions = (\{[^;]+\});/u.exec(sources.models);
   assert(declaration?.[1], 'The complete models entrypoint must supply dispatch options');
   const stageBNetwork = {};
@@ -79,9 +106,8 @@ async function suppliesDispatchNetwork() {
   const watch = { requireCurrent };
   const context = { stageBNetwork, acknowledged, mcpRoutes: [], requireDispatchLeader,
     watch, childStart };
-  const options = runInNewContext(`(${declaration[1]})`, context) as
-    DispatchOptions;
-  assert.equal(options.remoteNetwork, stageBNetwork);
+  const expression = `(${declaration[1]}).remoteNetwork === stageBNetwork`;
+  assert.equal(runInNewContext(expression, context), true);
 }
 test('the complete models entrypoint supplies the dispatch service transport',
   suppliesDispatchNetwork);
@@ -144,20 +170,29 @@ async function mountsOnlyRehearsalFiles() {
 test('models reads its claim and reaches the demo without mounting private keys',
   mountsOnlyRehearsalFiles);
 
-async function refuseMissingInjection() {
-  const { stageBLaunchSources } = await import('./stage-b-launch.ts');
-  const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
-  const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
+async function refuseMissingInjection()
+{
+  const { server, models, gateway } = await productionSources();
   const cases = [
-    [server + '\ndiscovery : unavailable', models],
-    [server, models.replace('silo, requireDispatchLeader);', 'silo, unavailable);')],
-    [server, models.replace('{ acknowledged, routes:', '{ routes:')],
-    [server + '\ndiscovery: {}', models],
-    [server.replace('personalKeys: { custody:', 'personalKeys: { unavailable:'), models],
-  ];
-  for (const [serverSource, modelsSource] of cases) {
-    function prepare() {
-      stageBLaunchSources(serverSource!, modelsSource!);
+    [server + '\ndiscovery : unavailable', models, gateway],
+    [server + '\ndiscovery: {}', models, gateway],
+    [server.replace('verify: verifyPersonalKey', 'verify: other'), models, gateway],
+    [server.replace('installedKeyCheck(process.env)', 'other(process.env)'), models, gateway],
+    [server.replace('settings.personalOAuth =', 'settings.other ='), models, gateway],
+    [server.replace('connectionCustody, loadConfiguration:', 'other, loadConfiguration:'), models,
+      gateway],
+    [server, models.replace('silo, requireDispatchLeader);', 'silo, unavailable);'), gateway],
+    [server, models.replace('{ acknowledged, routes:', '{ routes:'), gateway],
+    [server, models, gateway.replace('custody, store:', 'other, store:')],
+    [server + server, models, gateway],
+    [server, models + models, gateway],
+    [server, models, gateway + gateway],
+  ] as const;
+  for (const [serverSource, modelsSource, gatewaySource] of cases)
+  {
+    function prepare()
+    {
+      stageBLaunchSources(serverSource, modelsSource, gatewaySource);
     }
     assert.throws(prepare, /Required network injection unavailable/u);
   }
@@ -204,14 +239,13 @@ async function deterministicCalls() {
 test('the free model calls only an offered demo tool and never repeats after its result',
   deterministicCalls);
 
-async function suppliesRefreshNetworks() {
-  const { stageBLaunchSources } = await import('./stage-b-launch.ts');
-  const server = await readFile(new URL('apps/server/src/main.ts', root), 'utf8');
-  const models = await readFile(new URL('apps/server/src/models-main.ts', root), 'utf8');
-  const sources = stageBLaunchSources(server, models);
+async function suppliesRefreshNetworks()
+{
+  const { server, models, gateway } = await productionSources();
+  const sources = stageBLaunchSources(server, models, gateway);
   assert.match(sources.server,
     /custody: connectionCustody, network: stageBNetwork, loadConfiguration:/u);
-  assert.match(sources.models,
-    /const refreshOptions = \{ \.\.\.credentialDispatch, network: stageBNetwork,/u);
+  assert.match(sources.gateway,
+    /const refreshOptions = \{ db: database, custody, network: stageBNetwork, store: actor.store,/u);
 }
 test('the local provider transport reaches both runtime refresh callers', suppliesRefreshNetworks);

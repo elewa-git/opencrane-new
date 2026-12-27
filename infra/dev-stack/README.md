@@ -8,11 +8,11 @@ In the nightly check, colleagues choose **Skip welcome setup** before opening
 direct and group chats. The full check also confirms that the former owner can
 reopen a chat with a colleague after handing over ownership.
 
-The approval test asks the free model to use a reviewed demo tool in a long
-chat over a local TLS connection. It adds earlier messages in batches and
-checks projection progress between them. It checks that approval permits one
-use and that Stop prevents a call the user has already approved. The demo records
-the request body. The saved approval use identifies the gateway’s decision.
+The approval test asks the free model to use a reviewed demo tool in a long chat.
+It checks that Server and Gateway use the local TLS connection before either starts.
+It adds earlier messages in batches and waits for the read tables to catch up.
+An approval permits one use. Stop cancels even an approved call. The demo records
+the request body and the saved approval identifies the gateway’s decision.
 
 ## Where it fits
 
