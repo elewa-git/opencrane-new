@@ -16,7 +16,7 @@ This folder keeps the result and any suggested display name for the current visi
 
 [SignInStore](sign-in/README.md) reads the session once on the home screen.
 It checks the [saved welcome step](../onboarding/README.md#entry-after-sign-in)
-for a signed-in person. The [handoff page](sign-in/sign-in.types.ts) uses a timer instead of a session read.
+for a signed-in person. The [handoff page](../../../../libs/protocol/identity/sessions/src/sign-in.ts) uses a timer instead of a session read.
 
 [BrowserSessionStore](browser-session.store.ts) lives until the application closes. It
 checks access when a tab returns, holds private replies during the check

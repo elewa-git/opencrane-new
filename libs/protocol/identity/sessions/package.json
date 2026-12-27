@@ -6,7 +6,8 @@
   "description": "Read sign-in details and the result of claiming the first owner account.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/identity.ts"
+    ".": "./src/identity.ts",
+    "./sign-in": "./src/sign-in.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

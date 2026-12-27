@@ -7,3 +7,11 @@ export const SignInPath = {
   /** Show a safe explanation when the browser returns after a failed sign-in. */
   Rejected: '/signin/rejected',
 } as const;
+
+/** The browser receives a reason code. Only show wording supplied by the application. */
+export const SignInRejection = {
+  /** The account belongs to another organisation. */
+  Organisation: 'organisation',
+  /** The company identity provider could not confirm sign-in. */
+  Unavailable: 'unavailable',
+} as const;

@@ -11,6 +11,8 @@ a claim result the website does not understand.
 
 [Identity](identity.ts) defines both session checks, the first-owner
 results and the refusal reasons the website recognises.
+[Sign-in](sign-in.ts) names the browser paths and the rejection codes that
+select an explanation. Web supplies the wording.
 
 ## How it connects
 

@@ -11,7 +11,7 @@ cancel a pending redirect. Ignore replies after the page closes.
 ## Main files
 
 The [store](sign-in.store.ts) follows one page visit.
-The [sign-in paths](sign-in.types.ts) identify the waiting page and the page
+The [sign-in paths](../../../../../libs/protocol/identity/sessions/src/sign-in.ts) identify the waiting page and the page
 that explains a rejected attempt.
 
 ## How it connects

@@ -16,12 +16,13 @@ These checks read the reply in memory without contacting the identity provider.
 ```mermaid
 flowchart LR
   browser["Web<br/>session and claim stores"] -->|checks sign-in or claims ownership| server["Server<br/>access checks"]
-  browser -.-> sessions["Protocol<br/>identity replies"]
+  browser -.-> sessions["Protocol<br/>sign-in paths and identity replies"]
   sessions -.-> zod["Zod<br/>field checks"]
 ```
 
 ## What it is responsible for
 
+- Name the [sign-in pages and rejection codes](src/sign-in.ts) that Web recognises.
 - Check the sign-in flag without retaining unrelated personal details.
 - Require the user field when a form can suggest a display name.
 - Recognise the possible outcomes of a claim and the reasons Web can explain.

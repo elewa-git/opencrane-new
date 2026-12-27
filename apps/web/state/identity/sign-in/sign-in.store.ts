@@ -1,7 +1,7 @@
 /** @file Check the current browser session before opening company sign-in or a welcome page. */
 
 import { signal } from '@angular/core';
-import { SignInPath } from './sign-in.types';
+import { SignInPath } from '@opencrane/protocol-identity-sessions/sign-in';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../../onboarding/entry';

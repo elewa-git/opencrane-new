@@ -4,21 +4,13 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type AfterViewInit, type OnDestroy,
 } from '@angular/core';
+import { SignInPath, SignInRejection } from '@opencrane/protocol-identity-sessions/sign-in';
 import { NAVIGATE } from '../../../core/navigate';
 import { organisationName } from '../../../core/organisation-name';
 import { SignOutComponent } from '../elements/sign-out.component';
-import { SignInPath } from '../../../../../state/identity/sign-in/sign-in.types';
 import { SignInStore } from '../../../../../state/identity/sign-in/sign-in.store';
 import { DogEar, PaperSurface } from '../../../elements/appearance/paper';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-
-/** The browser receives a reason code. Only show wording supplied by the application. */
-const SignInRejection = {
-  /** The account belongs to another organisation. */
-  Organisation: 'organisation',
-  /** The company identity provider could not confirm sign-in. */
-  Unavailable: 'unavailable',
-} as const;
 
 const REJECTION_COPY = {
   unavailable: {

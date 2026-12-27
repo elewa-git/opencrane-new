@@ -11,7 +11,8 @@ session still exists.
 ## Main files
 
 [Sessions](sessions/README.md) checks the sign-in reply and the result
-of a claim for first ownership.
+of a claim for first ownership. It also names the sign-in pages and
+the reasons a browser can show after a rejected attempt.
 
 ## How it connects
 
