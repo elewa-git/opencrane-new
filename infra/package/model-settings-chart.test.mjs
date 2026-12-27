@@ -458,3 +458,37 @@ function keepsApprovalPrivate()
 }
 
 test('pin both approval identities and exclude them from shared settings', keepsApprovalPrivate);
+
+/** Require Helm to refuse a private keyring even in a release that starts no writers. */
+function rejectCustodyOverride(values, flags, setting)
+{
+  const runtimeSettings = { [setting]: '/untrusted/example' };
+  const configured = { ...values, runtimeSettings };
+  const result = renderChart(configured, 'infra/package/chart', flags);
+  assert.notEqual(result.status, 0, setting);
+  assert.match(result.stderr, /custody settings must stay out of shared/u);
+  assert.equal(result.stderr.includes(runtimeSettings[setting]), false);
+}
+
+function protectsCustodyOnEveryRender()
+{
+  const examples = [
+    'CONNECTION_CUSTODY_FILE', 'CONNECTION_CUSTODY_SOCKET', 'CUSTODY_PROXY_PORT',
+    'CONNECTION_KEYRING_FILE', 'connection-custody.json', 'private-key-ring.json',
+  ];
+  const values = chartValues();
+  const upgrade = ['--is-upgrade'];
+  const paused = { ...values, pilotUpdatePaused: true };
+  const pilotRestore = { enabled: true, backupId: 'fixture' };
+  const restoring = { ...values, pilotRestore };
+  for (const setting of examples)
+  {
+    rejectCustodyOverride(values, [], setting);
+    rejectCustodyOverride(values, upgrade, setting);
+    rejectCustodyOverride(paused, upgrade, setting);
+    rejectCustodyOverride(restoring, [], setting);
+    rejectCustodyOverride(restoring, upgrade, setting);
+  }
+}
+
+await test('private connection custody cannot enter shared Helm settings', protectsCustodyOnEveryRender);

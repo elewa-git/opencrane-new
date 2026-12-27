@@ -223,3 +223,28 @@ function rejectsSharedKeySettings()
 }
 
 test('private key check settings cannot enter a shared Secret', rejectsSharedKeySettings);
+
+/** Refuse both environment overrides and mounted copies of the private keyring. */
+function rejectsSharedCustody()
+{
+  const fields = [
+    'CONNECTION_CUSTODY_FILE', 'CONNECTION_CUSTODY_SOCKET', 'CONNECTION_CUSTODY_NAMESPACE',
+    'CONNECTION_CUSTODY_KUBECONFIG', 'CUSTODY_PROXY_PORT', 'CONNECTION_KEYRING_FILE',
+    'connection-custody.json', 'connection-custody-kubeconfig.json', 'private-key-ring.json',
+  ];
+  const models = { mode: ModelMode.Provider } as const;
+  for (const field of fields)
+  {
+    const stored = { data: { [field]: '' } };
+    for (const name of ['runtime', 'runtimeFiles'])
+    {
+      function check()
+      {
+        checkModelSecrets(name, stored, models);
+      }
+      assert.throws(check, /custody settings must stay out of shared/u, field);
+    }
+  }
+}
+
+await test('private connection custody cannot enter shared runtime Secrets', rejectsSharedCustody);

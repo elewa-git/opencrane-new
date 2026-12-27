@@ -282,6 +282,11 @@ Restarts reuse the same pair. The issuer destroys the signing key for its ten-ye
 Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
 values and Secrets. Both installs and upgrades refuse shared `GATEWAY_KEY_CHECK_*` and
 `PERSONAL_APPROVAL_*` settings. Neither approval role may be named as another Secret.
+Reject shared settings and mounted filenames containing a separate `custody`
+or `keyring` name. This includes `CONNECTION_CUSTODY_FILE`, the private proxy
+settings and `connection-custody.json`. The chart checks Helm values on install,
+upgrade, paused update and read-only restore. The installer also checks both
+shared runtime Secrets. Refusals omit the supplied values.
 The [Approver Deployment](chart/templates/approver.yaml) serves personal key checks
 on `approver.<namespace>.svc:43010`. Set `approver.replicas` to a positive integer
 independently of `adminApi.replicas`. A paused update sets the replica count to zero.

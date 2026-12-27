@@ -35,7 +35,7 @@ flowchart LR
 - Check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
 - Check event delivery, backup, sign-in and the shared database connection limit.
-- Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
+- Keep provider keys, [ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) and custody settings private.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.
 - Back up events, databases, files and encrypted keys together.

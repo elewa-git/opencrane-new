@@ -49,7 +49,7 @@ an exact log position. It keeps the existing database users and emits no backup 
 | `computer.yaml` | Describes assistant computers, their settings and network limits. |
 | `computer-image-pull.yaml` | Pulls the approved computer image onto the planned nodes before Helm installs or updates the apps. |
 | `computer-exec.yaml` | Lets the dispatcher run commands only in assistant computer pods. |
-| `guard.yaml` | Rejects unsafe settings and reserves the unmounted approval Secrets. |
+| `guard.yaml` | Keeps custody and keyring settings private and reserves the unmounted approval Secrets. |
 
 ## How it connects
 

@@ -7,6 +7,8 @@ const affirmative = 'true';
 const localUpstream = '127.0.0.1:43003';
 const runtimeSettings = 'runtime';
 const runtimeFiles = 'runtimeFiles';
+// Match both variable names and mounted filenames. Keep the Helm guard in step.
+const privateCustodyName = /(?:^|[._-])(?:custody|key[._-]?ring)(?:[._-]|$)/iu;
 const upstreamSetting = 'MODEL_UPSTREAM';
 const keyFileSetting = 'MODEL_KEY_FILE';
 const standInKey = 'model-stub-key';
@@ -65,13 +67,15 @@ function checkPrivateCommands(data: Record<string, string>)
   }
 }
 
-/** Reject inherited role settings before a new install or an upgrade reuses shared Secrets. */
+/** Reject private service roles and custody settings before reusing shared Secrets. */
 export function rejectSharedKeyChecks(data: Record<string, string>)
 {
   const submission = 'GATEWAY_KEY_CHECK_';
   const approval = 'PERSONAL_APPROVAL_';
   for (const name of Object.keys(data))
   {
+    if (privateCustodyName.test(name))
+      throw new Error('Connection custody settings must stay out of shared runtime Secrets');
     if (name.startsWith(submission) || name.startsWith(approval))
       throw new Error('Gateway key check settings must stay out of shared runtime Secrets');
   }

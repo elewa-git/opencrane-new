@@ -109,6 +109,9 @@
 {{- end -}}
 {{- $settings := .Values.runtimeSettings | default dict -}}
 {{- range $name := keys $settings -}}
+{{- if regexMatch "(?i)(^|[._-])(custody|key[._-]?ring)([._-]|$)" $name -}}
+{{- fail "Connection custody settings must stay out of shared runtime settings" -}}
+{{- end -}}
 {{- if or (hasPrefix "GATEWAY_KEY_CHECK_" $name) (hasPrefix "PERSONAL_APPROVAL_" $name) -}}
 {{- fail "Gateway key check settings must stay out of shared runtime settings" -}}
 {{- end -}}
