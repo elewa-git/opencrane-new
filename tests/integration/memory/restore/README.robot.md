@@ -13,7 +13,7 @@
   truncated current source history is refused before the database is opened.
 - The suite needs real NATS and a disposable PostgreSQL database supplied through
   `PG_TEST_URL`.
-- The test builds a temporary guard inside its own file.
+- The test loads the guard from the separate `test/guard.mjs` file.
 
 ## Verification
 

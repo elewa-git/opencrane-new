@@ -140,6 +140,10 @@
       "entry": ["test/crash-process.ts"],
       "project": ["test/**/*.ts"]
     },
+    "tests/integration/memory/restore": {
+      "entry": ["test/**/*.test.ts", "test/guard.mjs"],
+      "project": ["test/**/*.ts", "test/**/*.mjs"]
+    },
     "libs/auth/main": {
       "entry": [
         "test/**/*.test.ts"
