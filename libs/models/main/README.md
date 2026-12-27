@@ -1,14 +1,54 @@
 # Models
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Models and spending](../README.md) › Models
+
+**Answering a member's message**
+
+Prepare the chat turn → **Check access and hold money** → Let Gateway send the request
+
 ## What this is
 
-The AI access and spending library for OpenCrane.
-When a person sends a message, the assistant needs a model it may use and
-a budget that can pay for the reply. Models checks both before the provider
-receives a request. It also checks which tools and saved memories the assistant
-may use.
+When a person sends a message, their assistant needs a model it may use and a budget that
+can pay for the reply. This library checks both before the provider receives the request. It
+also checks which tools, saved memories and web destinations the assistant may use.
 
 ## Where it fits
+
+Conversations uses these checks to prepare a turn. Agent Gateway asks Approver for
+permission before it forwards the assistant's request.
+
+```mermaid
+flowchart LR
+  gateway["Agent Gateway<br/>agent requests"] ---|permission checks| approver["apps/approver<br/>private listener"]
+  approver -.-> models["libs/models/main<br/>permissions and spending"]
+  owner["apps/budget<br/>budget writer"] -.-> models
+  conversations["libs/conversations<br/>turn preparation"] -.-> models
+  models -.-> access["Authz, People and Tools<br/>membership, accounts and consent"]
+  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
+  models -.-> secrets["libs/secrets<br/>provider credentials"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do access and budget checks pass?"} -->|Yes| yesPath["Allow the request"]
+  decision -->|No| noPath["Refuse the request"]
+```
+
+- A paid call goes ahead only after current membership, model access and the payer are
+  checked and money is held.
+- Reported usage is charged once even if the job repeats, while an uncertain charge stays
+  open for review.
+- A tool call follows the reviewed definition, the organisation's rules and the member's
+  choice, and any approval covers that one call once.
+- Losing access stops forwarded web traffic, and a memory the assistant can no longer use
+  causes the call to be refused.
+- Personal plans can be tested with a simulated provider in development, while live chat
+  still uses the organisation's provider.
+
+<details>
+<summary>Technical details</summary>
 
 This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
@@ -52,16 +92,7 @@ revision supplied to the assistant can still be used for this call.
 Only the [remote sender](../../tools/remote/README.md) can attach a personal key.
 It waits for HTTPS to verify the site while the permission is still valid.
 
-```mermaid
-flowchart LR
-  gateway["Agent Gateway<br/>agent requests"] ---|permission checks| approver["apps/approver<br/>private listener"]
-  approver -.-> models["libs/models/main<br/>permissions and spending"]
-  owner["apps/budget<br/>budget writer"] -.-> models
-  conversations["libs/conversations<br/>turn preparation"] -.-> models
-  models -.-> access["Authz, People and Tools<br/>membership, accounts and consent"]
-  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
-  models -.-> secrets["libs/secrets<br/>provider credentials"]
-```
+</details>
 
 ## What it is responsible for
 

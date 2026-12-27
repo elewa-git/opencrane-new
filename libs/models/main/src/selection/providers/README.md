@@ -1,6 +1,14 @@
 # Provider choices
 
-An owner or admin picks the provider and model for a chat task.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Models and spending](../../../../README.md) › [Models](../../../README.md) › [Model and tool access](../../README.md) › [Model selection](../README.md) › Provider choices
+
+**Setting up an AI provider**
+
+Connect a provider → **Choose a model for a task** → Use the choice in chat
+
+An owner or administrator decides which provider and model should handle each chat task.
+This part saves that choice with its connection and shows what would be affected if a
+provider were retired.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ affected choices without retiring anything.
 
 ## How it connects
 
+The provider routes receive the administrator's request, and Models confirms access before
+saving the change.
+
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) receive
 the admin's request. Models checks the saved settings in the
 [event store](../../../../../event-store/README.md), then confirms access before
@@ -25,6 +36,20 @@ The [secret store](../../../../../secrets/files/README.md) defines the key refer
 that Models accepts. The event contains that reference and never the key.
 
 See the [detailed guide](README.robot.md) for the effect of retiring a provider.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is access confirmed and the review current?"} -->|Yes| yesPath["Save the choice"]
+  decision -->|No| noPath["Leave the choice unchanged"]
+```
+
+- Moving a choice between connections requires permission on both.
+- A retirement preview lists affected choices and replacements without retiring anything.
+- A competing update can make an earlier review invalid.
+- If the original reply was lost, a matching retry can find the saved result.
+- The saved event holds a reference to the provider key and never the key itself.
 
 ## How to run or test it
 

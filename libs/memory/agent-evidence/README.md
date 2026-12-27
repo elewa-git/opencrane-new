@@ -1,11 +1,16 @@
 # Facts behind an assistant’s change
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Facts behind an assistant’s change
+
+**Changing a remembered fact**
+
+Assistant receives facts for a turn → **Check the turn and cited facts** → Save or refuse the change
+
 ## What this is
 
-Check that an assistant is changing only the facts it received for this turn.
-A fact can be edited while an assistant prepares its reply. A correction
-must refer to the revision the assistant actually saw and still has
-permission to use.
+A person may edit a saved preference while their assistant is still preparing a reply.
+Before the assistant changes that preference, these checks confirm which version it saw and
+whether it may still use it. A stale or borrowed reference stops the change.
 
 ## Where it fits
 
@@ -28,6 +33,20 @@ flowchart LR
 This package runs in the caller’s process. It reads later events from
 NATS JetStream through the supplied store and never writes a fact or opens
 a connection of its own.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the turn ended?"} -->|Yes| yesPath["Refuse the change"]
+  decision -->|No| noPath["Continue the other checks"]
+```
+
+- Every required revision must appear exactly once with the right scope, and a replacement
+  cannot cite its own target as evidence.
+- The request is refused if the turn has ended or a supporting fact has changed, and later
+  permission changes are checked too.
+- After any wait, the caller repeats the checks within the original deadline before saving.
 
 ## What it is responsible for
 

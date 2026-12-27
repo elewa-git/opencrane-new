@@ -1,7 +1,15 @@
 # Model test helpers
 
-A tool request may need a reviewed catalogue, an account and a requester before the test reaches
-the decision it cares about. These helpers prepare that state.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Models](../../README.md) › [Model and tool access tests](../README.md) › Model test helpers
+
+**Checking an assistant's tool use**
+
+Choose a scenario → **Prepare accounts and access** → Test the decision
+
+Before a test can ask whether a tool call is allowed, it needs an account, a requester and a
+reviewed list of tools. These helpers build that starting point, including simulated sign-in
+renewal and members sharing one budget. A fault here can make a test fail during setup or
+examine the wrong situation, so each expected outcome stays in the test itself.
 
 ## What it is responsible for
 
@@ -60,6 +68,9 @@ describes the behaviour.
 - [`dispatch-receipts.ts`](dispatch-receipts.ts) prepares records of tool dispatch.
 
 ## How it connects
+
+The dispatch, gateway and budget tests use these helpers to set up a case, then check the
+real permission code against it.
 
 The [dispatch tests](../mcp-dispatch.test.ts) use these helpers and the [request
 examples](../fixtures/README.md). The [model implementation](../../src/README.md) owns the actual

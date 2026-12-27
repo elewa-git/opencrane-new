@@ -1,12 +1,21 @@
 # Event handler logs and traces
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Observability](../README.md) › Event handler logs and traces
+
+**Processing a saved event**
+
+Pick up a saved event → **Record the handling attempt** → Let the caller decide on a retry
+
 ## What this is
 
-Record the timing and outcome of one attempt to handle a saved event.
-A worker may try the same event several times. Recording each attempt
-lets an operator see how far the work got and whether a retry succeeded.
+A worker may need several tries to handle a saved event, such as when a table update fails.
+This library records when each try started, how long it took and how it ended. An operator
+can then see how far the work got and whether a retry succeeded.
 
 ## Where it fits
+
+The job queue and the projection runner wrap their work in this recorder, then use the
+returned result or original failure to choose what happens next.
 
 The [job queue](../../handlers/main/src/queue.ts) and the
 [projection runner](../../projections/main/src/runner.ts) use this
@@ -27,6 +36,21 @@ flowchart LR
   logs -.-> context
   attempts -->|when enabled| spans["OpenTelemetry<br/>Trace timing"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the attempt succeed?"} -->|Yes| yesPath["Record success and return the result"]
+  decision -->|No| noPath["Record failure and pass it back"]
+```
+
+- Each completed attempt has one start and one outcome, so a retry appears as a separate
+  record.
+- Work inside the handler shares the same event and attempt details in its logs.
+- A failure goes back to the caller unchanged, and the caller decides whether to retry.
+- Recording leaves the saved event and the worker's position as they were.
+- Logs are still written when there is no trace collector.
 
 ## What it is responsible for
 

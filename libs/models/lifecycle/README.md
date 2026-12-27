@@ -1,12 +1,22 @@
 # Private service shutdown
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Models and spending](../README.md) › Private service shutdown
+
+**Stopping a silo's private services**
+
+Ask services to stop → **Finish each shutdown step** → Release the silo lease
+
 ## What this is
 
-Finish each private service's shutdown before releasing a silo lease.
-When the gateway stops, its installation agent may still be saving a result.
-Keep the event store available until every service that needs it has finished.
+When the gateway stops, its installation agent may still be saving a result. Closing the
+event store too early could leave that work without a place to save. This library runs the
+closing steps in the order supplied, so shared resources can be closed after the services
+that need them.
 
 ## Where it fits
+
+The private launcher and Agent Gateway each supply their own closing steps and receive any
+failures once all the steps have run.
 
 Within [Models](../README.md), the [private launcher](../../../apps/server/src/models-main.ts) owns the order
 in which services release a silo's resources. [Agent Gateway](../../../apps/agent-gateway/README.md)
@@ -21,6 +31,22 @@ flowchart LR
   first -->|Even after a failure| last["Finish remaining steps"]
   last -->|After the final step| report["Return or report failures"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did any step fail?"} -->|Yes| yesPath["Finish the rest, then report failures"]
+  decision -->|No| noPath["Finish normally"]
+```
+
+- Each step must finish or fail before the next one begins.
+- A failed step does not stop the rest, so the gateway and installer are still asked to stop
+  if closing the relay fails.
+- A single failure reaches the caller unchanged, while several failures are reported
+  together in step order.
+- The caller remains responsible for its own sockets and storage and supplies the operation
+  that closes each one.
 
 ## What it is responsible for
 

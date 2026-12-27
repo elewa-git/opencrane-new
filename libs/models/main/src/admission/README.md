@@ -1,7 +1,14 @@
 # Model admission
 
-Before a computer can make a model call, check its turn token and read the
-saved facts that identify the conversation and payer.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Models](../../README.md) › [Model and tool access](../README.md) › Model admission
+
+**Answering a member's message**
+
+Receive the computer's request → **Confirm the turn and payer** → Allow or refuse the call
+
+An assistant's computer must show which conversation it is working for before it can call a
+model. This step compares its turn pass with the saved start and finds who is paying. Web
+access also needs a pass for one destination.
 
 ## What it is responsible for
 
@@ -71,6 +78,9 @@ Check permission again before making the connection and while it stays open.
 
 ## How it connects
 
+The private listener receives requests from Agent Gateway and uses these checks to answer
+whether each call may proceed.
+
 The [private launcher](../../../../../infra/dev-stack/private-services.ts) connects the
 [budget leader](../../../../../apps/server/src/models-main.ts) to the gateway
 and [private listener](../../../../../apps/approver/src/main.ts). The [request handler](../decision.ts)
@@ -79,6 +89,20 @@ point to events. The [event store](../../../../event-store/README.md) supplies
 the records to check. If permission ends, an open web connection closes too.
 
 See the [detailed guide](README.robot.md) for turn access, Memory, child requests and web connections.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the turn still have permission?"} -->|Yes| yesPath["Allow the checked call"]
+  decision -->|No| noPath["Refuse the call"]
+```
+
+- The original deadline stays in force, and a conversation that needs a longer read is
+  refused while the records catch up.
+- Web permission is checked before connecting and while the connection stays open, which
+  closes if access ends.
+- A saved start alone cannot authorise delegated work.
 
 ## How to run or test it
 

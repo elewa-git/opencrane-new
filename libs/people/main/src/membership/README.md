@@ -1,6 +1,13 @@
 # Membership
 
-These operations check whether an account belongs to a current member and
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [People and access](../../../README.md) › [Main](../../README.md) › [People source](../README.md) › Membership
+
+**Managing membership of an organisation**
+
+Sign in to an account → **Match it to a current member** → Open or refuse the request
+
+A signed-in account may belong to a current member, a former member or nobody in the
+organisation. OpenCrane must find the right match before allowing a request, and check
 whether a saved membership change has taken effect.
 
 ## What it is responsible for
@@ -29,9 +36,25 @@ of refused requests separate from the events that change membership.
 
 ## How it connects
 
+The server passes the signed-in account to these checks and uses the answer to allow or
+refuse the request.
+
 The [member routes](../../../../../apps/server/src/members/README.md) check sign-in
 and pass the account to People. The [audit routes](../../../../../apps/server/src/audit/README.md)
 check who may see progress before returning it.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do saved events confirm the member?"} -->|Yes| yesPath["Accept the match"]
+  decision -->|No| noPath["Refuse the match"]
+```
+
+- Saved events must confirm an account match before it is accepted.
+- Refused invitations and joins are kept apart from the events that change membership.
+- Someone who has left the organisation is refused desktop access, even while earlier grants
+  remain.
 
 ## How to run or test it
 

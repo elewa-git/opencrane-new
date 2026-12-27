@@ -1,6 +1,15 @@
 # Retrying a Memory command
 
-Check who can recover a receipt and which interrupted attempts survive a restart.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Recovering an interrupted Memory command](../README.md) › Retrying a Memory command
+
+**Testing recovery after a lost reply**
+
+Create saved events and attempt files → **Check who can recover them** → Reject damaged files before a retry
+
+A retry should lead back to the right person's original result, even after a restart. These
+tests check requesters, silo boundaries, event positions, deadlines and files written by
+earlier versions. A failure could mean that an assistant can claim a person's receipt, or
+that a damaged or incomplete file is trusted when deciding whether to retry.
 
 ## What it is responsible for
 

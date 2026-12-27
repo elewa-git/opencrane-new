@@ -1,6 +1,14 @@
 # Checking a Memory write
 
-The [changes package](../README.md) checks a write and helps recover its result.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Memory changes](../README.md) › Checking a Memory write
+
+**Changing a remembered fact**
+
+Reserve a place for the request → **Check and save the change** → Return or recover the receipt
+
+A member may correct or forget a fact, lose the reply and try again. This source folder
+contains the commands that check and save each change, along with the code that finds the
+earlier result. That lets a retry return to the original command.
 
 ## What it is responsible for
 
@@ -23,6 +31,18 @@ checks who supplied a source and rechecks the authority to correct or hide a fac
 [Write admission](../../write-admission/README.md) handles the queue and input checks.
 [Tool writes](../../tool-writes/README.md) uses the same save command for an assistant.
 [Command recovery](../../command-recovery/README.md) finds earlier attempts.
+
+### Business logic
+
+- A correction replaces the current revision and keeps its sources, while forgetting hides
+  the fact.
+
+<details>
+<summary>Technical details</summary>
+
+The [changes package](../README.md) checks a write and helps recover its result.
+
+</details>
 
 ## How to run or test it
 

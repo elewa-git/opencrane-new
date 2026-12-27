@@ -1,12 +1,21 @@
 # Add-on request lists
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Tool projections](../README.md) › Add-on request lists
+
+**Getting a tool for your organisation**
+
+Member asks for a tool → **Request joins the review queue** → Member reads the answer
+
 ## What this is
 
-Show members their add-on requests and administrators the review queue for their installation.
-A member asks for a tool. An administrator can point them to a reviewed
-service or explain why the organisation declined the request.
+A member who asks for a tool needs to know what happened to the request. Administrators need
+one queue showing what people in their installation have asked for. This package keeps both
+lists, including the reviewed service suggested or the reason for declining.
 
 ## Where it fits
+
+The Ops catalogue worker saves each request and answer to the table, and Server reads the
+rows after checking the caller's current role.
 
 This package belongs to [Tool projections](../README.md).
 The [Ops catalogue worker](../../../../apps/ops/src/projector/README.md)
@@ -24,6 +33,21 @@ flowchart LR
   requests -.->|check rows| reply["Add-on messages"]
   requests -->|newest first| server
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has an administrator answered the request?"} -->|Yes| yesPath["Show the service or reason for declining"]
+  decision -->|No| noPath["Show the request without an answer"]
+```
+
+- Each installation keeps one copy of a request.
+- An answer carries either the selected service or the reason for declining, and the
+  administrator's identity stays out of what is displayed.
+- Members receive only their own requests, while administrators can open the complete queue.
+- An operator can rebuild the list from the event log, but rebuilding never grants access or
+  installs a tool.
 
 ## What it is responsible for
 

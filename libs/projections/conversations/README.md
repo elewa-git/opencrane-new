@@ -1,8 +1,14 @@
 # Conversation projections
 
-A member needs to find the conversations they can still read.
-A request to start a side conversation can be interrupted after the member
-has already confirmed it. The server needs a way to find that request again.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Projections](../README.md) › Conversation projections
+
+**Finding and resuming conversations**
+
+Join or start a chat → **Index chats and requests** → Check access and continue
+
+Members need to find the chats they can still read. They may also confirm a side
+conversation just before the service is interrupted. This part keeps joined chats in
+activity order and makes unfinished requests easy to find again.
 
 ## What it is responsible for
 
@@ -19,10 +25,35 @@ attention and which attempts have failed.
 
 ## How it connects
 
+The background worker updates the request index beside the main conversation feed, and the
+recovery reader uses it to find the original request.
+
 [Ops](../../../apps/ops/src/projector/README.md) runs the index alongside the
 [conversation feed](../main/src/conversations.ts). The
 [recovery reader](../../conversations/main/src/turns/children/recover-child-requests.ts)
 checks the original event and current permissions.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the request still unfinished?"} -->|Yes| yesPath["Keep it searchable"]
+  decision -->|No| noPath["Remove it from the index"]
+```
+
+- Unfinished requests stay searchable while the conversation feed continues to show
+  messages.
+- Finding a request does not restart it, because recovery first checks the original event
+  and current permissions.
+
+<details>
+<summary>Technical details</summary>
+
+A member needs to find the conversations they can still read.
+A request to start a side conversation can be interrupted after the member
+has already confirmed it. The server needs a way to find that request again.
+
+</details>
 
 ## How to run or test it
 

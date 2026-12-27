@@ -1,12 +1,21 @@
 # Unfinished side conversations
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Conversation projections](../README.md) › Unfinished side conversations
+
+**Starting a side conversation**
+
+Confirm the side conversation → **Track the unfinished request** → Check it and resume
+
 ## What this is
 
-Index unfinished requests to start side conversations so Server can find them after an interruption.
-A side conversation is also called a child conversation. The first message
-can be saved while the request still needs confirmation.
+A member can confirm a side conversation and have its first message saved just before the
+service stops. This index remembers the unfinished request so the server can find it
+afterwards. Without that reminder, the request could be left waiting.
 
 ## Where it fits
+
+The background worker updates the index, and the server's recovery reader uses each entry to
+find and verify the original request before deciding whether work can continue.
 
 In [Conversation projections](../README.md), the
 [Ops worker](../../../../apps/ops/src/projector/README.md) reads the log and
@@ -24,6 +33,31 @@ flowchart LR
   db -->|unfinished requests| reader["Server recovery"]
   reader -->|verify the original request| log
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the retry match the failure?"} -->|Yes| yesPath["Consider the request again"]
+  decision -->|No| noPath["Keep the failure recorded"]
+```
+
+- Each unfinished request keeps its original event and position, even when a duplicate is
+  replayed.
+- A failed start stays in the index with a reference to what went wrong.
+- Only a retry that names the matching failure and uses the next attempt can clear that
+  failure.
+- A matching activation confirms the first input and removes the request from the index.
+- Rebuilding the index starts no chats and copies no chat text.
+
+<details>
+<summary>Technical details</summary>
+
+Index unfinished requests to start side conversations so Server can find them after an interruption.
+A side conversation is also called a child conversation. The first message
+can be saved while the request still needs confirmation.
+
+</details>
 
 ## What it is responsible for
 

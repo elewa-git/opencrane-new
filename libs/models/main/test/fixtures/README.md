@@ -1,7 +1,15 @@
 # Codex request examples
 
-These examples give the gateway tests a stable pair of Codex requests to replay without depending
-on the currently installed client.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Models](../../README.md) › [Model and tool access tests](../README.md) › Codex request examples
+
+**Checking an assistant's tool use**
+
+Capture a Codex exchange → **Replay the saved requests** → Check the gateway's handling
+
+An assistant asks for a tool, then sends a second request carrying the result. These two
+saved Codex requests let tests replay that exchange without relying on whichever client is
+installed today. When the client changes, both requests need checking together so that they
+still show the same exchange.
 
 ## What it is responsible for
 
@@ -14,6 +22,9 @@ tool request and the follow-up together so the tests still cover the same exchan
 - [`codex-0.159.2-follow-up.json`](codex-0.159.2-follow-up.json) supplies the later request used by the gateway tests.
 
 ## How it connects
+
+The gateway and tool call tests read these examples as plain test data and decide for
+themselves what the correct outcome should be.
 
 The [gateway test](../gateway.test.ts) and [tool call test](../codex-mcp.test.ts) decide what to
 assert. Treat the contents of both files as test data.

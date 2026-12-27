@@ -1,13 +1,22 @@
 # Service logger
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Observability](../README.md) › Service logger
+
+**Investigating a service problem**
+
+Finish or fail some work → **Write a checked log line** → Let the host collect it
+
 ## What this is
 
-Write service logs with request details and check each complete line before output.
-If a background job fails, an operator can use the service name and
-request identifier to find related messages. The logger keeps private
-headers and database error text out of the final output.
+When a background job fails, an operator needs to find the messages related to that request.
+This logger adds the service name and any active request identifier to each line. It also
+checks the complete line so that private headers and database error text can be removed
+before it is written.
 
 ## Where it fits
+
+Server and Ops each create a logger from this package, and workers pass theirs to the
+handler recorder when they process a saved event.
 
 [Server](../../../apps/server/src/main.ts) and [Ops](../../../apps/ops/src/worker.ts)
 each create a logger using this package. The host collects its output.
@@ -30,6 +39,23 @@ flowchart LR
   clean -.-> rules["Redaction rules"]
   logger -->|writes checked lines| output["Standard output<br/>or supplied destination"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the caller supply a destination?"} -->|Yes| yesPath["Write the checked line there"]
+  decision -->|No| noPath["Write it to standard output"]
+```
+
+- Every record uses the service name and the selected log level.
+- The active request identifier is included, along with any trace identifiers that are
+  valid.
+- The final check covers the whole line, including fields added by a child logger or custom
+  serialiser.
+- Checked lines go to standard output unless the caller supplies another destination, such
+  as memory during a test.
+- Logging continues to work when tracing is switched off.
 
 ## What it is responsible for
 

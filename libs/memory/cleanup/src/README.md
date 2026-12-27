@@ -1,7 +1,14 @@
 # Cleanup after a correction or deletion
 
-A fact disappears from a member's view before its old encryption keys
-have all been removed. [Memory cleanup](../README.md) tracks this work.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Memory cleanup](../README.md) › Cleanup after a correction or deletion
+
+**Forgetting or correcting a fact**
+
+Fact leaves the member's view → **Remove keys and check search** → Save the cleanup result
+
+A forgotten fact leaves the member's view before all of its old encryption keys are gone.
+This source folder holds the job that finishes the work and checks that search no longer
+returns the old content. It also picks up interrupted jobs when the dispatcher starts.
 
 ## What it is responsible for
 
@@ -20,6 +27,18 @@ scope. It can recover a missing job or retry one that failed.
 [Projections](../../../projections/README.md) identifies affected revisions.
 The job checks search results through a separate PostgreSQL connection
 before saving the result in the Event Store.
+
+### Business logic
+
+- A correction keeps its current replacement while older keys are removed.
+
+<details>
+<summary>Technical details</summary>
+
+A fact disappears from a member's view before its old encryption keys
+have all been removed. [Memory cleanup](../README.md) tracks this work.
+
+</details>
 
 ## How to run or test it
 

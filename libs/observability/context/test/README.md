@@ -1,7 +1,15 @@
 # Request context tests
 
-Check the request and trace identifiers visible while work runs and after
-it finishes.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Observability](../../README.md) › [Request context for service logs](../README.md) › Request context tests
+
+**Tracing a request through a service**
+
+Set the request details → **Check them during the work** → Confirm they clear afterwards
+
+These tests check which request and trace identifiers are visible while work runs and after
+it finishes. They cover an empty context, a single request, asynchronous work and a real
+active span. A failure would mean that log entries could lose their request details or show
+details from work that has already ended.
 
 ## What it is responsible for
 
@@ -13,6 +21,9 @@ active span. Release the provider and context manager afterwards.
 [Context examples](context.test.ts) use a local OpenTelemetry provider.
 
 ## How it connects
+
+The examples call the context functions directly, while the handler tests check two
+overlapping requests through one logger.
 
 These examples check the [context functions](../src/README.md) directly.
 The [handler tests](../../handlers/test/README.md) use one logger for

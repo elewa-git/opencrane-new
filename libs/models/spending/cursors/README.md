@@ -1,12 +1,22 @@
 # Spending report cursors
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Models and spending](../../README.md) › [Spending reports](../README.md) › Spending report cursors
+
+**Reviewing model spending**
+
+Read the first page → **Check the saved place** → Show the next rows
+
 ## What this is
 
-Keep the next spending page tied to the same report and silo.
-A cursor is a signed value that remembers where a reader stopped. A reader
-who changes the report filters may need to start again.
+Someone reading October's calls expects the next page to carry on from the last row they
+saw. A cursor is a signed value that remembers that place, along with the filters and the
+version of the spending tables. Checking it stops a place saved in one report from being
+used in another.
 
 ## Where it fits
+
+The page readers use the checked position to skip rows already shown, while Server handles
+restarts and checks the reader's access on every request.
 
 This [Models](../../README.md) library runs inside the back end.
 The [page readers](../pages/README.md) use it to
@@ -20,6 +30,22 @@ flowchart LR
   cursor -.-> queries["Protocol spending<br/>report queries"]
   cursor -.-> digest["Events<br/>filter digest"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the place match this report?"} -->|Yes| yesPath["Continue after the last row"]
+  decision -->|No| noPath["Restart the report"]
+```
+
+- Each saved place belongs to one report, one set of filters and one silo.
+- Changing the month from October to November makes the old place invalid, so the reader
+  starts again from the first call.
+- The position is checked before it is returned, and an invalid one leads the caller to
+  restart the report.
+- Holding a saved place gives no permission to read the report, so access is checked
+  separately.
 
 ## What it is responsible for
 

@@ -1,7 +1,15 @@
 # Read table tests
 
-These tests check that rebuilding a table from saved changes produces the information that readers
-expect.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Projections](../README.md) › Read table tests
+
+**Showing saved activity**
+
+Save sample changes → **Rebuild and compare tables** → Trust what readers show
+
+People should see the same information after a table has been rebuilt. These tests replay
+saved changes and check chats, memory, tools and change history. A failure could mean
+missing search results, a wrong tool status or a conversation that can no longer be opened
+after an interrupted write.
 
 ## What it is responsible for
 
@@ -23,6 +31,9 @@ the keys needed to read a conversation.
 - [`audit.test.ts`](audit.test.ts) checks what appears in change history.
 
 ## How it connects
+
+Developers use these checks when changing the reading tables. Separate event storage tests
+cover the original log and its recovery.
 
 These checks exercise the [implementation](../src/README.md). The [event storage
 tests](../../../event-store/main/test/README.md) cover the source log and its recovery.

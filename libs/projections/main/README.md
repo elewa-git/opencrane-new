@@ -1,6 +1,53 @@
 # libs/projections
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Projections](../README.md) › Projections
+
+**Showing saved activity**
+
+Save a change → **Update the reading tables** → Check access and display
+
 ## What this is
+
+Opening a chat or member list would be slow if every past change had to be read first. This
+library turns saved history into tables that screens can load quickly. The original event
+log remains the record of what happened.
+
+## Where it fits
+
+Background workers keep the tables current, and the server reads them and checks access
+before returning private information.
+
+```mermaid
+flowchart LR
+  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
+  server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
+  models["libs/models<br/>AI access rules"] -.->|checks budget tables, decisions and routines| projections
+  projections -.-> attempts["Observability<br/>Handler attempts"]
+  projections -.-> store["libs/event-store<br/>saved event log"]
+  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
+  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the whole update succeed?"} -->|Yes| yesPath["Save the table and position"]
+  decision -->|No| noPath["Leave the event to retry"]
+```
+
+- A table change and the worker's position are saved together, so a failed update can be
+  tried again.
+- Live workers can resume an interrupted read, but a missing event stops them. A manual
+  rebuild stops on either problem.
+- Forgotten memory facts and their dependent copies are hidden before any of their text is
+  opened.
+- Rebuilding restores tables without sending messages, changing permissions or starting
+  work. Conversation, memory and routine rebuilds require readers and workers to stop first.
+- The optional private tool-instance worker does not yet run in the normal stack.
+
+<details>
+<summary>Technical details</summary>
 
 Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../../GLOSSARY.md#read-table-projection) is a copy arranged so
@@ -12,8 +59,6 @@ the [organisation register](../../protocol/tools/register/README.md).
 The [instance reader](src/mcp-instances.ts) follows a personal tool server
 from the request to start it through to its last worker report.
 The saved event log remains the record of what happened.
-
-## Where it fits
 
 This package builds the read tables in the [Projections domain](../README.md).
 It belongs to the event core.
@@ -39,16 +84,7 @@ Import each reader from the module that maintains its table. For example, use
 [`@opencrane/projections/runner`](src/runner.ts) to apply changes. A reader can load
 its own table without loading unrelated database adapters and rebuild commands.
 
-```mermaid
-flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
-  server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
-  models["libs/models<br/>AI access rules"] -.->|checks budget tables, decisions and routines| projections
-  projections -.-> attempts["Observability<br/>Handler attempts"]
-  projections -.-> store["libs/event-store<br/>saved event log"]
-  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
-  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
-```
+</details>
 
 ## What it is responsible for
 

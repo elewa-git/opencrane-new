@@ -1,12 +1,22 @@
 # Private decision requests
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Models and spending](../README.md) › Private decision requests
+
+**Checking a private service request**
+
+Receive the signed command → **Check its size and text** → Keep the original for verification
+
 ## What this is
 
-Check private decision requests before a route can use their contents.
-A signed command must arrive as readable JSON with no ambiguous keys.
-Keep the caller's original text so the receiving route can verify it.
+Private services send each other signed commands, such as a change to a spending limit. If
+the text is altered or can be read in two ways, the receiver cannot trust what was signed.
+This step checks that a command is readable and keeps its original wording for the signature
+check.
 
 ## Where it fits
+
+Approver, Agent Gateway and the provider routes pass incoming requests here, then use the
+original text to check the signature.
 
 The [Approver](../../../apps/approver/README.md) owns the private listener.
 Its [request handler](../main/src/decision.ts) and other [Models](../README.md)
@@ -22,6 +32,24 @@ flowchart LR
   reader -.-> values["Zod<br/>original signed value"]
   reader -.-> http["Node HTTP<br/>incoming request"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the command readable and within the size limit?"} -->|Yes| yesPath["Pass on the original text"]
+  decision -->|No| noPath["Reject the request"]
+```
+
+- A command that is too large, badly encoded or ambiguous is rejected before a route can use
+  its contents.
+- Field order and extra fields are kept because changing either could alter what was signed.
+- A matching signature is only part of the check, and the command still needs the right
+  fields and a caller with permission.
+- Spending changes forwarded by Agent Gateway are refused if they begin with a byte order
+  mark, so the receiver sees exactly what was checked.
+- The connection is checked again before money is held, and a caller who has disconnected
+  gets no reservation.
 
 ## What it is responsible for
 

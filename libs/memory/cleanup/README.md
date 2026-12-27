@@ -1,10 +1,17 @@
 # Memory cleanup
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory cleanup
+
+**Forgetting or correcting a fact**
+
+Member corrects or forgets a fact → **Remove old keys and check search** → Record completion if removal is confirmed
+
 ## What this is
 
-Verify the removal of old Memory keys and search results after a correction or deletion.
-A fact disappears from view as soon as the member forgets it. The deletion
-receipt can confirm removal only after the old key and search text are gone.
+When a member forgets a fact, it disappears from view at once, but its old key and search
+text must also go. This package removes the old keys and checks that the old content no
+longer appears in the search tables. Only then can the receipt confirm that the key and
+search text are gone.
 
 ## Where it fits
 
@@ -21,6 +28,21 @@ flowchart LR
   cleanup -.-> store["libs/event-store<br/>scope history and completion"]
   cleanup -->|verifies search results| db["PostgreSQL<br/>Memory read tables"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is removal confirmed?"} -->|Yes| yesPath["Record completion"]
+  decision -->|No| noPath["Report it as unconfirmed"]
+```
+
+- A queued job must match its saved event before any revision key is removed.
+- After a correction, earlier revisions lose their keys and the replacement stays.
+- Completion is recorded only when the read tables have caught up and the old content is
+  absent from them.
+- When the dispatcher restarts, recovery finds missing jobs and retries failed ones. If
+  completion was already saved, it finishes the job without repeating the deletion.
 
 ## What it is responsible for
 

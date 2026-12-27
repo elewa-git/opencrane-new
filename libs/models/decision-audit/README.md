@@ -1,13 +1,21 @@
 # Decision audit
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Models and spending](../README.md) › Decision audit
+
+**Recording a permission decision**
+
+Receive the permission outcome → **Save the decision** → Return the event ID
+
 ## What this is
 
-Save one permission decision before releasing a permit.
-An assistant may need a member's approval to use a tool. A reviewer must
-be able to tell which request was checked, what was decided and whether
-anyone had to approve it.
+An assistant may need a member's approval before it uses a tool. If someone questions that
+call later, a reviewer needs to see which request was checked, what was decided and whether
+anyone had to approve it. This library saves that record before a permit can be released.
 
 ## Where it fits
+
+The access checks in Models ask for the record to be saved and release a permit only after
+the saved event ID comes back.
 
 This part of [Models and spending](../README.md) records the result of
 the [call checks](../main/src/decision.ts). It uses the same request ID
@@ -21,6 +29,21 @@ flowchart LR
   audit -->|append if the stream is empty| store["Event Store<br/>silo log"]
   store -->|save record| nats["NATS JetStream"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was this the first valid outcome saved?"} -->|Yes| yesPath["Return the event ID"]
+  decision -->|No| noPath["Give no permit"]
+```
+
+- Each request can have one saved outcome, and a second outcome for the same request is
+  refused.
+- A request refused before the caller proves its identity is still recorded, with the
+  unverified member and assistant left out.
+- Recovering a reservation uses the same request ID, so the held money can be matched to its
+  decision.
 
 ## What it is responsible for
 

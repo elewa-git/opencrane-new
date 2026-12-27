@@ -1,6 +1,14 @@
 # Saved catalogue columns
 
-The register combines the saved server with its most recent tool choices.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Projections](../../../README.md) › [Tool projections](../../README.md) › [Tool catalogue rows](../README.md) › Saved catalogue columns
+
+**Reviewing your organisation's tools**
+
+Load a saved server → **Turn its details into labels** → Fill in the register
+
+An administrator reading the register needs clear labels for where a server comes from and
+what last happened to it. Those labels are prepared from the details saved for one server,
+including records saved in an older form.
 
 ## What it is responsible for
 
@@ -16,8 +24,16 @@ saved change or a refusal to list tools.
 
 ## How it connects
 
+The database reader and the register use the same description of a saved row, so they agree
+on which details it can hold.
+
 The [database reader](../../../main/src/pg.ts) and
 [register](../../../main/src/mcp-catalogue.ts) use the same row type.
+
+### Business logic
+
+- Source labels show the registered host or image, with the server's name and version when
+  available.
 
 ## How to run or test it
 

@@ -1,12 +1,22 @@
 # Facts recorded for an assistant
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Facts recorded for an assistant
+
+**Checking facts an assistant received**
+
+Rebuild the list of facts received → **Check their revisions still hold** → Tell the caller the result
+
 ## What this is
 
-Check which saved facts an assistant received and whether their revisions are still usable.
-A revision identifies the exact version of a fact. When an assistant saves a
-fact based on another, an older revision of either one can change the answer.
+Suppose an assistant saved a delivery note based on an address that a member later
+corrected. The note may now be wrong too. This package checks which versions of facts an
+assistant received and whether they, and the facts behind them, are still usable.
 
 ## Where it fits
+
+Conversations uses it to rebuild the list of facts given to a turn. Models checks those
+facts again before another call, Recall checks them while reading, and the nightly worker
+checks saved events before choosing facts.
 
 [Conversations](../../conversations/main/README.md) rebuilds the list of
 facts supplied to a turn. [Models](../../models/main/README.md) checks those
@@ -26,6 +36,21 @@ flowchart LR
 
 The caller supplies events or a lookup for the projected rows. This package
 opens no connections. It neither decrypts a fact nor grants access to it.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do all supporting revisions hold?"} -->|Yes| yesPath["Continue to access checks"]
+  decision -->|No| noPath["Stop using the fact"]
+```
+
+- A fact fails if it or any supporting revision was replaced, forgotten or has expired.
+- References that lead back to the same fact are rejected.
+- Repeated copies of an event change nothing, while a copy with different contents fails.
+- A change of identity or a second use of the same recorded tool call is rejected.
+- Passing these checks grants no access, so callers must still check keys and permission,
+  and replay never restores permission for a model call.
 
 ## What it is responsible for
 

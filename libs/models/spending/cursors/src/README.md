@@ -1,6 +1,14 @@
 # Spending page positions
 
-Read a saved page from the same spending report and silo.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Spending reports](../../README.md) › [Spending report cursors](../README.md) › Spending page positions
+
+**Reviewing model spending**
+
+Choose the report filters → **Sign or check the place** → Fetch the next rows
+
+Each spending report has its own filters, so a saved place must return to the report that
+created it. This code signs the place for the next page and checks it before any reader
+relies on it.
 
 ## What it is responsible for
 
@@ -16,9 +24,20 @@ Sign a position for the next report page and check it before the reader uses it.
 
 ## How it connects
 
+The page readers supply the secret, silo and checked query, then use the confirmed position
+to continue.
+
 The [readers](../../pages/README.md) supply the secret,
 silo and checked query. An invalid position raises the report's restart error.
 Server checks permission before replying.
+
+### Business logic
+
+- Call pages must keep the same paying group, assistant and month.
+- Recorded changes must keep the same permit filter, and current charges must keep the same
+  page size.
+- An invalid position raises that report's restart error, and Server checks permission
+  before replying.
 
 ## How to run or test it
 

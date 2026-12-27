@@ -1,7 +1,14 @@
 # Read table implementation
 
-The server can answer a query without replaying the entire event log on every request. A projection
-turns saved changes into a table that the server can read.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Projections](../README.md) › Read table implementation
+
+**Showing saved activity**
+
+Read a saved change → **Update the matching table** → Answer a screen's query
+
+A screen should be able to show a conversation or change history without rereading
+everything that ever happened. This code applies saved changes in order and keeps the
+results ready to query. It also tracks progress and supports rebuilding.
 
 ## What it is responsible for
 
@@ -33,10 +40,27 @@ change history.
 
 ## How it connects
 
+The event store supplies the original records, and the server decides whether a caller may
+read the resulting rows.
+
 The [event store](../../../event-store/README.md) owns the original records. The
 [server](../../../../apps/server/README.md) decides whether a caller may read a result.
 
 See the [projections guide](../README.md) for the wider context.
+
+### Business logic
+
+- Each saved change is applied in order, with progress recorded as the tables advance.
+- Policy and discovery results are checked before a tool's status is chosen.
+- Rebuilt spending rows can be compared with the existing ones.
+
+<details>
+<summary>Technical details</summary>
+
+The server can answer a query without replaying the entire event log on every request. A projection
+turns saved changes into a table that the server can read.
+
+</details>
 
 ## How to run or test it
 

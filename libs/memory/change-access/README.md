@@ -1,11 +1,16 @@
 # Permission to change Memory
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Permission to change Memory
+
+**Changing a remembered fact**
+
+Person or assistant requests a change → **Confirm source and permission** → Save the change or report refusal
+
 ## What this is
 
-Check whether a person or assistant may use a source or change a saved fact.
-A member may save something they said or cite a message in a private chat.
-They can lose access between opening a fact and asking to change it. These
-checks help the caller distinguish that loss from an interrupted read.
+Someone can lose access to a group between opening a fact and asking to correct it. These
+checks confirm that a person or assistant may still use a source or change a fact. They also
+separate a real loss of access from a read that was interrupted.
 
 ## Where it fits
 
@@ -29,6 +34,11 @@ flowchart LR
 events in NATS JetStream. [Memory history](../history/README.md) checks the
 message and current conversation rights. This library has no listener,
 database or background job of its own.
+
+### Business logic
+
+- Once a loss of access is confirmed, the caller still receives that refusal even if a later
+  check fails.
 
 ## What it is responsible for
 

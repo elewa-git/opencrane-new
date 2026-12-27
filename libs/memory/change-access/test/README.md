@@ -1,6 +1,15 @@
 # Confirming a refusal
 
-Check how a Memory command distinguishes lost permission from an interrupted read.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Permission to change Memory](../README.md) › Confirming a refusal
+
+**Testing Memory permissions**
+
+Supply a refusal or read error → **Check how it is classified** → Confirm real refusals stay visible
+
+A dropped connection and a lost membership can both stop a change, yet they mean different
+things to the person waiting. These tests cover lost membership, a refused Memory request, a
+changed permission and an unavailable dependency. A failure could mean that a real refusal
+is hidden, or that a temporary fault is reported as someone losing access.
 
 ## What it is responsible for
 

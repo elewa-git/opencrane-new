@@ -1,12 +1,21 @@
 # Tool catalogue rows
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Tool projections](../README.md) › Tool catalogue rows
+
+**Reviewing your organisation's tools**
+
+Read the saved server → **Prepare its source and status** → Show the register entry
+
 ## What this is
 
-Show the source and last recorded status of a tool server in the organisation register.
-A saved row can contain a private address or a tool list from an earlier
-review. The register needs a smaller set of details for administrators.
+Administrators need to recognise each tool server and see what last happened to it. The
+saved record may also hold a private address or a tool list from an earlier review. This
+package picks out a smaller set of details that the register can show.
 
 ## Where it fits
+
+Main checks the saved policy, counts the eligible tools and places the prepared source and
+status in the register entry.
 
 In [Tool projections](../README.md), [PostgreSQL](../../main/src/pg.ts)
 returns a row for each server. [Main](../../main/src/mcp-catalogue.ts)
@@ -24,6 +33,21 @@ flowchart LR
   row -->|source and status| query
   query -->|checked entries| register["Organisation register"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was listing the server's tools refused?"} -->|Yes| yesPath["Explain the refusal"]
+  decision -->|No| noPath["Show the last change"]
+```
+
+- The source appears as a catalogue reference, a remote host or a shortened image
+  fingerprint.
+- A server's own name and version are used when it supplies them.
+- The status explains why listing a server's tools was refused, or shows the last change
+  with its time in UTC.
+- Older rows stay readable when tool modes or policy fields are missing.
 
 ## What it is responsible for
 

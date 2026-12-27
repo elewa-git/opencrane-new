@@ -1,7 +1,14 @@
 # Spending tables
 
-Compare spending records after rebuilding them from the silo event log.
-This lets an operator check that an upgrade preserved each charge.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Projections](../../../README.md) › [Projections](../../README.md) › [Read table implementation](../README.md) › Spending tables
+
+**Checking spending after an upgrade**
+
+Replay saved charges → **Compare spending tables** → Review any differences
+
+After an upgrade, an operator needs to know that every charge survived. This part compares
+the current spending records with a fresh copy rebuilt from saved history. Spending can be
+looked up by group, assistant and month.
 
 ## What it is responsible for
 
@@ -16,6 +23,9 @@ different database scan order cannot cause a false difference.
 
 ## How it connects
 
+Budget accounting calculates the costs, uses these definitions to prepare live and temporary
+tables, and then checks that their rows agree.
+
 [Budget accounting](../../../../budgets/accounting/README.md) calculates costs and
 applies each saved event. It imports `@opencrane/projections/budgets/tables` to set up
 the live and temporary PostgreSQL tables. It uses `@opencrane/projections/budgets/compare`
@@ -23,6 +33,20 @@ to check that both sets of rows agree. Column order can differ between tables.
 A changed timestamp, an amount of zero in place of a missing charge or an array
 in a different order still counts as a change.
 Only the event log can restore the original data. Comparing the tables sends no calls.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do both sets of rows agree?"} -->|Yes| yesPath["Confirm charges were preserved"]
+  decision -->|No| noPath["Report a difference"]
+```
+
+- Individual reports are kept separate from the latest outcome of a call.
+- A different column or row order is accepted, but a changed time or a reordered list inside
+  a row counts as a difference.
+- A zero amount and a missing charge are treated as different.
+- Comparison sends no calls, and only the event log can restore the original data.
 
 ## How to run or test it
 

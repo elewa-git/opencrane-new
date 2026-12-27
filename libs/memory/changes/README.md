@@ -1,13 +1,41 @@
 # Memory changes
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory changes
+
+**Changing a remembered fact**
+
+Server checks the request and access → **Save, correct or hide the fact** → Return a receipt to check later
+
 ## What this is
 
-Save, correct and hide facts. Recover the result when a reply gets lost.
-If the connection drops after a member corrects a fact, the next request
-must be able to find the original result. This package checks who may
-make the change and records it in the event log.
+A member might correct a fact and lose their connection before the reply arrives. This
+package makes the change, records it and lets the next attempt find the original result. It
+handles new facts, corrections and requests to forget.
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>save, correct and forget"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
+  changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
+  changes -.-> queue["libs/memory/write-admission<br/>queue and request checks"]
+  changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
+  changes -.-> nightly["libs/memory/maintenance<br/>nightly settings receipt"]
+  changes -.-> store["libs/event-store<br/>commands and receipts"]
+  changes -->|checks saved facts| pg["PostgreSQL<br/>Memory read tables"]
+```
+
+### Business logic
+
+- A correction or deletion requires current permission and the revision the requester saw,
+  and an assistant cannot cite the target's earlier text as support.
+- A private message cannot be a source in a shared scope, and a request over the event size
+  limit fails before a key is created.
+- Forgetting hides a fact straight away, while the receipt shows when cleanup has finished.
+- A retry finds the original result only for the same person or assistant.
+
+<details>
+<summary>Technical details</summary>
 
 [Server](../../../apps/server/src/memory/README.md) receives requests from
 Web and from an assistant's tools. It checks the request and the member’s
@@ -31,16 +59,7 @@ The Event Store keeps the decision in NATS JetStream. A small file in the
 private key directory tells Server which interrupted commands still need
 checking. The saved events determine whether a change took effect.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>save, correct and forget"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
-  changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
-  changes -.-> queue["libs/memory/write-admission<br/>queue and request checks"]
-  changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
-  changes -.-> nightly["libs/memory/maintenance<br/>nightly settings receipt"]
-  changes -.-> store["libs/event-store<br/>commands and receipts"]
-  changes -->|checks saved facts| pg["PostgreSQL<br/>Memory read tables"]
-```
+</details>
 
 ## What it is responsible for
 

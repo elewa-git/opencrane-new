@@ -1,6 +1,15 @@
 # Checking a proposed change
 
-Check who can supply a source or change an existing fact in a Memory scope.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Permission to change Memory](../README.md) › Checking a proposed change
+
+**Changing a remembered fact**
+
+Receive the proposed change → **Check its source and authority** → Let the write command decide
+
+Before a fact is saved or changed, the write command needs to know where it came from and
+whether the requester may make the change. This source folder checks a statement against its
+author, or asks History whether a chat message is still open to the requester. It also
+checks membership and authority within the caller's deadline.
 
 ## What it is responsible for
 
@@ -21,6 +30,11 @@ The [write commands](../../changes/src/README.md) decide what to append.
 [People](../../../people/README.md) reads membership. [Memory history](../../history/README.md)
 checks source messages. The caller supplies the event store and the original
 permission check.
+
+### Business logic
+
+- The checks return only after permission has been checked, and otherwise raise the refusal
+  or read error to the write command.
 
 ## How to run or test it
 

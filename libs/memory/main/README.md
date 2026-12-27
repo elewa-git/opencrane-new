@@ -1,12 +1,51 @@
 # Memory access and saved facts
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory access and saved facts
+
+**Checking access to saved facts**
+
+Identify the requester → **Check rights to the collection** → Tell Server whether to continue
+
 ## What this is
 
-Check who may read or change saved facts in a silo.
-A scope identifies a person, group or set of assistant notes.
-The same person can have permission to read a fact and still be unable to forget it.
+Saved facts can belong to one person, a group or an assistant's notes. Before anyone reads
+or changes them, this package finds the owner and checks what the requester may do. Someone
+may be allowed to read a fact and still be unable to forget it.
 
 ## Where it fits
+
+Server calls these checks after identifying a member or verifying an agent's signed request,
+and uses the answer before reading text or preparing a change.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
+  models["libs/models<br/>access history"] -.-> memory
+  memory -.-> issuer["libs/memory/tools<br/>trusted issuer settings"]
+  memory -.-> people["libs/people<br/>group membership"]
+  memory -.-> authz["libs/authz<br/>applied grants"]
+  memory -.-> log["libs/event-store<br/>saved events"]
+  memory -->|looks up scope owners| pg["PostgreSQL<br/>group and assistant tables"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are the required rights in place?"} -->|Yes| yesPath["Server continues with the request"]
+  decision -->|No| noPath["Server refuses the request"]
+```
+
+- A person's own collection is checked first, using personal ownership.
+- Group and assistant collections stay unavailable while the ownership tables are catching
+  up.
+- An inactive assistant cannot give anyone access to its notes.
+- A group member needs both read and write grants to forget a fact, and the command handler
+  still checks the fact before saving the change.
+- Saved grants count only once the permission service has applied them.
+
+<details>
+<summary>Technical details</summary>
 
 This is the shared package for [Memory](../README.md).
 [Server](../../../apps/server/src/memory/README.md) calls the
@@ -20,16 +59,7 @@ public keys Server must supply through the Memory settings.
 an assistant received for that turn.
 Each caller supplies its own connections. The package runs no service or job.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
-  models["libs/models<br/>access history"] -.-> memory
-  memory -.-> issuer["libs/memory/tools<br/>trusted issuer settings"]
-  memory -.-> people["libs/people<br/>group membership"]
-  memory -.-> authz["libs/authz<br/>applied grants"]
-  memory -.-> log["libs/event-store<br/>saved events"]
-  memory -->|looks up scope owners| pg["PostgreSQL<br/>group and assistant tables"]
-```
+</details>
 
 ## What it is responsible for
 

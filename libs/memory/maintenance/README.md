@@ -1,13 +1,21 @@
 # Nightly Memory settings and allowances
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Nightly Memory settings and allowances
+
+**Setting up nightly Memory work**
+
+Choose an assistant and payer → **Check the night and allowance** → Request one spending limit
+
 ## What this is
 
-Check nightly Memory settings and prepare one allowance for an eligible night.
-A member can choose an assistant and a paying group for their collection of
-facts. A saved allowance tells them how much could be spent. Actual spending
-needs a separate receipt.
+Nightly work on saved facts needs an assistant to do it and a group to pay for it. This
+package checks a member's choices, then prepares one spending allowance for an eligible
+night. Dispatch remains disabled, so preparation starts no assistant work.
 
 ## Where it fits
+
+Server uses it to save a member's settings, and a private process uses it to ask whether a
+saved night still qualifies for an allowance.
 
 [Server](../../../apps/server/src/memory/README.md) supplies a checked
 session when the member changes a setting. [Nightly history](../maintenance-history/README.md)
@@ -25,6 +33,16 @@ flowchart LR
   maintenance -.-> events["libs/event-store<br/>settings and receipts"]
   maintenance -.-> replies["Protocol<br/>saved receipt values"]
 ```
+
+### Business logic
+
+- Changing settings requires membership, rights to the collection and the current revision,
+  so a stale change is refused.
+- Enabling nightly work also requires checks on the chosen assistant and payer.
+- Repeating the same change returns its original receipt.
+- Facts, access and the provider are checked again before one spending limit is requested,
+  and an allowance already saved is recovered from its budget event.
+- An allowance shows what could be spent, while actual spending needs a separate receipt.
 
 ## What it is responsible for
 

@@ -1,6 +1,16 @@
 # Memory page tests
 
-These tests check which page references the history reader accepts.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Memory history](../README.md) › Memory page tests
+
+**Testing Memory search pages**
+
+Issue a signed page reference → **Try to open the reference** → Check the position or refusal
+
+Moving to page two should continue the same search from the same point. These tests issue
+signed page references, then ask the history reader to open them. They check that the first
+page's time and position are kept, and that a reference is rejected if it belongs to another
+search or its position cannot identify a fact. A failure could mean that a person sees
+results from the wrong search or the wrong place in the list.
 
 ## What it is responsible for
 

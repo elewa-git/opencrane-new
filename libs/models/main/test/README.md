@@ -1,7 +1,15 @@
 # Model and tool access tests
 
-These tests follow calls from the first permission check through tool use and the eventual usage
-report.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Models and spending](../../README.md) › [Models](../README.md) › Model and tool access tests
+
+**Paying for an assistant's work**
+
+Check access and budget → **Test calls and late reports** → Stop paid calls at the limit
+
+An assistant's paid call can finish long after it was allowed, and its usage report may
+arrive late or twice. These tests follow personal and shared calls from the first permission
+check to the final usage report. A failure could mean that someone is charged twice, a
+removed member can still spend, or a private error reaches a reply.
 
 ## What it is responsible for
 
@@ -93,6 +101,9 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [support](support/README.md) builds reusable scenarios for these tests.
 
 ## How it connects
+
+Developers run these tests against the models code to find out whether a change has weakened
+access checks, payment choices or recovery after a restart.
 
 These checks exercise the [implementation](../src/README.md). Use the [protocol
 tests](../../../protocol/main/test/README.md) for browser message formats. Check the package guide for

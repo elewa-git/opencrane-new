@@ -1,12 +1,49 @@
 # Memory history
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory history
+
+**Finding a remembered fact**
+
+Server checks access to the scope → **Find facts and check sources** → Show the page or opened fact
+
 ## What this is
+
+Someone looking for invoice INV-12 expects to see it before INV-12-001, even if they pinned
+the longer one. This package finds saved facts, puts exact matches first and opens a single
+fact with its sources. It hides links to chats the person can no longer open.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member requests"] -.-> history["libs/memory/history<br/>pages and sources"]
+  recall["libs/memory/recall<br/>assistant requests"] -.-> history
+  history -.-> events["libs/event-store<br/>saved messages"]
+  history -.-> chat["libs/conversations<br/>conversation membership"]
+  history -.-> status["libs/memory/recorded-facts<br/>erased revisions"]
+  history -.-> reasons["libs/protocol/memory/reads<br/>reply values"]
+  history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the person open the source message?"} -->|Yes| yesPath["Show the message link"]
+  decision -->|No| noPath["Hide the message link"]
+```
+
+- Private text is returned only when the copy being read has caught up with saved changes.
+- Each page contains whole facts, never part of one.
+- Later pages stay tied to the first search, so changed facts or rebuilt tables require a
+  fresh search.
+
+<details>
+<summary>Technical details</summary>
 
 Read a page of saved facts or open one fact and check its sources.
 A person looking for `INV-12` sees the exact identifier before a longer
 prefix match such as `INV-12-001`, even if they pinned the longer one.
-
-## Where it fits
 
 [Server](../../../apps/server/src/memory/README.md) checks the session and uses
 [Memory access](../main/README.md) to check the selected scope. A scope holds
@@ -22,16 +59,7 @@ ids against the [reports](../../events/conversations/reports/README.md).
 erased revision. [Memory read contracts](../../protocol/memory/reads/README.md)
 name the reason Server gives when it withholds text or a source.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member requests"] -.-> history["libs/memory/history<br/>pages and sources"]
-  recall["libs/memory/recall<br/>assistant requests"] -.-> history
-  history -.-> events["libs/event-store<br/>saved messages"]
-  history -.-> chat["libs/conversations<br/>conversation membership"]
-  history -.-> status["libs/memory/recorded-facts<br/>erased revisions"]
-  history -.-> reasons["libs/protocol/memory/reads<br/>reply values"]
-  history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]
-```
+</details>
 
 ## What it is responsible for
 

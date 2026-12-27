@@ -1,11 +1,21 @@
 # Conversation list reader
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Conversation projections](../README.md) › Conversation list reader
+
+**Finding a conversation**
+
+Join a conversation → **Find possible matches** → Show the permitted page
+
 ## What this is
 
-Find conversations a member has joined and check whether the visible list has changed.
-A member can open the next page without seeing clues about chats they cannot read.
+A member looking for an earlier chat should see the conversations they can read, with the
+latest activity first. This reader gathers possible matches and notices when the visible
+list has changed. Hidden chats must leave no clues in the results.
 
 ## Where it fits
+
+The server asks for possible matches, checks access to each one and returns the permitted
+rows so the reader can calculate a revision for the visible list.
 
 This reader belongs to [Conversation projections](../README.md).
 The [conversation worker](../../main/src/conversations.ts) records participation,
@@ -23,6 +33,22 @@ flowchart LR
   server -->|authorised matches| reader
   reader -->|visible revision| server
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the visible list unchanged?"} -->|Yes| yesPath["Continue to the next page"]
+  decision -->|No| noPath["Treat the old page as outdated"]
+```
+
+- One read covers at most 100 current joins, starting with the newest activity.
+- Possible matches stay inside the server until access is checked, and only permitted titles
+  are searched.
+- The reader stops if its scan cannot prove that a page is complete.
+- A change to visible activity or archive settings can make an earlier page out of date,
+  while a change to the read marker has no effect.
+- The server checks the list revision again before issuing the token for another page.
 
 ## What it is responsible for
 

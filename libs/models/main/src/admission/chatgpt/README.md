@@ -1,6 +1,14 @@
 # Personal ChatGPT plans
 
-Check whether a member can use their own ChatGPT plan for a private reply.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Models and spending](../../../../README.md) › [Models](../../../README.md) › [Model and tool access](../../README.md) › [Model admission](../README.md) › Personal ChatGPT plans
+
+**Using a personal ChatGPT plan**
+
+Sign in to ChatGPT → **Check the account and offer** → Complete a simulated reply
+
+A member may want to use their own ChatGPT plan for a private reply. This part confirms that
+the account, sign-in and model still match the offer they accepted. Private replies
+currently use a simulated provider.
 
 ## What it is responsible for
 
@@ -43,6 +51,29 @@ the models process.
 
 ## How it connects
 
+Server sends a signed request for one member, and Agent Gateway returns account details or a
+plan offer without exposing the member's tokens.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the sign-in and consent match?"} -->|Yes| yesPath["Allow the simulated reply"]
+  decision -->|No| noPath["Withhold the reply"]
+```
+
+- A sign-in expires after ten minutes, and restarting the models process clears pending
+  attempts.
+- Connecting a different account requires a disconnect first, and a late renewal cannot
+  restore a removed grant.
+- A temporary failure keeps the grant, while access revoked by OpenAI means signing in
+  again.
+- Disconnecting deletes the local copy, and the member can revoke access separately in
+  ChatGPT.
+
+<details>
+<summary>Technical details</summary>
+
 [Server](../../../../../../apps/server/src/providers/personal-plan.ts) handles
 the browser session and redirects. The client in this folder runs inside Server
 and sends a signed request for one member to [Agent Gateway](../gateway-commands.ts).
@@ -60,6 +91,8 @@ The [decision service](../../decision-context.ts) checks permission and spending
 It copies the checked model request for the selected plan. The reply reader
 checks that request again before reading or renewing a grant. Only a matching
 consent can use the simulated provider.
+
+</details>
 
 ## How to run or test it
 

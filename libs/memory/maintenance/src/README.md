@@ -1,8 +1,14 @@
 # Nightly settings and preparation
 
-A scope is one person's facts, a group's facts or an assistant's notes.
-Members with the right permissions can choose an assistant and payer for
-that scope's nightly work.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Nightly Memory settings and allowances](../README.md) › Nightly settings and preparation
+
+**Setting up nightly Memory work**
+
+Submit a settings change → **Check and save the choice** → Prepare a spending limit
+
+Members with the right permissions can choose which assistant handles their nightly work and
+who pays. The code here checks that choice, saves it and later prepares the night's spending
+limit. Preparation starts no computer, model or tool call.
 
 ## What it is responsible for
 
@@ -26,6 +32,8 @@ computer and provider before asking Models to set the spending limit.
 
 ## How it connects
 
+Server passes in the member's change, and the models process runs preparation.
+
 [Server](../../../../apps/server/src/memory/README.md) supplies the session,
 the requester and a connection to the Event Store.
 [Memory access](../../main/README.md) checks the scope and its assistant.
@@ -33,6 +41,14 @@ the requester and a connection to the Event Store.
 runs preparation. The [budget writer](../../../models/main/README.md)
 checks spending limits and saves the allowance. Preparation starts no
 computer, model or tool call.
+
+### Business logic
+
+- The assistant, payer and revision must pass checks before settings are saved.
+- Repeating the same settings change returns its original receipt.
+- If a night's allowance was saved but its receipt is missing, preparation recovers the
+  receipt.
+- Every receipt keeps dispatch disabled and shows the limit separately from actual spending.
 
 ## How to run or test it
 

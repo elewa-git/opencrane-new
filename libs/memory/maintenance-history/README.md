@@ -1,13 +1,21 @@
 # Nightly Memory history
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Nightly Memory history
+
+**Reviewing nightly Memory work**
+
+Open a permitted collection → **Read settings and past choices** → Open one receipt
+
 ## What this is
 
-Read the settings, earlier choices and spending limits for one permitted Memory scope.
-A scope holds the facts for one person, group or assistant.
-A member can see why a review was refused or when another review could run.
-Opening the page never starts a review.
+Members may want to know why a nightly review of their saved facts was refused, or when
+another could run. This package reads the settings, earlier choices and spending limits for
+one collection so that Server can show them. Opening the page never starts a review.
 
 ## Where it fits
+
+Server checks the member's session and access, asks for a page or receipt, then checks
+access again before replying.
 
 [Server](../../../apps/server/src/memory/README.md) checks the member's
 session and current access. This [Memory](../README.md) package reads
@@ -22,6 +30,22 @@ flowchart LR
   reader -.-> projection["Projections<br/>eligible revisions"]
   reader -->|reads choices| db["PostgreSQL<br/>Memory read tables"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are the tables current and unchanged?"} -->|Yes| yesPath["Continue to the final access check"]
+  decision -->|No| noPath["Refuse the page"]
+```
+
+- Only a reader allowed to see the collection can view its settings and history.
+- If the saved tables fall behind or change during a request, the reader refuses the page so
+  that two versions are never mixed.
+- Page references belong to one member and one version of the tables, while a receipt
+  reference is verified against the saved choice.
+- The saved allowance appears in cents, separately from any actual spending.
+- Fact text and the original night identifier stay hidden.
 
 ## What it is responsible for
 

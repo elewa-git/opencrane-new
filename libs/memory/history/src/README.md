@@ -1,6 +1,14 @@
 # Fact pages and source links
 
-The [history package](../README.md) reads saved text after a scope check.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Memory history](../README.md) › Fact pages and source links
+
+**Finding a remembered fact**
+
+Receive an approved scope → **Read facts and check sources** → Return a page or one fact
+
+Opening a saved fact raises two questions, namely what it says and which of its sources this
+person may follow. This source folder reads the text after access to the scope has been
+checked. It then checks membership and the saved message before disclosing a chat link.
 
 ## What it is responsible for
 
@@ -23,6 +31,19 @@ The [Event Store](../../../event-store/README.md) confirms the selected message.
 [Recorded facts](../../recorded-facts/README.md) names erased revisions.
 [Memory read contracts](../../../protocol/memory/reads/README.md) define the
 reasons a client may receive in place of text or a link.
+
+### Business logic
+
+- Each reply is one consistent page or one fact.
+- Sources are checked individually, and private message references stay hidden from callers
+  who may not follow them.
+
+<details>
+<summary>Technical details</summary>
+
+The [history package](../README.md) reads saved text after a scope check.
+
+</details>
 
 ## How to run or test it
 

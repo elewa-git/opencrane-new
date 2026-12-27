@@ -1,11 +1,16 @@
 # Recovering an interrupted Memory command
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Recovering an interrupted Memory command
+
+**Recovering a lost reply**
+
+Reply is lost after a change → **Find the original attempt** → Return the result or consider retrying
+
 ## What this is
 
-Find a saved Memory command and track interrupted writes until their outcome is known.
-A person can lose a reply just after the event store has saved a correction.
-A second attempt with the same command id must find the saved change before
-deciding whether it is safe to try again.
+A correction may be saved just before the connection drops, leaving the person unsure
+whether it worked. This package looks for the original attempt before anyone tries again. It
+also keeps a small private record of interrupted writes until their outcome is known.
 
 ## Where it fits
 
@@ -28,6 +33,23 @@ flowchart LR
 The event store records each change in NATS JetStream. A local file names
 an attempt that still needs checking. The event for that command determines
 whether it took effect.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the original change saved?"} -->|Yes| yesPath["Use the saved result"]
+  decision -->|No| noPath["Handler decides on retry"]
+```
+
+- An attempt is identified by its silo, requester, scope, command id and whether a member or
+  assistant made it, so an assistant cannot take a member's receipt.
+- The saved event determines whether a change took effect, while the local record only marks
+  an attempt that needs checking.
+- Local records hold the revision and stage without the fact's text, and damaged files are
+  rejected.
+- After a restart, Server has the handler check its records and clear each one once its
+  outcome is settled.
 
 ## What it is responsible for
 

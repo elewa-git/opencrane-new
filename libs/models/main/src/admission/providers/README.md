@@ -1,6 +1,14 @@
 # Provider admission
 
-Check the selected provider before allowing an assistant to make a paid call.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [Models and spending](../../../../README.md) › [Models](../../../README.md) › [Model and tool access](../../README.md) › [Model admission](../README.md) › Provider admission
+
+**Setting up an AI provider**
+
+Test the connection → **Settle work and switch on** → Check each paid call
+
+An organisation's chosen provider must be ready before assistants start making paid calls
+through it. This step tests the connection, manages the switch to managed calls and finds
+the right payer for each turn.
 
 ## What it is responsible for
 
@@ -23,6 +31,9 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 
 ## How it connects
 
+Administrators start the switch-on through the provider routes, and Conversations uses the
+saved provider choice to prepare each turn.
+
 The [provider routes](../../../../../../apps/server/src/providers/routes.ts) handle
 the admin's switch-on request.
 [Conversations](../../../../../conversations/main/src/turns/admission.ts)
@@ -31,6 +42,19 @@ each turn. The [decision service](../../decision.ts) checks the call before usin
 a provider key from [Secrets](../../../../../secrets/README.md).
 
 See the [detailed guide](README.robot.md) for provider readiness, draining and activation.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is all earlier spending settled?"} -->|Yes| yesPath["Continue the switch-on checks"]
+  decision -->|No| noPath["Refuse the change"]
+```
+
+- New work pauses before managed calls are switched on, and the change is refused while
+  earlier spending is unsettled.
+- A queued turn keeps its original payer.
+- The connection is checked again before each call, even if it passed an earlier test.
 
 ## How to run or test it
 

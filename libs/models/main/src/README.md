@@ -1,6 +1,14 @@
 # Model and tool access
 
-Find the code that decides whether an assistant can make a call and who pays.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Models and spending](../../README.md) › [Models](../README.md) › Model and tool access
+
+**Answering a member's message**
+
+Choose a model → **Check access and payer** → Account for the usage
+
+A reply can involve a paid model, a connected tool and a saved memory, each with its own
+permission. This folder holds the code that decides whether the assistant can make a call
+and who pays for it.
 
 ## What it is responsible for
 
@@ -60,12 +68,24 @@ Choose a model, check access before sending and account for usage afterwards.
 
 ## How it connects
 
+Conversations uses this code to prepare a turn, and Approver uses it to check requests from
+Agent Gateway. Ops sends saved usage reports back so Budget can settle the charge.
+
 [Conversations](../../../conversations/main/src/turns/admission.ts) checks the turn.
 The [models process](../../../../apps/server/src/models-main.ts) runs the checks
 and starts the gateway. [Ops](../../../../apps/ops/src/worker.ts) sends saved
 reports for settlement. A missing report leaves the charge open for review.
 
 See the [detailed guide](README.robot.md) for personal accounts, company accounts and credential handling.
+
+### Business logic
+
+- Each tool permit can be used once, but using it does not prove that the request reached
+  its destination.
+- The deadline and client connection are checked again before a tool request is sent.
+- A personal credential can be released once, after the saved decision and selected account
+  have been checked.
+- A missing usage report leaves the charge open for review.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Add-on list checks
 
-Different installations can use the same request ID and member ID.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Projections](../../../README.md) › [Tool projections](../../README.md) › [Add-on request lists](../README.md) › Add-on list checks
+
+**Getting a tool for your organisation**
+
+Save matching request IDs → **Replay requests and decisions** → Compare each member's list
+
+Two installations can use the same request ID and member ID, so their records could be
+confused. These checks confirm that each record stays in its own installation and members
+see only their own requests. They also cover duplicates, the order of simultaneous requests
+and incomplete tool choices.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ member sees only their requests.
 order of simultaneous requests and refuse an incomplete tool choice.
 
 ## How it connects
+
+Maintainers run the cases against a temporary PostgreSQL database, while the route tests
+also verify membership, decisions and replay.
 
 The [database fixture](../../../main/test/database.ts) creates and removes a
 PostgreSQL database. The [route tests](../../../../../apps/server/test/tools/access/addon-requests.test.ts)

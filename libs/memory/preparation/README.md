@@ -1,11 +1,21 @@
 # Nightly Memory requests
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Nightly Memory requests
+
+**Preparing nightly Memory work**
+
+Receive a due night's reference → **Check its two identifiers** → Ask Memory to prepare it
+
 ## What this is
 
-Check the saved night requested by the dispatcher before Memory preparation.
-The request identifies a saved event. It cannot supply facts, a payer or a spending limit.
+When a night is due, the dispatcher asks Memory to prepare it. This package checks that
+request first and accepts only a reference to a night already saved. The request cannot
+supply facts, a payer or a spending limit, and no model call starts here.
 
 ## Where it fits
+
+Ops sends the reference to a private Agent Gateway listener, which uses this package before
+passing it to Memory. The reply tells the worker whether to finish or retry.
 
 [Ops](../../../apps/ops/README.md) sends a saved reference to a private
 [Agent Gateway listener](../../../apps/agent-gateway/src/maintenance-listener.ts).
@@ -22,6 +32,22 @@ flowchart LR
   receiver -->|Valid reference| memory["Memory checks"]
   memory -->|Check saved night| events["NATS JetStream"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the result certain?"} -->|Yes| yesPath["Acknowledge the outcome"]
+  decision -->|No| noPath["Retry the same reference"]
+```
+
+- A request must contain exactly two valid record identifiers.
+- If the same event arrives twice, Memory checks the original night and returns its saved
+  result.
+- A confirmed refusal can be acknowledged, which ends the worker's attempt.
+- An uncertain result is reported as a temporary failure, and the worker retries the same
+  reference without copying fact text.
+- Private receipts stay out of the reply.
 
 ## What it is responsible for
 

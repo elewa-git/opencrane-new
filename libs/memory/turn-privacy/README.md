@@ -1,12 +1,21 @@
 # Private facts after delivery
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Private facts after delivery
+
+**Keeping facts private during a turn**
+
+Assistant receives private facts → **Check access still holds** → Server continues or stops
+
 ## What this is
 
-Prevent a turn from using or publishing facts after access ends.
-A turn can continue after the person changes a fact or loses a grant.
-Check the saved reason before stopping the turn or withholding its reply.
+An assistant may still be working when someone corrects a fact or loses access to it. This
+step checks whether the facts already supplied can still be used. A confirmed reason to
+withdraw them is saved first, so Server can then stop the right turn or withhold its reply.
 
 ## Where it fits
+
+Server decides how often to check, and sends Stop to the assistant's computer after matching
+the saved withdrawal to the original turn.
 
 [Server](../../../apps/server/src/memory/turns/README.md) asks this part of
 [Memory](../README.md) whether an assistant can still use the facts it
@@ -25,6 +34,23 @@ flowchart LR
   privacy -.-> facts["libs/memory/recorded-facts<br/>loaded revisions"]
   privacy -.-> store["libs/event-store<br/>withdrawal records"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a withdrawal confirmed?"} -->|Yes| yesPath["Record it before sending Stop"]
+  decision -->|No| noPath["Keep checking the turn"]
+```
+
+- Correcting a fact that the assistant loaded can withdraw it from the turn, while
+  correcting an unrelated fact leaves the turn alone.
+- Expired facts and loss of access are checked against the original turn.
+- A delay in applying a grant is not proof that access has ended.
+- Each confirmed withdrawal is recorded once, and its receipt can be recognised after a lost
+  reply.
+- The saved session decides whether a report may be kept, and shared or routine work cannot
+  publish personal Memory in a report.
 
 ## What it is responsible for
 

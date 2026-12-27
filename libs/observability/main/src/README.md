@@ -1,7 +1,14 @@
 # Writing a service log line
 
-A request can cross several services. These modules help operators trace its progress while keeping
-credentials and private fields out of logs.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Observability](../../README.md) › [Service logger](../README.md) › Writing a service log line
+
+**Investigating a service problem**
+
+Collect the request details → **Check the complete line** → Write to the chosen destination
+
+One request can cross several services, and operators need to follow it through their logs.
+This code builds the shared logger that adds the active request details and removes private
+fields before each line is written.
 
 ## What it is responsible for
 
@@ -22,12 +29,20 @@ check before writing to the chosen destination.
 
 ## How it connects
 
+Server and the workers choose which operations to record, and handler recording adds the
+event details for each attempt.
+
 The [server](../../../../apps/server/README.md) and [workers](../../../../apps/ops/README.md) choose
 which operations to record. Keep application decisions and the handling of errors with those
 callers. [Handler recording](../../handlers/src/README.md) adds the event
 details for one attempt to that context.
 
 See the [observability guide](../README.md) for the wider context.
+
+### Business logic
+
+- Application decisions and error handling stay with the calling service.
+- Error causes and complete lines are both checked for private fields.
 
 ## How to run or test it
 

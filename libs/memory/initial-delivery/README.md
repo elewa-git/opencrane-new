@@ -1,10 +1,16 @@
 # Initial Memory for a private turn
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Initial Memory for a private turn
+
+**Starting a private assistant turn**
+
+Member starts a private turn → **Select and check starting facts** → Hand facts to the assistant once
+
 ## What this is
 
-Check and deliver the first private Memory input for one personal turn.
-A member’s preferences and pinned facts can help their assistant answer.
-This package checks what the assistant may see and hands over the text once.
+An assistant can answer better when it starts with the member's preferences and pinned
+facts. This package chooses the facts it may see, checks access again and hands over the
+text once. A member can also preview the facts that fit.
 
 ## Where it fits
 
@@ -24,6 +30,17 @@ flowchart LR
   initial -.-> store["libs/event-store<br/>delivery records"]
   initial -->|reads selected facts| database["PostgreSQL<br/>Memory read tables"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has this input already been sent?"} -->|Yes| yesPath["Do not send it again"]
+  decision -->|No| noPath["Recheck access and facts"]
+```
+
+- An expired fact or lost permission can still stop delivery after the selection is
+  prepared.
 
 ## What it is responsible for
 

@@ -1,12 +1,21 @@
 # List pagination
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Projections](../README.md) › List pagination
+
+**Browsing a long list**
+
+Open a list → **Ask for the next page** → See the rows that follow
+
 ## What this is
 
-Continue a list from a signed position after checking the token belongs to this view.
-When a member asks for the next page, the reader checks a signed token called
-a cursor. The reader starts again if the token belongs to another view.
+Long conversation, account and routine lists arrive one page at a time. When a member asks
+for more, a signed token called a cursor marks where they stopped. Checking that the token
+belongs to the list on screen lets the next page continue from the right row.
 
 ## Where it fits
+
+The list readers on Server pass in the token with a description of the current list, then
+use the two saved positions to choose the next visible rows.
 
 This [Projections](../README.md) library runs inside Server. The
 [conversation list](../../../apps/server/src/chat/lists/README.md),
@@ -24,6 +33,19 @@ flowchart LR
   reader -->|selects visible rows| db["PostgreSQL"]
   server -->|returns rows and a token| web
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the token match this list?"} -->|Yes| yesPath["Continue after the last row"]
+  decision -->|No| noPath["Start again at page one"]
+```
+
+- Both saved positions come back only when the token and the current list details match.
+- If the token is invalid, the search has changed or the list has a newer revision, the
+  member starts again from the first page.
+- Holding a token grants no access, so Server still checks which rows this member may see.
 
 ## What it is responsible for
 

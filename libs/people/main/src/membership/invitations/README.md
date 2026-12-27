@@ -1,7 +1,14 @@
 # Invitations
 
-An administrator invites a colleague by email. The colleague signs in and
-accepts the latest invitation to join the organisation.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [People and access](../../../../README.md) › [Main](../../../README.md) › [People source](../../README.md) › [Membership](../README.md) › Invitations
+
+**Joining an organisation**
+
+Invite a colleague by email → **Check their account and link** → Save their membership
+
+A new colleague receives an email invitation, signs in and accepts it to join. These checks
+make sure the latest link is used by the invited person and that the inviter still has
+permission.
 
 ## What it is responsible for
 
@@ -19,12 +26,22 @@ account matches the invitation. Recover a saved result if a response was lost.
 
 ## How it connects
 
+The server passes the verified account to People, which checks the original invitation
+events before saving or refusing the join.
+
 [Server](../../../../../../apps/server/src/members/invitations/invitation-routes.ts) checks
 the browser session. [The join route](../../../../../../apps/server/src/members/routes.ts)
 passes the verified account to People. People checks the original events
 through Event Store and uses the member table to find possible matches.
 It refuses a join if the inviter has lost permission or a newer invitation
 has replaced the link.
+
+### Business logic
+
+- Only a permitted administrator can invite, and a recent first owner may still be waiting
+  for that permission.
+- Renewing an invitation replaces the earlier link.
+- If a response is lost, a retry can recover the saved result.
 
 ## How to run or test it
 

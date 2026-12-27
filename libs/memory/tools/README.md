@@ -1,12 +1,21 @@
 # Signed Memory requests
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Signed Memory requests
+
+**Handling an assistant's Memory request**
+
+Gateway sends the signed call → **Match call to its turn** → Server checks current permission
+
 ## What this is
 
-Match a signed Memory tool call to its private request and turn.
-The verifier checks that the request still has the same body, thread and scope.
-A changed call stops before Server looks up a private fact.
+When an assistant asks to recall a fact, Server needs to know that the request is the one
+originally signed. This step compares the call with its signed details, including the
+thread, scope and body. A changed call stops before any private fact is looked up.
 
 ## Where it fits
+
+Server supplies the issuer, public keys and parsed request, then uses a successful match to
+continue to the live turn and permission checks.
 
 The [Agent Gateway](../../../apps/agent-gateway/README.md) sends the authorised
 call to [Server](../../../apps/server/src/memory/README.md). Server checks
@@ -21,6 +30,23 @@ flowchart LR
   requests -.-> events["libs/events<br/>tool names and lifetimes"]
   requests -.-> protocol["libs/protocol<br/>tool methods"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the call match its signature?"} -->|Yes| yesPath["Continue to permission checks"]
+  decision -->|No| noPath["Stop before any lookup"]
+```
+
+- The operation, scope, thread, call and body must all match the signed values, and any
+  difference stops the request.
+- A valid signature leaves the permission decision open, so the caller still checks the live
+  turn and the member's rights.
+- Private results are returned once in a structured field, while the plain text channel
+  stays empty to avoid a second copy.
+- Only approved refusal reasons may leave Server, which keeps underlying errors out of the
+  reply.
 
 ## What it is responsible for
 

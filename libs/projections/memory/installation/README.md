@@ -1,11 +1,21 @@
 # Memory installation review
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Memory projections](../README.md) › Memory installation review
+
+**Setting up built-in Memory**
+
+Save the installation review → **Compare it with shipped tools** → Rebuild the tool policy
+
 ## What this is
 
-Check saved installation reviews against the Memory tools supplied by OpenCrane.
-A server that calls itself Memory cannot claim the review of the built-in tools.
+Any tool server could call itself Memory, so its name alone proves nothing. This check
+compares a saved installation review with the tools OpenCrane actually supplied. An outside
+server cannot pass off the review of the built-in tools as its own.
 
 ## Where it fits
+
+The tool policy supplies the saved review and current catalogue, then uses the match or
+refusal while rebuilding the server's history.
 
 [Tool policy](../../main/src/tool-policy.ts) calls this part of
 [Memory projections](../README.md) when rebuilding a server's history.
@@ -18,6 +28,22 @@ flowchart LR
   events["Memory definitions"] -->|shipped versions| check
   check -->|match or refusal| policy
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the review match a shipped list?"} -->|Yes| yesPath["Accept the saved review"]
+  decision -->|No| noPath["Refuse the saved review"]
+```
+
+- The review must come from the expected installer and cover the correct server and account.
+- Tools, their order, their definitions and the saved choices must all match a shipped list.
+  One changed declaration or choice causes a refusal.
+- Older histories that reviewed Recall alone and newer ones that reviewed four tools can
+  both be replayed.
+- A match does not settle access, so the caller still checks whether publication is current
+  and who can use the tools.
 
 ## What it is responsible for
 

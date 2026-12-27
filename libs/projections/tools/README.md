@@ -1,8 +1,14 @@
 # Tool projections
 
-Members can ask for a tool and read the reply.
-An administrator can open the organisation register to see the tool
-servers added to this installation and their last known state.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Projections](../README.md) › Tool projections
+
+**Getting a tool for your organisation**
+
+Ask for a tool → **Record the request and reply** → Read the decision
+
+Members need somewhere to follow a tool request after sending it. Administrators need to see
+which tool servers have been added to their installation and the last known state of each.
+Both views are prepared from saved changes.
 
 ## What it is responsible for
 
@@ -19,10 +25,18 @@ them into a source label, a version and a report of the last change.
 
 ## How it connects
 
+Server checks current access before returning requests or replies, while Main reads the
+tables and applies publication checks for the administrator's register.
+
 [Main](../main/README.md) replays tool server events, reads the tables
 and applies publication checks. [Protocol](../../protocol/tools/register/README.md)
 defines the result the administrator can see. [Server](../../../apps/server/src/integrations/requests/README.md)
 checks current access before returning requests or replies.
+
+### Business logic
+
+- Requests and decisions keep both the member's list and the review queue up to date.
+- Each registered server gets a source label, a version and a report of its last change.
 
 ## How to run or test it
 

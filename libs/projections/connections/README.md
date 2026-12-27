@@ -1,7 +1,14 @@
 # Connection projections
 
-A member can save several profiles for the same tool server.
-The profile list needs a stable order even when a credential changes.
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Projections](../README.md) › Connection projections
+
+**Choosing a saved tool account**
+
+Save a tool profile → **List profiles in order** → Check account access
+
+A member may keep both a work and a personal profile for the same tool server. This part
+keeps those profiles in a steady order, so the list stays familiar when a credential
+changes. The member can then pick the account they want.
 
 ## What it is responsible for
 
@@ -15,9 +22,25 @@ member's profile within the selected server and installation.
 
 ## How it connects
 
+The background worker keeps the index up to date, and the account reader uses its
+identifiers to look up each account's latest history.
+
 [Ops](../../../apps/ops/src/projector/README.md) runs the projection.
 [Tools](../../tools/accounts/README.md) loads the identifiers, checks the
 latest account history and verifies current membership.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May the member see this profile?"} -->|Yes| yesPath["Show it with its status"]
+  decision -->|No| noPath["Leave it out"]
+```
+
+- Each profile keeps the first position saved for it within the selected server and
+  installation.
+- Appearing in the index grants no access, because the account reader checks current
+  membership and decides whether a profile can be seen and used.
 
 ## How to run or test it
 

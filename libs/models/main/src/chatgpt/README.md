@@ -1,8 +1,14 @@
 # Personal ChatGPT sign-in
 
-This part of [Models](../../README.md) lets a member connect their own ChatGPT account,
-check its status and disconnect it. The member keeps the same account when moving between
-Account and Spending.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Models](../../README.md) › [Model and tool access](../README.md) › Personal ChatGPT sign-in
+
+**Using a personal ChatGPT plan**
+
+Choose to connect an account → **Sign in and save access** → Try a simulated reply
+
+A member can connect their own ChatGPT account, check its status and disconnect it. The
+connection stays the same when they move between Account and Spending. Personal replies are
+simulated, while live chats still use the organisation's provider.
 
 ## What it is responsible for
 
@@ -20,6 +26,30 @@ and offer apply.
 | [Grant storage](../../../../secrets/main/src/custody/chatgpt/credentials.ts) | A stored grant cannot be read, replaced or removed. |
 
 ## How it connects
+
+Server signs each command for one member, and the browser receives a sign-in link or status
+while the tokens stay in private storage.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the test reply complete?"} -->|Yes| yesPath["Qualify this account and model"]
+  decision -->|No| noPath["Leave them unqualified"]
+```
+
+- Commands are accepted only for a current member of the same installation.
+- A completed test reply is needed before the current account and model qualify, and signing
+  in again requires a fresh usage reading.
+- After a completed request for tools, the results can return to the same plan once.
+- Temporary failures and lost replies leave the connection in place.
+
+<details>
+<summary>Technical details</summary>
+
+This part of [Models](../../README.md) lets a member connect their own ChatGPT account,
+check its status and disconnect it. The member keeps the same account when moving between
+Account and Spending.
 
 The [server](../../../../../apps/server/src/providers/personal-plan.ts) handles the browser request.
 The [plan client](../admission/chatgpt/plan-client.ts) signs a command for one member.
@@ -48,6 +78,8 @@ never repeats or switches payer. Live chats still use the organisation’s provi
 
 See [registration and storage settings](README.robot.md#chatgpt-account-linking)
 before enabling sign-in.
+
+</details>
 
 ## How to run or test it
 

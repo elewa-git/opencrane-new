@@ -1,12 +1,51 @@
 # People and access
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [People and access](../README.md) › Main
+
+**Managing membership of an organisation**
+
+Invite a colleague → **Check membership and access** → Work, change role or leave
+
 ## What this is
 
-Manage invitations, group access, roles and departures for people in OpenCrane.
-People can leave and rejoin. A new invitation must never bring back access from
-a membership that has ended.
+People join an organisation, change roles, leave and sometimes return. This package decides
+who belongs at each moment and what they may do. Someone who rejoins starts with a fresh
+member ID, so access from their ended membership stays closed.
 
 ## Where it fits
+
+Server, Models and Conversations ask People which member is acting and what access they
+have. The Ops worker uses its checks to confirm ownership changes and finish departures.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>membership requests"] -.-> people["libs/people/main<br/>membership rules"]
+  workers["apps/ops<br/>departure jobs"] -.-> people
+  models["libs/models and libs/conversations<br/>spending and chat"] -.-> people
+  people -.-> store["libs/event-store<br/>saved membership changes"]
+  people -.-> tables["libs/projections<br/>member and audit tables"]
+  people -.-> protocol["libs/protocol<br/>membership requests"]
+  people -.-> authz["libs/authz<br/>permission checks"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has access changed since the review?"} -->|Yes| yesPath["Review it again"]
+  decision -->|No| noPath["Continue the removal checks"]
+```
+
+- Conflicting account matches cannot identify an active member.
+- Renewing an invitation stops the old link, and joining requires a matching verified
+  address and an inviter who still has permission.
+- The last active owner must wait for another owner before stepping down.
+- If access changes after a removal review, the administrator must review it again.
+- A saved removal ends access immediately while cleanup continues, and a retry after a lost
+  reply recovers the saved result.
+
+<details>
+<summary>Technical details</summary>
 
 This package owns the membership and access checks in the [People domain](../README.md).
 The [server](../../../apps/server/README.md) checks the browser session and asks
@@ -36,16 +75,7 @@ People verifies the administrator’s permission and the reviewed revision.
 [Group contracts](../../protocol/people/groups/README.md) check the complete
 command before People checks the actor and the saved group history.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>membership requests"] -.-> people["libs/people/main<br/>membership rules"]
-  workers["apps/ops<br/>departure jobs"] -.-> people
-  models["libs/models and libs/conversations<br/>spending and chat"] -.-> people
-  people -.-> store["libs/event-store<br/>saved membership changes"]
-  people -.-> tables["libs/projections<br/>member and audit tables"]
-  people -.-> protocol["libs/protocol<br/>membership requests"]
-  people -.-> authz["libs/authz<br/>permission checks"]
-```
+</details>
 
 ## What it is responsible for
 

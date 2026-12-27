@@ -1,6 +1,15 @@
 # Register labels
 
-An older record can still be visible after the tool server changes.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Projections](../../../README.md) › [Tool projections](../../README.md) › [Tool catalogue rows](../README.md) › Register labels
+
+**Reviewing your organisation's tools**
+
+Take a saved server record → **Prepare its labels** → Compare them with the expected result
+
+An older record can stay visible in the register after a tool server changes. These examples
+check the labels shown for a saved address, version or refusal, including unfamiliar stages.
+A failure could mean that an administrator sees a misleading status or a detail that should
+have stayed private.
 
 ## What it is responsible for
 
@@ -12,6 +21,9 @@ Pin the labels and details returned for a saved address, version or refusal.
 how the register describes an older refusal or an unfamiliar stage.
 
 ## How it connects
+
+Maintainers run these examples directly against the label code, while separate replay tests
+check how current policy affects the displayed result.
 
 These tests call the [source](../src/source.ts) and [status](../src/status.ts)
 helpers directly. [Replay tests](../../../main/test/mcp-evidence.test.ts)

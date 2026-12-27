@@ -1,13 +1,22 @@
 # Model pricing
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Models and spending](../README.md) › Model pricing
+
+**Charging for model calls**
+
+Choose an active model → **Calculate the call's charge** → Give Budget the result
+
 ## What this is
 
-Calculate model charges in euro cents using the tariff recorded with each call.
-
-A tariff is the price list for a model. An assistant can use the current list
-for a new request. A late receipt needs the prices saved for the original call.
+Model prices can change while a call is still waiting for its final usage report. This
+library works out each charge in euro cents from the price list recorded with that call. A
+late report is therefore charged at the prices saved when the money was reserved.
 
 ## Where it fits
+
+Models uses the result to reserve money, and Budget uses it to work out the charge from the
+provider's usage report. Shared assistants use the active list to leave retired models out
+of new grants.
 
 [Models](../README.md) uses these prices when it chooses a model and
 reserves money. [Budget settlement](../main/src/budgets/settlement/README.md)
@@ -24,6 +33,23 @@ flowchart LR
 
 The calculation runs in the caller's process. It needs no database,
 credentials or connection to the provider.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the usage supported and price list correct?"} -->|Yes| yesPath["Calculate the charge"]
+  decision -->|No| noPath["Reject the calculation"]
+```
+
+- Retired models are excluded from new grants, while their earlier prices remain available
+  for unsettled calls.
+- All input tokens, including those read from a cache, decide which price tier applies.
+- Input, output, cache reads and cache writes all count towards the charge.
+- Fractions of a cent are kept until the caller needs a whole-cent total.
+- Unsupported cache usage or a mismatched price list causes the calculation to be rejected.
+- This calculation does not approve a request, because the budget writer decides whether the
+  budget allows it.
 
 ## What it is responsible for
 

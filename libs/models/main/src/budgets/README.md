@@ -1,6 +1,14 @@
 # Spending limits
 
-Check whether a paid call can start while reports for earlier calls are pending.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Models and spending](../../../README.md) › [Models](../../README.md) › [Model and tool access](../README.md) › Spending limits
+
+**Paying for an assistant's work**
+
+Check the payer and limit → **Hold money for the call** → Settle from the reported usage
+
+Several assistant calls can be running before their final costs are known. This part checks
+whether another paid call can start and keeps track of the money already held. Limits are
+kept in euro cents.
 
 ## What it is responsible for
 
@@ -31,6 +39,20 @@ paid call from starting.
 
 ## How it connects
 
+The decision service asks for a reservation before a call. Once the reported usage has been
+checked, the budget actor works out the charge using the price saved for that call.
+
+### Business logic
+
+- The original payer, price and call date are kept so a later charge falls in the right
+  period.
+- A limit change is checked again before saving because the chosen group or assistant may
+  have changed.
+- A zero limit is shown separately from a missing limit or a failed read.
+
+<details>
+<summary>Technical details</summary>
+
 [Model usage](../../../../events/models/usage/README.md) checks the saved token counts.
 [Model pricing](../../../pricing/src/pricing.ts) supplies the original tariff for each
 charge. Replay uses the saved call date to put the cost in the right period.
@@ -50,6 +72,8 @@ a zero limit from a missing limit or a failed read. A signed request may arrive
 after a group or assistant changes. Check the choice again before saving it.
 
 See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
+
+</details>
 
 ## How to run or test it
 

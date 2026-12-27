@@ -1,7 +1,15 @@
 # Initial Memory for a private turn
 
-[Initial delivery](../README.md) prepares a small set of facts for a turn
-that is already running.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Initial Memory for a private turn](../README.md) › Source
+
+**Supplying facts to a private turn**
+
+Receive a running private turn → **Select and recheck permitted facts** → Hand the text over once
+
+A member's saved preferences and pinned facts can help an assistant respond to a private
+request. The code here picks a small set that the turn may use and checks access before
+handing over any text. The turn is already running, so no computer is started and no tool is
+called.
 
 ## What it is responsible for
 
@@ -21,6 +29,8 @@ a fact. Check again before returning the preview.
 
 ## How it connects
 
+Server supplies the running turn, and the checked text goes to the computer handling it.
+
 [Server](../../../../apps/server/src/memory/README.md) supplies the turn.
 [People](../../../people/main/README.md) checks saved membership.
 [Permission](../../../authz/main/README.md) checks current rights.
@@ -28,6 +38,27 @@ a fact. Check again before returning the preview.
 [Models](../../../models/main/src/memory-context.ts) checks the turn and
 the saved Recall policy for each scope. Preview and delivery make these checks
 locally. They do not start a computer or call a tool.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do access and keys still pass?"} -->|Yes| yesPath["Hand over the text once"]
+  decision -->|No| noPath["Withhold the text"]
+```
+
+- The requester, current computer and collection must pass checks before a fact is included,
+  and access is checked again before the preview returns.
+- Delivery records the chosen revisions, rechecks the keys, turn and access, then hands over
+  the text once.
+
+<details>
+<summary>Technical details</summary>
+
+[Initial delivery](../README.md) prepares a small set of facts for a turn
+that is already running.
+
+</details>
 
 ## How to run or test it
 

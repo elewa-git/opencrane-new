@@ -1,6 +1,13 @@
 # Ownership
 
-An owner can appoint another owner or step down if another active owner remains.
+[OpenCrane](../../../../../../README.md) › [Libraries](../../../../../README.md) › [People and access](../../../../README.md) › [Main](../../../README.md) › [People source](../../README.md) › [Membership](../README.md) › Ownership
+
+**Handing over ownership**
+
+Appoint another owner → **Confirm the appointment** → Let the earlier owner step down
+
+An organisation needs an active owner even when responsibilities change hands. An owner can
+appoint someone else, and can step down only if another active owner remains.
 
 ## What it is responsible for
 
@@ -15,11 +22,27 @@ Read appointments in order and keep unconfirmed changes out of the owner list.
 
 ## How it connects
 
+The server checks the sign-in and sends the request to People, which checks permissions and
+saved events before the change is recorded.
+
 [Server](../../../../../../apps/server/src/members/ownership-routes.ts)
 checks the sign-in and sends requests to `@opencrane/people/ownership`.
 The [People library](../../../README.md) checks the saved events and permissions
 before asking Event Store to save a change. A second request with the same
 identifier and details can recover the saved result after a lost reply.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Will another active owner remain?"} -->|Yes| yesPath["Allow the owner to step down"]
+  decision -->|No| noPath["Keep the current owner"]
+```
+
+- Appointments are read in order, and unconfirmed ones stay off the owner list.
+- Each saved appointment is confirmed once.
+- Repeating a request with the same identifier and details can recover the result after a
+  lost reply.
 
 ## How to run or test it
 

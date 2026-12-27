@@ -1,12 +1,22 @@
 # Memory operation logs
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory operation logs
+
+**Investigating Memory problems**
+
+Run a Memory check → **Log its timing and outcome** → Find the slow or failed check
+
 ## What this is
 
-Time Memory operations and report safe refusal reasons without private text.
-An operator can see which check failed and how long it took. Private facts,
-credentials and the member’s identity stay out of the log.
+When a saved fact cannot be read, an operator needs to know which check failed and how long
+it took. These logs help with both questions while leaving out private facts, credentials
+and the member's identity.
 
 ## Where it fits
+
+Server and the Memory packages share the same refusal reasons, while Models times the checks
+it runs before admitting a tool call. Messages go out through the calling service's own
+logger.
 
 [Server](../../../apps/server/src/memory/README.md) and the [Memory packages](../README.md)
 use the same refusal reasons. [Models](../../models/main/README.md) measures
@@ -22,6 +32,22 @@ flowchart LR
   logs -.-> tools["libs/memory/tools<br/>refusal codes"]
   logs -.-> logger["libs/observability<br/>structured logger"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a safe reason recognised?"} -->|Yes| yesPath["Log that reason"]
+  decision -->|No| noPath["Log the fixed fallback"]
+```
+
+- A known safe reason is logged when it appears in an error or its causes, and a fixed
+  fallback is used otherwise.
+- Private error messages never enter the log.
+- Timings cover preparation, delivery and writes in milliseconds, and history checks are
+  named by kind without revealing the stream.
+- Logging leaves the outcome alone, so the caller still receives the original result or
+  failure.
 
 ## What it is responsible for
 

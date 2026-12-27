@@ -1,13 +1,21 @@
 # Memory Recall
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Memory Recall
+
+**Answering with saved facts**
+
+Ask for relevant facts → **Check and sign the page** → Use or correct a fact
+
 ## What this is
 
-Check the facts behind a Recall reply and prove which revisions an assistant received.
-An assistant may use a fact when preparing a correction. A later request
-needs to show which revision the assistant saw, even if that fact has since
-changed.
+An assistant may read a saved address and later be asked to correct it. This package checks
+the facts behind each reply and signs a proof of which revisions the assistant received. The
+proof shows what the assistant saw, but gives no permission to change it.
 
 ## Where it fits
+
+Server runs these checks when an assistant asks for facts through the Agent Gateway, then
+uses the signed proof when the assistant requests a correction.
 
 The assistant asks for facts through the [Agent Gateway](../../../ARCHITECTURE.md).
 [Server](../../../apps/server/src/memory/README.md) checks its rights and prepares
@@ -28,6 +36,24 @@ flowchart LR
   recall -.-> protocol["libs/protocol<br/>fact status and tool replies"]
   recall -->|reads revisions and links| database["PostgreSQL<br/>fact tables"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the page stay unchanged?"} -->|Yes| yesPath["Sign and return it"]
+  decision -->|No| noPath["Refuse the page"]
+```
+
+- Every earlier fact behind a result is checked, even when only the final fact fits on the
+  page.
+- Unavailable facts are left out of the proof, and a page is refused if a write or rebuild
+  changes it during the checks.
+- Work prepared early can be used once, only by the matching signed request, after access is
+  checked again.
+- Delivery records name the revisions received and leave out the fact text.
+- A correction needs a proof matching the current turn and revision, and the member's rights
+  are still checked before saving.
 
 ## What it is responsible for
 

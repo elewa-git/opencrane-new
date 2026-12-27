@@ -1,13 +1,22 @@
 # Saving a fact for an assistant
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Saving a fact for an assistant
+
+**Remembering a preference during a private chat**
+
+Assistant learns a preference → **Save it with permission** → Assistant receives a receipt
+
 ## What this is
 
-Save a fact for a private assistant and return a receipt only while the turn remains authorised.
-An assistant can remember a preference during a private turn. It must
-still have access when the write finishes, even if the fact was already
-saved while the turn was closing.
+Someone tells their private assistant that they prefer morning meetings, and the assistant
+wants to keep that for later. This step saves the fact and returns a receipt while the turn
+is still authorised. Access can end during a save, so permission is checked again before
+anything is returned.
 
 ## Where it fits
+
+Server passes in the signed request with its original permission checks, then hands the
+receipt back to the assistant.
 
 [Server](../../../apps/server/src/memory/README.md) receives the signed
 request through the Agent Gateway. It supplies the original permission
@@ -26,6 +35,23 @@ flowchart LR
 
 This package runs inside Server. It opens no listener and stores no facts
 of its own. The command handler records the change in the scope’s event stream.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the turn still authorised?"} -->|Yes| yesPath["Return the receipt"]
+  decision -->|No| noPath["Withhold the reply"]
+```
+
+- The assistant must prove which input it was originally given, and chat message sources
+  that it supplies itself are refused.
+- The turn, its grants and the supporting revisions are rechecked against the original
+  deadline.
+- If the turn closes during the save, the reply is withheld even though the fact may already
+  be stored.
+- An unconfirmed result stays distinguishable from a saved fact, and receipts leave out
+  private text.
 
 ## What it is responsible for
 

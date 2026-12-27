@@ -1,13 +1,21 @@
 # Safe service log output
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Observability](../README.md) › Safe service log output
+
+**Keeping private data out of logs**
+
+Report a failed operation → **Clean the finished log line** → Write it to the log
+
 ## What this is
 
-Check rejected values and remove sensitive details before a service writes a log line.
-An operator needs to see which database operation failed. The message from
-the database can also contain a person’s text. The log keeps the error code
-and replaces those details with a fixed message.
+A database error can help an operator find a fault, but its message may contain someone's
+text. This library keeps the error code and replaces the private details with a fixed
+message. It makes the final check before a service writes the line.
 
 ## Where it fits
+
+Services and event handlers check a cause here before logging it, and the service logger
+sends each finished line back for a last check.
 
 Services and [event handlers](../handlers/README.md) check a cause before
 they pass it to the [service logger](../main/README.md). After the logger
@@ -25,6 +33,22 @@ flowchart LR
   clean -.-> rules["Redaction rules"]
   logger -->|write checked line| output["Log destination"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the full line be read?"} -->|Yes| yesPath["Clean it and write it"]
+  decision -->|No| noPath["Write only a fixed error line"]
+```
+
+- Nested fields, web addresses and database errors are cleaned in the finished text,
+  including fields added earlier by a child logger.
+- Nested data is followed only to a set depth, even when objects refer back to themselves.
+- A line that cannot be read in full is replaced by a fixed error line, so none of its
+  contents reach the log.
+- A checked cause may still contain secrets, so it must go only to the shared logger and
+  never into a reply to the person making the request.
 
 ## What it is responsible for
 

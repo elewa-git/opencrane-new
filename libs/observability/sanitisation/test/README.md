@@ -1,6 +1,15 @@
 # Testing service log sanitisation
 
-Verify what is still readable after a log entry has passed the final check.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Observability](../../README.md) › [Safe service log output](../README.md) › Testing service log sanitisation
+
+**Keeping private data out of logs**
+
+Supply a difficult log entry → **Run the final check** → Inspect what is still readable
+
+These tests check what remains readable after a log entry has passed its final check. They
+cover private headers, addresses, database errors, unusual property names, deep nesting,
+sparse arrays and malformed data. A failure could mean that private details reach the log,
+or that a damaged line is written without its safe replacement.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ limits, sparse arrays and the fallback for malformed data.
 and finished log lines independently of the logger.
 
 ## How it connects
+
+The examples run independently of the logger, whose own tests also send real failures
+through the full logging path.
 
 The [log fixture](../../../../tests/fixtures/logging/README.md) reads
 checked lines. The [service logger tests](../../main/test/README.md)

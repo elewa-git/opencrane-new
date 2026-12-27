@@ -1,13 +1,21 @@
 # Request context for service logs
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Observability](../README.md) › Request context for service logs
+
+**Tracing a request through a service**
+
+Accept a request → **Keep its details with the work** → Write matching log entries
+
 ## What this is
 
-Keep request and trace details with the right work as a service handles concurrent requests.
-A worker can pause while waiting for a database. When it resumes, its log
-entries must still identify the original request even if another job has run
-in the meantime.
+A service often handles several requests at once, and one may pause while it waits for a
+database. When that work resumes, its log entries must still name the original request. This
+library keeps the request and trace details with the work they belong to.
 
 ## Where it fits
+
+The handler recorder places work inside a context, and the shared logger reads that context
+each time it writes a line.
 
 The [handler recorder](../handlers/README.md) and the
 [shared logger](../main/README.md) use the same [Observability](../README.md)
@@ -23,6 +31,23 @@ flowchart LR
   context -.-> traces["OpenTelemetry API<br/>active span"]
   context -.-> fields["Redaction<br/>log field types"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a valid trace active?"} -->|Yes| yesPath["Add trace and span identifiers"]
+  decision -->|No| noPath["Log without trace identifiers"]
+```
+
+- Work started inside an operation sees the same request details, and the caller's own
+  context returns when the operation ends.
+- Two overlapping requests can share one logger because the details are read afresh for
+  every entry.
+- Trace and span identifiers are added only when they are valid, and an active trace exists
+  only when the host enables tracing.
+- The context is diagnostic information held in memory, so it grants no permissions and
+  stays within its own process.
 
 ## What it is responsible for
 

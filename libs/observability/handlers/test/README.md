@@ -1,6 +1,15 @@
 # Handler recording tests
 
-Check what appears in the service log and the trace for the same work.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Observability](../../README.md) › [Event handler logs and traces](../README.md) › Handler recording tests
+
+**Processing a saved event**
+
+Run a sample attempt → **Compare its log and trace** → Repeat with tracing off
+
+These tests check that the service log and the trace tell the same story about one piece of
+work. They cover success, retries, failure details, nested context and two overlapping
+requests. A failure could mean an operator sees the wrong request, event or trace
+identifier, or loses the outcome when tracing is off.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ Both workers use the same [sample attempt](attempt.ts).
 registered provider cannot change their results.
 
 ## How it connects
+
+The tests capture real logger output and keep trace records in memory, so they need no
+collector.
 
 The [handler](../src/handler-log.ts) uses the
 [recording logger](../../main/test/recording-logger.ts) to capture real output.

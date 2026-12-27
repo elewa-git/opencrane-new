@@ -1,12 +1,21 @@
 # Admitting a Memory write
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Memory](../README.md) › Admitting a Memory write
+
+**Saving or correcting a fact**
+
+Member submits a change → **Reserve a place and check input** → Command saves the change
+
 ## What this is
 
-Reserve space for a Memory write and check its input when the caller has permission.
-A member can save a preference while other people are working. Someone
-sending repeated requests must leave room for others.
+Several people may save preferences at the same moment, and one person's repeated requests
+should leave room for everyone else. This step reserves a place for each write and checks
+its input once the caller has permission.
 
 ## Where it fits
+
+Memory changes calls this package inside Server, then uses the reservation and validated
+input to carry out the command.
 
 [Memory changes](../changes/README.md) calls this package inside
 [Server](../../../apps/server/src/memory/README.md). Every command in the
@@ -25,6 +34,24 @@ flowchart LR
 The queue holds no facts and starts no service. Separate Server processes
 have their own queues. The command’s database lock and conditional event
 append still protect a change that reaches more than one Server.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this member already writing here?"} -->|Yes| yesPath["Reply that it is busy"]
+  decision -->|No| noPath["Reserve or wait for a place"]
+```
+
+- A member can hold one place per scope, so a duplicate request receives a busy response
+  while the first keeps its place.
+- The number of running and waiting writes is limited, and a freed place goes to the next
+  eligible member.
+- A timeout releases the reservation.
+- A private request body is read only after the access check, and a malformed path gives the
+  same refusal as an inaccessible fact.
+- Each Server process has its own queue, so the database lock and conditional append protect
+  changes that reach several Servers.
 
 ## What it is responsible for
 

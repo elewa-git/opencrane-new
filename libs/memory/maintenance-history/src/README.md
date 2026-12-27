@@ -1,6 +1,14 @@
 # Reading saved nightly choices
 
-Return the current settings, a page of history or one receipt.
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Memory](../../README.md) › [Nightly Memory history](../README.md) › Reading saved nightly choices
+
+**Reviewing nightly Memory work**
+
+Receive the member's request → **Read the saved choices** → Recheck the read position
+
+A member looking back at nightly work needs a consistent record of what was decided. These
+readers return the current settings, a page of history or a single receipt. They only read,
+so they never schedule work or write events.
 
 ## What it is responsible for
 
@@ -16,9 +24,16 @@ the read position shared by the queries.
 
 ## How it connects
 
+Server supplies the requester and receives the page or receipt to return.
+
 [Server](../../../../apps/server/src/memory/README.md) supplies the requester.
 [Memory history](../../history/README.md) checks the read position.
 [Projections](../../../projections/main/README.md) identifies changed facts.
+
+### Business logic
+
+- The read position must stay the same from the first query to the final check.
+- Each decision comes with a safe reference that can open its receipt later.
 
 ## How to run or test it
 

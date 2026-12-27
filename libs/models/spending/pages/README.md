@@ -1,14 +1,21 @@
 # Spending report pages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Models and spending](../../README.md) › [Spending reports](../README.md) › Spending report pages
+
+**Reviewing model spending**
+
+Request a spending report → **Read one current page** → Continue or restart
+
 ## What this is
 
-Read one page of model calls, recorded changes or current charges for a silo.
-
-A call can be paid for after the month in which it started. The calls
-report keeps the original month. The changes report shows each update.
-The current charges report shows the latest known amount for each call.
+Administrators need to see what was spent, even when a call is paid for after the month in
+which it started. These readers return one page of calls, recorded changes or current
+charges. Each report answers a different question about the same spending.
 
 ## Where it fits
+
+Server requests a page, checks the reader's permission again, then returns the result or
+asks the reader to restart.
 
 Within [Models](../../README.md), the page readers run inside
 [Server](../../../../apps/server/src/models/README.md).
@@ -27,6 +34,22 @@ flowchart LR
   accounting -->|reads charges| database["PostgreSQL"]
   pages -->|checks table version| database
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are the tables unchanged?"} -->|Yes| yesPath["Check access, then return the page"]
+  decision -->|No| noPath["Restart the report"]
+```
+
+- The calls report keeps the month in which a call started.
+- The changes report shows each update, and the current charges report shows the latest
+  known amount for each call.
+- The saved position must match the report and its filters.
+- The spending tables must cover the events needed for the page.
+- If workers rebuild the tables between pages, the report restarts because an old position
+  could skip or repeat rows.
 
 ## What it is responsible for
 
