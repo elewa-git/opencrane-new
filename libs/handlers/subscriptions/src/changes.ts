@@ -1,57 +1,65 @@
 /** @file Compare event subscriptions for dispatcher startup and offline upgrades. */
 
+import { z } from 'zod';
+
 import type { Subscription, SubscriptionChange } from './subscriptions.types.ts';
 
-/** Reject non-text event names before comparing subscriptions. */
-function isString(value: unknown): value is string {
-  return typeof value === "string";
+/** Accept retired job and event names so an upgrade can remove their subscriptions. */
+export const subscriptionSchema = z.object({
+  name: z.string(),
+  eventTypes: z.array(z.string()),
+});
+
+const manifestSchema = z.array(subscriptionSchema);
+
+/** Stop the upgrade before scanning history if either saved list has the wrong shape. */
+function subscriptions(manifest: string): Subscription[]
+{
+  const parsed = manifestSchema.safeParse(JSON.parse(manifest));
+  if (!parsed.success)
+    throw new Error('Invalid dispatcher manifest');
+
+  return parsed.data;
 }
-/** Check the queue name and each of its saved event names. */
-function isSubscription(value: unknown): value is Subscription {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const name: unknown = Reflect.get(value, "name");
-  const eventTypes: unknown = Reflect.get(value, "eventTypes");
-  return isString(name) && Array.isArray(eventTypes) && eventTypes.every(isString);
+
+/** Keep the first position of each job and its last recorded set of event names. */
+function eventsByJob(manifest: string): Map<string, string[]>
+{
+  const entries = subscriptions(manifest);
+  const byName = new Map<string, string[]>();
+  for (const entry of entries)
+    byName.set(entry.name, entry.eventTypes);
+
+  return byName;
 }
-/** Refuse a malformed list before the dispatcher can change its saved position. */
-function subscriptions(manifest: string): Subscription[] {
-  const parsed: unknown = JSON.parse(manifest);
-  if (!Array.isArray(parsed) || !parsed.every(isSubscription)) {
-    throw new Error("Invalid dispatcher manifest");
+
+/** Select events missing from the other list without changing their order. */
+function difference(source: string[], other: string[]): string[]
+{
+  /** Check whether the other version subscribes to this event. */
+  function missing(name: string): boolean
+  {
+    return !other.includes(name);
   }
-  return parsed;
+
+  return source.filter(missing);
 }
-/** Compare saved and proposed jobs in the order each handler first appears. */
-export function subscriptionChanges(stored: string, current: string): SubscriptionChange[] {
-  const oldSubscriptions = subscriptions(stored);
-  const newSubscriptions = subscriptions(current);
-  const oldByName = new Map<string, string[]>();
-  const newByName = new Map<string, string[]>();
-  for (const subscription of oldSubscriptions) {
-    oldByName.set(subscription.name, subscription.eventTypes);
-  }
-  for (const subscription of newSubscriptions) {
-    newByName.set(subscription.name, subscription.eventTypes);
-  }
+
+/** List new and retired subscriptions before the dispatcher counts historical events. */
+export function subscriptionChanges(stored: string, current: string): SubscriptionChange[]
+{
+  const oldByName = eventsByJob(stored);
+  const newByName = eventsByJob(current);
   const names = new Set([...oldByName.keys(), ...newByName.keys()]);
   const changes: SubscriptionChange[] = [];
   for (const handler of names) {
     const previous = oldByName.get(handler) ?? [];
     const next = newByName.get(handler) ?? [];
-    /** Include only events the job did not previously receive. */
-    function added(type: string) {
-      return !previous.includes(type);
-    }
-    /** Identify old subscriptions that the new worker no longer needs. */
-    function removed(type: string) {
-      return !next.includes(type);
-    }
-    const addedTypes = next.filter(added);
-    const removedTypes = previous.filter(removed);
+    const addedTypes = difference(next, previous);
+    const removedTypes = difference(previous, next);
     if (addedTypes.length || removedTypes.length) {
-      changes.push({ handler, addedTypes, removedTypes, eventCount: 0 });
+      const change = { handler, addedTypes, removedTypes, eventCount: 0 };
+      changes.push(change);
     }
   }
   return changes;

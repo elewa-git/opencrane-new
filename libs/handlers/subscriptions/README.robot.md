@@ -6,6 +6,7 @@ Read [README.md](README.md) for the role of the comparison at startup and during
 
 Import `subscriptionChanges(stored, current)` from
 `@opencrane/handlers-subscriptions/changes`. Each argument contains a JSON array.
+The Zod schema [subscriptionSchema](src/changes.ts) checks each row.
 A row has a string `name` and an array of strings in `eventTypes`. Other fields
 do not affect the comparison. Malformed JSON raises a syntax error. A different
 shape raises `Invalid dispatcher manifest`. Old job names need not be in the
