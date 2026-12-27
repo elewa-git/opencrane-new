@@ -59,7 +59,8 @@ flowchart LR
 - Skip expensive jobs for documentation changes only when the base commit permits it.
 - Refuse a passing result if a root test file is missing or runs twice.
 - Require every dev-stack test to run in CI or have an exclusion with a reason.
-- Find the base commit so lint can refuse increases in recorded size debt.
+- Find the [base commit](baseline.mjs) so lint can refuse increases in recorded
+  size debt. Read related files from the same revision when checking a move.
 - Save test reports on main so future changes can use measured times.
 
 ## Processes it handles

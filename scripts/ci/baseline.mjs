@@ -1,6 +1,6 @@
 /** @file Select the Git revision used to detect new violations in CI and local checks. */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /** Use CI's comparison commit or find where this branch diverged from main. */
 export function baseCommit() {
@@ -35,6 +35,15 @@ export function readAtRevision(path, base)
     // Treat a file absent from the base as an empty starting ledger.
     return undefined;
   }
+}
+
+/** Read all parts of a move from the same revision, including the original type exports. */
+export function contentAtMove(file, revision)
+{
+  if (revision)
+    return readAtRevision(file, revision);
+  if (existsSync(file))
+    return readFileSync(file, 'utf8');
 }
 
 /** Tell the developer which recorded limit grew and by how much. */
