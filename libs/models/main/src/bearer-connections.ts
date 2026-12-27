@@ -27,7 +27,7 @@ import {
 } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, readActiveMember } from '@opencrane/people/member-authority';

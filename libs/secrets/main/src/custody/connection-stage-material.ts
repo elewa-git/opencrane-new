@@ -1,5 +1,5 @@
 import type { connectionCustody } from './connection-custody.ts';
-import type { ConnectionStage } from './connection-custody-stage.ts';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 
 /** Return only a confirmed identity and keep storage errors out of the response. */

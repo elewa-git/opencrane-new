@@ -58,6 +58,7 @@
     "@opencrane/projections-pagination": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
     "@opencrane/tools-credentials-history": "0.1.0",
     "@opencrane/tools-credentials-oauth": "0.1.0",

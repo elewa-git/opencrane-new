@@ -18,7 +18,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 
 type SaveCommand = Parameters<typeof saveBearerConnection>[4];

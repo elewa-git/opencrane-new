@@ -17,7 +17,7 @@ Two copies with the same contents can belong to different requests.
 - [Private replies](connection-custody-response.ts) check the byte limit before the caller
   validates the fields it needs.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
-- [Object identity](connection-custody-identity.ts) gives retries the same storage name.
+- [Object identity](../../../stages/src/connection-custody-identity.ts) gives retries the same storage name.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
 - [connection-stage-lock.ts](connection-stage-lock.ts) coordinates work on a profile through PostgreSQL.
 - [credential-patterns.ts](credential-patterns.ts) checks replies for copied private text.

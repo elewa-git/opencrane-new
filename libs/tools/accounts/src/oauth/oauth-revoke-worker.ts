@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';

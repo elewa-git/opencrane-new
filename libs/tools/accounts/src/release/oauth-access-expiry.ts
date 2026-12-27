@@ -3,7 +3,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 
 type Custody = ReturnType<typeof connectionCustody>;
 

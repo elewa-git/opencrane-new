@@ -10,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type {
   ConnectionStage, CompanyConnectionStage, CustodyStage,
-} from '@opencrane/secrets/connection-custody-stage';
+} from '@opencrane/secrets-stages/stage';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { connectionEndpointDigest } from '@opencrane/tools-credentials-registration/server';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';

@@ -5,7 +5,8 @@
 Server, Agent Gateway and Ops load private settings with `connectionCustodyFromFile` from
 [`@opencrane/secrets/connection-custody-file`](src/custody/connection-custody-file.ts).
 Use `@opencrane/secrets/connection-custody` to work with the configured store.
-Import the types for pending changes from `@opencrane/secrets/connection-custody-stage`.
+Import the types for pending changes from `@opencrane/secrets-stages/stage`.
+[Stage checks](../stages/README.robot.md) also own object names and credential verification.
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access when
 a member saves a key. Models checks access and chooses a credential for a call.
 The storage library neither

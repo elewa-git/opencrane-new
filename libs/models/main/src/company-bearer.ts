@@ -18,7 +18,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { CompanyConnectionStage } from '@opencrane/secrets-stages/stage';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';

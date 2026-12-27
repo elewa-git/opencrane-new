@@ -143,6 +143,7 @@
     "@opencrane/tools-credentials-selection": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",
     "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/authz": "0.1.0",

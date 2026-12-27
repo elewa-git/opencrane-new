@@ -8,7 +8,7 @@ import type { Db } from '@opencrane/projections/db';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
 import type { RenewalSession } from './personal-oauth-context.types.ts';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';

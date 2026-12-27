@@ -13,6 +13,7 @@ without seeing the key in the event history.
 the processes that handle connections. The [provider routes](../../apps/server/src/providers/routes.ts)
 accept a key. [Models](../models/README.md) checks whether a request may
 use it. [Private files](files/README.md) publishes each provider key once.
+The [stage checks](stages/README.md) identify one pending change and its private copy.
 The [main package](main/README.md) stores connection credentials and
 helps callers detect copies in responses. The optional
 [onboarding key worker](onboarding/README.md) checks current
@@ -35,6 +36,7 @@ flowchart LR
   callers -.->|provider keys| storage["libs/secrets/files"]
   secrets -.->|grants and journal| storage
   storage -->|publish once| files["Private files<br/>local storage"]
+  secrets -->|verify the stored copy| stages["Connection stages"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
 ```
 

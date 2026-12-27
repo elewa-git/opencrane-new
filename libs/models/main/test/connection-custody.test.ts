@@ -37,7 +37,7 @@ import { saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { z } from 'zod';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import {

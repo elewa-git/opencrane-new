@@ -303,6 +303,7 @@
                 "@opencrane/secrets-certificates",
                 "@opencrane/secrets-files",
                 "@opencrane/secrets-onboarding",
+                "@opencrane/secrets-stages",
                 "@opencrane/server",
                 "@opencrane/test-events-budgets",
                 "@opencrane/test-events-children",

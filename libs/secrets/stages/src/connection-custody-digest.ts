@@ -1,3 +1,5 @@
+/** @file Check that a private credential still belongs to its recorded operation. */
+
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { CustodyStage } from './connection-custody-stage.ts';
 

@@ -14,7 +14,7 @@ import {
 } from '@opencrane/events-tools-credentials/values';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { Db } from '@opencrane/projections/db';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
 

@@ -4,7 +4,7 @@ import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-conn
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import type { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { verifyRefreshResult } from '../oauth/oauth-refresh-worker.ts';
 import { readRetainedAccess } from './oauth-retained-access.ts';

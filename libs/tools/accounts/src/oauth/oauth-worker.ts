@@ -10,7 +10,7 @@ import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { PersonalOAuthDependencies } from '../options.types.ts';
-import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { ConnectionStage } from '@opencrane/secrets-stages/stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
 import { takePersonalOAuthClaim } from './oauth-callback.ts';

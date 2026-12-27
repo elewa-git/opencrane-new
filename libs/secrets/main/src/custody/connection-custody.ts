@@ -8,13 +8,13 @@ import { z } from 'zod';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { digest, equalDigest } from './connection-custody-digest.ts';
-import { metadataFor, nameFor, prefix, recordFor } from './connection-custody-identity.ts';
+import { digest, equalDigest } from '@opencrane/secrets-stages/digest';
+import { metadataFor, nameFor, prefix, recordFor } from '@opencrane/secrets-stages/identity';
 import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
 import { connectionStageJournal } from './connection-stage-journal.ts';
 
 import { custodyStageSchema, connectionIdentifierSchema as identifier,
-  type ConnectionStage, type CompanyConnectionStage, type CustodyStage } from './connection-custody-stage.ts';
+  type ConnectionStage, type CompanyConnectionStage, type CustodyStage } from '@opencrane/secrets-stages/stage';
 interface ConnectionIdentity { reference: string; uid: string; resourceVersion: string }
 interface Result {
   status: 'staged' | 'recovered' | 'conflict' | 'unknown' | 'not_found' | 'deleted';

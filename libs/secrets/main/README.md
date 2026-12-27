@@ -17,6 +17,7 @@ jobs after a connection changes. The [onboarding key worker](../onboarding/READM
 handles membership changes separately.
 
 Encrypted personal ChatGPT grants live in [private files](../files/README.md).
+[Stage checks](../stages/README.md) name and verify each copy.
 Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
 request created. PostgreSQL supplies a lock so two workers cannot change the same
@@ -28,6 +29,7 @@ flowchart LR
   gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
   ops["apps/ops<br/>connection cleanup"] -.-> secrets
   secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]
+  secrets -->|identify a copy| stages["Connection stages"]
   secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
 ```

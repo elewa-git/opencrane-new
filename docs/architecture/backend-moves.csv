@@ -347,10 +347,10 @@ libs/models/src/connection-admin-disable-change-read.ts,Move,libs/tools/accounts
 libs/models/src/connection-append.ts,Move,libs/tools/credentials/profiles/src/append.ts,Tools and accounts / Account selection,0,Check current access and confirm the saved personal profile change.
 libs/models/src/connection-change-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,1,"Own connection profiles, selections, saved choices and account reconciliation."
 libs/models/src/connection-cleanup.ts,Split,libs/tools/accounts/src/ + libs/secrets/main/src/custody/,Tools and accounts / Account selection + Secrets / Credential custody,1,Choose the connection to reconcile in Tools. Secrets handles the stored material.
-libs/models/src/connection-custody-digest.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody-digest.ts,Move,libs/secrets/stages/src/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-custody-file.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-custody-response.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
-libs/models/src/connection-custody-stage.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/connection-custody-stage.ts,Move,libs/secrets/stages/src/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-custody.NOTICE,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-custody.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/connection-profile-admin-read.ts,Move,libs/tools/accounts/src/,Tools and accounts / Account selection,3,"Own connection profiles, selections, saved choices and account reconciliation."
