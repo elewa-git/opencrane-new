@@ -32,6 +32,7 @@ import { data as eventData } from '@opencrane/events-envelope/fields';
 
 import { checkGatewayRequest, checkReservation } from './provider-permission.ts';
 import type { BudgetActor } from '../../budgets/actor.ts';
+import { AnswerField } from '../response-values.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import {
   appendProvider, providerAuthority, providerHistory, providerReceipt,
@@ -55,16 +56,6 @@ const DecisionReason = {
 const reachabilityModel = 'provider-reachability';
 const emptyContextDigest = '0'.repeat(64);
 const verificationFailure = 'Result append conflicted';
-
-/** Identify the provider fields that prove a complete answer contains visible text. */
-const AnswerField = {
-  /** The provider finished the response. */
-  Completed: 'completed',
-  /** A message contains parts the member could read. */
-  Message: 'message',
-  /** Only a text part can demonstrate an answer to the test. */
-  Text: 'output_text',
-} as const;
 
 /** Bind a retry to the original member, provider revision and verification action. */
 function requestedData(input: Verification, memberId: string)
