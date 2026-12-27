@@ -1,7 +1,14 @@
 # Computer state
 
-Web may display a computer only while Server confirms the person can
-read its conversation. A short lease says when that permission expires.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Computer state
+
+**Watching an assistant's desktop**
+
+Open the assistant's computer → **Confirm permission to watch** → Show the desktop until it expires
+
+A person may want to watch what an assistant is doing on its computer. They may see it only
+while the server confirms that they can read the related conversation. This part tracks that
+permission and its expiry time.
 
 ## What it is responsible for
 
@@ -15,10 +22,23 @@ notice. It owns the socket, the timer and the current display.
 
 ## How it connects
 
+The viewing service checks access, the server sends a time limit, and the website shows the
+desktop while permission lasts.
+
 [The viewing service](../../../../libs/computers/viewing/README.md) checks
 access. [Server](../../../server/src/computers/README.md) sends a time limit
 over the socket. [The Web feature](../../src/app/features/computers/README.md)
 shows the desktop while permission lasts.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is viewing permission current?"} -->|Yes| yesPath["The desktop is shown"]
+  decision -->|No| noPath["The picture is hidden"]
+```
+
+- Permission is short-lived, so the picture depends on it being current.
 
 ## How to run or test it
 

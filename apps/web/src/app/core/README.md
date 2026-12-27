@@ -1,7 +1,14 @@
 # Browser helpers
 
-Pages use these helpers to show the organisation name, offer settings links
-and move between screens.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website startup and styles](../../README.md) › [Website pages](../README.md) › Browser helpers
+
+**Moving around the website**
+
+Open a page → **Read the organisation name and menu** → Follow a link to the next screen
+
+Many pages need the same small jobs done, such as showing the organisation's name or copying
+an invitation link. These helpers do that work with the browser, so each page can
+concentrate on people and conversations.
 
 ## What it is responsible for
 
@@ -26,11 +33,27 @@ browser operations out of the decisions about people and conversations.
 
 ## How it connects
 
+Sign-in uses the navigation helper, while invitations and code in messages share the same
+copy action.
+
 [Invitations](../features/people/elements/invite/invite-panel.component.ts) and
 [code in messages](../features/conversations/markdown/README.md) use the same clipboard.
 [Sign-in](../features/identity/sign-in/README.md) uses navigation.
 [Connection state](../../../state/connection/README.md) handles live updates
 and lets a page cancel a delayed read.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the role allow setup links?"} -->|Yes| yesPath["Show the links"]
+  decision -->|No| noPath["Leave them out"]
+```
+
+- The member's role decides whether setup links appear, and the Server checks permission
+  again when someone follows one.
+- If the browser refuses to copy, the calling page decides whether to offer keyboard
+  selection.
 
 ## How to run or test it
 

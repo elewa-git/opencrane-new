@@ -1,6 +1,14 @@
 # Tools and access
 
-This folder shows Tools & access for a registered tool server. Admins choose whether a tool runs automatically, asks the person first or stays blocked, then review who can use the integration.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Tools and access
+
+**Making a tool server available to colleagues**
+
+Add the server and find its tools → **Set rules and choose who has access** → Review and publish
+
+A newly added tool server may offer actions that should run freely, need a person's approval
+or stay off altogether. An administrator settles those rules here, then chooses the people
+and assistants who may use the server.
 
 ## What it is responsible for
 
@@ -27,6 +35,9 @@ waits for both its saved result and permission updates before it is shown as com
 
 ## How it connects
 
+Administrators arrive after the server's tools have been found, and the integration page
+uses their saved choices for final review and publication.
+
 [Add an integration](../installation/README.md) leads here after remote discovery.
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../../../server/README.md) saves settings and applies permission checks.
@@ -40,6 +51,23 @@ The picker uses the [same grant choices](../../../../../state/access/README.md) 
 Group audience choices are unavailable in this editor.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are zero cost and effects confirmed?"} -->|Yes| yesPath["The administrator can choose a rule"]
+  decision -->|No| noPath["The tool must stay blocked"]
+```
+
+- Each tool can run automatically, ask the person first or stay blocked. A tool must stay
+  blocked when a zero cost or a description of its effects cannot be confirmed.
+- A person and an assistant both need explicit permission before tools can be used. This
+  editor offers no group choices.
+- Permissions saved as drafts give no access until the integration is published.
+- If the reply to a rule change is lost, Check status reads the saved rules without sending
+  the change again.
+- When access to the page is refused, protected details are cleared.
 
 ## How to run or test it
 

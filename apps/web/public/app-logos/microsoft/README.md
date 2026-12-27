@@ -1,6 +1,14 @@
 # Microsoft app logos
 
-Show Microsoft, OneDrive, Outlook, SharePoint and Teams in My tools.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Public files](../../README.md) › [App logos](../README.md) › Microsoft app logos
+
+**Finding an app in My tools**
+
+Open My tools → **Spot the Outlook or Teams logo** → Choose the app
+
+A person who wants their email should be able to pick out Outlook from the other Microsoft
+apps at a glance. This folder supplies the logos for Microsoft, OneDrive, Outlook,
+SharePoint and Teams.
 
 ## What it is responsible for
 
@@ -19,9 +27,17 @@ See the [SVGL licence](../svgl-licence.txt) for these files.
 
 ## How it connects
 
+The app catalogue names the icon it needs, and the logo component loads it from the
+website's shared logo address.
+
 The [Angular build](../../../angular.json) places these files directly in
 `/app-logos/`. The [logo component](../../../src/app/features/tools/elements/app-logo.component.ts)
 uses the same public address regardless of the source folder.
+
+### Business logic
+
+- The icons keep their original colours and the filenames that existing links expect.
+- The SVGL licence covers these files.
 
 ## How to run or test it
 

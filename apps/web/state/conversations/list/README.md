@@ -1,6 +1,14 @@
 # Finding saved conversations
 
-Keep the member’s recent and archived conversations available in the right order.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › Finding saved conversations
+
+**Returning to a conversation**
+
+Open the workspace → **Find a saved conversation** → Continue the chat
+
+A member coming back to yesterday's work needs to find the right chat quickly. This part
+keeps recent and archived conversations in order and lets the member search those already
+loaded.
 
 ## What it is responsible for
 
@@ -21,8 +29,23 @@ The [session search](session-search.ts) filters the loaded titles and identifier
 
 ## How it connects
 
+The assistant workspace and direct chat both show this checked list and report read failures
+in the same way.
+
 The [workspace](../../../src/app/features/conversations/workspace/README.md) and
 [Direct chat](../direct/README.md) use the same checked list and read failures.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the list change?"} -->|Yes| yesPath["Read it from the start"]
+  decision -->|No| noPath["Load the next page"]
+```
+
+- The list starts again when it changes between pages.
+- Search covers only conversations already loaded for this member.
+- Protected rows are removed when access ends.
 
 ## How to run or test it
 

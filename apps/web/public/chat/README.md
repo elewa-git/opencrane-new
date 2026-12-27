@@ -1,6 +1,13 @@
 # Chat images
 
-This folder holds the rice-paper image used in the website's backgrounds. The texture supports the paper appearance shared by chat and other pages.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Public files](../README.md) › Chat images
+
+**Displaying a website page**
+
+Load the shared styles → **Fetch the rice-paper image** → Repeat it behind the page
+
+Chat and other pages share a paper look, which comes from one repeating image. This folder
+holds that rice-paper texture at an address that stays the same between builds.
 
 ## What it is responsible for
 
@@ -15,6 +22,9 @@ This folder holds the rice-paper image used in the website's backgrounds. The te
 | `rice-paper.jpg` | Provides the repeating paper texture. |
 
 ## How it connects
+
+Shared website styles request the image and repeat it as a background, so the chat code
+never imports it directly.
 
 The [public folder](../README.md) is copied into the website build.
 [Shared website styles](../../src/styles.css) load `/chat/rice-paper.jpg` and repeat

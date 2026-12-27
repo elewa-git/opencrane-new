@@ -1,6 +1,13 @@
 # Member details and changes
 
-Review one person before changing their role or removing them from the organisation.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [People state and requests](../README.md) › Member details and changes
+
+**Managing people and access**
+
+Select a member → **Review what would change** → Confirm role or removal
+
+Removing someone or changing their role can take away access they rely on. This part lets an
+administrator review that person's details and what they would lose before confirming.
 
 ## What it is responsible for
 
@@ -20,8 +27,23 @@ offer the separate [ownership controls](../ownership/README.md).
 
 ## How it connects
 
+The member page opens these reviews and shows the outcome.
+
 The [member page](../../../src/app/features/people/members/README.md) opens reviews.
 [Search](search/README.md) lists people without requesting their private details.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the member become owner?"} -->|Yes| yesPath["Offer ownership controls"]
+  decision -->|No| noPath["Continue the review"]
+```
+
+- Access details are requested only for a full member record.
+- An unresolved change prevents another from starting.
+- Temporary failures leave earlier details visible, while a refusal clears them.
+- A member who becomes an owner is directed to separate ownership controls.
 
 ## How to run or test it
 

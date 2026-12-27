@@ -1,7 +1,14 @@
 # Showing tool decisions
 
-A person can see why a tool is waiting, check whether a decision was saved
-and open a previous result.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Tools](../../README.md) › [Tool approvals in a conversation](../README.md) › Showing tool decisions
+
+**Approving an assistant's action**
+
+The requester makes a decision → **The card shows whether it was saved** → The requester reopens the result
+
+After deciding on an assistant's request, a person needs to know whether their choice was
+saved. These parts of the card explain why a tool is waiting, offer a check when the reply
+is uncertain and open earlier results.
 
 ## What it is responsible for
 
@@ -17,9 +24,23 @@ The [review](ledger/README.md) and [outcome](outcome/README.md) use the same sav
 
 ## How it connects
 
+Approval cards supply the checked results, and the approval store alone can send or check a
+decision.
+
 [Approval cards](../README.md) supply the results checked by the
 [approval store](../../../../../../state/tools/approvals/README.md).
 Only the store can send or check a decision.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the reply certain?"} -->|Yes| yesPath["Show the saved result"]
+  decision -->|No| noPath["Offer a status check"]
+```
+
+- An uncertain reply leads to a status check through the containing screen.
+- Keyboard focus moves to a usable control whenever the card changes.
 
 ## How to run or test it
 

@@ -1,8 +1,14 @@
 # Conversation recipients
 
-Choose who should receive a new message. The sender can add colleagues
-one at a time or review everyone in one group. Choosing the audience does
-not create a conversation. Sending the first message does.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Conversations](../README.md) › Conversation recipients
+
+**Starting a colleague chat**
+
+Search for colleagues → **Review the recipients** → Send the first message
+
+Before writing to several people, a sender needs to be sure who will read the message. This
+picker lets them add colleagues one at a time or choose one group and review its members.
+The conversation begins only when the first message is sent.
 
 ## What it is responsible for
 
@@ -20,6 +26,9 @@ one at a time leaves room for the sender by allowing up to 96 others.
 
 ## How it connects
 
+Direct chat supplies the colleague search and receives the reviewed list, then the server
+checks that a chosen group is still current before accepting the message.
+
 [Direct chat](../direct/direct-chat.component.ts) supplies the colleague search
 and receives the reviewed selection. Server checks that the group is still current
 before it accepts the first message.
@@ -27,6 +36,16 @@ before it accepts the first message.
 of groups and the members the sender can review. The store ignores a reply
 when the sender has chosen another group. A failed group lookup leaves
 individual selection available. Closing the picker cancels outstanding reads.
+
+### Business logic
+
+- Each person appears once, and a full list is offered when more than three names are
+  selected.
+- A group can have up to 97 people including the sender, so individual selection allows up
+  to 96 others.
+- If a group lookup fails, the sender can still choose people individually.
+- Choosing another group means replies about the earlier one are ignored, and closing the
+  picker cancels unfinished reads.
 
 ## How to run or test it
 

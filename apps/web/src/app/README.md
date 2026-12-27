@@ -1,6 +1,14 @@
 # Website pages
 
-This folder brings together the pages people see in OpenCrane. It chooses the page for the current address and places organisation and personal settings inside their shared menus.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website startup and styles](../README.md) › Website pages
+
+**Using OpenCrane in a browser**
+
+Open a link or go back → **Check setup and choose the page** → Use chat or settings
+
+A person may arrive to sign in, finish the welcome survey or return to a conversation. This
+folder picks the right page for the address they opened. It also places personal and
+organisation settings inside their shared menus.
 
 ## What it is responsible for
 
@@ -22,6 +30,9 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 
 ## How it connects
 
+The website's startup code opens this part of the app. Choosing a page does not grant
+access, because the Server makes its own access checks when the pages send requests.
+
 [The website entry point](../main.ts) starts this part of the app.
 [Navigation](../../state/navigation/README.md) closes the previous page on
 a history change and checks setup before opening a workspace address.
@@ -38,6 +49,13 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 | Reuse page behaviour | [Core services](core/README.md), [controls and styles](elements/README.md), [dialogs](elements/dialogs/README.md), [status messages](elements/status/README.md) |
 
 [Website startup](../README.md) explains how Angular loads the first page.
+
+### Business logic
+
+- Setup is checked before a workspace address opens, and the check stops if the person
+  leaves.
+- A member waiting for a model after approval can still use colleague messages.
+- Missing or unfinished pages show a clear message.
 
 ## How to run or test it
 

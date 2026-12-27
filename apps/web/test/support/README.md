@@ -1,7 +1,15 @@
 # Website test helpers
 
-Use a real Angular screen with controlled requests, replies and browser behaviour.
-A scenario can check the page while someone is waiting and again after a reply arrives.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website and browser tests](../README.md) › Website test helpers
+
+**Checking the website**
+
+Mount a real screen → **Control its replies and timing** → Check what the person sees
+
+A page has to make sense while someone is waiting as well as after a reply arrives. These
+helpers let a test hold a reply, move a timer or simulate browser behaviour without starting
+Server. When a test using them fails, the screen or its store may have handled that moment
+incorrectly.
 
 ## What it is responsible for
 
@@ -19,6 +27,9 @@ a component, control a timer or supply a reply without starting Server.
 - [Tools](tools/README.md) covers installation, publication and personal access.
 
 ## How it connects
+
+Component and store tests import each helper directly and use its controlled replies with
+the website's real stores.
 
 Import each helper directly. [Host elements](fixture-element.ts) and
 [dialogs](dialog-fixture.ts) provide browser checks shared across features.

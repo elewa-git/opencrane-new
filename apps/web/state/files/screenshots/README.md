@@ -1,7 +1,14 @@
 # Saving a screenshot
 
-When a member captures an assistant’s screen, the website needs to tell
-a new save from a repeat of the same request.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation file requests](../README.md) › Saving a screenshot
+
+**Capturing an assistant's screen**
+
+Press capture → **Confirm the save** → Find it in Files
+
+A member can save a picture of what an assistant is showing on its screen. If the connection
+drops, they cannot tell whether the picture was saved. The website keeps the original
+request and asks them to check Files before trying again.
 
 ## What it is responsible for
 
@@ -17,9 +24,17 @@ which actions are available after a refusal or an uncertain reply.
 
 ## How it connects
 
+The live view shows the capture status, and the Files panel checks that the result belongs
+to the current conversation.
+
 The [workspace file store](../workspace/README.md) checks the current
 conversation. The [live view](../../../src/app/features/computers/live-view/README.md)
 shows the status. Only the saved screenshot provides a capture time.
+
+### Business logic
+
+- A missing reply keeps its original reference until the member has checked Files.
+- Leaving the conversation discards any late reply.
 
 ## How to run or test it
 

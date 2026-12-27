@@ -1,7 +1,15 @@
 # Website and browser tests
 
-These tests check how the website behaves across pages and how the browser
-loads shared files such as the tab icon.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Web](../README.md) › Website and browser tests
+
+**Checking the website**
+
+Change the website → **Test it across pages** → Find the affected journey
+
+Some faults only appear when pages, shared files and a browser work together. These tests
+cover journeys such as reading a private reply, along with the shared theme and tab icon. A
+failure can mean that a journey is broken, a shared file is wrong or a private reply is
+visible to the wrong person.
 
 ## What it is responsible for
 
@@ -26,6 +34,9 @@ Individual Angular components keep their specs alongside the component.
 - [Support](support/README.md) supplies controlled replies and workspace setup.
 
 ## How it connects
+
+Developers use the results to find faults that span pages, while tests for individual
+components stay beside those components.
 
 The [pages](../src/app/README.md) own the interaction. The
 [website guide](../README.md) explains how to build the application for a

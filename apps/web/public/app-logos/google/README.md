@@ -1,6 +1,13 @@
 # Google app logos
 
-Show Google, Drive, Gmail and Google Calendar in My tools.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Public files](../../README.md) › [App logos](../README.md) › Google app logos
+
+**Finding an app in My tools**
+
+Open My tools → **Spot the Gmail or Drive logo** → Choose the app
+
+Google's apps have similar names, so a familiar mark helps someone tell Gmail from Google
+Calendar. This folder supplies the logos for Google, Drive, Gmail and Google Calendar.
 
 ## What it is responsible for
 
@@ -18,9 +25,17 @@ See the [SVGL licence](../svgl-licence.txt) for these files.
 
 ## How it connects
 
+The app catalogue names the icon it needs, and the logo component loads it from the
+website's shared logo address.
+
 The [Angular build](../../../angular.json) places these files directly in
 `/app-logos/`. The [logo component](../../../src/app/features/tools/elements/app-logo.component.ts)
 uses the same public address regardless of the source folder.
+
+### Business logic
+
+- The icons keep their original colours and the filenames that existing links expect.
+- The SVGL licence covers these files.
 
 ## How to run or test it
 

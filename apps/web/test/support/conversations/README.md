@@ -1,6 +1,14 @@
 # Conversation test messages and receipts
 
-Check that a conversation sends the intended message, file or read position.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website and browser tests](../../README.md) › [Website test helpers](../README.md) › Conversation test messages and receipts
+
+**Checking conversations**
+
+Capture a browser request → **Validate its message or file** → Return a receipt or refusal
+
+A conversation test needs to know that the right message, file or read position was sent.
+These helpers check the request before supplying a simulated receipt or refusal. A failure
+can mean that the browser sent the wrong details or handled the reply incorrectly.
 
 ## What it is responsible for
 
@@ -18,6 +26,9 @@ colleague chats and assistant sessions send messages with these fields.
 - [Assistant sessions](workspace/README.md) exercise chat controls and socket updates.
 
 ## How it connects
+
+The conversation store tests use these responses to check saved changes and lost replies in
+colleague chats and assistant sessions.
 
 The [conversation stores](../../../state/conversations/README.md) use these
 responses when testing saved changes and lost replies. The helpers use Protocol to

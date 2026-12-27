@@ -1,8 +1,14 @@
 # Managing ownership
 
-Owners appoint someone else by member ID or choose to step down. An
-appointment keeps the person who made it as an owner. Stepping down is
-a separate decision and the organisation must keep at least one owner.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [People and groups](../README.md) › Managing ownership
+
+**Changing who owns an organisation**
+
+Review the current owners → **Appoint an owner or step down** → Check the updated owner list
+
+An organisation always needs someone responsible for it. This page lets an owner appoint
+another person or give up their own ownership. Each choice has its own review because
+appointing someone leaves the current owner in place.
 
 ## What it is responsible for
 
@@ -19,6 +25,8 @@ a separate decision and the organisation must keep at least one owner.
 
 ## How it connects
 
+Owners reach it from the directory, and Server checks each change before it takes effect.
+
 The [focus store](../../../../../state/people/dialogs/README.md) keeps the button for
 the current review. Cancelling returns there. If a step-down removes the controls,
 the screen focuses the owner list heading.
@@ -28,6 +36,18 @@ The [directory](../directory/README.md) links to this page. The
 replies using [Protocol](../../../../../../../libs/protocol/people/ownership/README.md).
 [Server](../../../../../../server/src/members/README.md) checks that the person
 being appointed is active and that an owner will remain after a step-down.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Will an owner remain?"} -->|Yes| yesPath["The step-down can proceed"]
+  decision -->|No| noPath["The step-down is refused"]
+```
+
+- The person being appointed must be an active member.
+- An owner can step down only if at least one owner will remain.
+- An uncertain request is checked by its original reference and is never sent again.
 
 ## How to run or test it
 

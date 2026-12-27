@@ -1,7 +1,14 @@
 # Conversation file requests
 
-The workspace, message cards and preview dialog use the same address for
-a file in a conversation. Server checks access on every request.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Conversation file requests
+
+**Sharing files in a conversation**
+
+Choose a file → **Save and track it** → Preview or download it
+
+People attach documents to a chat, capture an assistant's screen and open files the
+assistant has made. The website follows each file from the first request to the preview. If
+a reply goes missing, it keeps track of the original request to help avoid a second copy.
 
 ## What it is responsible for
 
@@ -60,11 +67,26 @@ as a download. An SVG image stays on Server's protected route.
 
 ## How it connects
 
+Message cards, the Files panel and the preview dialog share the same file address, and
+Server checks access each time it is used.
+
 [Chat](../../src/app/features/conversations/workspace/README.md) and the [preview dialog](../../src/app/features/files/preview/README.md)
 use the [file route](../../../server/src/files/README.md). A link identifies
 a file but gives the reader no extra permission. The store tells the dialog
 when to ask the workspace for a fresh access check. Server decides whether
 the member can still read the file.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did Server confirm the file?"} -->|Yes| yesPath["Show it in the conversation"]
+  decision -->|No| noPath["Check before repeating"]
+```
+
+- An upload keeps its request key until Server confirms the file.
+- A screenshot with a lost reply needs a fresh file list before the person can try again.
+- Previews stop reading after 20 MiB, and HTML stays out of the viewer.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Search the app registry
 
-An admin can find the public address of a remote tool server by name.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Tools](../../README.md) › [Add an integration](../README.md) › Search the app registry
+
+**Making an app available to assistants**
+
+Type an app's name → **Choose a matching address** → Review and submit the form
+
+An admin often knows an app's name without knowing its server address. This search lists
+matching apps with their versions and public addresses, then places the chosen address in
+the installation form.
 
 ## What it is responsible for
 
@@ -14,9 +22,16 @@ form. The admin must still review and submit the address.
 
 ## How it connects
 
+The setup page receives the chosen address, or a notice that access has ended.
+
 The [search store](../../../../../../state/tools/installation/registry-search.store.ts)
 checks results and cancels an older search when the name changes.
 [Setup](../setup/README.md) receives the address or a notice that access ended.
+
+### Business logic
+
+- Choosing a result registers nothing until the admin reviews and submits it.
+- Changing the name cancels the older search.
 
 ## How to run or test it
 

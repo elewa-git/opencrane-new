@@ -1,6 +1,14 @@
 # Models and providers
 
-This folder shows Models & providers, where owners and admins connect companies that run AI models. They can save a connection key, check it, choose models and control who may use them.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Models in the website](../README.md) › Models and providers
+
+**Setting up AI for an organisation**
+
+Save a provider key → **Check it and choose models** → Switch on member chat
+
+Assistants need a working connection to a company that runs AI models before they can answer
+anyone. On these pages, owners and admins save a provider key, check it, choose models and
+decide who may use them.
 
 ## What it is responsible for
 
@@ -51,6 +59,9 @@ changes keep setup open so the person can still check their original requests.
 
 ## How it connects
 
+The server stores the key, manages the checks and records permission changes. The welcome
+page checks the connection again before opening assistant chat.
+
 [Organisation](../../organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
 handles budgets. [Shared controls](../../../elements/README.md) supply fact cards.
 [Protocol](../../../../../../../libs/protocol/models/providers/README.md) checks provider replies.
@@ -60,6 +71,26 @@ and protected page details. [Detailed notes](../../../../../README.robot.md#mode
 explain confirmation and paging limits.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the connection ready?"} -->|Yes| yesPath["Allow chat default"]
+  decision -->|No| noPath["Point to missing check"]
+```
+
+- A free check shows whether a provider can be reached. A paid test of a model's answer
+  needs fresh consent each time, and an unknown result keeps further tests locked.
+- Models can be selected for OpenAI, while model selection is unavailable for Anthropic. An
+  admin can continue without saving any models.
+- The member-chat default needs a reachable connection, a model answer and an enabled chat
+  model. Its switch applies across the organisation, though each chat still needs access and
+  a budget.
+- Access is granted or removed for one person, group or assistant at a time. If a reply is
+  lost, the original request can be checked after a reload.
+- Removing a saved model requires a check of its existing uses and a separate review. A
+  failed or unavailable check cannot allow removal.
 
 ## How to run or test it
 

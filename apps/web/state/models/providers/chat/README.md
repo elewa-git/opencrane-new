@@ -1,6 +1,14 @@
 # Provider for member chats
 
-Track which connection supplies the default model and whether new calls can start.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website state](../../../README.md) › [Model use in the browser](../../README.md) › [Which models a connection enables](../README.md) › Provider for member chats
+
+**Setting up AI models**
+
+Connect a provider → **Choose the chat default** → Start or pause new calls
+
+Members' chats need a default model, and one provider connection has to supply it. An
+administrator can change that choice or pause new calls. The website also shows when an
+earlier change is still waiting for an answer.
 
 ## What it is responsible for
 
@@ -14,10 +22,24 @@ distinguish changing the default from pausing new calls.
 
 ## How it connects
 
+The provider controls show the choices and send the selected change for that connection.
+
 The [provider
 controls](../../../../src/app/features/models/providers/chat/provider-chat.component.ts) show
 these choices. The [request functions](../requests/README.md) submit the command for the
 selected provider.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is an earlier change unresolved?"} -->|Yes| yesPath["Check its result"]
+  decision -->|No| noPath["Offer the switch"]
+```
+
+- Changing the default is a separate choice from pausing new calls.
+- Every change carries the current versions of the chat setting and the provider.
+- An unresolved change must be checked before another switch is offered.
 
 ## How to run or test it
 

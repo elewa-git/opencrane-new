@@ -1,6 +1,48 @@
 # Personal settings
 
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › Personal settings
+
+**Managing personal settings**
+
+Sign in to OpenCrane → **Check account and budget** → Connect personal tools
+
 ## What this is
+
+Someone who has just joined needs to know which groups they belong to, how much they can
+spend and whether they have an assistant. The Account page gathers those details and offers
+the next welcome step. Its menu also leads to the apps the person can connect.
+
+## Where it fits
+
+Members open these pages from the website menu, then use what they find to finish setup,
+choose a payment source for private chat or fix a tool permission.
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
+  settings -->|opens| state["Account stores"]
+  state -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
+  settings -->|opens| personal["My tools and saved connections"]
+  personal -->|checks the account and saves permissions| server
+  settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
+  settings -->|links to| welcome["welcome<br/>survey and persona"]
+  settings -.->|uses| ui["ui<br/>shared controls"]
+```
+
+### Business logic
+
+- The organisation pays by default. When the operator has enabled sign-in, a member can link
+  their own ChatGPT subscription and choose a model that uses it in private chat, if the
+  plan is available there.
+- The monthly budget appears in euros and updates as charges arrive, while providers set
+  their own separate limits.
+- Private details disappear when access ends, and a failed read offers a retry.
+- My tools stays available to people who never requested an assistant. They can find an app,
+  ask for one or change a saved permission.
+- Sign-in details are read-only, and account editing and preferences are not available yet.
+
+<details>
+<summary>Technical details</summary>
 
 This folder shows a person's Account page and settings menu. People
 can check their signed-in name and email, see their organisation role and groups,
@@ -15,8 +57,6 @@ each reported plan limit remains, when it resets in their time zone and whether
 manual resets are available. OpenCrane does not read the local Codex
 app. People can open ChatGPT to check their usage if a reading is missing.
 
-## Where it fits
-
 The [Account page](profile/account-screen.component.ts) opens a [store for each visit](../../../../state/account/README.md).
 It checks the signed-in identity before opening the [budget and ChatGPT controls](elements/README.md).
 The menu links to the apps the organisation has added.
@@ -25,17 +65,7 @@ or Block for a tool, read an Allow saved in chat, and request an add-on.
 [Personal connections](../tools/personal/README.md) provide the
 forms for sign-in, keys, assistant choices and tool permissions.
 
-```mermaid
-flowchart LR
-  web["apps/web<br/>personal screens"] -->|opens| settings["settings<br/>account and menu"]
-  settings -->|opens| state["Account stores"]
-  state -->|reads account, budget and plan limits| server["apps/server<br/>account and tools"]
-  settings -->|opens| personal["My tools and saved connections"]
-  personal -->|checks the account and saves permissions| server
-  settings -->|opens usage for a linked account| chatgpt["ChatGPT"]
-  settings -->|links to| welcome["welcome<br/>survey and persona"]
-  settings -.->|uses| ui["ui<br/>shared controls"]
-```
+</details>
 
 ## What it is responsible for
 

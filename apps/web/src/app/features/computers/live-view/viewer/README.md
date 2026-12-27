@@ -1,7 +1,14 @@
 # Displaying a computer screen
 
-The live view opens a read-only desktop through noVNC, a browser library
-that displays remote screens.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Computers](../../README.md) › [Live view](../README.md) › Displaying a computer screen
+
+**Watching an assistant work**
+
+Request the live view → **Load the screen viewer** → Receive desktop pictures
+
+Someone watching an assistant's desktop in a web page needs a viewer that can display a
+remote screen. OpenCrane uses a browser library called noVNC for this. The website can scale
+the picture or disconnect, and development and production versions use the same viewer.
 
 ## What it is responsible for
 
@@ -16,9 +23,17 @@ the website uses.
 
 ## How it connects
 
+The live view dialog loads this viewer when someone asks to watch, and the viewing store
+passes it pictures after checking access.
+
 The [dialog](../live-view.component.ts) loads the viewer when requested.
 The [viewing store](../../../../../../state/computers/live-view/README.md)
 checks access and handles the incoming pictures.
+
+### Business logic
+
+- Loading the viewer does not give someone access. A separate check decides whether each
+  picture may be shown.
 
 ## How to run or test it
 

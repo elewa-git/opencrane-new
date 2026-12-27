@@ -1,8 +1,14 @@
 # Memory
 
-This folder shows the Memory panel inside a chat session. People can search saved facts
-they may read, inspect their sources, remember a fact, correct it and forget one of their
-own facts.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › Memory
+
+**Managing what an assistant remembers**
+
+Open a chat session → **Find and review a fact** → Correct or forget it
+
+An assistant may rely on a saved fact that is out of date or no longer wanted. The Memory
+panel lets people search the facts they may read, see where they came from and add new ones.
+They can also correct a fact or forget one of their own.
 
 ## What it is responsible for
 
@@ -30,6 +36,9 @@ unavailable message. Refused access and other errors appear straight away.
 
 ## How it connects
 
+Chat supplies the current session, and the server decides which facts the person may read or
+change.
+
 [Chat](../conversations/workspace/README.md) supplies the current session context.
 The [Memory stores](../../../../state/memory/README.md) own each visit and its
 requests. They clear the previous person's data before reading another scope.
@@ -41,6 +50,28 @@ the selector and the labels on saved facts.
 Undo and group or assistant-notes editing and forgetting have no controls here.
 
 Browse [all website pages and shared controls](../../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is removal confirmed?"} -->|Yes| yesPath["Hide the fact"]
+  decision -->|No| noPath["Keep request for checking"]
+```
+
+- While membership permissions are being applied, the panel retries reads for up to 30
+  seconds before showing the unavailable message. Refused access and other errors appear
+  straight away.
+- After a correction is saved, Edit and Forget stay disabled while the panel waits briefly
+  for it to appear. A failed read can be refreshed without repeating the correction.
+- A forgotten fact is hidden once removal is confirmed. The panel then shows whether cleanup
+  is pending, complete or unavailable.
+- Requests with an uncertain result stay available for checking, even after another fact is
+  opened.
+- Drafts and protected details are cleared when access, the selected scope or the person
+  changes.
+- This panel has no undo button. It also has no controls for editing or forgetting group
+  facts or assistant notes.
 
 ## How to run or test it
 

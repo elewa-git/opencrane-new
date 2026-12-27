@@ -1,6 +1,14 @@
 # Live view
 
-This folder lets someone watch the assistant's [computer](../../../../../../../GLOSSARY.md#computer) from the chat workspace. The view is read-only. It shows the desktop without letting the person type, click or use the clipboard there.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Computers](../README.md) › Live view
+
+**Watching an assistant work**
+
+Choose to watch → **See the live desktop** → Save a screenshot
+
+A person waiting for an assistant to finish a task can watch its desktop as the work
+happens. The view opens from chat and shows the screen at full size or fitted to the window.
+Typing, clicking and clipboard use are unavailable there.
 
 ## What it is responsible for
 
@@ -20,6 +28,9 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 
 ## How it connects
 
+Chat opens this viewer for current participants with read access and handles any screenshot
+they ask to save.
+
 [Chat](../../conversations/workspace/README.md) opens the viewer and handles screenshot saving.
 The [capture state](../../../../../state/files/screenshots/README.md) tells both
 the chat and the viewer when a retry is safe.
@@ -28,6 +39,28 @@ the chat and the viewer when a retry is safe.
 participants with read access. Losing chat access closes the view within two seconds.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the person still have access?"} -->|Yes| yesPath["Keep showing the desktop"]
+  decision -->|No| noPath["Hide and close the view"]
+```
+
+- The view shows the whole desktop, so private information open there may be visible.
+- The picture disappears when permission expires, and losing chat access closes the view
+  within two seconds.
+- Connecting, viewing, disconnected and access-changed states each tell the person what is
+  happening.
+- A screenshot can be retried only when the saved capture state shows that it is safe.
+
+<details>
+<summary>Technical details</summary>
+
+This folder lets someone watch the assistant's [computer](../../../../../../../GLOSSARY.md#computer) from the chat workspace. The view is read-only. It shows the desktop without letting the person type, click or use the clipboard there.
+
+</details>
 
 ## How to run or test it
 

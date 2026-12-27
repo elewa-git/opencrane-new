@@ -1,6 +1,15 @@
 # Conversation tests
 
-Check how a member starts, reads and stops a chat, including private replies.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website and browser tests](../README.md) › Conversation tests
+
+**Checking the website**
+
+Prepare saved chat rows → **Replay and use the conversation** → Compare what members see
+
+A chat should look the same after a reload, and a private reply should reach only the right
+reader. These tests check how members start, read and stop a chat. A failure could mean a
+changed transcript, an incorrect outgoing message or a private reply shown to the wrong
+member.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ Chromium so the ordinary test jobs need no browser.
 - [Private replies](private-reply-browser.test.ts) check what two members can read.
 
 ## How it connects
+
+The ordinary test jobs run the checks that need no browser, while the Chromium job runs the
+browser journeys separately.
 
 The [transcript](../../state/conversations/turns/chat-state.ts) builds the rows a
 member sees. The [workspace fixtures](../support/conversations/workspace/README.md)

@@ -1,8 +1,14 @@
 # Website state
 
-The website keeps drafts, requests and the results a person sees in the browser.
-A store is a TypeScript class that holds this state for a screen or workflow.
-Angular signals tell the screen when a value changes.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Web](../README.md) › Website state
+
+**Using OpenCrane in the browser**
+
+Take an action on screen → **Track the draft or request** → Show the confirmed result
+
+When someone types a message, edits a survey answer or changes a colleague's access, the
+website has to remember what they did and what came back. It keeps unfinished work apart
+from answers the server has confirmed, so a draft is not mistaken for a saved change.
 
 ## What it is responsible for
 
@@ -88,11 +94,30 @@ requests from members and the settings an administrator can change.
 
 ## How it connects
 
+Each screen passes a person's actions to its own store and displays the values that come
+back.
+
 A screen passes a person's actions to its store and reads back the resulting
 values. Closing the page discards temporary state. Only Server can confirm a
 saved answer. For example, a late reply may suggest an account name after
 the person has already typed a different one. The survey keeps the typed
 name. The [Web guide](../README.md) explains where the data comes from.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are content and access both current?"} -->|Yes| yesPath["The change is shown as complete"]
+  decision -->|No| noPath["Its progress still needs checking"]
+```
+
+- Only the server can confirm that something was saved.
+- A change affecting both content and access counts as complete only when both are reported
+  as current.
+- Saved actions appear in UTC so shared records agree, while brief notices use the reader's
+  local clock.
+- Messages about claims, provider status and grants use familiar wording instead of showing
+  an unknown server code.
 
 ## How to run or test it
 

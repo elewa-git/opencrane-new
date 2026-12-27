@@ -1,8 +1,14 @@
 # Memory requests and saved facts
 
-A person can search the facts they are allowed to read, check where a fact
-came from and save a fact. These helpers run in the browser while the
-[Memory panel](../../src/app/features/memory/README.md) is open.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Memory requests and saved facts
+
+**Using saved facts**
+
+Choose a collection → **Search or save facts** → Correct or forget one
+
+A person may want to see what has been remembered, check where a fact came from or add a new
+one. The website supports those tasks while the Memory panel is open. Reading a fact does
+not mean the person may also change it.
 
 ## What it is responsible for
 
@@ -46,6 +52,9 @@ scope cancels pending keyboard actions as well as the previous requests.
 
 ## How it connects
 
+The Memory panel uses these checked results to fill its lists and forms, while Server
+decides which facts someone may read or change.
+
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
 facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/memory/reads/README.md)
 to check each reply, then compares the scope and fact ids with the request.
@@ -54,6 +63,29 @@ tell Web which sources can carry a label or link.
 The panel store holds one visit in memory. When the requester changes or
 loses access, it cancels pending reads and clears the draft and search.
 No fact text goes into browser storage.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is access allowed?"} -->|Yes| yesPath["Show the readable facts"]
+  decision -->|No| noPath["Stop and clear details"]
+```
+
+- Changing collection discards late replies from the previous one.
+- If permissions are still being applied, the panel waits briefly and stops as soon as
+  access is refused.
+- A lost save reply can be checked without creating another fact.
+- Losing access clears protected details from the panel.
+
+<details>
+<summary>Technical details</summary>
+
+A person can search the facts they are allowed to read, check where a fact
+came from and save a fact. These helpers run in the browser while the
+[Memory panel](../../src/app/features/memory/README.md) is open.
+
+</details>
 
 ## How to run or test it
 

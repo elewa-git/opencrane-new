@@ -1,7 +1,14 @@
 # Files in the current conversation
 
-The Files panel shows attachments for one conversation. The sender of an
-upload can have different choices from another participant.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation file requests](../README.md) › Files in the current conversation
+
+**Finding files in a conversation**
+
+Open a conversation → **List its files** → Preview or download one
+
+A busy chat can hold uploads, screenshots and files made by an assistant. The Files panel
+gathers those belonging to the open conversation. Someone who uploaded a file may have
+different choices from another participant.
 
 ## What it is responsible for
 
@@ -16,9 +23,23 @@ it can read and how to ask for a refresh.
 
 ## How it connects
 
+The conversation workspace supplies the current chat and its saved evidence, which the panel
+uses to decide what to show and when to ask for a refresh.
+
 The [workspace](../../../src/app/features/conversations/workspace/README.md)
 supplies the session. Server checks every request again, including downloads
 made from an older page.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was the missing screenshot saved?"} -->|Yes| yesPath["Show the saved file"]
+  decision -->|No| noPath["Offer a repeat"]
+```
+
+- When a screenshot reply goes missing, the panel looks for a saved copy before offering a
+  repeat.
 
 ## How to run or test it
 

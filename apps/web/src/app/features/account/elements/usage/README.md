@@ -1,7 +1,14 @@
 # ChatGPT plan usage
 
-Account and private chat show the same remaining percentages and local
-reset times for the member’s ChatGPT plan.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Personal settings](../../README.md) › [Personal account controls](../README.md) › ChatGPT plan usage
+
+**Using a personal ChatGPT plan**
+
+Link a ChatGPT account → **Check what remains** → Choose when to continue
+
+Someone halfway through a task may need to know whether their ChatGPT plan has room for
+more. This display shows the percentage left in each reported window, the reset time in
+their local time zone and any manual resets.
 
 ## What it is responsible for
 
@@ -15,9 +22,18 @@ The [template](plan-usage.component.html) gives each window its own label.
 
 ## How it connects
 
+Account and private chat show the same figures, so a member sees consistent limits in both
+places.
+
 The [plan expiry check](../../../../../../state/account/plan/current-plan-usage.ts)
 removes expired readings first. The [connection card](../connection/README.md)
 supplies the current values on the account page.
+
+### Business logic
+
+- Each window has its own label because a plan can report more than one limit.
+- Expired readings are removed, even when a window closes while the page is open.
+- A missing reading says nothing about how much quota the member has left.
 
 ## How to run or test it
 

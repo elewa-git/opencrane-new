@@ -1,9 +1,15 @@
 # Direct and group chat
 
-Open `/workspace/direct` to talk with a colleague or a group. Choose who
-can see the first message, review the list and send it. Sending creates
-the conversation. Saved means Server recorded the message. It does not
-confirm delivery to another person.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Conversations](../README.md) › Direct and group chat
+
+**Talking with colleagues**
+
+Choose the recipients → **Send the first message** → Follow the replies
+
+Colleagues often need to discuss something together before anyone asks an assistant for
+help. This screen lets a member choose people, check who will see the message and start the
+chat by sending it. A saved message has been recorded, which gives no proof that someone
+else received it.
 
 ## What it is responsible for
 
@@ -54,6 +60,9 @@ group and initially includes people who could read the source message.
 
 ## How it connects
 
+Members open this screen for human chats, and can also ask a shared assistant to work on
+their own saved group message after reviewing the audience and paying group.
+
 [The app](../../../navigation/app-page.component.ts) opens this screen for human chats.
 [The picker](../recipients/README.md) returns the reviewed recipients. The
 [conversation controls](../elements/README.md) supply the message box and close
@@ -62,6 +71,34 @@ delivers updates to the current chat. Only saved messages from the current
 join remain visible if a person leaves and rejoins. A newer live message
 stays visible when an earlier read finishes for the same join. Losing access clears
 protected content and moves focus to the notice.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the send result known?"} -->|Yes| yesPath["Continue the chat"]
+  decision -->|No| noPath["Check the original request"]
+```
+
+- Sending to more than three recipients needs a full review first.
+- The creator can add or remove people and stays in the group, while other participants can
+  leave.
+- Later changes to a company group leave existing chats as they are. If membership changes
+  before the first send, the sender must choose the group and review it again.
+- When a reply is lost, the original request is kept for a status check and switching chats
+  stays blocked until it can be checked.
+- Losing access clears protected content, and someone who rejoins sees only saved messages
+  from their current join.
+
+<details>
+<summary>Technical details</summary>
+
+Open `/workspace/direct` to talk with a colleague or a group. Choose who
+can see the first message, review the list and send it. Sending creates
+the conversation. Saved means Server recorded the message. It does not
+confirm delivery to another person.
+
+</details>
 
 ## How to run or test it
 

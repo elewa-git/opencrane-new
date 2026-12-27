@@ -1,8 +1,14 @@
 # Tool approvals in a conversation
 
-When an assistant needs permission to use a tool, everyone in the conversation
-can read what it wants to do. Only the requester can approve or deny it.
-The decision applies to the action shown on the card.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Tool approvals in a conversation
+
+**Approving an assistant's action**
+
+The assistant asks to use a tool → **The requester approves or denies it** → The conversation shows the outcome
+
+An assistant sometimes needs permission before it acts through a tool. A card in the
+conversation shows what it wants to do, any missing details and the likely consequences. The
+requester can then decide on that particular action.
 
 ## What it is responsible for
 
@@ -24,11 +30,21 @@ and displays its latest checked results.
 
 ## How it connects
 
+Chat displays the card, Server records the choice and the assistant runs an authorised call
+through the Agent Gateway.
+
 [Chat](../../conversations/workspace/README.md) supplies the conversation, viewer and stopped
 turns. [Approval state](../../../../../state/tools/approvals/README.md) decides
 when the requester needs to act again. [Server](../../../../../../server/src/chat/README.md)
 checks access and records the choice. The assistant runs an authorised call
 through the Agent Gateway. The browser sends no tool calls.
+
+### Business logic
+
+- Everyone in the conversation can read the request, but only the requester can decide.
+- The decision covers only the action shown on the card.
+- Controls stay locked until Server confirms the result, and a status check never sends the
+  decision again.
 
 ## How to run or test it
 

@@ -1,6 +1,13 @@
 # Workspace entry
 
-Check where a member can continue when they open a workspace address.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Opening a page](../README.md) › Workspace entry
+
+**Entering the workspace**
+
+Open a workspace address → **Check welcome progress** → Continue where permitted
+
+A member may follow a workspace link before their welcome setup is complete. This part waits
+for the saved step before showing the workspace, then works out where they can continue.
 
 ## What it is responsible for
 
@@ -19,10 +26,23 @@ retries, refused requests and navigation during a check.
 
 ## How it connects
 
+The page reads the result to show a waiting, retry or open state.
+
 [The page](../../../src/app/navigation/app-page.component.ts) reads the signals.
 [Onboarding](../../onboarding/README.md#entry-after-sign-in) reads the saved
 progress through the member's browser session. Each destination still checks
 its own permissions.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Waiting for a model?"} -->|Yes| yesPath["Allow direct conversations"]
+  decision -->|No| noPath["Follow the saved step"]
+```
+
+- Someone waiting for a model can still open a direct conversation.
+- Leaving the page cancels the check, so a delayed reply cannot redirect another page.
 
 ## How to run or test it
 

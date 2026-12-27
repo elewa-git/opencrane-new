@@ -1,6 +1,14 @@
 # Assistant session navigation
 
-Find a shared or personal session, open a new draft or reach the current account.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Conversations](../../README.md) › [Assistant workspace](../README.md) › Assistant session navigation
+
+**Working with an assistant**
+
+Enter the workspace → **Find or start a session** → Continue the conversation
+
+Someone with several chats needs a quick way back to the right one. This menu lists shared
+and personal sessions, opens a new draft and leads to the current account on both desktop
+and phone.
 
 ## What it is responsible for
 
@@ -17,9 +25,18 @@ only one place while the menu is open. Keep search and keyboard focus in the wor
 
 ## How it connects
 
+When someone selects a row, the menu tells the workspace which session to open and leaves
+the connection to it.
+
 Read the [chat session](../../../../../../state/conversations/session/chat-session.store.ts)
 provided by the [workspace](../workspace.component.ts). Selecting a row sends its identifier
 back to the workspace. The menu never starts another connection.
+
+### Business logic
+
+- Account controls appear in only one place while the phone menu is open.
+- If the session list fails to load, the member can try again.
+- Keyboard shortcuts leave an open dialog in charge of what the person types.
 
 ## How to run or test it
 

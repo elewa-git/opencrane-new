@@ -1,6 +1,13 @@
 # The assistant workspace panel
 
-Keep the selected tab and visible tool details with the current session.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › The assistant workspace panel
+
+**Following an assistant's work**
+
+Open an assistant chat → **Inspect a tab or tool** → Return to the message box
+
+While an assistant works, a member may open a side panel to look at its tools or preview a
+file. This part remembers the open tab, the visible details and the place to return to.
 
 ## What it is responsible for
 
@@ -17,9 +24,23 @@ The [workspace types](workspace.types.ts) describe the required session data.
 
 ## How it connects
 
+The workspace supplies the current chat, and the panel controls handle the keyboard and
+return focus after a selection.
+
 The [workspace](../../../src/app/features/conversations/workspace/README.md)
 supplies its current chat. The [panel controls](../../../src/app/features/conversations/workspace/panel/README.md)
 handle keyboard events and return focus after a selection.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the conversation change?"} -->|Yes| yesPath["Close protected details"]
+  decision -->|No| noPath["Keep the current view"]
+```
+
+- The panel chosen on a wide screen is remembered when the screen narrows.
+- Late activity replies for the previous session are discarded.
 
 ## How to run or test it
 

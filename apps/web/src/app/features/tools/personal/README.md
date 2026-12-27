@@ -1,8 +1,14 @@
 # Personal connections
 
-From My tools, a member opens an app to connect their own account, choose
-which assistants can use it and review the rules for that app’s tools.
-A successful account check alone gives an assistant no new permission.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Personal connections
+
+**Using your own account with an assistant**
+
+Find an app in My tools → **Connect and check your account** → Choose assistants and tool rules
+
+A member may want an assistant to work with an app that needs the member's own account. My
+tools lets them find that app, connect the account and decide which assistants may use it.
+They can also ask for a missing app or arrive from a link in chat.
 
 ## What it is responsible for
 
@@ -28,6 +34,31 @@ A successful account check alone gives an assistant no new permission.
 
 ## How it connects
 
+Personal settings links to My tools, while the notice in chat opens the right app and keeps
+any draft message.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the member chosen this assistant?"} -->|Yes| yesPath["Tool rules still apply"]
+  decision -->|No| noPath["The account stays unavailable to it"]
+```
+
+- A successful account check alone gives an assistant no new permission, so the member must
+  choose assistants separately.
+- Before a sign-in continues, the member sees where they are going and which permissions the
+  app requests.
+- A typed key is cleared before the request is sent, and only a checked account appears on
+  return.
+- If a reply is lost, the page checks the original request by its reference without sending
+  the command again.
+- Members can save Ask or Block for a named tool, based on the last confirmed version of
+  their choice.
+
+<details>
+<summary>Technical details</summary>
+
 [Personal settings](../../account/README.md) links to My tools at
 `/account/tools`. The [catalogue store](../../../../../state/tools/personal/my-tools.store.ts)
 filters the apps for that member. The [connection store](../../../../../state/tools/personal/connections/tool-connections.store.ts)
@@ -48,6 +79,8 @@ checks which assistants the member can start. The
 keeps the saved choice for each tool.
 See the [key API](../../../../../../../docs/api/personal-keys.md) and
 [sign-in API](../../../../../../../docs/api/personal-oauth.md) for the server checks.
+
+</details>
 
 ## How to run or test it
 

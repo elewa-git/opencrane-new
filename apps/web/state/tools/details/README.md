@@ -1,6 +1,14 @@
 # Integration details and status
 
-Explain what is installed, connected and available for a particular integration.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Tool requests and drafts](../README.md) › Integration details and status
+
+**Managing an integration**
+
+Find it in the register → **Check its details and status** → Review tool changes
+
+An installed integration may still lack an account, an audience or a published set of tools.
+This part gathers those facts for one integration so an administrator can see what is ready
+and what to do next.
 
 ## What it is responsible for
 
@@ -19,6 +27,9 @@ The [page callbacks](integration-detail.types.ts) coordinate focus after a refus
 
 ## How it connects
 
+The detail page displays these facts and uses them, with the comparison and publication
+checks, before an administrator confirms tool changes.
+
 The [publication contract](../../../../../libs/protocol/tools/publication/README.md)
 names the results Server can confirm. Web keeps the current step of a
 review separately so a lost reply leaves the right action available.
@@ -27,6 +38,15 @@ the selected server. The [detail
 page](../../../src/app/features/tools/integrations/details/integration-detail.component.ts) displays
 these facts. It uses the [comparison](../comparison/README.md) and [publication
 checks](../publication/README.md) before confirming tool changes.
+
+### Business logic
+
+- The page checks the register before it looks up the selected tool server, then reads that
+  server before its policy.
+- Installation, connection, audience and publication are checked separately, because passing
+  one check does not give permission.
+- Earlier facts stay visible with their date after a failed refresh.
+- A lost reply keeps the current review step, leaving the right action available.
 
 ## How to run or test it
 

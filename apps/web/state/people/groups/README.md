@@ -1,6 +1,14 @@
 # Group membership
 
-Show one group and review additions or removals to its local membership.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [People state and requests](../README.md) › Group membership
+
+**Managing group access**
+
+Open a group → **Review a membership change** → See the updated members
+
+Adding or removing someone can change what they may use through a group. This part shows the
+group and lets an administrator review its local membership before making a change. It then
+follows the request until the member list catches up.
 
 ## What it is responsible for
 
@@ -17,9 +25,16 @@ distinguish a request that needs a status check from one the server refused.
 
 ## How it connects
 
+The group screen supplies the chosen group and displays the progress of its change.
+
 The [group screen](../../../src/app/features/people/groups/README.md) supplies a group ID.
 The panel uses [member search](../members/search/README.md). [Group
 requests](requests/README.md) check the outcome.
+
+### Business logic
+
+- Only one change can be in progress at a time.
+- Closing the search cancels queued searches and leaves the current change running.
 
 ## How to run or test it
 

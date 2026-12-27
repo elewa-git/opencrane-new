@@ -1,7 +1,14 @@
 # Private file previews
 
-A member can preview an attachment in chat. The browser releases local file
-data when the dialog closes, reloads or changes to another file.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation file requests](../README.md) › Private file previews
+
+**Reading a file in a conversation**
+
+Select an attachment → **Load a private preview** → Close or download it
+
+A member may want to read an attached PDF without leaving the chat. This part of the website
+loads the file and picks a suitable viewer. It releases the local copy when the dialog
+closes, reloads or moves to another file.
 
 ## What it is responsible for
 
@@ -16,9 +23,25 @@ handles retries for one card without changing the open preview.
 
 ## How it connects
 
+The preview dialog uses the result to show the file or a recovery action, while small images
+on message cards handle their own retries.
+
 The [dialog](../../../src/app/features/files/preview/README.md) uses the store.
 A [file address](../file-url.ts) identifies the requested file. Server checks
 whether the member may still open it.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May the member still open it?"} -->|Yes| yesPath["Show a suitable viewer"]
+  decision -->|No| noPath["Recheck workspace access"]
+```
+
+- Reading stops at 20 MiB.
+- HTML stays out of the viewer.
+- Server decides whether the member may still open the file, and the workspace is told when
+  to check access again.
 
 ## How to run or test it
 

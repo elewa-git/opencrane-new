@@ -1,6 +1,14 @@
 # Session tab contents
 
-Show saved files, tool activity or memory for the selected conversation.
+[OpenCrane](../../../../../../../../../README.md) › [Applications](../../../../../../../../README.md) › [Web](../../../../../../../README.md) › [Website startup and styles](../../../../../../README.md) › [Website pages](../../../../../README.md) › [Website features](../../../../README.md) › [Conversations](../../../README.md) › [Assistant workspace](../../README.md) › [Assistant side panel](../README.md) › Session tab contents
+
+**Following an assistant's work**
+
+Choose a panel tab → **View files, activity or memory** → Return to the transcript
+
+A member may need a saved file, a record of tool activity or a remembered fact while
+chatting. This part of the side panel shows whichever one they select, with the same
+contents on desktop and phone.
 
 ## What it is responsible for
 
@@ -15,8 +23,16 @@ file previews with the current session and hide its live view when the session c
 
 ## How it connects
 
+The workspace controls the selected tab and, on a phone, closes the drawer before showing a
+command in the transcript.
+
 The [workspace](../../workspace.component.ts) owns the selected tab and controls focus.
 The panel asks it to show a command in the transcript so the phone drawer closes first.
+
+### Business logic
+
+- Screenshots and file previews stay with the current session.
+- Closing the session hides its live view.
 
 ## How to run or test it
 

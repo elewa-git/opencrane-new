@@ -1,8 +1,14 @@
 # Direct and group chat
 
-Someone opening a colleague's message should see only the part of the
-conversation they can still read. When they reply, the screen needs to know
-whether Server saved their message.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › Direct and group chat
+
+**Talking with colleagues**
+
+Open a colleague's chat → **Read and reply** → Confirm the message was saved
+
+Someone opening a colleague's message should see only the part of the conversation they can
+still read. If the connection drops after they reply, the screen checks whether Server saved
+the message before offering another try.
 
 ## What it is responsible for
 
@@ -56,6 +62,9 @@ with the current conversation.
 
 ## How it connects
 
+The chat screen keeps the messages, drafts and people for one visit together and shows them
+to the member.
+
 The [chat screen](../../../src/app/features/conversations/direct/direct-chat.component.ts) gives each visit a
 socket. It handles focus, scrolling and the address. It reports when messages
 are visible so the page can use the same [read marker](../history/read-marker.store.ts)
@@ -65,6 +74,13 @@ The [retry helper](../../connection/reads/read-retry.ts) stops when the page clo
 The request helper sends a command once. When Server reports that it is still
 applying access, the sending store can try the same message again with its
 original id. A lost reply calls for a status check before another send.
+
+### Business logic
+
+- Someone who leaves and rejoins loses the earlier rows from view.
+- A lost reply is checked under its original id before anything is sent again.
+- Losing access clears protected content, and switching chats discards late results from the
+  previous one.
 
 ## How to run or test it
 

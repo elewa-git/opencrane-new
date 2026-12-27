@@ -1,6 +1,14 @@
 # Requests for an app
 
-Track requests for a missing app and decisions made by an administrator.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website state](../../../README.md) › [Tool requests and drafts](../../README.md) › [Integration register and requests](../README.md) › Requests for an app
+
+**Requesting a missing app**
+
+Ask for an app → **Record the administrator's decision** → See the linked app or refusal
+
+When an app is missing, a member can ask for it and an administrator can respond. This part
+tracks the request and the decision, so the member can see a reviewed app or the reason for
+a refusal.
 
 ## What it is responsible for
 
@@ -16,9 +24,17 @@ The [decision choices](addon-decision.types.ts) come from the checked request co
 
 ## How it connects
 
+The request panel passes in the form values, and saved replies are checked before the list
+is updated.
+
 The [request panel](../../../../src/app/features/tools/elements/requests/README.md) passes
 form values and focus controls. [Protocol](../../../../../../libs/protocol/tools/addons/README.md)
 checks the decision and the selected app reference.
+
+### Business logic
+
+- A member's requests stay separate from the organisation's queue.
+- The decision gives no additional tool permissions.
 
 ## How to run or test it
 

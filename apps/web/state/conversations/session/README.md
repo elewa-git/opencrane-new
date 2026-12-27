@@ -1,6 +1,13 @@
 # One assistant chat
 
-Keep the selected conversation, reply and draft together while the member visits the workspace.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › One assistant chat
+
+**Chatting with an assistant**
+
+Open the workspace → **Select a conversation** → Send and follow the reply
+
+During a visit, a member may switch chats, attach a file and wait for an answer. This part
+keeps the selected conversation, its draft and its reply together so that they stay matched.
 
 ## What it is responsible for
 
@@ -30,9 +37,17 @@ It measures how long the current assistant has been starting or reconnecting.
 
 ## How it connects
 
+The workspace provides one session store for each visit and shows what it holds.
+
 The [workspace](../../../src/app/features/conversations/workspace/README.md) provides one store
 per visit. [History](../history/README.md) follows saved messages. The [assignment](../personal/README.md)
 checks personal access. [Requests](../requests/README.md) check replies before they reach the store.
+
+### Business logic
+
+- The signed-in member is loaded before any saved session is selected.
+- A missing receipt is checked before a message is sent again.
+- Private data is cleared when access ends, even if an earlier read is unfinished.
 
 ## How to run or test it
 

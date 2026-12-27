@@ -1,6 +1,14 @@
 # People dialog checks
 
-Use the same keyboard interaction for member, group and ownership reviews.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website and browser tests](../README.md) › People dialog checks
+
+**Checking the website**
+
+Open a People review → **Cancel it with Escape** → Check where focus returns
+
+Someone using a keyboard needs to keep their place when a review opens and closes. These
+checks cover member, group and ownership reviews. A failure can mean that focus missed the
+review title on opening or did not return to the original button after Escape.
 
 ## What it is responsible for
 
@@ -13,6 +21,9 @@ button that opened it. Only the test supplies a visible button rectangle.
 before and after cancellation.
 
 ## How it connects
+
+The People tests supply a mounted screen and button, then use this shared check for actions
+that open a review. The test itself supplies the button's visible area.
 
 The [People tests](../../src/app/features/people/test/README.md) supply a mounted
 screen and the button. [Fixture elements](../support/fixture-element.ts) locate

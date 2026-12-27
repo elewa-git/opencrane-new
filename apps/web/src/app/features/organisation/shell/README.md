@@ -1,8 +1,14 @@
 # Organisation frame
 
-The frame surrounds each organisation page with the same menu. On a phone
-the member opens that menu from the header. The current page stays selected
-while they open a member, group or tool.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Organisation navigation](../README.md) › Organisation frame
+
+**Running an organisation**
+
+Open organisation settings → **Pick a page from the menu** → Work on that page
+
+Moving between members, groups and tools is easier when the menu stays the same. This frame
+surrounds every organisation page, with a sidebar on wide screens and a menu in the header
+on phones.
 
 ## What it is responsible for
 
@@ -20,6 +26,9 @@ and adapt it to organisation pages.
 
 ## How it connects
 
+Page selection supplies the current destination, and Overview reports which links to show
+after its first successful read.
+
 [Page selection](../../../navigation/app-page.component.ts) supplies the current destination.
 The [menu store](../../../../../state/organisation/organisation-shell.store.ts)
 keeps the [phone menu](../../../../../state/navigation/phone-menu.store.ts)
@@ -28,6 +37,17 @@ open only while the page offers destinations.
 route and which permission it needs. [Overview](../overview/README.md) reports
 the links to show after its first successful read. The server checks access
 again when the member opens a link.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does permission remain?"} -->|Yes| yesPath["Offer the destinations"]
+  decision -->|No| noPath["Close the phone menu"]
+```
+
+- Both menus offer the same destinations, and the current page stays selected.
+- The phone menu closes on a wider screen or when permission ends.
 
 ## How to run or test it
 

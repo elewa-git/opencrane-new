@@ -1,6 +1,13 @@
 # Personal assistant availability and private replies
 
-Check whether a member may use their assistant and keep private output on the current page.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › Personal assistant availability and private replies
+
+**Using a personal assistant**
+
+Select a plan → **Check the assistant is available** → Send and read privately
+
+Before sending a message, a member needs to know whether their assistant and chosen plan can
+be used. This part checks both and keeps private output on the current page only.
 
 ## What it is responsible for
 
@@ -17,12 +24,27 @@ The [private reply](private-reply.store.ts) holds the current assistant output f
 
 ## How it connects
 
+The assistant session uses the result to offer sending or show which account or service
+needs attention. Server still makes its own permission checks.
+
 The [session](../session/chat-session.store.ts) supplies the selected conversation, draft and turns.
 The assignment store owns the signed-in member, personal assistant, role and Memory settings.
 Other stores read those signals without being able to change them.
 The [connection](../../connection/README.md) delivers assignment and private output changes.
 The assignment store uses the [personal subscription](../../../../../libs/protocol/connection/socket/README.md)
 without asking for budget figures.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May the member use this plan?"} -->|Yes| yesPath["Continue with the other checks"]
+  decision -->|No| noPath["Explain the refusal"]
+```
+
+- The active plan is checked before each send.
+- A refused plan and disabled Memory each have their own explanation.
+- A private reply is dropped when the session closes, the member stops it or access changes.
 
 ## How to run or test it
 

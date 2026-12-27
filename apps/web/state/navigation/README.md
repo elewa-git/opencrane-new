@@ -1,8 +1,14 @@
 # Opening a page
 
-A browser can move between conversations, settings and sign-in without a full
-reload. Each address gets its own page, including its own check for unfinished
-welcome setup.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Opening a page
+
+**Moving around the website**
+
+Choose a link → **Check the welcome step** → Open the right page
+
+People move between conversations, settings and sign-in without a full reload. Each address
+therefore needs a fresh page and its own check for unfinished welcome setup. Leaving a page
+ends its private requests, so a late reply cannot redirect the next one.
 
 ## What it is responsible for
 
@@ -38,10 +44,23 @@ which destinations appear in the menu.
 
 ## How it connects
 
+The website matches the address to a screen, then uses the saved setup step to decide
+whether a workspace can open.
+
 The [website](../../src/app/README.md) matches the address to a screen.
 For workspace links the [entry request](../onboarding/README.md#entry-after-sign-in)
 checks the saved setup step. Someone waiting for a model after approving
 their persona can still message a colleague directly.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a saved setup step unfinished?"} -->|Yes| yesPath["The website may direct you to finish it"]
+  decision -->|No| noPath["Continue to the chosen page"]
+```
+
+- Organisation links depend on the viewer's role and permissions.
 
 ## How to run or test it
 

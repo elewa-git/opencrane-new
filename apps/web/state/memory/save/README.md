@@ -1,6 +1,14 @@
 # Saving a fact
 
-Keep a draft private until the member asks to remember it.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Memory requests and saved facts](../README.md) › Saving a fact
+
+**Adding to Memory**
+
+Write a draft → **Ask to remember it** → See the saved fact
+
+A member might want an assistant to remember a preference or a useful detail. The website
+keeps the draft private until they choose to save it. It checks the wording and audience
+before anything is sent.
 
 ## What it is responsible for
 
@@ -16,10 +24,26 @@ together while the result is uncertain.
 
 ## How it connects
 
+The Memory panel supplies the collection and readable sources, and the form confirms the
+save once the receipt has been checked.
+
 The [panel](../README.md) supplies the collection and any readable sources.
 [Input checks](../memory-panel-store-input.ts) apply the text limit and
 restrict preferences to personal Memory. [Requests](../requests/README.md)
 checks the receipt before the form confirms the result.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the reply missing?"} -->|Yes| yesPath["Check the original save"]
+  decision -->|No| noPath["Show the checked result"]
+```
+
+- Preferences can be saved only to personal Memory.
+- The text must stay within its size limit.
+- An explicit busy reply allows a retry with the same reference.
+- A missing reply is checked by reference without sending the text again.
 
 ## How to run or test it
 

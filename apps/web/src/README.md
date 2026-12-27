@@ -1,7 +1,14 @@
 # Website startup and styles
 
-This folder takes the browser from the first HTML document to a running
-Angular application with the shared OpenCrane styles.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Web](../README.md) › Website startup and styles
+
+**Opening the website**
+
+Receive the first HTML document → **Start the application** → Choose the page to show
+
+When someone visits OpenCrane, the browser first receives an opening document. The code here
+starts the application inside it and loads the shared typography and motion rules. The
+person can then see the page they asked for.
 
 ## What it is responsible for
 
@@ -19,9 +26,18 @@ typography and motion rules.
 
 ## How it connects
 
+The website package builds this code with the public files, and the website tests check the
+built result.
+
 The [website package](../README.md) builds this code and copies the
 [public files](../public/README.md). See the [website tests](../test/README.md)
 for checks that exercise the built site.
+
+### Business logic
+
+- Browser settings load before the application so that form and data checks still work when
+  the browser blocks generated code.
+- A startup failure is reported even when it happens before a page can open.
 
 ## How to run or test it
 

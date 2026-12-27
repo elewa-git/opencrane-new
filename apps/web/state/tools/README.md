@@ -1,8 +1,14 @@
 # Tool requests and drafts
 
-This folder keeps each tool request with the latest reply for the current
-visit. It also holds the organisation's register while an administrator
-looks for tools and checks who can use them.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Tool requests and drafts
+
+**Connecting and using tools**
+
+Find a tool → **Review its access** → Publish or connect it
+
+Before a tool can be used, it may need to be found, registered, reviewed and connected. This
+part keeps each request beside its latest reply while administrators manage the
+organisation's tools and members manage their own.
 
 ## What it is responsible for
 
@@ -70,6 +76,9 @@ access before a member decides whether to continue.
 
 ## How it connects
 
+The installation, register, tool rule, personal connection and chat request screens use it
+to hold drafts and show results for each visit.
+
 The [installation stores](installation/README.md) keep the registry search
 and both kinds of registration with their drafts.
 The [installation screens](../../src/app/features/tools/installation/README.md),
@@ -82,6 +91,20 @@ keyboard focus. [Protocol](../../../../libs/protocol/tools/installation/README.r
 checks the replies. [Server](../../../server/src/integrations/README.md)
 checks the source and records a registration. No saved registration gives
 a person or assistant permission to use the tools.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was the reply lost?"} -->|Yes| yesPath["Check original request"]
+  decision -->|No| noPath["Show the checked result"]
+```
+
+- Registering a tool gives nobody permission to use it.
+- Publication requires a review of current permissions, and a saved review does not publish
+  the tools by itself.
+- A lost registration reply is checked before another attempt is offered.
+- A refused current request discards private details.
 
 ## How to run or test it
 

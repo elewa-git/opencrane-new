@@ -1,6 +1,14 @@
 # Reviewing conversation recipients
 
-Keep the chosen people and the exact group membership a sender reviewed.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website state](../../../README.md) › [Conversation state](../../README.md) › [Direct and group chat](../README.md) › Reviewing conversation recipients
+
+**Starting a group conversation**
+
+Choose colleagues or a group → **Review who will receive it** → Send the first message
+
+Before writing to several people, a sender needs to see exactly who will receive the
+message. This part keeps the chosen people, or the group membership the sender reviewed,
+until the message is sent.
 
 ## What it is responsible for
 
@@ -14,9 +22,25 @@ The [types](recipient-picker.types.ts) keep a reviewed group separate from a sin
 
 ## How it connects
 
+The recipient picker shows these choices and the draft uses the reviewed list for the first
+message.
+
 The [picker](../../../../src/app/features/conversations/recipients/README.md)
 renders these choices. The [draft](../sending/draft.store.ts) uses the
 reviewed list for the first message.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the group within the limit?"} -->|Yes| yesPath["Keep the reviewed list"]
+  decision -->|No| noPath["Refuse the group"]
+```
+
+- Each selected colleague counts once.
+- A group larger than the conversation limit is refused.
+- The reviewed position stays with the list so that an outdated membership can be
+  recognised.
 
 ## How to run or test it
 

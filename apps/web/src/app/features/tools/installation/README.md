@@ -1,6 +1,14 @@
 # Add an integration
 
-This folder shows the Add an integration page. Admins can search for an app, enter a tool server address or submit an exact software package for safety checks before it can run.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Add an integration
+
+**Making an app available to assistants**
+
+Search for an app or enter its address → **Submit it for checks** → Review the tools it shares
+
+Before an assistant can use an outside app, OpenCrane needs to know where it is and what
+tools it offers. An admin can search for the app, enter its address or submit an exact
+software package for safety checks.
 
 ## What it is responsible for
 
@@ -27,6 +35,8 @@ reference for a status check before another action is offered.
 
 ## How it connects
 
+If the server shares its tools, the admin reviews them next under Tools & access.
+
 The [installation stores](../../../../../state/tools/installation/README.md) hold the
 drafts and registration results. [Protocol](../../../../../../../libs/protocol/tools/installation/README.robot.md)
 checks which replies can fill in the form or confirm a saved registration.
@@ -35,6 +45,21 @@ If the server shares its tools, review them under [Tools & access](../policy/REA
 If it asks for sign-in or refuses access, the page explains which happened.
 OpenCrane checks the tool list without an account.
 [The server](../../../../../../server/README.md) registers and checks submissions.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the server share its tools?"} -->|Yes| yesPath["Review them in Tools &amp; access"]
+  decision -->|No| noPath["Explain the sign-in request or refusal"]
+```
+
+- Choosing a search result only fills in the form, and the admin must continue to register
+  it.
+- Every discovered tool starts unreviewed and unavailable for calls.
+- Package discovery is unavailable, so Continue stays disabled even when all four checks
+  pass.
+- After a lost reply, the original request must be checked before another action is offered.
 
 ### Not done here
 

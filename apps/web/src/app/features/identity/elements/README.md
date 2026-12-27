@@ -1,7 +1,14 @@
 # Ending a browser session
 
-The sign-out button works the same way on a settings page and at the
-end of an invitation.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Identity](../README.md) › Ending a browser session
+
+**Leaving OpenCrane**
+
+Finish working → **Sign out** → Browser session ends
+
+Someone using OpenCrane in several tabs needs all of them to stop receiving private updates
+when they leave. This shared button tells the other tabs first, then asks the server to end
+the session.
 
 ## What it is responsible for
 
@@ -14,6 +21,9 @@ The [sign-out component](../elements/sign-out.component.ts) supplies the form
 and calls the browser session when the member submits it.
 
 ## How it connects
+
+The sign-in and invitation pages use the same button, as do settings pages, so signing out
+works alike in each place.
 
 [Browser session](../../../../../state/identity/browser-session.store.ts) notifies
 the other tabs. [Server](../../../../../../server/README.md) ends the session.

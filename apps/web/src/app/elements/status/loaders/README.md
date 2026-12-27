@@ -1,7 +1,13 @@
 # Loading indicators
 
-Screens can show activity beside a label or reserve room for content that
-has yet to arrive. Each indicator stays still if the person prefers reduced motion.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Shared controls](../../README.md) › [Status messages and loading indicators](../README.md) › Loading indicators
+
+**Waiting for a result**
+
+Ask the assistant a question → **See that work is under way** → Read the reply
+
+A still screen can leave someone wondering whether anything is happening. These indicators
+show activity beside a label or hold space for content that has yet to arrive.
 
 ## What it is responsible for
 
@@ -17,9 +23,23 @@ The [paper fold](fold-loader.component.ts) uses a
 
 ## How it connects
 
+Chat shows the paper fold while the assistant is working, and the status examples show all
+three indicators together.
+
 [Status examples](../../../features/organisation/states/README.md)
 show the three indicators together. [Chat](../../../features/conversations/workspace/README.md)
 uses the fold while the assistant is working.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the person prefer reduced motion?"} -->|Yes| yesPath["Show a still indicator"]
+  decision -->|No| noPath["Show the animation"]
+```
+
+- The indicators are decorative, so the screen must supply words that explain the wait.
+- Each indicator stays still for people who prefer reduced motion.
 
 ## How to run or test it
 

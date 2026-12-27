@@ -1,6 +1,13 @@
 # Provider controls
 
-Give the Models page and the OpenAI panel in Spending the same keyboard and form behaviour.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Models in the website](../../README.md) › [Models and providers](../README.md) › Provider controls
+
+**Setting up AI models**
+
+Open a provider connection → **Enter a key or consent** → Check the connection
+
+An admin can enter an OpenAI key from either the Models page or Spending. These shared
+controls make typing, keyboard use and closing a dialog work the same way in both places.
 
 ## What it is responsible for
 
@@ -17,9 +24,17 @@ The [registry styles](registry-controls.css) are shared with the chat controls. 
 
 ## How it connects
 
+The Models page and the Spending panel each supply their own provider store, which receives
+the key or consent entry.
+
 The [Models page](../model-registry.component.ts) and [Spending
 panel](../spending/org-openai-connection.component.ts) each supply their own [provider
 store](../../../../../../state/models/providers/README.md).
+
+### Business logic
+
+- Closing a dialog returns focus to the control that opened it.
+- Closing the page stops pending work.
 
 ## How to run or test it
 

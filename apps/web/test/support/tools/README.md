@@ -1,6 +1,15 @@
 # Tool settings test helpers
 
-Test how a person grants or removes tool access and how administrators add tools.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website and browser tests](../../README.md) › [Website test helpers](../README.md) › Tool settings test helpers
+
+**Checking tool settings**
+
+Prepare a tool response → **Submit an access or setup choice** → Check the resulting page
+
+People grant and remove access to tools, while administrators add and publish them. These
+helpers simulate the replies for those tasks, including unfinished package checks and
+missing evidence. A failure can mean that a form submitted the wrong choice or a page
+mishandled incomplete information.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Check what an access form submitted before simulating its result.
   or delay a status update.
 
 ## How it connects
+
+The Tools screen tests use these replies with the normal stores and check each submitted
+form before simulating its result.
 
 The [Tools screens](../../../src/app/features/tools/README.md) exercise their
 normal stores. Protocol supplies the accepted fields. Tests also check how a

@@ -1,7 +1,14 @@
 # Accepting an invitation
 
-People follow an invitation link to join an organisation with the right
-signed-in account. The person who sent the link cannot accept it for them.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [People and groups](../README.md) › Accepting an invitation
+
+**Joining an organisation**
+
+Receive an invitation link → **Sign in and accept the invitation** → Open the first page
+
+Someone invited to an organisation needs to join with the right account. This page checks
+the link, asks them to sign in and waits for them to accept. It then finds the first page
+they should see.
 
 ## What it is responsible for
 
@@ -19,10 +26,20 @@ signed-in account. The person who sent the link cannot accept it for them.
 
 ## How it connects
 
+An operator gets the link from the invitation drawer and sends it, and Server checks which
+account can accept it.
+
 The [invitation drawer](../elements/README.md) gives an operator a link to send.
 [Server](../../../../../../server/src/members/README.md) checks which account
 can accept it. The [welcome entry decision](../../../../../state/onboarding/README.md#entry-after-sign-in) chooses
 the next page once membership is available.
+
+### Business logic
+
+- The person who sent the link cannot accept it for someone else.
+- Repeating sign-in returns the person to the same invitation.
+- If a reply is lost and the display name is unchanged, the page follows the original
+  acceptance.
 
 ## How to run or test it
 

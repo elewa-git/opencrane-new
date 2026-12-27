@@ -1,8 +1,14 @@
 # Installation stores
 
-Keep search results and draft registrations with the admin who opened
-the installation page. Checking the result of an earlier request must
-not start another registration.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Tool requests and drafts](../README.md) › Installation stores
+
+**Adding an integration**
+
+Open the installation page → **Choose and register a tool** → Review tool approval
+
+An administrator can add a tool from a remote address or a hosted package. These stores keep
+the search results and draft registration together while the administrator checks the choice
+and submits it.
 
 ## What it is responsible for
 
@@ -21,11 +27,29 @@ not start another registration.
 
 ## How it connects
 
+The installation screens pass on what the administrator enters, then show the replies that
+these stores have checked with Server.
+
 The [installation screens](../../../src/app/features/tools/installation/README.md)
 forward input and handle focus. These stores call
 [Server](../../../../server/src/integrations/README.md) and check its replies
 with [Protocol](../../../../../libs/protocol/tools/installation/README.md).
 Submitting a registration leaves tool approval to a later review.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was a registration already sent?"} -->|Yes| yesPath["Check its result"]
+  decision -->|No| noPath["Continue checking the draft"]
+```
+
+- A pending search is cancelled when the query changes or the page closes.
+- An administrator can inspect a remote address before submitting it, and a hosted package
+  keeps its exact image with its safety checks.
+- Checking an earlier request never starts another registration, and stale replies are
+  discarded.
+- Private details are hidden if access ends.
 
 ## How to run or test it
 

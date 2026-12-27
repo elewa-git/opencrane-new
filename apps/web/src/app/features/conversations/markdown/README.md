@@ -1,6 +1,14 @@
 # Message formatting
 
-Read a formatted reply, copy a code sample or open a file without leaving the conversation.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Conversations](../README.md) › Message formatting
+
+**Reading a conversation**
+
+Receive a message → **Read formatted content** → Copy code or open files
+
+An assistant's reply may include a list, a code sample, a diagram or a link to a file.
+Message formatting makes these easier to read and use inside the chat. Members' own messages
+keep headings and lists as typed.
 
 ## What it is responsible for
 
@@ -37,10 +45,31 @@ rejects text limit warnings before encoding the image.
 
 ## How it connects
 
+Assistant sessions and direct chat use the same message formatting. The Share action for
+requesting a fresh file copy appears only in assistant replies.
+
 [Assistant sessions](../workspace/README.md) and [direct chat](../direct/README.md)
 use the same formatting. The [diagram frame](../../../../../public/mermaid-renderer.html)
 runs the drawing code. [Cancellation](../../../../../state/conversations/markdown/cancellation/until-aborted.ts) lets the page stop waiting
 if a private reply disappears.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Can the diagram be drawn?"} -->|Yes| yesPath["Show the picture"]
+  decision -->|No| noPath["Show source to copy"]
+```
+
+- Web and email links open in a new tab, links within the app open without a reload, and
+  unsafe links stay as text.
+- Shared workspace files open in a preview. Other local file links show a plain note, and in
+  an assistant reply Share can ask for a fresh copy.
+- Share waits until the message box is clear and the session can accept a request, and the
+  normal file checks still apply.
+- Diagrams are drawn in a separate document without network access. An unfinished, oversized
+  or unsupported one keeps its source and copy button.
+- Removing a private reply cancels its drawing and clears its copy feedback.
 
 ## How to run or test it
 

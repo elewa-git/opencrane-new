@@ -1,7 +1,14 @@
 # Shared tool controls
 
-These controls help people follow setup, recognise a loss of access and
-request a tool their organisation does not offer yet.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Shared tool controls
+
+**Making an app available to assistants**
+
+Notice a tool is missing → **Request it by name** → An administrator reviews the request
+
+People setting up an app need to know which step they are on, and members may need a tool
+their organisation does not offer yet. These shared parts show setup progress, explain a
+loss of access and let members request a missing tool.
 
 ## What it is responsible for
 
@@ -23,12 +30,21 @@ can appear beside the name.
 
 ## How it connects
 
+The register and My tools share the request form, and Server checks access before returning
+or saving a request.
+
 The [register](../integrations/README.md) and
 [My tools](../personal/README.md) share the request form.
 The [request store](../../../../../state/tools/register/requests/addon-requests.store.ts)
 keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the
 person's access before returning or saving a request.
+
+### Business logic
+
+- Showing a setup step makes no promise that other steps succeeded.
+- Choosing an app shortcut fills in the name and leaves the draft open.
+- A refusal clears private details before the access message appears.
 
 ## How to run or test it
 

@@ -1,7 +1,14 @@
 # Status messages and loading indicators
 
-Show people when work is in progress, when a change is saved and when its
-outcome is uncertain. Explain the result in words so colour is never the only clue.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Shared controls](../README.md) › Status messages and loading indicators
+
+**Saving a change**
+
+Submit a change → **Read whether it worked** → Continue, check or try again
+
+After saving a spending change, a person needs to know whether it worked. These messages say
+when work is in progress, saved or uncertain. The words carry the meaning, so nobody has to
+rely on colour.
 
 ## What it is responsible for
 
@@ -24,11 +31,25 @@ animates three coloured paper wings around a triangle. Its
 
 ## How it connects
 
+Chat, Integrations and Spending supply the result and handle any action the person chooses.
+
 [Chat](../../features/conversations/workspace/README.md) supplies text while waiting for a reply.
 [Integrations](../../features/tools/integrations/README.md) and
 [Spending](../../features/models/spending/README.md) supply results and handle actions.
 The [presentation states](../../core/presentation.types.ts) give stores and the
 component the same names for each outcome. These controls make no server requests.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the outcome known?"} -->|Yes| yesPath["Show the result"]
+  decision -->|No| noPath["Offer Check status"]
+```
+
+- An unknown result offers Check status.
+- Try again appears only when the caller knows that repeating a failed action is safe.
+- A check time, schedule or change reference appears when the caller supplies one.
 
 ## How to run or test it
 

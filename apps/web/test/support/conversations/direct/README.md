@@ -1,6 +1,15 @@
 # Colleague chat test helpers
 
-Open a conversation between two people without starting an assistant.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website and browser tests](../../../README.md) › [Website test helpers](../../README.md) › [Conversation test messages and receipts](../README.md) › Colleague chat test helpers
+
+**Checking conversations**
+
+Choose a colleague → **Send a test message** → Control the reply
+
+Two colleagues can talk without an assistant taking part. These helpers open that kind of
+chat with its own colleagues, saved messages and simulated socket replies. A failure can
+mean that the wrong message was sent or that a delayed, refused or interrupted reply was
+handled badly.
 
 ## What it is responsible for
 
@@ -17,6 +26,9 @@ Check the browser requests before deciding how to respond.
 - [Command checks](direct-chat-command.validator.ts) read messages and subscriptions.
 
 ## How it connects
+
+The colleague chat tests mount the real component and use these helpers to select people,
+enter messages and decide how each request is answered.
 
 The [colleague chat tests](../../../../src/app/features/conversations/direct/README.md)
 mount the real component. Requests use the same [message fields](../workspace-message.ts)

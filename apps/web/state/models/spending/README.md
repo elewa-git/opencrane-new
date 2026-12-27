@@ -1,7 +1,14 @@
 # Spending checks
 
-A person in a chat can check why a reply stopped. An owner or admin can check the cost of model calls and review a call whose
-final amount is still missing. A failed read cannot stand in for a zero charge.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Model use in the browser](../README.md) › Spending checks
+
+**Controlling AI spending**
+
+Notice a stopped reply → **Check costs and limits** → Review a missing amount
+
+A chat reply can stop, leaving the person wondering why. This part of the website lets them
+check the reason. It also helps owners and admins see costs, adjust limits and review calls
+whose final amount is missing.
 
 ## What it is responsible for
 
@@ -54,6 +61,9 @@ only whole cents when entering a charge.
 
 ## How it connects
 
+The chat uses the stop notice, while the spending page reads the budget and the list of
+calls separately.
+
 The [page](../../../src/app/features/models/spending/README.md) asks for the
 budget separately from the list of calls. Only opening one call fetches its
 detailed evidence. [Budget checks](../../../../../libs/protocol/models/budgets/README.md)
@@ -61,6 +71,19 @@ and [call reviews](../../../../../libs/protocol/models/effects/README.md)
 check each reply from [Server](../../../../server/README.md).
 The [euro formatter](../spending-money.ts) also formats the
 amount in a review message.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the final amount known?"} -->|Yes| yesPath["Show the final cost"]
+  decision -->|No| noPath["Check whether it needs review"]
+```
+
+- A failed read is never shown as a zero charge, although a confirmed zero is valid.
+- A lost reply keeps the original decision until the latest evidence confirms its outcome.
+- A draft limit is replaced only if that saved limit has changed.
+- Losing access clears protected details and blocks late replies.
 
 ## How to run or test it
 

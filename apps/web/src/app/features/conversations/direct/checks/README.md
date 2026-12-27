@@ -1,7 +1,14 @@
 # Direct chat across page changes
 
-A member can change conversations, reconnect or sign out before a read
-finishes. Check that each reply still belongs to the visible conversation.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Conversations](../../README.md) › [Direct and group chat](../README.md) › Direct chat across page changes
+
+**Checking direct chat**
+
+Open a conversation → **Switch before replies arrive** → Confirm the right chat shows
+
+People change chats, lose their connection or sign out while messages are still loading.
+These tests recreate those moments with browser events and controlled replies. The examples
+check that a late answer stays out of the wrong conversation.
 
 ## What it is responsible for
 
@@ -16,6 +23,10 @@ Leave single-store cases with the corresponding state tests.
 and sign-out.
 
 ## How it connects
+
+Contributors run these checks when changing the direct chat page. A failure could mean that
+a member sees messages from another chat, loses a draft after reconnecting or sees an
+outdated participant list. Cases involving a single store belong with the state tests.
 
 The [page](../direct-chat.component.ts) uses the
 [direct chat fixture](../../../../../../test/support/conversations/direct/direct-chat-fixture.ts)

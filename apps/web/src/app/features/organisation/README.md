@@ -1,7 +1,14 @@
 # Organisation navigation
 
-This folder supplies the shared frame and home page for organisation settings.
-People see an ordered list of tasks, links to admin pages and a way back to chat.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › Organisation navigation
+
+**Running an organisation**
+
+Leave the chat for settings → **Choose a task or admin page** → Complete the task there
+
+Owners and admins need one place to find what requires attention and reach the right
+settings. The shared menu and home page bring those tasks and links together, with a way
+back to chat.
 
 ## What it is responsible for
 
@@ -26,6 +33,9 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 
 ## How it connects
 
+The server's overview read supplies the tasks and determines which page links the frame may
+show.
+
 The [overview store](../../../../state/organisation/README.md) reads tasks from
 the server. The frame shows only the links permitted by the current page.
 Each task opens an existing admin page or an authorised evidence view.
@@ -47,6 +57,14 @@ inside this frame. [Shared controls](../../elements/README.md) supply the brand 
 Routines still shows an unavailable message.
 The menu itself grants no access. The
 [server](../../../../../server/src/overview/README.md) checks each page's requests.
+
+### Business logic
+
+- Links stay hidden while permission is being read and are cleared if access is refused.
+- Seeing a menu link grants no access, because the server checks each page's requests.
+- Tasks remain visible after a failed refresh, but a refusal clears them.
+- With no provider connected, the page points to setup alongside other tasks. Routines still
+  shows an unavailable message.
 
 ### Where to read more
 

@@ -1,6 +1,14 @@
 # Model use in the browser
 
-Use this folder for the data behind the organisation's model settings and spending.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Model use in the browser
+
+**Managing AI models and costs**
+
+Choose available models → **Check access and spending** → Review unresolved calls
+
+An organisation needs to know who can use its AI models and what they have cost. This part
+of the website gathers the information behind the model settings and spending screens.
+Amounts appear in euros with two decimal places.
 
 ## What it is responsible for
 
@@ -20,9 +28,17 @@ places. Account balances, chat limits and spending reviews use the same format.
 
 ## How it connects
 
+The model and spending screens decide when to read this information, and the server decides
+whether the current member may see it.
+
 The [screens](../../src/app/features/models/README.md) choose when to read this data.
 [Protocol](../../../../libs/protocol/main/README.md) checks each response.
 The [server](../../../server/README.md) decides whether the current member has access.
+
+### Business logic
+
+- Shared assistants need their own grant for a model.
+- Decisions about unresolved calls stay separate from the spending totals.
 
 ## How to run or test it
 

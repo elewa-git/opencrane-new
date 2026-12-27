@@ -1,6 +1,14 @@
 # Ownership changes
 
-Review an appointment or step-down against the list the owner saw.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [People state and requests](../README.md) › Ownership changes
+
+**Managing organisation ownership**
+
+Read the owner list → **Review the ownership change** → Check the new list
+
+Ownership may change while someone is reviewing it. This part ties an appointment or
+step-down to the list the owner saw, so the decision can be checked against that same
+version.
 
 ## What it is responsible for
 
@@ -15,9 +23,25 @@ requests](ownership-api.ts) read the list and recover a change.
 
 ## How it connects
 
+The ownership screen uses it to show the review and its outcome while managing keyboard
+focus.
+
 The [screen](../../../src/app/features/people/ownership/README.md) handles keyboard focus.
 [Protocol](../../../../../libs/protocol/people/ownership/README.md) checks the request and
 receipt.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the list changed?"} -->|Yes| yesPath["Refresh after conflict"]
+  decision -->|No| noPath["Check the outcome"]
+```
+
+- The original request and reviewed list position are kept until the outcome is clear.
+- A conflict refreshes the list.
+- Lost access clears owner details.
+- An incomplete receipt remains unconfirmed.
 
 ## How to run or test it
 

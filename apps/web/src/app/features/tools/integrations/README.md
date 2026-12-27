@@ -1,9 +1,14 @@
 # Integrations
 
-This folder shows the outside tool servers registered with OpenCrane. Admins can find a server, inspect its status, review changed tools, name a personal-key identity check and check why a person and assistant have access.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Tools](../README.md) › Integrations
 
-The Web access setting lets admins restrict web requests to named domains. Leaving
-it blank allows every domain. The gateway checks each request, including redirects.
+**Managing apps that assistants can use**
+
+Find a registered server → **Review its tools and settings** → Publish and check the result
+
+An outside app can change its tools after it has been registered. This area helps admins
+spot those changes, review them and see why a person and assistant have access. They can
+also limit web requests to named domains.
 
 ## What it is responsible for
 
@@ -40,6 +45,35 @@ when the result is uncertain.
 
 ## How it connects
 
+Server supplies the saved facts and publishes reviewed settings to Agent Gateway, which
+forwards permitted tool calls.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the gateway acknowledged the settings?"} -->|Yes| yesPath["Publication is confirmed"]
+  decision -->|No| noPath["Calls keep waiting"]
+```
+
+- Changed tools and expired checks keep calls paused, and a missing comparison blocks
+  review.
+- Calls wait for the gateway to acknowledge publication, which adds no grants and restores
+  no old approvals.
+- An uncertain publication for the current settings must be checked through its original
+  reference.
+- A blank web access list allows every domain, and the gateway checks each request and
+  redirect.
+- Temporary failures keep dated details visible, while refused access clears protected data.
+
+<details>
+<summary>Technical details</summary>
+
+This folder shows the outside tool servers registered with OpenCrane. Admins can find a server, inspect its status, review changed tools, name a personal-key identity check and check why a person and assistant have access.
+
+The Web access setting lets admins restrict web requests to named domains. Leaving
+it blank allows every domain. The gateway checks each request, including redirects.
+
 [Organisation](../../organisation/README.md) supplies navigation.
 The [detail store](../../../../../state/tools/details/integration-detail.store.ts)
 loads a server's rules and checks the saved review before publication.
@@ -63,6 +97,8 @@ sets tool rules and initial permissions. [Models](../../models/providers/README.
 [The server](../../../../../../server/README.md) supplies all saved facts and performs publication.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+</details>
 
 ## How to run or test it
 

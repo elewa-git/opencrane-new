@@ -1,22 +1,14 @@
 # People state and requests
 
-The [People pages](../../src/app/features/people/README.md) use these functions
-to read the directory, review access and submit changes. A request can succeed
-before every list reflects it, so the browser keeps checking the same command.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › People state and requests
 
-A [directory](../../src/app/features/people/directory/README.md) keeps its
-selected tab and any pending group creation for the whole visit. Each visit
-to the Members tab starts a new search. An uncertain invitation survives
-the switch to Invitations so its status can be checked without a second save.
+**Managing people and access**
 
-Each [member detail page](../../src/app/features/people/members/README.md)
-has its own store. It holds the current member, their separate access check,
-role changes and departure reviews. Read-only signals let the screen follow
-these values without deciding which reply should replace them.
+Find a person or group → **Review and submit a change** → Check the updated list
 
-A [group page](../../src/app/features/people/groups/README.md) creates its own
-store for additions and removals. Its search panel has a shorter lifetime.
-Closing search cancels delayed queries without losing the group command.
+Changing someone's role or group affects what they can reach. A request may also succeed
+before every list shows it. This part lets the People pages review access, submit a change
+and keep checking the same request until its result is clear.
 
 ## What it is responsible for
 
@@ -49,6 +41,9 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
 
+The directory, member, group, invitation and ownership screens use these results to show
+current details and recover from lost replies.
+
 [Resource choices](../access/resource.types.ts) identify what each grant covers.
 
 [Protocol](../../../../libs/protocol/people/members/README.robot.md#member-reads) checks
@@ -63,6 +58,41 @@ The [shared assistant page](../../src/app/features/people/shared-assistants/READ
 lookup to identify the owner and paying group. A failed refresh keeps a draft.
 A refusal from any read clears the group and assistant choices, even if
 another list returned malformed rows.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was a failed read refused?"} -->|Yes| yesPath["Clear protected details"]
+  decision -->|No| noPath["Treat it as temporary"]
+```
+
+- A temporary failure is handled separately from a refusal, which clears protected details.
+- A newly signed-in person waits for access only when the server asks for it.
+- Closing a group search leaves an outstanding group change in progress.
+
+<details>
+<summary>Technical details</summary>
+
+The [People pages](../../src/app/features/people/README.md) use these functions
+to read the directory, review access and submit changes. A request can succeed
+before every list reflects it, so the browser keeps checking the same command.
+
+A [directory](../../src/app/features/people/directory/README.md) keeps its
+selected tab and any pending group creation for the whole visit. Each visit
+to the Members tab starts a new search. An uncertain invitation survives
+the switch to Invitations so its status can be checked without a second save.
+
+Each [member detail page](../../src/app/features/people/members/README.md)
+has its own store. It holds the current member, their separate access check,
+role changes and departure reviews. Read-only signals let the screen follow
+these values without deciding which reply should replace them.
+
+A [group page](../../src/app/features/people/groups/README.md) creates its own
+store for additions and removals. Its search panel has a shorter lifetime.
+Closing search cancels delayed queries without losing the group command.
+
+</details>
 
 ## How to run or test it
 

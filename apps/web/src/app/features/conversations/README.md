@@ -1,7 +1,14 @@
 # Conversations
 
-Before sending a message, a member can review the people who will see it.
-A private session with a shared assistant has a separate choice of who pays.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › Conversations
+
+**Talking with colleagues and assistants**
+
+Choose who to talk to → **Review recipients or payer** → Send the first message
+
+A message to a colleague and a request to an assistant have different audiences. These
+screens help a member see who will read a message before it goes out. For a private session
+with a shared assistant, they also confirm which group pays.
 
 ## What it is responsible for
 
@@ -23,10 +30,26 @@ session before starting another one.
 
 ## How it connects
 
+Members reach these screens from the workspace, while the server checks access, records the
+conversation and reports what happened to an earlier request.
+
 [Direct chat](direct/README.md) shares the [workspace](workspace/README.md)
 message box and close dialog. The
 [Server chat routes](../../../../../server/src/chat/README.md) check access,
 record the conversation and report the result of an earlier request.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this a colleague chat?"} -->|Yes| yesPath["Review the recipients"]
+  decision -->|No| noPath["Check the assistant and payment source"]
+```
+
+- Colleague chats and private assistant sessions stay separate.
+- The recipient list is available before a message is sent.
+- If a session request is still pending, the member can check it before starting another
+  one.
 
 ## How to run or test it
 

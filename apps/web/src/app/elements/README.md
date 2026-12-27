@@ -1,7 +1,14 @@
 # Shared controls
 
-Use these controls and styles when more than one part of the website needs
-the same action or form layout.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website startup and styles](../../README.md) › [Website pages](../README.md) › Shared controls
+
+**Using the website's pages**
+
+Open a page → **Use a familiar button or form** → See the result
+
+Someone who learns a dialog or form on one page should recognise it on the next. This folder
+holds controls and styles that several parts of the website share, from menus and tabs to
+the layout for choosing who can use a tool.
 
 ## What it is responsible for
 
@@ -34,10 +41,19 @@ They make no requests of their own.
 
 ## How it connects
 
+Sign-in, chat and settings pages use these controls for layout and feedback. The sign-out
+form they share is kept with the sign-in code because it closes the browser session.
+
 [Sign-in](../features/identity/sign-in/README.md) and
 [Chat](../features/conversations/workspace/README.md) use these controls
 for layout and feedback. They share a [sign-out form](../features/identity/elements/README.md)
 that belongs to Identity because it closes the browser session.
+
+### Business logic
+
+- Installation, connection, permission and availability appear as separate facts.
+- Fact cards display what the page supplies and make no requests of their own.
+- Buttons in dialogs and chat attachments have a minimum target of 44 by 44 pixels.
 
 ## How to run or test it
 

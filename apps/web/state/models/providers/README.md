@@ -1,7 +1,14 @@
 # Which models a connection enables
 
-Owners and admins can check who can use each model. A person and the shared
-assistant both need access before they can use a model together.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Model use in the browser](../README.md) › Which models a connection enables
+
+**Setting up AI models**
+
+Connect a provider → **Test the model** → Grant access separately
+
+Connecting an AI provider leaves an organisation with more to decide, including who may use
+each model. This part of the website guides owners and admins through keys, tests and
+access. For example, it can show that a shared assistant lacks the grant it needs.
 
 ## What it is responsible for
 
@@ -67,6 +74,9 @@ grants and show tasks in registry order.
 
 ## How it connects
 
+The Models screen and the OpenAI panel in Spending use the same steps, with separate setup
+details for each page.
+
 [Provider controls](../../../src/app/features/models/providers/elements/provider-controls.ts)
 keep the dialog’s focus and browser navigation on the page. The stores expose
 read-only signals for progress, consent and the saved facts.
@@ -78,6 +88,20 @@ enabled connections and the registry for this visit.
 from [Server](../../../../server/README.md). A refusal stops the
 other reads and clears protected information. Closing the access editor
 checks just the model that the person was editing.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the person and assistant each have a grant?"} -->|Yes| yesPath["Continue to the remaining checks"]
+  decision -->|No| noPath["Add each missing grant separately"]
+```
+
+- A person and a shared assistant both need access before they can use a model together.
+- A paid test needs fresh consent, and a missing price stops it.
+- A lost reply keeps the original request locked until its outcome is known.
+- An incomplete check is shown as missing information.
+- Losing access clears private details.
 
 ## How to run or test it
 

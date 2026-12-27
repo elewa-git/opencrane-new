@@ -1,7 +1,14 @@
 # Shared chat controls
 
-A member may finish Welcome before personal chat is available. The same
-message explains what is missing when they return to the workspace.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Shared controls](../README.md) › Shared chat controls
+
+**Starting personal chat**
+
+Finish Welcome → **See what chat still needs** → Check again after a change
+
+A member can finish Welcome before their personal chat is available. This message explains
+what is missing and what someone in their role can do next. They see the same explanation
+when they return to the workspace.
 
 ## What it is responsible for
 
@@ -19,9 +26,17 @@ Its [template](chat-setup.component.html) explains the next step and
 
 ## How it connects
 
+Welcome and the workspace supply the latest result and handle the request to check again.
+
 [Welcome](../../features/agents/welcome/chat/README.md) and the
 [workspace](../../features/conversations/workspace/README.md) provide
 the latest result and handle a request to check again.
+
+### Business logic
+
+- The next step shown depends on the member's role.
+- The message can ask for another check, but only the current page can start a new
+  conversation.
 
 ## How to run or test it
 

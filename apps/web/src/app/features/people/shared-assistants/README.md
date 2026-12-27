@@ -1,8 +1,14 @@
 # Shared assistants for a group
 
-An administrator can create a shared assistant for a local group or one
-managed by the company sign-in service. The owner group and the paying
-group can be different.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [People and groups](../README.md) › Shared assistants for a group
+
+**Giving a group a shared assistant**
+
+Open the group's details → **Choose the assistant's payer and permissions** → Members open private sessions in Chat
+
+A team may want one assistant that all its members can use. Here an administrator names it,
+chooses which group pays and selects its models and tools. The page also lists existing
+assistants and shows whether each is busy.
 
 ## What it is responsible for
 
@@ -20,11 +26,20 @@ group can be different.
 
 ## How it connects
 
+Group details supplies the owner group, and members later use the assistant through Chat.
+
 [Group details](../groups/README.md) supplies the group ID. The
 [group requests](../../../../../state/people/groups/requests/groups-api.ts) read the group and
 available payers. [Server](../../../../../../server/README.md) records the
 [assistant](../../../../../../../libs/agents/shared/README.md).
 Members open a private session through [Chat](../../conversations/workspace/README.md).
+
+### Business logic
+
+- The owner group can be local or managed by the company sign-in service, and a different
+  group can pay.
+- When a reply is uncertain, the page keeps the original references so the same request can
+  be checked.
 
 ## How to run or test it
 

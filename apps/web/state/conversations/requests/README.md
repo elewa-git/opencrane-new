@@ -1,6 +1,14 @@
 # Assistant chat requests
 
-Check replies before an assistant conversation can use them.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › Assistant chat requests
+
+**Chatting with an assistant**
+
+Write a message → **Send it and check the answer** → Show the result in the chat
+
+An assistant chat depends on answers from Server about who is signed in, what was said and
+whether a message was saved. This part checks those answers before the conversation uses
+them.
 
 ## What it is responsible for
 
@@ -17,9 +25,18 @@ message id and selected options with a retry and distinguish refusal from a lost
 
 ## How it connects
 
+Stores make these requests on behalf of the screen and use the checked replies to update the
+chat.
+
 The [session](../session/chat-session.store.ts) supplies the selected conversation. The
 [Protocol contract](../../../../../libs/protocol/main/src/chat.ts) checks the replies.
 Components ask their store to act and never send these requests directly.
+
+### Business logic
+
+- A retry keeps the original message id and selected options.
+- A refusal is reported separately from a lost reply.
+- An incomplete welcome is also distinguished from a refused personal plan.
 
 ## How to run or test it
 

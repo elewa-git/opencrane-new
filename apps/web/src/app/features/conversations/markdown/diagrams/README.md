@@ -1,7 +1,14 @@
 # Diagrams in a reply
 
-A complete Mermaid code block can appear as a drawing. A person can still
-copy the source if drawing fails or the reply ends before the block closes.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Conversations](../../README.md) › [Message formatting](../README.md) › Diagrams in a reply
+
+**Reading a conversation**
+
+Receive a diagram's source → **Draw the picture** → View or copy it
+
+Some answers are easier to follow as a picture, such as the steps in an approval process.
+When a reply contains a complete Mermaid diagram, OpenCrane tries to draw it inside the
+chat. The written source remains available if drawing fails.
 
 ## What it is responsible for
 
@@ -17,11 +24,28 @@ show either the picture or its source. The [renderer tests](mermaid-renderer.spe
 
 ## How it connects
 
+The formatted reply supplies the source text and shows the finished picture or the source in
+its place.
+
 The [reply](../assistant-markdown.component.ts) supplies source text.
 The [diagram store](../../../../../../state/conversations/markdown/diagram.store.ts)
 prepares the result from an [isolated frame](../../../../../../public/mermaid-renderer.html).
 [Copy feedback](../../../../../../state/conversations/markdown/reply-clipboard.store.ts)
 belongs to this reply.
+
+### Business logic
+
+- The conversation decides when a block is ready, so an unfinished diagram stays as text.
+- Drawing happens in an isolated browser frame.
+- The page stops waiting for a drawing when its private reply is removed.
+
+<details>
+<summary>Technical details</summary>
+
+A complete Mermaid code block can appear as a drawing. A person can still
+copy the source if drawing fails or the reply ends before the block closes.
+
+</details>
 
 ## How to run or test it
 

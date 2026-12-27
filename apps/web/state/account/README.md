@@ -1,7 +1,14 @@
 # Personal account details and usage
 
-Each visit starts with a fresh account check. Only a member whose current
-account has loaded can see the page’s budget and personal plan controls.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Personal account details and usage
+
+**Checking your account and usage**
+
+Open the account page → **Confirm the current member** → Show budget and plan details
+
+A member may want to see how much of their budget is left or link their own ChatGPT plan.
+Because these details are private, every visit begins with a fresh check of who is signed
+in. The budget and plan cards appear only after that account has loaded.
 
 ## What it is responsible for
 
@@ -26,6 +33,9 @@ It checks again at the next deadline or when the person returns to the tab.
 
 ## How it connects
 
+The account page reads these results, and the server uses the signed-in session to decide
+whose budget to send.
+
 The [budget store](account-budget.store.ts) asks for spending updates on
 the [personal subscription](../../../../libs/protocol/connection/socket/README.md).
 Server uses the signed-in session to choose whose budget to send.
@@ -39,6 +49,21 @@ account check decides whether to offer a retry.
 [Chat](../../src/app/features/conversations/workspace/README.md) supply readings checked by
 [Protocol](../../../../libs/protocol/main/README.md). The timer never asks
 the provider for another reading.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the current account loaded?"} -->|Yes| yesPath["Budget and plan controls appear"]
+  decision -->|No| noPath["Those controls stay hidden"]
+```
+
+- Membership is checked again when the person returns to the tab, and private details are
+  cleared on sign-out.
+- A refusal or change of member stops live budget updates. Another account check then
+  decides whether to offer a retry.
+- Members can link or disconnect their own ChatGPT account.
+- Expired usage periods are removed without asking the provider for a new reading.
 
 ## How to run or test it
 

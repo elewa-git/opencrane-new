@@ -1,7 +1,15 @@
 # Dialogs and menus
 
-People can review a change or open the computer viewer without losing their
-place on the page. On closing a dialog, focus returns to its opening control.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Shared controls](../README.md) › Dialogs and menus
+
+**Reviewing a change on a page**
+
+Choose an action → **Review it in a panel** → Return to the same place
+
+Someone reviewing a spending change needs to see the details without losing their place.
+These panels open over the page and keep keyboard focus inside. Closing one returns focus to
+the control that opened it, or to a sensible place nearby if that control is no longer
+usable.
 
 ## What it is responsible for
 
@@ -20,10 +28,19 @@ All three use the [overlay directive](overlay/README.md) to manage keyboard focu
 
 ## How it connects
 
+Live view opens a sheet, Spending uses a drawer for changes, and organisation pages use the
+phone menu.
+
 [Live view](../../features/computers/live-view/README.md) opens a sheet.
 [Spending](../../features/models/spending/README.md) uses a drawer to review changes.
 [Organisation pages](../../features/organisation/README.md) use the phone menu.
 Panels share [control styles](../controls.css) with chat attachments.
+
+### Business logic
+
+- The calling page decides when each panel opens and closes.
+- A second dialog may open over the first.
+- Arrow keys in a menu skip any controls that belong to a second dialog.
 
 ## How to run or test it
 

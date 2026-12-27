@@ -1,9 +1,14 @@
 # Conversation state
 
-Before the first message, a person can select colleagues or review a group's
-members. The draft keeps the exact selection that the person saw. A member can
-also start a private conversation with a shared assistant. The group pays for
-the session without receiving the transcript.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Conversation state
+
+**Holding a conversation**
+
+Choose people or an assistant → **Send and follow messages** → Reopen, archive or close the chat
+
+A person starting a chat needs to know who will receive the message and, with a shared
+assistant, which group will pay. The website keeps those choices, the draft and the messages
+together for each conversation. It also helps when a reply is lost on the way back.
 
 ## What it is responsible for
 
@@ -144,6 +149,9 @@ opens, the member loses access or the screen closes.
 
 ## How it connects
 
+The recipient picker, direct chat and assistant workspace all read from here, and the server
+checks each new request again.
+
 The [recipient picker](../../src/app/features/conversations/recipients/README.md) and
 [direct chat](../../src/app/features/conversations/direct/direct-chat.component.ts) use the same selection.
 [Protocol](../../../../libs/protocol/main/src/chat.ts) checks the replies from Server.
@@ -154,6 +162,20 @@ shows the group that pays. The store reads the
 [assistant list](../../../../libs/protocol/agents/shared/src/shared-assistants.ts)
 and checks the saved command through Server's [chat routes](../../../server/src/chat/README.md).
 The picker opens the workspace once both content and access are current.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was the original request saved?"} -->|Yes| yesPath["The saved result is used"]
+  decision -->|No| noPath["The member may choose to resend"]
+```
+
+- A sender can review a group's actual members before sending the first message.
+- A group can pay for a private assistant session without receiving its transcript.
+- When a reply is lost, a status check reads the saved change. Only the member can ask to
+  send the same request again.
+- Losing access clears private content, and late replies are ignored.
 
 ## How to run or test it
 

@@ -1,6 +1,14 @@
 # Viewing a registered integration
 
-Show the latest connection details, catalogue changes and publication result for one server.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Tools](../../README.md) › [Integrations](../README.md) › Viewing a registered integration
+
+**Managing apps that assistants can use**
+
+Choose a server from the register → **Review its latest details** → Check the publication result
+
+After choosing a registered server, a person needs its current state in one place. This page
+shows the latest connection details, changes to its tools and whether reviewed settings were
+published.
 
 ## What it is responsible for
 
@@ -18,9 +26,23 @@ The store keeps the saved policy and decides whether a review can be submitted.
 
 ## How it connects
 
+The register opens the page, and the details store decides whether a review can be
+submitted.
+
 The [register](../integration-register.component.ts) opens the chosen server. The [details
 store](../../../../../../state/tools/details/README.md) reads its policy and follows saved
 publication changes.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does access continue?"} -->|Yes| yesPath["Show the latest details"]
+  decision -->|No| noPath["Hide them and explain"]
+```
+
+- Refreshing keeps the person on the same page.
+- When access ends, private details are hidden and focus moves to the explanation.
 
 ## How to run or test it
 

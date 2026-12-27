@@ -1,9 +1,15 @@
 # Assistant workspace
 
-Talk to a personal or shared assistant and find earlier conversations.
-Choose a starter to fill the message box or write a new message. The draft waits
-until you press Send. During a reply, open Activity to see what the assistant
-is doing. [Direct chat](../direct/README.md) handles messages between colleagues. People can also review requested tool actions, open files, read memory and watch the assistant's [computer](../../../../../../../GLOSSARY.md#computer).
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Conversations](../README.md) › Assistant workspace
+
+**Working with an assistant**
+
+Choose or start a chat → **Send work to the assistant** → Review replies and actions
+
+This is where a member gives an assistant a task, such as summarising an attached file, and
+follows the work. They can start from a suggestion or write their own message, and nothing
+is sent until they press Send. Earlier conversations, files, memory and tool activity are
+close at hand.
 
 ## What it is responsible for
 
@@ -172,6 +178,9 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 
 ## How it connects
 
+Members come here for personal and shared assistant sessions, and use the results to
+continue the task, approve a tool action or return to it later.
+
 [The connection service](../../../../../state/connection/README.md) carries live updates from [the server](../../../../../../server/README.md).
 The [workspace file store](../../../../../state/files/workspace/workspace-files.store.ts) checks which
 attachments can be offered. The workspace opens the Files tab, handles focus and
@@ -185,6 +194,29 @@ menus, focus restoration and reduced motion are supported.
 rules and the distinction between browser checks and a fresh-install check.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+### Business logic
+
+- Each model shows its payment source. At a plan limit, a member can use an available reset
+  in ChatGPT or switch to the organisation model if allowed.
+- With a simulated provider, the chat checks a test reply once before the member can choose
+  a confirmed plan. A failed test leaves the plan unconfirmed, and a recovered draft stays
+  locked until they choose how to pay.
+- If a send result is unknown, the draft is kept and the sender can check again. Lost access
+  clears messages, drafts and files.
+- Participants can see a tool review, but only the requester can allow or block it.
+- A closed chat keeps its history and files as read-only, while an archived colleague chat
+  can still receive messages.
+
+<details>
+<summary>Technical details</summary>
+
+Talk to a personal or shared assistant and find earlier conversations.
+Choose a starter to fill the message box or write a new message. The draft waits
+until you press Send. During a reply, open Activity to see what the assistant
+is doing. [Direct chat](../direct/README.md) handles messages between colleagues. People can also review requested tool actions, open files, read memory and watch the assistant's [computer](../../../../../../../GLOSSARY.md#computer).
+
+</details>
 
 ## How to run or test it
 

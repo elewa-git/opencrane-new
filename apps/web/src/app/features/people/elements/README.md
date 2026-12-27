@@ -1,8 +1,14 @@
 # People lists and forms
 
-These controls serve the [directory](../directory/README.md) and
-[group details](../groups/README.md). They share the way People displays
-memberships, permissions and invitation results.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [People and groups](../README.md) › People lists and forms
+
+**Managing people and access**
+
+Open the directory or a group → **Search, review or invite** → Confirm the change
+
+The directory and group pages both need to list people, explain memberships and show
+results. They share these lists and forms, including the drawer that creates an invitation
+link.
 
 ## What it is responsible for
 
@@ -30,11 +36,38 @@ search still clears protected details.
 
 ## How it connects
 
+The group page sends any membership change that someone requests here. The invitation drawer
+uses its own store to request a link.
+
 The [member search](../../../../../state/people/members/search/member-search-api.ts) serves both member lists.
 The group screen sends any requested membership change. The invitation drawer
 checks the original command if the save reply is lost. The operator sends the link.
 The recipient [accepts it after signing in](../invitations/README.md), which
 creates the personal assistant. A full invitation list is unavailable.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Was any search refused?"} -->|Yes| yesPath["Clear protected details"]
+  decision -->|No| noPath["Show the newest results"]
+```
+
+- A newer search replaces earlier results, but a refusal from any outstanding search still
+  clears protected details.
+- If the reply to an invitation is lost, the original command is checked.
+- The operator sends the link themselves. The recipient signs in and accepts it, which
+  creates their personal assistant.
+- A full list of invitations is unavailable.
+
+<details>
+<summary>Technical details</summary>
+
+These controls serve the [directory](../directory/README.md) and
+[group details](../groups/README.md). They share the way People displays
+memberships, permissions and invitation results.
+
+</details>
 
 ## How to run or test it
 

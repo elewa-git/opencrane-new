@@ -1,6 +1,15 @@
 # Assistant workspace test helpers
 
-Open the conversation workspace with a known history and observe what the browser sends.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website and browser tests](../../../README.md) › [Website test helpers](../../README.md) › [Conversation test messages and receipts](../README.md) › Assistant workspace test helpers
+
+**Checking conversations**
+
+Open a known history → **Capture what the browser sends** → Deliver the next update
+
+An assistant workspace changes as messages, approvals and connection updates arrive. These
+helpers start each scenario with a new component, a simulated socket and no pending
+approvals. A failure can mean that the workspace sent the wrong request or responded
+incorrectly to an update or countdown.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ test decide when a message, approval or connection update arrives.
 - [Command checks](workspace-command.validator.ts) read the fields expected by each route.
 
 ## How it connects
+
+The workspace scenarios choose each reply and when it arrives, then check the requests that
+the browser sent.
 
 The [workspace scenarios](../../../../src/app/features/conversations/workspace/README.md)
 choose the replies. The checks reuse the [conversation helpers](../README.md) and

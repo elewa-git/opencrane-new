@@ -1,6 +1,14 @@
 # Spending
 
-Owners and admins use the Spending page to review the organisation’s costs. They can see reported charges, change budgets and review calls whose final cost is unknown. People in a chat can also check why a spending limit stopped a reply.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Models in the website](../README.md) › Spending
+
+**Managing the cost of AI work**
+
+Members use paid models → **Review charges and budgets** → Raise a limit or settle a call
+
+Paid model calls count towards a budget. Owners and admins come here to see reported
+charges, change limits and settle calls whose final cost is unknown. Someone in a chat can
+also learn why a spending limit stopped a reply.
 
 ## What it is responsible for
 
@@ -25,6 +33,9 @@ Owners and admins use the Spending page to review the organisation’s costs. Th
 
 ## How it connects
 
+The page checks the amounts it receives before showing them and sends each decision to be
+saved. A separate budget check decides whether a new paid call may start.
+
 [Organisation](../../organisation/README.md) supplies navigation.
 The page displays [budget and charge choices](../../../../../../../libs/protocol/models/spending/src/spending.types.ts).
 The stores check the replies before the page shows them.
@@ -36,6 +47,24 @@ refreshes the two connection controls alongside the budget and call list.
 [The server](../../../../../../server/README.md) supplies amounts, saves decisions and checks the budget before each paid call.
 
 Browse [all website pages and shared controls](../../../README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the limit been reached?"} -->|Yes| yesPath["Block new paid calls"]
+  decision -->|No| noPath["Continue with the other checks"]
+```
+
+- Only reported charges count, so a call may take spending over a limit. New paid calls are
+  then blocked until the limit resets or an admin raises it above current spending.
+- Running calls stay in a separate waiting count.
+- An unresolved call needs a confirmed charge or proof that it was never sent, and its
+  original reference is kept during review.
+- The free connection check needs no payment, while a paid test needs separate consent. Each
+  person links only their own ChatGPT plan.
+- Typed values survive when a chosen group or assistant becomes unavailable. Losing access
+  clears budgets, references and the open drawer.
 
 ## How to run or test it
 

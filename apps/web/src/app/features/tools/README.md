@@ -1,8 +1,14 @@
 # Tools
 
-An administrator finds an app, checks which tools it offers and decides how
-people and assistants may use them. Registering a server starts that work.
-A successful registration alone gives nobody permission to call a tool.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › Tools
+
+**Making an app available to assistants**
+
+Find and register an app → **Review its tools and set rules** → Members connect accounts and choose assistants
+
+An assistant may need an outside app to do its work, and someone must decide what it can do
+there. This area takes an administrator from finding the app to choosing its rules and
+audience. Members then connect their accounts and choose which assistants may use them.
 
 ## What it is responsible for
 
@@ -25,6 +31,8 @@ a loss of access and requests for additional tools.
 
 ## How it connects
 
+Server checks access and records each change, and the screens show the confirmed result.
+
 [Page selection](../../README.md) opens the register under `/org/integrations`
 and My tools under `/account/tools`.
 Each page uses [Web state](../../../../state/tools/README.md) for requests,
@@ -34,6 +42,12 @@ the current status.
 records the change. [Protocol](../../../../../../libs/protocol/README.md)
 defines the replies. [My tools](personal/my-tools.component.ts)
 uses the same request panel as the register to show a member’s own requests.
+
+### Business logic
+
+- Registering an app alone gives nobody permission to use its tools.
+- The requester reviews a particular action in chat when approval is needed.
+- After a lost reply, the page follows the original change and shows whether it took effect.
 
 ## How to run or test it
 

@@ -1,7 +1,14 @@
 # Change history
 
-This page shows saved organisation changes and their observed results.
-People can also read the action history for a conversation they may open.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Record](../README.md) › Change history
+
+**Reviewing past decisions**
+
+Filter the list of changes → **Compare each decision with its result** → Open one record's evidence
+
+When someone asks who changed a setting or whether it worked, this page gives them the saved
+record. It shows each organisation change beside what was later observed. People can also
+read the action history of a conversation they may open.
 
 ## What it is responsible for
 
@@ -26,6 +33,9 @@ People can also read the action history for a conversation they may open.
 
 ## How it connects
 
+The history store asks the server for permitted records and keeps the filters during the
+visit.
+
 The [history store](../../../../../state/record/README.md) asks the server for
 permitted records and keeps the filters for this visit. The
 [display choices](../../../../../state/record/audit-display.ts) follow the
@@ -42,6 +52,19 @@ flowchart LR
 
 [Page selection](../../../README.md) opens Change history.
 [The server](../../../../../../server/README.md) supplies safe records.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has access ended?"} -->|Yes| yesPath["Clear the loaded records"]
+  decision -->|No| noPath["Keep records available"]
+```
+
+- Admins can see a turn's reported charge in Change history, while a member's action history
+  keeps the amount private.
+- Memory and routine records leave out fact text, instructions and output.
+- Loaded records stay visible during a temporary failure and are cleared when access ends.
 
 ### Where to read more
 

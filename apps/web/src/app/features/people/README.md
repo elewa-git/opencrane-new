@@ -1,8 +1,14 @@
 # People and groups
 
-Owners and admins open People & groups to find a member, review who can use a
-resource and change membership. The directory links to the person or group being
-reviewed so a refresh opens the same page.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website startup and styles](../../../README.md) › [Website pages](../../README.md) › [Website features](../README.md) › People and groups
+
+**Managing people and access**
+
+Invite a person → **Review their groups and access** → Change membership or role
+
+People join, change teams and leave, and their access has to keep up. Owners and admins come
+here to find a member, see what they can use and make the change. Invited people also accept
+their invitation here.
 
 ## What it is responsible for
 
@@ -29,6 +35,9 @@ reviewed so a refresh opens the same page.
 | [Group names and labels](../../../../state/people/group-wording.ts) | Format group and permission labels, check duplicate names and choose group IDs. |
 
 ## How it connects
+
+Each screen passes actions to a store, and the server checks permission and records every
+change.
 
 [Page selection](../../README.md) chooses the screen under `/org/people`.
 [Organisation navigation](../organisation/README.md) supplies the surrounding menu.
@@ -57,6 +66,22 @@ The stores and request helpers use the
 [public contracts](../../../../../../libs/protocol/README.md) to check replies.
 [Server](../../../../../server/README.md) checks permission and records each change.
 If access ends, the screens clear protected names and ignore late replies.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the save reply arrive?"} -->|Yes| yesPath["Show the checked result"]
+  decision -->|No| noPath["Check the original request"]
+```
+
+- The access at stake is shown before someone is removed from a local group.
+- A person's role, groups and access appear before a role change or departure review.
+- Owners can appoint another owner or step down.
+- A shared assistant is created for a group, with a chosen payer and permissions.
+- If a reply is lost, the original request is checked. That check must never create a second
+  change.
+- When access ends, protected names are cleared and late replies are ignored.
 
 ## How to run or test it
 

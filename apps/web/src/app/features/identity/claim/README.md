@@ -1,6 +1,14 @@
 # First-owner setup
 
-This folder shows the page where someone becomes the first owner of a new OpenCrane installation. They sign in, enter their name and contact email, and use the one-time code supplied by the installer.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Identity](../README.md) › First-owner setup
+
+**Setting up a new organisation**
+
+Receive the installer's code → **Claim ownership** → Set up AI models
+
+A new installation needs one person to take charge before others can rely on it. On this
+page, that person signs in, enters their name and contact email, and uses the one-time code
+from the installer to become the first owner.
 
 ## What it is responsible for
 
@@ -20,10 +28,21 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 
 ## How it connects
 
+The server checks the code and records ownership, and the page then links the new owner to
+model setup and the workspace.
+
 [Page selection](../../../README.md) opens this screen at `/claim`.
 [The server](../../../../../../server/README.md) checks the one-time code and records ownership.
 After setup, owners can appoint a successor or step down in
 [People & groups](../../people/ownership/README.md).
+
+### Business logic
+
+- The form appears only after the person has signed in.
+- The code is cleared from its input as soon as the claim is submitted.
+- An expired code or an existing owner leads to a refusal with an explanation.
+- Saved ownership is confirmed while permissions are still being prepared.
+- Owners can later appoint a successor or step down in People & groups.
 
 ## How to run or test it
 

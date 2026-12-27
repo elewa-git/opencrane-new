@@ -1,6 +1,14 @@
 # Waiting for an assistant reply
 
-Explain why a conversation is waiting and whether its current reply can be stopped.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Conversation state](../README.md) › Waiting for an assistant reply
+
+**Waiting for an assistant**
+
+Send a message → **See why the reply is waiting** → Read the reply or stop it
+
+A quiet screen leaves people wondering whether anything is happening. This part explains why
+a reply is waiting, such as a change in the computer connection, and whether it can be
+stopped.
 
 ## What it is responsible for
 
@@ -15,9 +23,23 @@ checks that the active turn is still the one the member selected.
 
 ## How it connects
 
+The workspace shows the reason and offers the Stop action.
+
 The [session](../session/chat-session.store.ts) supplies current computer and turn information.
 The [workspace](../../../src/app/features/conversations/workspace/README.md) shows
 the result and offers the Stop action.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the selected turn still active?"} -->|Yes| yesPath["Request the stop"]
+  decision -->|No| noPath["Leave other turns alone"]
+```
+
+- A stop request applies only to the turn the member selected.
+- It remains tied to that turn until a report or failure settles it.
+- Old connection announcements are not repeated.
 
 ## How to run or test it
 
