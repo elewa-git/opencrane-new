@@ -12,9 +12,6 @@
     "./reports": "./src/report-memory.ts",
     "./proof": "./src/recall-proof.ts",
     "./delivery": "./src/recall-delivery.ts",
-    "./initial-access": "./src/initial/access.ts",
-    "./preview": "./src/initial/preview.ts",
-    "./initial-delivery": "./src/initial/delivery.ts",
     "./preparation": "./src/preparation.ts",
     "./stop": "./src/withdrawal/stop.ts",
     "./withdrawal": "./src/withdrawal/invalidation.ts"
@@ -23,7 +20,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
@@ -33,7 +29,6 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-memory-context": "0.1.0",
-    "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-operations": "0.1.0",

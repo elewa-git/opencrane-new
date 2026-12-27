@@ -24,7 +24,9 @@ to facts. [Maintenance](maintenance/README.robot.md) saves nightly settings
 and checks a night’s eligibility. [Nightly history](maintenance-history/README.robot.md)
 shows saved choices within the original read deadline. [Command recovery](command-recovery/README.robot.md)
 tracks interrupted writes and finds the original receipt. Server authenticates
-the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
+the request. [Initial delivery](initial-delivery/README.robot.md) confirms
+the first load before Server passes private text to the Computer.
+[`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.
 The domain folder has no entry point of its own.
 

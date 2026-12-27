@@ -199,6 +199,7 @@
                 "@opencrane/memory-cleanup",
                 "@opencrane/memory-command-recovery",
                 "@opencrane/memory-history",
+                "@opencrane/memory-initial-delivery",
                 "@opencrane/memory-maintenance",
                 "@opencrane/memory-maintenance-history",
                 "@opencrane/memory-operations",

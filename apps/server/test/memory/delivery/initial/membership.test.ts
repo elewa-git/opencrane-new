@@ -11,7 +11,7 @@ import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
+import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';
 
 import { claims, scopeId } from '../../../support/memory/delivery/initial-delivery-example.ts';
 import { ActorId, GrantResource, AccessRole } from '../../../conversations/examples.ts';

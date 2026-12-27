@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/memory-initial-delivery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check and deliver the first private Memory input for one personal turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./access": "./src/access.ts",
+    "./preview": "./src/preview.ts",
+    "./delivery": "./src/delivery.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-history": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0",
+    "@opencrane/memory-recorded-facts": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

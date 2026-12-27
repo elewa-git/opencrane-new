@@ -12,7 +12,6 @@ the assistant received without putting the text in the proof.
 - [Events](../../../events/memory/context/src/memory-context.ts) checks a saved record before a caller uses it.
 - [Report checks](report-memory.ts) decide whether Server may keep content from a turn.
 - [Withdrawal](withdrawal/README.md) checks when a turn must stop using its facts.
-- [Initial delivery](initial/README.md) prepares and releases private input once.
 - [preparation.ts](preparation.ts) holds reads for a single signed request.
   It drops them after use or when the request expires.
 - [recall-references.ts](recall-references.ts) loads the supporting records
@@ -26,6 +25,7 @@ the assistant received without putting the text in the proof.
 [Server](../../../../apps/server/src/memory/README.md) supplies the page and
 turn. [History](../../history/README.md) confirms the saved position.
 [Models](../../../models/main/README.md) checks the links and available keys.
+[Initial delivery](../../initial-delivery/README.md) handles input supplied before a tool call.
 
 ## How to run or test it
 

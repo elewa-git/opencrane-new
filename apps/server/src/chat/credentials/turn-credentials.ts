@@ -11,7 +11,7 @@ import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-ag
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { recallBridge } from '../recall-bridge.ts';
-import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
+import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';
 import { logInitialMemoryRefusal } from '@opencrane/memory-operations/operations';
 import { computerCredentials } from '@opencrane/auth/credentials';
 import type { tokenIssuer } from '@opencrane/auth/tokens';

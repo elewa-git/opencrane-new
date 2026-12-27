@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
+import { turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 
 import {

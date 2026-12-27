@@ -1,6 +1,6 @@
 # Initial Memory for a private turn
 
-[Memory Recall](../../README.md) prepares a small set of facts for a turn
+[Initial delivery](../README.md) prepares a small set of facts for a turn
 that is already running.
 
 ## What it is responsible for
@@ -20,15 +20,15 @@ a fact. Check again before returning the preview.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/memory/README.md) supplies the turn.
-[People](../../../../people/main/README.md) checks saved membership.
-[Permission](../../../../authz/main/README.md) checks current rights.
-[Isolation](../../../../isolation/main/README.md) checks the private keys.
-[Models](../../../../models/main/src/memory-context.ts) checks the turn and
+[Server](../../../../apps/server/src/memory/README.md) supplies the turn.
+[People](../../../people/main/README.md) checks saved membership.
+[Permission](../../../authz/main/README.md) checks current rights.
+[Isolation](../../../isolation/main/README.md) checks the private keys.
+[Models](../../../models/main/src/memory-context.ts) checks the turn and
 the saved Recall policy for each scope. Preview and delivery make these checks
 locally. They do not start a computer or call a tool.
 
 ## How to run or test it
 
-Run the [initial delivery tests](../../../../../apps/server/test/memory/delivery/initial/README.md)
-with the [Server test services](../../../../../apps/server/README.md#how-to-run-or-test-it).
+Run the [initial delivery tests](../../../../apps/server/test/memory/delivery/initial/README.md)
+with the [Server test services](../../../../apps/server/README.md#how-to-run-or-test-it).

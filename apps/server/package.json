@@ -84,6 +84,7 @@
     "@opencrane/memory-agent-evidence": "0.1.0",
     "@opencrane/memory-changes": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
+    "@opencrane/memory-initial-delivery": "0.1.0",
     "@opencrane/memory-maintenance": "0.1.0",
     "@opencrane/memory-maintenance-history": "0.1.0",
     "@opencrane/memory-operations": "0.1.0",

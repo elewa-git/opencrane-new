@@ -178,6 +178,8 @@ The app then supplies an answer or operation.
    and the History conflict check for nightly settings.
    [Nightly history](../../libs/memory/maintenance-history/README.md)
    uses History and Projections to read the earlier choices.
+   [Initial delivery](../../libs/memory/initial-delivery/README.md) uses Models
+   and History to check the first private input for a turn.
    Changes reads saved settings
    receipts from Maintenance. Routines follow when reopened.
 

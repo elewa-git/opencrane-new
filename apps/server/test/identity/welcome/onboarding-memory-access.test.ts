@@ -14,8 +14,8 @@ import { groups } from '@opencrane/projections/groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
-import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
+import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';
+import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { personalMemoryKeysFixture } from '../../support/memory/delivery/personal-memory-keys.ts';
 

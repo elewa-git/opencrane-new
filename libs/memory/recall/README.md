@@ -19,7 +19,6 @@ matches the saved events. Server supplies the private keys and the deadline.
 flowchart LR
   server["apps/server<br/>requests and reports"] -.-> recall["libs/memory/recall<br/>private fact delivery"]
   recall -.-> chat["libs/conversations<br/>saved turn details"]
-  recall -.-> rights["libs/authz<br/>current permissions"]
   recall -.-> people["libs/people<br/>active members"]
   recall -.-> history["libs/memory/history<br/>saved page position"]
   recall -.-> store["libs/event-store<br/>delivery and withdrawal"]
@@ -28,8 +27,6 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check current membership and the running computer before preparing the
-  initial facts for a private turn.
 - Follow the links from each fact to the earlier facts it used. Read their
   identifiers and status without copying the text of those earlier facts.
 - Refuse a page if a write or a rebuild changed it during the checks.
@@ -43,11 +40,6 @@ flowchart LR
   the reply. Server still checks current access before accepting a change.
 
 ## Processes it handles
-
-**A private turn starts.** Server supplies the requester and the turn. Recall
-checks the keys and the person's access before choosing facts. It records
-the revisions and checks access again before releasing the text once.
-This path runs inside Server without a network request to a tool.
 
 **An agent makes a Memory request.** Server can ask this package to read the
 history while the agent is waiting for its tool call to be signed. Only the
@@ -78,7 +70,6 @@ The reference and delivery tests use the [Server test services](../../../apps/se
 nice -n 10 npm run typecheck -w @opencrane/memory-recall
 nice -n 10 npx vitest run libs/events/main/test/recorded-context.test.ts apps/server/test/memory/recall/memory-recall-proof.test.ts
 nice -n 10 npm test -- apps/server/test/memory/recall/recall-references.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/delivery/initial
 ```
 
 Before filling a ten-fact page, [preparation](src/preparation.ts) reserves
@@ -99,5 +90,6 @@ export function reservedBytes(secret: string, context: MemoryContext, inputGener
 ## Where to read more
 
 - [Memory](../README.md) explains how access, history and changes fit together.
+- [Initial delivery](../initial-delivery/README.md) checks which facts a private turn may start with.
 - [Source guide](src/README.md) shows where to check the page and the proof.
 - [Implementation guide](README.robot.md) describes the limits and caller checks.

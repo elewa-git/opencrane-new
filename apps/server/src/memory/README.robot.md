@@ -141,9 +141,9 @@ browser once and keep tracking until the computer confirms clearance.
 
 ## Initial access
 
-Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#initial-access-and-preview)
+Use [Initial delivery](../../../../libs/memory/initial-delivery/README.robot.md#initial-access-and-preview)
 for initial permission checks and turn previews. Server supplies the current turn
-and deadline. [Initial delivery](../../../../libs/memory/recall/README.robot.md#initial-delivery)
+and deadline. [Initial delivery](../../../../libs/memory/initial-delivery/README.robot.md#initial-delivery)
 checks the keys and releases the text once.
 
 ## Assistant changes

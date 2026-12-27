@@ -7709,7 +7709,7 @@ Checks and limits: [build record](../../docs/process/p4-24-pr12h/README.robot.md
 
 ## Initial personal load gate repair
 
-[Initial delivery](../../libs/memory/recall/README.robot.md#initial-delivery)
+[Initial delivery](../../libs/memory/initial-delivery/README.robot.md#initial-delivery)
 accepts the turn identity and refuses caller-supplied evidence of readiness.
 Check saved membership before the private keys and keep permission results
 only for this load. A confirmed membership removal takes priority over a

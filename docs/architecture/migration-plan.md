@@ -554,11 +554,10 @@ also checks the turn identity before adding an initial block to its input.
 
 ### Checking access before and after delivery
 
-The inventory placed `initial-access.ts` in Changes. Its only caller is
-`initial-delivery.ts`. Move them together into [Recall](../../libs/memory/recall/README.md).
-The initial check confirms the member's rights before a turn receives facts.
-Putting it in Changes would make Recall depend on Changes while the commands
-in Changes already need Recall to verify the revisions the assistant saw.
+[Initial delivery](../../libs/memory/initial-delivery/README.md) checks
+membership and the active turn, selects a small preview and records which
+revisions the turn received. Keep the first input separate from later
+Recall pages. Neither package needs to load the commands in Changes.
 
 The inventory also places `access-loss.ts` in Changes. Its only caller
 is `invalidation.ts` in Recall. Keep both in `libs/memory/recall/src/withdrawal/`
@@ -570,7 +569,9 @@ and the live connection. It sends Stop only to the matching computer and turn.
 ```mermaid
 flowchart LR
   server["Server"] -->|writes and retries| changes["Changes"]
-  server -->|initial load and later pages| recall["Recall"]
+  server -->|first private input| initial["Initial delivery"]
+  initial -->|checks the selected revisions| history
+  server -->|later pages| recall["Recall"]
   changes -->|checks a revision or reports a change| recall
   changes -->|checks sources and permission| checks["Change access"]
   checks -->|checks a cited message| history["History"]

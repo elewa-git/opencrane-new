@@ -10,7 +10,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
-import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
+import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';
 
 import {
   canary, claims, evidence, scopeId,

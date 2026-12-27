@@ -23,7 +23,8 @@ the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. [Write admission](write-admission/README.md) shares
 capacity among members. [Command recovery](command-recovery/README.md) finds
 the original receipt if a reply goes missing.
-[Recall](recall/README.md) checks the facts behind the page an assistant receives.
+[Initial delivery](initial-delivery/README.md) prepares the first input for a private turn.
+[Recall](recall/README.md) checks the facts behind each later page.
 [Tool writes](tool-writes/README.md) returns an assistant’s receipt only
 while the original grants hold. [Agent evidence](agent-evidence/README.md) confirms which revisions
 an assistant can use to support its changes.
@@ -81,6 +82,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-tools
 nice -n 10 npm run typecheck -w @opencrane/memory-operations
 nice -n 10 npm run typecheck -w @opencrane/memory-recorded-facts
 nice -n 10 npm run typecheck -w @opencrane/memory-history
+nice -n 10 npm run typecheck -w @opencrane/memory-initial-delivery
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
 nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
 nice -n 10 npm run typecheck -w @opencrane/memory-write-admission

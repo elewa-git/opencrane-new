@@ -183,6 +183,8 @@ entries are gone before Ops records completion.
 request after a lost reply. Its local recovery file holds no fact text.
 Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
 the change the member requested before confirming it.
+[Initial delivery](libs/memory/initial-delivery/README.md) checks which facts
+a private turn may receive and releases the text once.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
 revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
 when they change, expire or the person loses access. Server sends Stop to
@@ -204,10 +206,13 @@ flowchart LR
   models -->|checks revisions| facts
   conversations["Conversations"] -->|rebuilds turn history| facts
   server -->|page or fact| history["Memory history"]
-  server -->|private turn or Recall page| recall["Memory Recall"]
-  recall -->|checks private keys| isolation["Isolation"]
-  recall -->|checks initial rights| permission
-  recall -->|checks saved membership| people
+  server -->|first private input| initial["Initial delivery"]
+  initial -->|checks private keys| isolation["Isolation"]
+  initial -->|checks initial rights| permission
+  initial -->|checks saved membership| people
+  initial -->|matches the active turn| conversations
+  initial -->|records the load| store
+  server -->|later page| recall["Memory Recall"]
   recall -->|checks the turn| conversations
   recall -->|records delivery and withdrawal| store
   recall -->|checks the page position| history

@@ -221,8 +221,8 @@ apps/server/src/memory/commands.ts,Move,libs/memory/changes/src/,Memory / Change
 apps/server/src/memory/correct.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
 apps/server/src/memory/detail-sources.ts,Move,libs/memory/history/src/,Memory / History,0,Read saved facts and resolve their source status.
 apps/server/src/memory/forget.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
-apps/server/src/memory/initial-access.ts,Move,libs/memory/changes/src/,Memory / Changes,0,Preserve behaviour. Review the access checks separately.
-apps/server/src/memory/initial-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/initial-access.ts,Move,libs/memory/initial-delivery/src/,Memory / Recall,0,Check the requester and current permission before selecting private input.
+apps/server/src/memory/initial-delivery.ts,Move,libs/memory/initial-delivery/src/,Memory / Recall,0,Record the initial revisions and release text to the same personal turn only once.
 apps/server/src/memory/initial-refusal.ts,Move,libs/memory/operations/src/,Memory / Recall,0,Report fixed refusal reasons and operation timings without private text.
 apps/server/src/memory/invalidation.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/journal.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
@@ -241,7 +241,7 @@ apps/server/src/memory/remember-tool.ts,Move,libs/memory/tool-writes/src/,Memory
 apps/server/src/memory/routes.ts,Keep,apps/server/src/memory/,App wiring,1,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
 apps/server/src/memory/sources.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/stop.ts,Split,apps/server/src/memory/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket communication in Server. Memory determines when an invalidated context requires a stop.
-apps/server/src/memory/turn-preview.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
+apps/server/src/memory/turn-preview.ts,Move,libs/memory/initial-delivery/src/,Memory / Recall,1,Preview eligible personal facts and assistant notes within the byte limit.
 apps/server/src/models-main.ts,Split,apps/decisions/src/ + apps/agent-gateway/src/ + apps/budget/src/,App wiring,0,Give Decisions and Agent Gateway separate lifetimes. Only Budget holds the writer lease.
 apps/server/src/models-memory.ts,Move,apps/decisions/src/,App wiring,0,Load deployment settings and wire provider and memory destinations at process start.
 apps/server/src/models-route.ts,Move,apps/decisions/src/,App wiring,0,Load deployment settings and wire provider and memory destinations at process start.

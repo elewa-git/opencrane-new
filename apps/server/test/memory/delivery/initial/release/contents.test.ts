@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 
-import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
+import { turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';

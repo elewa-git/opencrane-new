@@ -10,7 +10,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
-import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
+import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';
 
 import { canary, scopeId } from '../../../support/memory/delivery/initial-delivery-example.ts';
 import { ActorId } from '../../../conversations/examples.ts';

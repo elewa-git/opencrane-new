@@ -12,7 +12,7 @@ import { groups } from '@opencrane/projections/groups';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
+import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 import { personalMemoryKeysFixture } from '../personal-memory-keys.ts';
