@@ -3,7 +3,7 @@ import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs
 
 import { z } from 'zod';
 
-import { hash } from '@opencrane/events-digest';
+import { hash, sha256Hex } from '@opencrane/events-digest';
 
 import { checks, qualifications } from './qualification-checks.ts';
 
@@ -25,9 +25,12 @@ interface DeploymentReader
   probe: Probe;
 }
 
-const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
+const text = z.string();
+const digest = text.regex(/^sha256:[a-f0-9]{64}$/u);
+const identifier = text.regex(/^[a-f0-9]{64}$/u);
+const revision = text.regex(/^[a-f0-9]{40}$/u);
 const containerSchema = z.object({
-  Id: z.string().regex(/^[a-f0-9]{64}$/u), Image: digest, Created: z.iso.datetime(),
+  Id: identifier, Image: digest, Created: z.iso.datetime(),
   RestartCount: z.literal(0), State: z.object({ Running: z.literal(true), StartedAt: z.iso.datetime() }),
   HostConfig: z.object({ ReadonlyRootfs: z.literal(true) }),
   Mounts: z.array(z.object({ Destination: z.string() })),
@@ -41,20 +44,22 @@ const containerList = z.array(containerSchema);
 const imageList = z.array(imageSchema);
 const singleContainer = containerList.length(1);
 const singleImage = imageList.length(1);
-const identityText = z.string();
-const nonemptyIdentity = identityText.min(1);
+const nonemptyIdentity = text.min(1);
 const identity = nonemptyIdentity.max(200);
 
 /** Bind a successful run to one fresh silo, image, host and container installation. */
 const bindingSchema = z.strictObject({
-  sourceSha: z.string().regex(/^[a-f0-9]{40}$/u), imageDigest: digest,
-  environmentId: z.string().regex(/^[a-f0-9]{64}$/u), siloId: digest,
+  sourceSha: revision, imageDigest: digest,
+  environmentId: identifier, siloId: digest,
   installationId: digest, runId: z.uuid(), freshInstall: z.literal(true),
 });
 
+const measurement = z.number();
+const integer = measurement.int();
+const count = integer.nonnegative();
 const freshSchema = z.strictObject({
-  created: z.iso.datetime(), lastSequence: z.number().int().nonnegative(),
-  eventCount: z.number().int().nonnegative(),
+  created: z.iso.datetime(), lastSequence: count,
+  eventCount: count,
 });
 const freshProbe = `
 import { connectNats } from '/app/libs/event-store/main/src/nats-connection.ts';
@@ -74,15 +79,19 @@ try {
 
 /** Keep the verified result at the administrator-owned path shared with the collector. */
 const resultPath = '/etc/opencrane/private-memory-qualification-result.json';
+const successfulCheck = 'PASS';
+const passed = z.literal(successfulCheck);
+const receiptList = z.array(digest);
 const resultSchema = bindingSchema.extend({
-  result: z.literal('PASS'),
-  checks: z.record(z.enum(checks), z.literal('PASS')),
-  qualifications: z.record(z.enum(qualifications), z.literal('PASS')),
-  receiptDigests: z.array(digest).length(checks.length + qualifications.length),
+  result: passed,
+  checks: z.record(z.enum(checks), passed),
+  qualifications: z.record(z.enum(qualifications), passed),
+  receiptDigests: receiptList.length(checks.length + qualifications.length),
 });
 
 /** Read only a short, protected result owned by the system administrator. */
-function savedResult(): string {
+function savedResult(): string
+{
   const descriptor = openSync(resultPath,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -102,7 +111,8 @@ function savedResult(): string {
 export async function readDeploymentQualification(silo: string, reader: DeploymentReader)
 {
   const target = deploymentTarget();
-  if (target.siloId !== silo) throw new Error('wrong_silo');
+  if (target.siloId !== silo)
+    throw new Error('wrong_silo');
   const saved = savedResult();
   const result = resultSchema.parse(JSON.parse(saved));
   if (new Set(result.receiptDigests).size !== checks.length + qualifications.length) {
@@ -113,14 +123,17 @@ export async function readDeploymentQualification(silo: string, reader: Deployme
   const installationId = hash(JSON.stringify([before.installationId, state.created]));
   const expected = { sourceSha: before.sourceSha, imageDigest: before.imageDigest,
     environmentId: before.environmentId, siloId: hash(silo), installationId };
-  if (before.siloId !== expected.siloId) throw new Error('wrong_silo');
+  if (before.siloId !== expected.siloId)
+    throw new Error('wrong_silo');
   assertSame(expected, result);
   await assertInstallation(target.containerId, before, state.created, reader);
   assertSame(target, deploymentTarget());
   /** Refuse a changed target or result before releasing private data. */
-  function confirm() {
+  function confirm()
+  {
     assertSame(target, deploymentTarget());
-    if (savedResult() !== saved) throw new Error('qualification_changed');
+    if (savedResult() !== saved)
+      throw new Error('qualification_changed');
   }
   confirm();
   const runtime = { sourceSha: result.sourceSha, imageDigest: result.imageDigest,
@@ -155,7 +168,7 @@ export function measure(containerId: string, reader: DeploymentReader)
   }
   const silo = identity.parse(silos[0]!.slice(8));
   const siloId = hash(silo);
-  const environmentId = hash(JSON.stringify([host, siloId])).slice(7);
+  const environmentId = sha256Hex(JSON.stringify([host, siloId]));
   const installationId = hash(JSON.stringify([container.Id, container.State.StartedAt]));
   const sourceSha = image.Config.Labels['org.opencontainers.image.revision'];
   return { sourceSha, imageDigest: image.Id, environmentId, siloId, installationId,
@@ -163,7 +176,8 @@ export function measure(containerId: string, reader: DeploymentReader)
 }
 
 /** Find the single silo setting that identifies this deployment. */
-function isSiloSetting(value: string): boolean {
+function isSiloSetting(value: string): boolean
+{
   return value.startsWith('SILO_ID=');
 }
 
@@ -220,7 +234,8 @@ export async function assertInstallation(
 }
 
 /** Require the protected target selected by the system administrator. */
-export function deploymentTarget() {
+export function deploymentTarget()
+{
   const path = '/etc/opencrane/private-memory-qualification.json';
   const descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
@@ -230,9 +245,9 @@ export function deploymentTarget() {
     }
     const content = readFileSync(descriptor, 'utf8');
     const targetSchema = z.strictObject({
-      containerId: z.string().regex(/^[a-f0-9]{64}$/u),
-      computerContainerId: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-      siloId: z.string().min(1).max(200),
+      containerId: identifier,
+      computerContainerId: identifier.optional(),
+      siloId: identity,
     });
     return targetSchema.parse(JSON.parse(content));
   } finally {
