@@ -11,12 +11,12 @@ connection dropped. These readers find the answer within what that member can se
 
 ## What it is responsible for
 
-Find active colleagues for chat and check whether a command was saved. Decide whether
+Find joined colleagues for chat and check whether a command was saved. Decide whether
 the member's completed welcome belongs in their chat list.
 
 ## Main files
 
-- [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
+- [reads.ts](reads.ts) finds permitted colleagues and looks up saved chat commands.
 - [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
 
 ## How it connects
@@ -25,9 +25,11 @@ the member's completed welcome belongs in their chat list.
 and summaries a member can see. [Turn history and replies](../../../../history/replies/README.md)
 prepares the history for an assistant's turn.
 
-The [command reader](reads.ts) uses the [history summary](../../../../history/summary/README.md)
-to find the original command. Event Store reads the earlier events on the first request
-and can reuse the summary as new events arrive.
+The [command reader](reads.ts) looks for command state in the conversation feed. If that table
+is behind, it looks for the caller's own message or close.
+
+[Participation](../../../../participation/README.md) checks each possible colleague.
+[Authz](../../../../../authz/README.md) confirms whether membership changes have taken effect.
 
 [Preferences](../../../../preferences/README.md) saves the member's archive choices.
 The welcome has its own archive choice in the chat list.
@@ -36,20 +38,21 @@ The welcome has its own archive choice in the chat list.
 
 ```mermaid
 flowchart TD
-  decision{"Can this active colleague join the chat?"} -->|Allowed| include["Include the colleague"]
+  decision{"Does Participation allow this joined member?"} -->|Allowed| include["Include the colleague"]
   decision -->|Refused| skip["Skip the colleague"]
   decision -->|Check unavailable| report["Report the unavailable check"]
 ```
 
 - A saved command must fall within the history visible since the member joined.
-- While the read table catches up, a member can recover only their own message or close.
-- The chat list waits only when an unseen change could affect the welcome row.
+- An unseen welcome completion or archive change throws an applying error back to the caller.
+- Other unseen changes leave the welcome row readable.
 
 <details>
 <summary>Technical details</summary>
 
-`colleagues` finds people for chat. `chatChange` checks a saved command.
-`welcomeListChoice` decides how the completed welcome appears in the list.
+`colleagues` reads the joined members table and leaves out the caller. `chatChange` checks a
+saved command. `welcomeListChoice` reads a personal table and checks saved events to decide
+how the completed welcome appears in the list.
 
 See [Conversation turns](../README.md) for the surrounding code.
 

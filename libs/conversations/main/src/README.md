@@ -6,54 +6,40 @@
 
 Server needs verified chat details → **Run the matching lookup** → Return permitted results or report an unavailable check
 
-Server uses this source code to check an assistant before a new chat, filter colleagues for
-chat, include a completed welcome in a chat list and check a saved command during a retry.
-Sibling packages under [Conversations](../../README.md) create sessions, save messages and
-build full history pages.
+Use this guide to find the code behind a chat lookup. Three modules hold four public
+functions, grouped into session and turn folders. Sibling packages under
+[Conversations](../../README.md) create sessions and save messages.
 
 ## What it is responsible for
 
-Check assistant access and paying group before session creation, filter active permitted
-colleagues, decide welcome list inclusion and delay, and verify a caller's own saved command
-within visible history.
+Hold the lookup code and its public entry points. Each function returns its result or error
+to the caller.
 
 ## Main files
 
 - [Declared module paths](../package.json) expose the public lookup entry points.
 - [Assistant creation lookup](sessions/session-creation.ts) (`assistantCreationDetails`) under
-  [Sessions](sessions/README.md) checks permission before reading the assistant and refuses a
-  different paying group.
+  [Sessions](sessions/README.md) checks permission, then reads the assistant's creation event.
 - [Welcome list lookup](turns/history/list-welcome.ts) (`welcomeListChoice`) under
-  [Turns](turns/README.md) includes a completed welcome with its own archive choice and delays
-  the list only when an unseen change could affect that row.
+  [Turns](turns/README.md) reads the member's welcome row and checks saved events.
 - [History and colleague lookups](turns/history/reads.ts) (`colleagues`, `chatChange`) under
-  [Turns](turns/README.md) filter active colleagues and check saved commands within visible
-  history.
+  [Turns](turns/README.md) read joined members and command state.
 
 ## How it connects
 
 [Server](../../../../apps/server/src/chat/routes.ts) calls these lookups using its database,
-[People](../../../people/README.md), [Authz](../../../authz/README.md) and
-[Event Store](../../../event-store/README.md) connections. [Public imports](../package.json)
-and [the contracts](../README.robot.md) list the lookup entry points.
+[Authz](../../../authz/README.md) and [Event Store](../../../event-store/README.md)
+connections. [Participation](../../participation/README.md) validates each possible colleague.
+[People](../../../people/README.md) supplies an imported type for options and an error class.
 
-Surrounding steps live in sibling packages. [Writes](../../writes/README.md) saves chat
-commands and checks reused ids. [Participation](../../participation/README.md) checks
-membership and permission, [Groups](../../groups/README.md) checks participant changes and
-[Closure](../../closure/README.md) closes chats. [Private chat access](../../sessions/access/README.md)
-checks private sessions, [Visible history](../../history/public/README.md) builds chat lists
-and full history pages and [Turns](../../turns/README.md) orders Stop requests and reports.
+[Public imports](../package.json) and [the contracts](../README.robot.md) list the lookup
+entry points.
 
 ### Business logic
 
-- Assistant lookups check permission before reading the assistant and refuse a different
-  paying group.
-- Colleague lookups exclude inactive members, skip refused colleagues and report an
-  unavailable access check.
-- Welcome lookups delay the chat list only when an unseen change could affect the welcome
-  row.
-- Saved command lookups stay within history visible since the member joined and recover
-  only the caller's own message or close as the read table catches up.
+- Assistant permission is checked before its creation event is read.
+- Authz also confirms whether membership changes have taken effect.
+- The caller handles an applying error when a table is missing a change that matters.
 
 <details>
 <summary>Technical details</summary>

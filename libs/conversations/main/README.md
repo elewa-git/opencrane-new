@@ -8,33 +8,30 @@ Server checks an assistant, colleague list, welcome row or retry → **Look up p
 
 ## What this is
 
-Server needs verified answers before starting an assistant chat, listing colleagues,
-including a welcome chat or checking a retried command. This package provides those
-three lookups for assistant creation details, active colleagues and saved command or
-welcome checks. Sibling packages under [Conversations](../README.md) create sessions,
-save messages, handle Stop requests and build full history pages.
+Server needs checked answers before it prepares an assistant chat, lists colleagues, shows a
+welcome chat or handles a retried command. This package has four public lookups in three
+modules, and each returns its result to Server. Sibling packages under
+[Conversations](../README.md) create sessions, save messages and build full history pages.
 
 ## Where it fits
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat routes"] -.->|runs lookups| chat["libs/conversations/main<br/>chat lookups"]
-  chat -.->|verifies saved events| store["libs/event-store<br/>saved chat history"]
-  chat -->|reads assistant, welcome and chat records| db["PostgreSQL<br/>conversation read tables"]
-  chat -.->|checks access| auth["libs/authz<br/>assistant and colleague permissions"]
-  chat -.->|checks active members| people["libs/people<br/>group membership"]
+  chat -.->|reads saved events| store["libs/event-store<br/>saved chat history"]
+  chat -->|reads members, welcome and chat feed| db["PostgreSQL<br/>conversation read tables"]
+  chat -.->|checks assistant use and applied changes| auth["libs/authz<br/>permissions"]
+  chat -.->|checks each colleague| part["libs/conversations/participation<br/>chat access"]
 ```
 
 ### Business logic
 
-- Permission is checked before reading an assistant record, and a request naming a different
-  paying group is refused.
-- Colleague lookups exclude anyone who is no longer an active member. A colleague without
-  access is skipped, and an unavailable access check is reported to the caller.
-- A completed welcome appears in the member's chat list with its own archive choice. The
-  list waits only when an unseen change could affect the welcome row.
-- Saved command lookups stay within history visible since the member joined. As the read
-  table catches up, recovery returns only the caller's own message or close.
+- Permission to use an assistant is checked first. If the chosen configuration requires the
+  assistant's payer, a request naming another payer is refused.
+- A colleague who is refused access is skipped. An unavailable check is reported to the caller.
+- An unseen welcome completion or archive change causes an applying error for the caller.
+  Other unseen changes leave the welcome row readable.
+- Saved command lookups stay within history visible since the member joined.
 
 <details>
 <summary>Technical details</summary>
@@ -42,67 +39,40 @@ flowchart LR
 [Server's chat routes](../../../apps/server/src/chat/routes.ts) call these lookups with the
 signed-in member and the connections Server supplies.
 
-- [Assistant creation lookup](src/sessions/session-creation.ts) checks permission in
-  [Authz](../../authz/README.md) before reading the assistant record and refuses a different
-  paying group.
-- [Welcome list lookup](src/turns/history/list-welcome.ts) includes a completed welcome with
-  its own archive choice in the member's chat list. If the welcome record is behind and an
-  unseen change could affect that row, the list waits before returning.
-- [History and colleague lookups](src/turns/history/reads.ts) filter joined colleagues using
-  [People](../../people/README.md) to drop inactive members and [Authz](../../authz/README.md)
-  to skip refused colleagues and report unavailable checks. The same module checks a saved
-  command within history visible since the member joined and reads
-  [Event Store](../../event-store/README.md) to recover only the caller's own message or close
-  as the PostgreSQL read table catches up.
+- `assistantCreationDetails` in [session-creation.ts](src/sessions/session-creation.ts) calls
+  `actsFor` in [Authz](../../authz/README.md), then reads the `assistant.created` event.
+- `colleagues` in [reads.ts](src/turns/history/reads.ts) reads the joined members table without
+  the caller and checks each person through [Participation](../participation/README.md).
+- `chatChange` in the same module reads command state from the conversation feed. If that table
+  is behind, it looks for the caller's own message or close.
+- `welcomeListChoice` in [list-welcome.ts](src/turns/history/list-welcome.ts) reads a personal
+  table and checks saved events in [Event Store](../../event-store/README.md).
 
-Surrounding conversation work lives in sibling packages.
-[Participation](../participation/README.md) checks membership and permission,
-[Private chat access](../sessions/access/README.md) checks private sessions and
-[Groups](../groups/README.md) checks group and participant changes.
-[Writes](../writes/README.md) saves chat commands and checks reused ids, and
-[Closure](../closure/README.md) handles chat closure.
-[Visible history](../history/public/README.md) builds chat lists and full history pages,
-[Turn history and replies](../history/replies/README.md) and [Context](../context/README.md)
-select history for replies and [History summary](../history/summary/README.md) summarises
-recorded events. [Chat context](../sessions/context/README.md) and
-[Personal chat setup](../sessions/personal/README.md) prepare session views and setup choices.
-[Bridge](../bridge/README.md), [Turn admission](../admission/main/README.md),
-[Thread checks](../admission/authority/README.md),
-[Budget refusals](../admission/refusals/README.md), [Tools](../tools/README.md),
-[Turns](../turns/README.md), [Frames](../frames/README.md) and [Reports](../reports/README.md)
-handle assistant turns and Stop ordering. [Side conversation requests](../children/requests/README.md),
-[Side conversation recovery](../children/recovery/README.md) and
-[Side conversation publication](../children/publication/README.md) handle side chats.
-[Commands](../commands/README.md) validates request fields and
-[Preferences](../preferences/README.md) stores archive and read choices.
+Authz also checks whether membership changes have taken effect.
+[People](../../people/README.md) contributes an imported type for options and an error class.
+
+[Writes](../writes/README.md) saves chat commands and
+[Visible history](../history/public/README.md) builds full history pages.
 
 </details>
 
 ## What it is responsible for
 
-- Verify assistant access and paying group through
-  [assistant creation details](src/sessions/session-creation.ts).
-- Return active, permitted colleagues and verify a caller's own saved command within
-  visible history through [history and colleague reads](src/turns/history/reads.ts).
-- Supply a completed welcome's archive choice and delay condition through the
-  [welcome list lookup](src/turns/history/list-welcome.ts).
+Return checked details to Server and keep each answer within the member's access. Server
+handles the result, including any refusal or error.
 
 ## Processes it handles
 
 1. **Server prepares a new chat with a group assistant.** It asks the
-   [assistant creation lookup](src/sessions/session-creation.ts) for the assistant details.
-   The lookup checks permission first, reads the assistant and refuses a request naming a
-   different paying group.
+   [assistant creation lookup](src/sessions/session-creation.ts) for the assistant's details.
+   Server receives them once permission and any required payer have been confirmed.
 2. **A member opens the colleague picker.** Server asks [colleagues](src/turns/history/reads.ts)
-   who can be listed. Anyone who is no longer an active member is dropped. A colleague
-   without access is skipped, and an unavailable access check is reported back.
+   which other joined members can be listed.
 3. **A member opens their chat list with a welcome chat.** Server calls the
    [welcome list lookup](src/turns/history/list-welcome.ts) to include a completed welcome
-   with its own archive choice. When the welcome record is behind and an unseen change
-   could affect that row, the list waits before returning.
-4. **A member retries a message or close as read tables lag.** Server calls
-   [chatChange](src/turns/history/reads.ts) to check the saved command within history
-   visible since the member joined. Recovery returns only the caller's own message or close.
+   with its own archive choice. An applying error tells Server that the row is behind.
+4. **A member retries a message or close.** Server calls
+   [chatChange](src/turns/history/reads.ts) to find out whether the first attempt was saved.
 
 ## How to run or test it
 

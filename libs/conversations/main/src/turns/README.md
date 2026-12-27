@@ -21,18 +21,16 @@ holds all the code here.
 
 ## How it connects
 
-Other packages handle each stage of a turn.
+The colleague lookup checks each person through
+[Participation](../../../participation/README.md). Other packages handle the turn itself.
 
 - [Saving chat commands](../../../writes/README.md) adds accepted messages to the conversation.
-- [Preparing assistant turns](../../../bridge/README.md) chooses the next message for a Computer.
 - [Turn admission](../../../admission/main/README.md) checks access, restrictions and budget.
-- [Turn membership and thread checks](../../../admission/authority/README.md) checks the requester and thread.
-- [Recording budget refusals](../../../admission/refusals/README.md) saves a refusal caused by the budget.
-- [Side conversation requests](../../../children/requests/README.md) covers starting a side chat.
+- [Preparing assistant turns](../../../bridge/README.md) chooses the next message for a Computer.
 
 ### Business logic
 
-- Colleague results include active members only.
+- Colleague results include other joined members who pass the Participation check.
 - Saved record checks use the history visible since the member joined.
 
 <details>

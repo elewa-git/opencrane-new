@@ -2,18 +2,18 @@
 
 [OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Conversations](../../../README.md) › [Main](../../README.md) › [Conversation source](../README.md) › Session access and history
 
-**Opening a chat with an assistant**
+**Checking an assistant before opening a chat**
 
 Member chooses an assistant → **Check permission and payer** → Caller receives the assistant's details or a refusal
 
 Several colleagues can use the same group assistant while keeping their own private chats.
-This lookup makes sure each new chat uses an assistant the member may use and the payer
-set for that assistant.
+This lookup checks that the member may use the assistant. It also checks the payer when the
+chosen configuration requires the one set for that assistant.
 
 ## What it is responsible for
 
-Check permission before reading the assistant's details. Refuse a request that
-names a different paying group.
+Check permission before reading the assistant's details. Refuse a different payer when the
+chosen configuration requires the assistant's payer.
 
 [Private chat access](../../../sessions/access/README.md) checks who can open or change a chat.
 [Turn history and replies](../../../history/replies/README.md) selects the earlier words
@@ -21,8 +21,8 @@ an assistant may use.
 
 ## Main files
 
-- [session-creation.ts](session-creation.ts) checks permission to use the assistant
-  and whether the requested payer matches its settings.
+- [session-creation.ts](session-creation.ts) holds the permission and payer checks and returns
+  the assistant's details.
 
 ## How it connects
 
@@ -36,16 +36,19 @@ or a refusal. [Authz](../../../../authz/README.md) checks permissions in OpenFGA
 
 ```mermaid
 flowchart TD
-  permission{"May this member use the assistant?"} -->|Yes| payer{"Does the requested payer match?"}
+  permission{"May this member use the assistant?"} -->|Yes| required{"Does the configuration require the assistant's payer?"}
   permission -->|No| refuse["Refuse the request"]
-  payer -->|Yes| details["Return the assistant's details"]
+  required -->|No| details["Return the assistant's details"]
+  required -->|Yes| payer{"Does the requested payer match?"}
+  payer -->|Yes| details
   payer -->|No| refuse
 ```
 
 <details>
 <summary>Technical details</summary>
 
-`assistantCreationDetails` checks permission before it reads the assistant.
+`assistantCreationDetails` calls `actsFor` in Authz, then reads the saved `assistant.created`
+event. It returns the details to its caller, and a sibling package creates the session.
 
 See [Conversation source](../README.md) for the surrounding code.
 
