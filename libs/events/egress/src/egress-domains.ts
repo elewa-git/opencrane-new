@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { event } from '@opencrane/events-definitions';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
@@ -38,11 +39,13 @@ export function egressPolicySubject(silo: string)
 }
 
 /** Bind a domain policy change to its silo and the member who made it. */
-export function validDomainPolicyEvent(record: EventEnvelope) {
-  if (record.type === 'egress.domains_set') {
-    const parsed = egressDomainsDataSchema.safeParse(record.data);
-    return parsed.success && record.subject === egressPolicySubject(record.silo) &&
-      record.principal?.kind === 'human' && record.principal.id === parsed.data.changedBy;
-  }
-  return true;
+export function validDomainPolicyEvent(record: EventEnvelope)
+{
+  if (record.type !== egressDomainsEvent.type)
+    return true;
+  const parsed = egressDomainsDataSchema.safeParse(record.data);
+  if (!parsed.success)
+    return false;
+  return record.subject === egressPolicySubject(record.silo) &&
+    record.principal?.kind === PrincipalKind.Human && record.principal.id === parsed.data.changedBy;
 }
