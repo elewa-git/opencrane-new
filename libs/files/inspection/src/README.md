@@ -21,6 +21,11 @@ and give the upload handler a fixed reason if a file fails inspection.
 - [office-relationships.ts](office-relationships.ts) checks link names, namespaces
   and targets before the worker accepts an Office archive.
 - [inspection-refusal.ts](inspection-refusal.ts) checks the code carried in an error.
+- [models](models/README.md) describes the limits shared by a document and the files inside
+  it.
+- [office-parts.ts](office-parts.ts) checks each part of a modern Office archive.
+- [legacy-office.ts](legacy-office.ts) checks the older Word, Excel and PowerPoint formats.
+- [text-formats.ts](text-formats.ts) checks plain text and SVG uploads.
 
 ## How it connects
 

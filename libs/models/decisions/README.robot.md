@@ -220,11 +220,11 @@ so approval confirmation cannot replay those reports inside the short write chec
 The [decision summary](conversation/src/decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
-[The payer check](model-admission/src/decision-context.ts) compares the message and turn
+[The payer check](model-admission/src/saved-plan.ts) compares the message and turn
 references before checking the requester and validating the reference. An
 [admission test](../../../tests/integration/models/chatgpt/test/decision-payer.test.ts) covers mismatched references,
 a changed requester and a missing paying group.
-[Activity checks](activity/src/decision-activity.ts) compare turn ids without converting
+[Activity checks](activity/src/activity-changes.ts) compare turn ids without converting
 them. Ending or invalidating Memory stops the current turn's decision. A pass
 that excludes new loads also stops on other Memory changes for that turn.
 
@@ -986,10 +986,10 @@ before verifying the signature. `descendantAccess` checks the original
 to confirm shared participation and loads the model grants within that deadline.
 Private work skips the shared check.
 
-[Authz](../../authz/checks/src/authority.ts) uses the earlier of the
+[Authz](../../authz/checks/src/authority-deadline.ts) uses the earlier of the
 caller's deadline and two seconds after the start of the authority check.
 [`checkNativeCall`](native-delegation/src/native-call-check.ts) already has the original start
-and [two-second deadline](handler/src/decision.ts) for preparation. The native call
+and [two-second deadline](handler/src/turn-verification.ts) for preparation. The native call
 stays disabled after checking access.
 
 Each confirmation checks activity, shared participation, the allowance and

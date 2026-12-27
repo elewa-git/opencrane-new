@@ -560,7 +560,7 @@ used for another request. Check the requester's right to use the model with
 the history already loaded.
 
 [Models](../../budgets/actor/src/actor.ts) owns `BudgetActor.setRootAllowance`
-and the [budget append](../../budgets/root/src/root-budget.ts).
+and the [budget append](../../budgets/root/src/root-allowance.ts).
 While the request waits to be saved, keep the same two-second deadline.
 The actor repeats the check on the model choice, computer position and
 activation before returning a saved allowance and before writing a new one.

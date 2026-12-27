@@ -77,7 +77,7 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct/c
 When Server has checked access, a join without a saved choice starts active.
 
 ```ts
-import { listPreference } from '@opencrane/conversations-preferences';
+import { listPreference } from '@opencrane/conversations-preferences/list-preference';
 
 const initial = listPreference('join-1', null);
 ```

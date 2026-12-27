@@ -8,6 +8,8 @@
 | --- | --- |
 | `@opencrane/tools-credentials-choice` | [src/connection-selection.ts](src/connection-selection.ts) |
 | `@opencrane/tools-credentials-choice/types` | [src/connection-selection.types.ts](src/connection-selection.types.ts) |
+| `@opencrane/tools-credentials-choice/refusals` | [src/selection-refusals.ts](src/selection-refusals.ts) |
+| `@opencrane/tools-credentials-choice/status` | [src/selection-status.ts](src/selection-status.ts) |
 
 ## Contract
 
@@ -19,6 +21,8 @@
   still need identity verification.
 - `connectionPositions` watches only the streams that granted access, so a revocation can
   cancel a pending key check even if the grant has since returned.
+- `/status` and `/refusals` hold fixed values and error classes. They reach no account,
+  credential or event store.
 
 ## Verification
 

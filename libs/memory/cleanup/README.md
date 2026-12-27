@@ -75,7 +75,7 @@ it starts the workers.
 ```ts
 import { recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import type { HandlerRuntime } from '@opencrane/handlers-queue';
-import type { EventSource } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 
 export function restoreJobs(runtime: HandlerRuntime, source: EventSource, checkpoint: number)
 {

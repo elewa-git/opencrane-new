@@ -17,7 +17,10 @@ each source without exposing private message references.
 
 ## Main files
 
-- [reads.ts](reads.ts) selects facts, checks the read tables and signs page references.
+- [reads.ts](reads.ts) selects facts and checks the read tables.
+- [page-request.ts](page-request.ts) sets the limits and checks a search before it runs.
+- [page-cursor.ts](page-cursor.ts) signs page references and refuses altered ones.
+- [memory-conflict.ts](memory-conflict.ts) reports that a fact changed after it was read.
 - [facts.types.ts](facts.types.ts) describes page bounds, the snapshot, the
   columns returned by each query and the sources that may be disclosed.
 - [detail-sources.ts](detail-sources.ts) decides what to show for each source.

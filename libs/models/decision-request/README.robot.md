@@ -19,7 +19,7 @@ environment variables or persistent state are required.
   before the function returns the original text. Signature verification,
   validation of command fields and access checks belong to the route.
 - `requireConnectedClient(req, res)` throws if the request socket or response
-  is already destroyed. The [decision handler](../decisions/handler/src/decision.ts)
+  is already destroyed. The [model decision](../decisions/handler/src/model-decision.ts)
   calls it before placing a hold. This check grants no permission.
 
 ## Signed values

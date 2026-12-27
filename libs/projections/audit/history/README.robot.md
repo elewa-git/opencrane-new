@@ -15,6 +15,8 @@
   import effect reactions
 - `checkedAuditLimit` supplies a default page size and rejects limits outside the permitted
   range before the audit table is queried
+- `audit-record.ts` leaves out private fields before a row is saved. `explain` works out the outcome
+  for both the saved filter column and the row that readers see.
 
 ## Verification
 

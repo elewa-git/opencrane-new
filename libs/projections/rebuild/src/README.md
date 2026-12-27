@@ -2,11 +2,13 @@
 
 [OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Projections](../../README.md) › [Projection table rebuilds](../README.md) › Rebuild orchestration
 
-This one file covers all three rebuilds, so you can follow each from saved history to the final
-replacement.
+Each rebuild has its own file, so you can follow it from saved history to the final replacement.
 
 ## Main files
 
-- [rebuild.ts](rebuild.ts) — Member, tool and computer table rebuilds
+- [member-rebuild.ts](member-rebuild.ts) — Rebuilds the member list
+- [tool-register-rebuild.ts](tool-register-rebuild.ts) — Rebuilds the tool register
+- [computer-rebuild.ts](computer-rebuild.ts) — Rebuilds the list of Computers
+- [table-rows.ts](table-rows.ts) — Reads whole tables so that a rebuild can compare them
 
 [Verification](../README.robot.md#verification)

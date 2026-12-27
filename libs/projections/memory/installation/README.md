@@ -17,7 +17,7 @@ server cannot pass off the review of the built-in tools as its own.
 The tool policy supplies the saved review and current catalogue, then uses the match or
 refusal while rebuilding the server's history.
 
-[Tool policy](../../tools/policy/src/tool-policy.ts) calls this part of
+[Tool policy](../../tools/policy/src/tool-review.ts) calls this part of
 [Memory projections](../README.md) when rebuilding a server's history.
 It compares the saved evidence in memory, without a database query,
 network connection or separate worker.

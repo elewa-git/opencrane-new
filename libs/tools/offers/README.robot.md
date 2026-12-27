@@ -6,7 +6,7 @@ Import `buildTurnTools` from `@opencrane/tools-offers/turn-tools`.
 The [server state](src/turn-tools.types.ts) is `TurnToolServerState` in
 `@opencrane/tools-offers/types`. It uses the published modes and a review
 action from the saved discovery record.
-[Selection](src/turn-tools.ts) checks the saved review and requires the
+[Selection](src/tool-review.ts) checks the saved review and requires the
 same definition revision, zero cost and a supported mode. Ask also needs review
 details and a caller that can wait for approval. At most 20 servers fit in a
 48 KiB list. The complete turn has a 120 KiB limit. Each definition has a
@@ -14,8 +14,8 @@ details and a caller that can wait for approval. At most 20 servers fit in a
 the server name and version. Check a definition with the [message JSON reader](../../protocol/json/README.md)
 but send its original text, including deeply nested schema fields. Conversations owns the [delivery type](../../conversations/tools/src/tool-delivery.ts).
 
-Use `turnToolLogTag` from the same module for omitted servers and failures while
-preparing an offer. The log identifies the operation without naming a member or
+Import `turnToolLogTag` from `@opencrane/tools-offers/log` for omitted servers and
+failures while preparing an offer. The log identifies the operation without naming a member or
 account. [Chat delivery](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 still sends a turn without tools when the offer cannot be built.
 

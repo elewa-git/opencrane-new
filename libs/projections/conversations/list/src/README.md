@@ -29,7 +29,7 @@ and tells Server when a full scan might have missed another result.
 The server checks participation before a chat counts towards the list revision, then uses
 the ordered result to build the member's page.
 
-[Main](../../feed/src/conversations.ts) updates the tables.
+[Main](../../feed/src/conversation-projection.ts) updates the tables.
 [Server](../../../../../apps/server/src/chat/lists/README.md) checks each
 member's participation before including a row in the revision.
 

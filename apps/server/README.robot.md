@@ -1647,7 +1647,7 @@ matching the OIDC redirect origin. Example JSON:
 {"memberId":"alice","invitationId":"invite-alice","commandId":"join-alice","displayName":"Alice"}
 ```
 
-The [typed result](../../libs/people/invitations/src/join.ts) is `joined` or `already_joined` (200, with
+The [typed result](../../libs/people/invitations/src/models/join-result.model.ts) is `joined` or `already_joined` (200, with
 `memberId` and global `sequence`), `refused` (with a stable `reason`), or
 `unavailable` (503). Missing/invalid/expired sessions return 401, an invalid Origin
 or other session organisation returns 403, invalid command fields return 400,
@@ -2333,7 +2333,7 @@ See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
 
-[Tool selection](../../libs/tools/offers/src/turn-tools.ts) reads the requester grant, assistant grant and verified account
+[Tool selection](../../libs/tools/offers/src/offer-assembly.ts) reads the requester grant, assistant grant and verified account
 selection concurrently once the saved server review is available. All results are
 required before exposing a tool. The selection reader retains its own saved-history,
 current membership, grant, profile, configuration and expiry checks. No permission
@@ -2793,7 +2793,7 @@ and keeps sending later reports through its open socket.
 ## Retained chat summary budget
 
 Server keeps up to 64 chat summaries within a shared estimate of 32 MiB.
-The [size calculation](../../libs/conversations/history/summary/src/chat-summary.ts)
+The [size calculation](../../libs/conversations/history/summary/src/chat-summary-size.ts)
 counts 256 bytes for a message, 128 for a closed turn id, 256 for a Computer
 report tracker and 64 for a report position. It also counts the first
 position of every event id so a later command cannot reuse that id.

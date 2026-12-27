@@ -345,7 +345,7 @@ dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for th
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
 `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER` are required; the signing key is read by
 path and token values never enter events. The worker registers `lifecycleHandlers`
-and starts `watchComputers` from `@opencrane/computers-lifecycle`. The watcher reads events
+and starts `watchComputers` from `@opencrane/computers-lifecycle/watch`. The watcher reads events
 in order and checks activity before pausing a computer.
 `COMPUTER_IDLE_MS` defaults to 15 minutes.
 A new member's personal computer stays awake for up to an hour from joining.
@@ -710,8 +710,9 @@ old text during rebuild. HTTP forget supports person, group and assistant-notes 
 ## Verified memory key cleanup
 
 The dispatcher registers `cleanup-memory` when `MEMORY_KEY_DIRECTORY` is set.
-Import `memoryCleanupHandler` and `recoverMemoryCleanup` from
-[`@opencrane/memory-cleanup/memory-cleanup`](../../libs/memory/cleanup/README.robot.md#cleanup-after-a-change).
+Import `memoryCleanupHandler` from `@opencrane/memory-cleanup/memory-cleanup` and
+`recoverMemoryCleanup` from
+[`@opencrane/memory-cleanup/cleanup-recovery`](../../libs/memory/cleanup/README.robot.md#cleanup-after-a-change).
 Ops supplies the job queue, keys and separate content connection.
 Its `memory.forgotten` and `memory.corrected` subscriptions accept version-1 changes.
 Apply the normal handler subscription upgrade before restarting an existing dispatcher.

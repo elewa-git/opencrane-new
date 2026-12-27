@@ -16,8 +16,11 @@ Apply saved changes in order, track progress and define the database operations 
 
 ## Main files
 
+- [`models`](models/README.md) describes a projection and the source of its events.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
   [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
+- [`event-range.ts`](event-range.ts) reads a fixed range of events and stops if one is missing.
+- [`event-batches.ts`](event-batches.ts) saves events and their position together.
 - [`db.ts`](db.ts) defines the database operations available to projections.
 
 Workers pass the runner projections from other packages, such as

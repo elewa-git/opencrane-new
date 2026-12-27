@@ -18,8 +18,11 @@ records by position.
 ## Main files
 
 - [`model-event.ts`](model-event.ts) validates events from the models service.
-- [`contract.ts`](contract.ts) sets out the operations available to callers.
+- [`contract.ts`](contract.ts) defines a saved event and checks it when it is read back.
+- [`append-checks.ts`](append-checks.ts) refuses events that the log should never hold.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.
+- [`read-subjects.ts`](read-subjects.ts) chooses which part of the log a read covers.
+- [`models`](models/README.md) describes a write and its possible results.
 - [`append-result.ts`](append-result.ts) describes outcomes callers can handle after a write.
 - [`event-history.ts`](event-history.ts) reads existing streams and includes conversation closure.
 

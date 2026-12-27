@@ -18,7 +18,13 @@ Recognise a retry and recover the original result.
 ## Main files
 
 - [takeover-desktop-access.ts](takeover-desktop-access.ts) checks direct and group grants.
-- [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
+- [takeover.ts](takeover.ts) saves one checked request for control or records why it was refused.
+- [control-request-fields.ts](control-request-fields.ts) checks the fields that identify a request.
+- [control-access.ts](control-access.ts) checks the requester's permissions and later chat changes.
+- [computer-control-facts.ts](computer-control-facts.ts) finds who has control and which open
+  turns a request would pause.
+- [control-status.ts](control-status.ts) shows who has control without revealing private work.
+- [requester-writer.ts](requester-writer.ts) starts, renews and returns the requester's desktop input.
 - [Control types](control.types.ts) describe the attempt and its final permission check.
 - [takeover-errors.ts](takeover-errors.ts) identifies control conflicts and requests by another member.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.

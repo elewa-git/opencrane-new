@@ -6,7 +6,9 @@
 
 | Import | Source |
 | --- | --- |
-| `@opencrane/projections-conversations-feed` | [src/conversations.ts](src/conversations.ts) |
+| `@opencrane/projections-conversations-feed` | [src/conversation-projection.ts](src/conversation-projection.ts) |
+| `@opencrane/projections-conversations-feed/reading` | [src/conversations.ts](src/conversations.ts) |
+| `@opencrane/projections-conversations-feed/rebuild` | [src/conversation-rebuild.ts](src/conversation-rebuild.ts) |
 
 ## Contract
 

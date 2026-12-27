@@ -2,7 +2,8 @@
 
 ## Callers and permissions
 
-Import `budgets` and the three bounded reads from `@opencrane/budgets-accounting`.
+Import `budgets` from `@opencrane/budgets-accounting` and the three bounded reads from
+`@opencrane/budgets-accounting/pages`.
 Ops runs the projection. Only the budget writer records changes to spending.
 Read the [projection tables](../../projections/budgets/README.md)
 through the caller's PostgreSQL connection. No reader may write to the event log.
@@ -21,6 +22,7 @@ through the caller's PostgreSQL connection. No reader may write to the event log
 ## Spending call accounting
 
 [Accounting](src/accounting.ts) applies live and replayed changes.
+[Spending pages](src/spending-pages.ts) reads the saved rows.
 [Current effects](src/current-effects.ts) checks which amounts agree.
 [Rebuild](src/rebuild.ts) holds the lock during comparison and replacement.
 
@@ -64,7 +66,7 @@ fence on this read.
 
 ### Saved effect accounting records
 
-The exported `readSpendingEffects` in `accounting.ts` reads `model_budget_effects`.
+The exported `readSpendingEffects` in `spending-pages.ts` reads `model_budget_effects`.
 It returns 20 records by default, at most 50, selecting one extra row to find the next
 page. `after` is the last returned original event position; optional `permitId` narrows
 the silo's records. Both query shapes have ordered indexes. `sequence` and `generation`
@@ -91,7 +93,7 @@ The reader itself grants no access and changes no settlement or hold.
 
 ## Current effect accounting
 
-`readCurrentEffects` in `accounting.ts` is internal. It takes a required global log
+`readCurrentEffects` in `spending-pages.ts` is internal. It takes a required global log
 position, captured by its caller under the same data deadline, then reads 20 rows
 by default or at most 50. One extra row determines `next`, the last returned original
 reservation position. It selects explicit safe fields from `model_current_effects`,

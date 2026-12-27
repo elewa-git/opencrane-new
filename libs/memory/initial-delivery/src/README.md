@@ -23,9 +23,15 @@ a fact. Check again before returning the preview.
 - [delivery-policy.ts](delivery-policy.ts) identifies the grants to check at each handover.
 - [delivery.ts](delivery.ts) records the selected revisions. It checks
   the keys, turn and access again before handing over the text once.
+- [record-delivery.ts](record-delivery.ts) saves a preparation or a load after those checks.
+- [release-checks.ts](release-checks.ts) repeats the checks just before the text is handed over.
 - [initial.types.ts](initial.types.ts) ties permission checks and saved revisions to one turn.
 - [preview.ts](preview.ts) selects permitted preferences and pinned facts.
   It checks the size of the block the computer would receive.
+- [preview-candidates.ts](preview-candidates.ts) reads the facts a turn may receive and opens
+  their text.
+- [preview-schemas.ts](preview-schemas.ts) checks the request and the saved records behind it.
+- [models](models/README.md) describes a fact considered for a preview.
 
 ## How it connects
 

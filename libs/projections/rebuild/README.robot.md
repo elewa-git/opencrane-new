@@ -6,7 +6,9 @@
 
 | Import | Source |
 | --- | --- |
-| `@opencrane/projections-rebuild` | [src/rebuild.ts](src/rebuild.ts) |
+| `@opencrane/projections-rebuild/members` | [src/member-rebuild.ts](src/member-rebuild.ts) |
+| `@opencrane/projections-rebuild/tool-register` | [src/tool-register-rebuild.ts](src/tool-register-rebuild.ts) |
+| `@opencrane/projections-rebuild/computers` | [src/computer-rebuild.ts](src/computer-rebuild.ts) |
 
 ## Contract
 

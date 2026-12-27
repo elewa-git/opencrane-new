@@ -80,7 +80,7 @@ reader for approved tool calls. Server starts the listeners without receiving
 that reader. Server keeps the forms and saves the key.
 Without access to the saved credential store, personal dispatch stays disabled.
 
-Start the gateway only after [Models](../../libs/models/gateway/runtime/src/gateway.ts)
+Start the gateway only after [Models](../../libs/models/gateway/runtime/src/gateway-process.ts)
 checks its executable and writes the approved routes. The
 [usage reader](src/usage/reader.ts) sends complete reports to the
 budget writer. It remembers where to resume if a report fails and checks

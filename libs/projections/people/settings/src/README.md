@@ -2,11 +2,14 @@
 
 [OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Projections](../../../README.md) › [People read projections](../../README.md) › [Personal settings projection](../README.md) › Personal settings source
 
-Read this file to see how a welcome is tied to a member, how answers are checked and how
+Start with `personal-settings.ts`, then read the progress rules to see how a welcome is tied to a member, how answers are checked and how
 progress is read back.
 
 ## Main files
 
-- [personal-settings.ts](personal-settings.ts) — Checks, saves and reads welcome progress
+- [models](models/README.md) — Describes the survey and welcome progress of a member
+- [personal-settings.ts](personal-settings.ts) — Applies each event and saves or reads the progress
+- [survey-progress.ts](survey-progress.ts) — Checks survey answers, restarts, skips and approvals
+- [welcome-progress.ts](welcome-progress.ts) — Checks each step of the welcome
 
 [Verification](../README.robot.md#verification)

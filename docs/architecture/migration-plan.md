@@ -287,7 +287,7 @@ for eligibility. The private listener supplies the operation to Models.
 
 The inventory also puts delegated work in Conversations.
 [Native call checks](../../libs/models/decisions/native-delegation/src/native-call-check.ts) in Models
-import [the checks for the root and parent turns](../../libs/models/decisions/native-delegation/src/descendant-admission.ts).
+import [the checks for the root and parent turns](../../libs/models/decisions/native-delegation/src/descendant-rules.ts).
 Keep these checks in Models because Conversations already depends on it.
 [Conversations](backend-moves.csv) still owns the `delegation.started` record.
 Move its writer there when Models can verify the saved start without importing

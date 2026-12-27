@@ -8,6 +8,7 @@
 | --- | --- |
 | `@opencrane/budgets-stop-evidence` | [src/root-stop-evidence.ts](src/root-stop-evidence.ts) |
 | `@opencrane/budgets-stop-evidence/routine-approval` | [src/routine-approval-evidence.ts](src/routine-approval-evidence.ts) |
+| `@opencrane/budgets-stop-evidence/models/root-stop` | [src/models/root-stop.model.ts](src/models/root-stop.model.ts) |
 
 ## Contract
 

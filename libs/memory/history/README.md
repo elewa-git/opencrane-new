@@ -96,7 +96,8 @@ following that reference.
 ```ts
 import { scopeAccess, scopeFor } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { listFacts, readInput } from '@opencrane/memory-history';
+import { listFacts } from '@opencrane/memory-history';
+import { readInput } from '@opencrane/memory-history/page-request';
 import type { MemoryPageSettings } from '@opencrane/memory-history/types';
 
 export async function findInvoice(options: MemoryOptions, memberId: string,

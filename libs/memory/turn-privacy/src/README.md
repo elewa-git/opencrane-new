@@ -25,6 +25,9 @@ not by itself prove that someone lost access.
 - [invalidation.ts](invalidation.ts) checks corrections, deletions and expiry.
   It records withdrawal and recovers a receipt after a lost reply.
   [Receipt choices](../README.robot.md#receipts) explain when the watcher can advance.
+- [withdrawal-evidence.ts](withdrawal-evidence.ts) decides whether a change affects the turn.
+- [withdrawal-request.ts](withdrawal-request.ts) checks the request.
+- [models](models/README.md) describes the request and the services that check it.
 
 ## How it connects
 

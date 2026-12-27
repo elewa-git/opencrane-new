@@ -10,6 +10,13 @@
 | `@opencrane/conversations-participation/children` | [src/child-access.ts](src/child-access.ts) |
 | `@opencrane/conversations-participation/member-session` | [src/member-session.ts](src/member-session.ts) |
 | `@opencrane/conversations-participation` | [src/participation.ts](src/participation.ts) |
+| `@opencrane/conversations-participation/refusals` | [src/participation-refusals.ts](src/participation-refusals.ts) |
+| `@opencrane/conversations-participation/changes` | [src/participation-changes.ts](src/participation-changes.ts) |
+| `@opencrane/conversations-participation/legacy` | [src/legacy-participation.ts](src/legacy-participation.ts) |
+| `@opencrane/conversations-participation/membership` | [src/chat-membership.ts](src/chat-membership.ts) |
+| `@opencrane/conversations-participation/chat-refusals` | [src/chat-refusals.ts](src/chat-refusals.ts) |
+| `@opencrane/conversations-participation/active-member` | [src/active-chat-member.ts](src/active-chat-member.ts) |
+| `@opencrane/conversations-participation/subscription` | [src/subscription-access.ts](src/subscription-access.ts) |
 
 ## Contract
 

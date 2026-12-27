@@ -16,8 +16,13 @@ Track open turns and recent activity before pausing. Resume a computer for new w
 
 ## Main files
 
-- [lifecycle.ts](lifecycle.ts) registers the creation and claim jobs, watches computers
-  and handles requests to pause or resume them.
+- [models](models/README.md) describes the computer states, passes and settings shared by these files.
+- [lifecycle.ts](lifecycle.ts) registers the creation and claim jobs, handles requests to pause
+  or resume a computer and brings each Pod into line with its saved state.
+- [computer-watch.ts](computer-watch.ts) follows new events and decides when to check each
+  computer again.
+- [computer-identity.ts](computer-identity.ts) tells which claim and which Pod the saved events
+  refer to.
 - [departure.ts](departure.ts) checks personal computers when a member leaves.
 - [child-start.ts](child-start.ts) checks a side conversation against its saved start request.
 - [turns.ts](turns.ts) records a turn on the selected computer after checking admission.

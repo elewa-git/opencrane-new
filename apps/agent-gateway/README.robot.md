@@ -191,7 +191,7 @@ already running before Budget releases the lease.
 ## Gateway process
 
 The [app entry point](src/main.ts) receives [gateway settings](../../libs/models/gateway/runtime/src/gateway.types.ts).
-Before launch, [Models](../../libs/models/gateway/runtime/src/gateway.ts) verifies
+Before launch, [Models](../../libs/models/gateway/runtime/src/gateway-process.ts) verifies
 the SHA-256 digest of the executable and writes the routes with mode `0600`.
 The app starts that file directly with `-f` and the configuration path.
 Only `PATH`, `NO_COLOR` and `RUST_LOG` enter the child environment.

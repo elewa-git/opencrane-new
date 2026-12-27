@@ -9,6 +9,7 @@ subscriptions change.
 
 - [dispatcher.ts](dispatcher.ts) — Queue saved events and track the checkpoint
 - [dispatcher.types.ts](dispatcher.types.ts) — Describe checkpoints and upgrade reports
+- [models](models/README.md) — Describe what the dispatcher reports to its worker
 - [upgrade-scan.ts](upgrade-scan.ts) — Scan history in restartable batches
 - [upgrade.ts](upgrade.ts) — Apply subscription changes while workers are stopped
 

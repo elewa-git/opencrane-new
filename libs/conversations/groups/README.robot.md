@@ -8,6 +8,7 @@
 | --- | --- |
 | `@opencrane/conversations-groups` | [src/groups.ts](src/groups.ts) |
 | `@opencrane/conversations-groups/participants` | [src/participants.ts](src/participants.ts) |
+| `@opencrane/conversations-groups/participant-list` | [src/participant-list.ts](src/participant-list.ts) |
 
 ## Contract
 
@@ -16,6 +17,9 @@
 - A participant request ID cannot be reused for a different chat, person or change.
 - The group cache counts every current member, and the participant request index counts saved
   request IDs towards its limit.
+
+- `participantCommand` and `participantList` both use `requireParticipantConversation`, so they
+  refuse the same kinds of conversation.
 
 ## Verification
 

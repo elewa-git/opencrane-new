@@ -1,7 +1,8 @@
 # Conversation preference contract
 
-Import `listPreference`, `stateCommand` and `stateChange` from
-`@opencrane/conversations-preferences`.
+Import `stateCommand` and `stateChange` from
+[`@opencrane/conversations-preferences`](src/state.ts), and `listPreference` from
+[`@opencrane/conversations-preferences/list-preference`](src/list-preference.ts).
 
 ## Reading a choice
 

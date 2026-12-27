@@ -72,10 +72,15 @@ Import each operation from the package that owns it.
 The `@opencrane/event-store` root has no runtime or type export. Its separate paths let
 readers use the event contract without loading the NATS connection.
 
-- [`@opencrane/event-store/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+- [`@opencrane/event-store/contract`](src/contract.ts) supplies `StoredEvent` and subject checks.
   `decodeEvent` reports invalid records or a different subject with
   `invalidStoredEventMessage`. Bad JSON still throws `SyntaxError` before validation.
-- [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store.
+- [`@opencrane/event-store/models/append-command`](src/models/append-command.model.ts) supplies
+  `AppendCommand`.
+- [`@opencrane/event-store/models/append-result`](src/models/append-result.model.ts) supplies
+  `AppendResult` and its recovery evidence, `AppendOutcome`.
+- [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store. It runs
+  [`validateCommand`](src/append-checks.ts) before each append.
 - [`@opencrane/event-store/model-event`](src/model-event.ts) builds an event from the Models writer.
 - [`@opencrane/event-store/event-history`](src/event-history.ts) reads an entire stream
   and is subject to the whole-stream read check.

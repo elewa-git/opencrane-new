@@ -12,5 +12,8 @@ resolution for each charge.
 - [effect-access.types.ts](effect-access.types.ts) — Define the member and silo details shared
   by access checks
 - [reconciliation.ts](reconciliation.ts) — Read charge evidence and record resolutions
+- [effect-resolution.ts](effect-resolution.ts) — Check a proposed resolution and read back its
+  receipt
+- [effect-status.ts](effect-status.ts) — Combine a call with its provider reports
 
 [Verification](../README.robot.md#verification)

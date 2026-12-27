@@ -8,6 +8,9 @@
 | --- | --- |
 | `@opencrane/auth-computers/summary` | [src/computer-summary.ts](src/computer-summary.ts) |
 | `@opencrane/auth-computers/credentials` | [src/credentials.ts](src/credentials.ts) |
+| `@opencrane/auth-computers/control-phase` | [src/control-phase.ts](src/control-phase.ts) |
+| `@opencrane/auth-computers/models/computer-control` | [src/models/computer-control.model.ts](src/models/computer-control.model.ts) |
+| `@opencrane/auth-computers/models/computer-summary` | [src/models/computer-summary.model.ts](src/models/computer-summary.model.ts) |
 
 ## Contract
 

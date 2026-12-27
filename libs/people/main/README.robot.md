@@ -1,6 +1,8 @@
 # Membership contracts
 
-Import `MemberAccount` and the checks for a signed-in identity from
+Import `MemberAccount` and `sameAccount` from
+[`@opencrane/people-invitations/account-membership`](../invitations/src/account-membership.ts).
+Look up a signed-in identity through
 [`@opencrane/people-invitations/admission`](../invitations/src/admission.ts). Read the current role
 and permission receipts through [`@opencrane/people-access/member-authority`](../access/src/member-authority.ts).
 Server selects the signed-in account and handles HTTP responses. The command

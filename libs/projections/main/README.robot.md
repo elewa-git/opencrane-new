@@ -2,6 +2,16 @@
 
 This main package owns the event runner, the shared database operation types and the routine tables. This guide also covers contracts owned by domain packages, including [spending records](../budgets/README.md), [members](../people/members/README.md), [the conversation feed](../conversations/feed/README.md) and [the tool register](../tools/register/README.md), which own their tables and event handling.
 
+## Public imports
+
+| Import | Source |
+| --- | --- |
+| `@opencrane/projections/runner` | [src/runner.ts](src/runner.ts) |
+| `@opencrane/projections/event-range` | [src/event-range.ts](src/event-range.ts) |
+| `@opencrane/projections/db` | [src/db.ts](src/db.ts) |
+| `@opencrane/projections/models/projection` | [src/models/projection.model.ts](src/models/projection.model.ts) |
+| `@opencrane/projections/models/event-source` | [src/models/event-source.model.ts](src/models/event-source.model.ts) |
+
 ## Spending tables
 
 [Budget accounting](../../budgets/accounting/README.md) imports [table setup](../budgets/src/tables.ts) from
@@ -19,7 +29,7 @@ grants when replacing their contents.
 
 ## Memory installation reviews
 
-[Tool policy](../tools/policy/src/tool-policy.ts) calls the
+[Tool review](../tools/policy/src/tool-review.ts) calls the
 [installation review](../memory/installation/README.robot.md) for the bundled
 Memory catalogue. Keep the earlier Recall-only catalogue readable during replay.
 

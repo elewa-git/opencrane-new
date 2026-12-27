@@ -2,8 +2,10 @@
 
 ## Caller responsibilities
 
-Import `listFacts`, `detailFact`, `memorySnapshot`, the query schemas and
-`MemoryConflict` from `@opencrane/memory-history`. Use [Memory access](../main/README.robot.md)
+Import `listFacts`, `detailFact` and `memorySnapshot` from `@opencrane/memory-history`.
+Import the query schemas and `limits` from `@opencrane/memory-history/page-request`,
+`MemoryConflict` from `@opencrane/memory-history/conflict`, and `pageCursor` and
+`readCursor` from `@opencrane/memory-history/page-cursor`. Use [Memory access](../main/README.robot.md)
 to authorise the requester and resolve the scope first. The caller supplies
 the silo, requester, event store and PostgreSQL connection. A cursor proves
 which page to resume, never permission to read it.
@@ -18,7 +20,7 @@ to avoid returning facts across a rebuild.
 
 ## Search and paging
 
-[reads.ts](src/reads.ts) normalises the query to NFC and uses
+[page-request.ts](src/page-request.ts) normalises the query to NFC and uses
 `memorySearchTerms` from [Projections](../../projections/main/README.md).
 The query limit is 256 UTF-8 bytes and eight terms after splitting hyphens.
 A search orders by exact match, pinned status, text rank and memory ID.

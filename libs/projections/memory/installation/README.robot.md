@@ -5,7 +5,7 @@
 Import `isMemoryInstallationReview` from
 `@opencrane/projections-memory-installation/review`. Supply the current
 `ToolPolicy`, the saved `EventEnvelope` and the review parsed with
-`mcpServerReviewedDataSchema`. The caller is [Tool policy](../../tools/policy/src/tool-policy.ts).
+`mcpServerReviewedDataSchema`. The caller is [Tool policy](../../tools/policy/src/tool-review.ts).
 
 ## Decision
 

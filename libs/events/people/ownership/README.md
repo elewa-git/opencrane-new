@@ -55,7 +55,7 @@ flowchart TD
 checks that the member is still active. The confirmation on the member stream
 names the original appointment.
 
-**Rebuild the member list.** The [member projection](../../../projections/people/members/src/members.ts)
+**Rebuild the member list.** The [member projection](../../../projections/people/members/src/member-ownership.ts)
 reads the appointment and its confirmation together. Older appointments
 saved before confirmation was required keep their effect.
 

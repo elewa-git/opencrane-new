@@ -7,12 +7,18 @@ apply.
 
 ## Main files
 
-- [loaded-memory.ts](loaded-memory.ts) — Recheck facts already loaded into a conversation
+- [models](models/README.md) — Describes the request and the history read for it
 - [memory-context.ts](memory-context.ts) — Check turn, ownership and grants for Memory use
-- [memory-preparation.ts](memory-preparation.ts) — Collect history and receipts before the
-  final check
-- [memory-prepare-request.ts](memory-prepare-request.ts) — Prepare signed requests for one Memory
-  operation in a specific generation and turn
+- [memory-activity.ts](memory-activity.ts) — Check that the request comes from a turn that is
+  still running
+- [memory-policy.ts](memory-policy.ts) — Read what the reviewed tool catalogue allows
+- [memory-saved-grants.ts](memory-saved-grants.ts) — Match a saved grant to a member, assistant
+  or group
+- [loaded-memory.ts](loaded-memory.ts) — Recheck facts already loaded into a conversation
+- [memory-preparation.ts](memory-preparation.ts) — Collect history and receipts before the final
+  check
+- [memory-prepare-request.ts](memory-prepare-request.ts) — Prepare signed requests for one
+  Memory operation in a specific generation and turn
 - [memory-prepare-request.types.ts](memory-prepare-request.types.ts) — Describe the claims and
   services used before private notes are loaded
 

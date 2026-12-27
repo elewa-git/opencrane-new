@@ -20,7 +20,8 @@ checks is still missing.
 `@opencrane/computers-control/request` checks the requester, last human message
 and computer generation. Requests use the reviewed computer position. Refusals
 use a separate stream for the attempt. A retry must match the original actor,
-command and request. Status reads show affected turns only to the requester.
+command and request. `@opencrane/computers-control/status` shows affected turns only to the
+requester.
 Server reads the refusal classes from `@opencrane/computers-control/errors`.
 The code that records and verifies a refusal stays private to Control.
 Server owns the HTTP switch and keeps it disabled.
@@ -29,7 +30,8 @@ Server owns the HTTP switch and keeps it disabled.
 
 The [ready identity](../leases/src/commands.ts) check is shared with Leases.
 It reads the assistant, Computer, generation and Pod from the current ready record.
-Only a checked requester can ask for a [writer lease](../leases/README.robot.md).
+Only a checked requester can ask for a [writer lease](../leases/README.robot.md) through
+`@opencrane/computers-control/writer`.
 Control supplies the callback to check the saved permissions again. Leases
 checks that callback during each change and while the session is active.
 

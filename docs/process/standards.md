@@ -408,7 +408,7 @@ failure, retry or ordering rule when a caller could otherwise use the function
 incorrectly. Describe persisted states and their consequences. Skip redundant
 type annotations and ticket references. Check the behaviour before writing a reason.
 
-For example, the [Kubernetes client](../../libs/isolation/workloads/kubernetes/src/kubernetes.ts) documents
+For example, the [computer readiness check](../../libs/isolation/workloads/kubernetes/src/computer-readiness.ts) documents
 `confirmsNoPod` with `/** Ignore termination reports left over from an earlier sandbox generation. */`.
 This tells a maintainer why comparing the observed generation matters.
 

@@ -8,7 +8,8 @@ that membership events have been applied. Reuse permission results only within
 this load. At confirmation check membership positions first. A change to the
 Memory catalogue needs a verified renewal. Keep the original deadline.
 
-Import `turnMemoryPreview` from `@opencrane/memory-initial-delivery/preview`. Read the
+Import `turnMemoryPreview` from `@opencrane/memory-initial-delivery/preview`. Check its
+request with `previewParams` from `@opencrane/memory-initial-delivery/preview-schemas`. Read the
 chat creation event and check the requester, posting rights, running turn and
 computer generation. Pass the thread to `memoryReadPermission` for discovery.
 Add the scope for each Recall check. Both use the saved policy locally, without

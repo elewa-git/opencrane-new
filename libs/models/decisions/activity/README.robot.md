@@ -7,6 +7,9 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/models-decisions-activity` | [src/decision-activity.ts](src/decision-activity.ts) |
+| `@opencrane/models-decisions-activity/activity-changes` | [src/activity-changes.ts](src/activity-changes.ts) |
+| `@opencrane/models-decisions-activity/queued-message` | [src/queued-message.ts](src/queued-message.ts) |
+| `@opencrane/models-decisions-activity/models/turn-activity` | [src/models/turn-activity.model.ts](src/models/turn-activity.model.ts) |
 
 ## Contract
 

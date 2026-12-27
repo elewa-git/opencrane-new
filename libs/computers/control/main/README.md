@@ -76,7 +76,7 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/computers/control
 The route can read status while requests remain disabled.
 
 ```ts
-import { controlStatus } from '@opencrane/computers-control/request';
+import { controlStatus } from '@opencrane/computers-control/status';
 
 const status = await controlStatus(options, memberId, conversationId, false);
 ```

@@ -5,7 +5,11 @@ For people, read [README.md](README.md) first.
 ## Lifecycle
 
 Import [computer operations](src/lifecycle.ts) from `@opencrane/computers-lifecycle`.
-Its `CredentialSink` and `ComputerWatchOptions` types describe what the worker supplies.
+Import `watchComputers` from [`@opencrane/computers-lifecycle/watch`](src/computer-watch.ts).
+The [`CredentialSink`](src/models/computer-credentials.model.ts) and
+[`ComputerWatchOptions`](src/models/computer-watch-options.model.ts) types describe what the
+worker supplies. `suspendComputer` takes a `ComputerState` from
+[`@opencrane/computers-lifecycle/models/computer-state`](src/models/computer-state.model.ts).
 Use `@opencrane/computers-lifecycle/activity` to check when work last kept a computer awake.
 The library reads no environment settings.
 Ops registers both handlers returned by `lifecycleHandlers`. The first creates a

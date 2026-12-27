@@ -657,7 +657,7 @@ The recorded ready computer must match the one that supplied the token check.
 Other conversations' computer turn events, file uploads/deliveries/rejections,
 posted messages and output reports leave ordinary call access unchanged.
 Both activity checks and the shared access check use `outputReportTypes` from
-`libs/authz/checks/src/authority.ts`, including `agent.output_lost`, so their output rules stay in step.
+`libs/authz/checks/src/access-changes.ts`, including `agent.output_lost`, so their output rules stay in step.
 
 `decisionAuthorityFence` checks only the small member, ownership, assistant,
 resource-grant, discovered team and MCP policy streams. It ignores member
@@ -877,7 +877,7 @@ intents prepare in order even when both were saved before either preparation.
 [Tools](#gateway-preparation) owns the
 [renderer](../gateway/delivery/src/gateway-renderer.ts) and the
 [delivery worker](../gateway/configuration/src/configuration-worker.ts).
-Tools imports the route builders from `@opencrane/models-gateway-runtime` and checks
+Tools imports the route builders from `@opencrane/models-gateway-runtime/gateway-config` and checks
 the [generation and its members](../gateway/publication/src/gateway-generation.ts) through
 `@opencrane/tools-gateway-publication/generation`. The [publication digest](../review/src/publication.ts)
 and [tool policy](../review/src/choices.ts) come from `@opencrane/tools-review/publication`

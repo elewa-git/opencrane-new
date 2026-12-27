@@ -67,6 +67,6 @@ adds the server and admission expiry.
 
 ## Verification
 
-[Event Store](../../../event-store/main/src/contract.ts) checks the catalogue
+[Event Store](../../../event-store/main/src/append-checks.ts) checks the catalogue
 contents as part of the write. Checking the shape alone cannot verify a tool
 revision, authenticate the server or grant permission to dispatch a tool.

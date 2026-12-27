@@ -31,7 +31,7 @@ once. The last two reports include evidence outside the budget stream.
 An unrelated event can therefore leave call pages available while both
 other reports return 503. No page reads the full event history.
 
-The [accounting reader](../../../budgets/accounting/src/accounting.ts)
+The [accounting reader](../../../budgets/accounting/src/spending-pages.ts)
 uses a bounded query. Calls and changes recheck the generation after
 reading the rows. Current charges check the position during the query.
 An old continuation or a replaced generation requires a restart. The
