@@ -17,8 +17,8 @@ import { rootTotals } from '@opencrane/budgets-root';
 import { grantModelCall } from '../src/call-retry.ts';
 import { reserveNativeCall } from '../src/native-call-check.ts';
 import type { NativeReservation } from '../src/native-call.types.ts';
-import { fixture } from './fixture.ts';
-import { startTestDecision } from './support/test-decision.ts';
+import { fixture } from '@opencrane/models-runtime-fixture';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 
 /** Keep the saved events and refusals independent of the implementation under test. */
 const budgetSubject = 'budget-test';

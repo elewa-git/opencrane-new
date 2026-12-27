@@ -218,7 +218,7 @@ under that reference conflict. Unknown append results remain unavailable until r
 The receipt records `enabled`, `sequence` and `changeRef`. It confirms a saved choice.
 It grants no permission to use the account or release credentials.
 
-The [command tests](../../models/main/test/company-opt-in.test.ts) and
+The [command tests](../../../tests/integration/models/accounts/test/company-opt-in.test.ts) and
 [route tests](../../../apps/server/test/routines/delivery/company-opt-in-write.test.ts) cover changed
 admin access, conflicting retries and a new installation of the server.
 Use the [Models test services](../../models/main/README.robot.md#run-and-test).

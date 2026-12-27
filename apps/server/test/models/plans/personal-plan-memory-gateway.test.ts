@@ -9,8 +9,8 @@ import { z } from 'zod';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { totals } from '@opencrane/budgets-replay/totals';
-import { startTestGateway } from '@opencrane/models/testing/gateway-process';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestGateway } from '@opencrane/models-gateway-fixture/process';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { chatOutputLimit } from '@opencrane/models-routing';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 

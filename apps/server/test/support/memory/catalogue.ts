@@ -1,5 +1,5 @@
 /** @file Provide the tool definitions used to exercise Memory access through the gateway. */
-import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture';
 
 const reviewedActions = {
   Recall: 'Read saved memory',

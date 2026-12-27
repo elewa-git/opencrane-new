@@ -85,7 +85,7 @@ writer through the actor. The recovery cases use a local NATS test server.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-writer
-nice -n 10 npx vitest run libs/models/main/test/access-clock.test.ts libs/models/main/test/budget-recovery.test.ts
+nice -n 10 npx vitest run tests/integration/models/usage/test/access-clock.test.ts tests/integration/models/recovery/test/budget-recovery.test.ts
 ```
 
 The actor supplies the silo's store, the record handler and the current

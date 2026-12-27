@@ -19,7 +19,7 @@ import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/mod
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { groups } from '@opencrane/projections-people-groups';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';

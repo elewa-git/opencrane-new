@@ -1,7 +1,7 @@
 import { encodeSession } from '@opencrane/auth-sessions';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { testAuthConfig } from '@opencrane/auth-fixture';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';

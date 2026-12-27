@@ -13,7 +13,7 @@ import { readOwnSelectionChange } from '@opencrane/tools-accounts-profiles-perso
 import { changeConnectionSelection, readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { oauthSelectionFixture, refreshPersonalFixture as refresh } from './support/oauth-selection.ts';
+import { oauthSelectionFixture, refreshPersonalFixture as refresh } from '@opencrane/models-accounts-fixture/oauth-selection';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

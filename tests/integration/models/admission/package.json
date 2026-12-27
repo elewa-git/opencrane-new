@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/models-integration-admission",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the exact request, access record and deadline before approving a turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

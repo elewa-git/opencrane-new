@@ -38,11 +38,11 @@ nice -n 10 npm run typecheck -w @opencrane/isolation-network-egress
 ```
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts
+nice -n 10 npx vitest run tests/integration/models/egress/test/egress-guard.test.ts
 ```
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models/main/test/egress-relay.test.ts
+nice -n 10 npx vitest run tests/integration/models/egress/test/egress-guard.test.ts tests/integration/models/egress/test/egress-relay.test.ts
 ```
 
 ## Local files

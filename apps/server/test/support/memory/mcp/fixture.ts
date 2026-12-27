@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { limits, listFacts } from '@opencrane/memory-history';
-import { fixture, reviewCatalogue } from '@opencrane/models/testing';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

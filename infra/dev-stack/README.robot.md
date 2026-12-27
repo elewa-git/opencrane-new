@@ -294,7 +294,7 @@ must retain its launcher and use this corrected shared fixture when rebasing.
 
 The first split of P3-4/P3-5 PR 14a supplies test helpers, not a live journey.
 `test/demo-remote.ts` runs the real `tests/fixtures/demo-mcp` routes behind the TLS server from
-`@opencrane/models/testing/remote-mcp`. It accepts only `https://mcp.example.test/`.
+`@opencrane/models-mcp-fixture/remote`. It accepts only `https://mcp.example.test/`.
 It checks the public pin, TLS verification, SNI hostname and disabled connection
 pooling before the shared fixture maps the connection to loopback.
 [Isolation](../../libs/isolation/network/https/src/remote-https.ts) still checks DNS and the
@@ -449,7 +449,7 @@ The root `npm run typecheck` runs it after the workspace and package checks, so
 the existing CI Typecheck step also checks this folder.
 
 The MCP journey loads the local TLS fixture through
-`@opencrane/models/testing/remote-mcp`. Its import stays after the secondary-stack
+`@opencrane/models-mcp-fixture/remote`. Its import stays after the secondary-stack
 guard. The core journey and wake measurement use `suspendComputer` from
 `@opencrane/computers-lifecycle`. The wake measurement also uses `watchComputers` from
 that package and `SandboxClient` from `@opencrane/isolation-workloads-kubernetes`.

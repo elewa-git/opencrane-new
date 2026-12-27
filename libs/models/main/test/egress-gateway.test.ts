@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import { request } from 'node:http';
-import { clientHello } from './egress-hello-fixture.ts';
+import { clientHello } from '@opencrane/models-egress-fixture/hello';
 import { expect, it } from 'vitest';
-import { egressFixture, type EgressScenario } from './egress-fixture.ts';
+import { egressFixture, type EgressScenario } from '@opencrane/models-egress-fixture';
 import { egressGatewayRoute } from '../src/admission/egress-gateway.ts';
 import { history } from '@opencrane/event-store/event-history';
 

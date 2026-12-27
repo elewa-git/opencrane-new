@@ -6,7 +6,7 @@ import type { LookupFunction } from 'node:net';
 import { afterEach, beforeEach, describe, it } from 'vitest';
 
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 
 import { oauthProviderReplySchema, oauthProviderTransport } from '../src/oauth-exchange.ts';
 

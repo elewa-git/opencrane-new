@@ -7,10 +7,10 @@ import { expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { z } from 'zod';
 
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { reviewToolPolicy } from '@opencrane/tools-review/policy';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { computerCredentials } from '@opencrane/auth-computers/credentials';

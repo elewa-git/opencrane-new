@@ -16,7 +16,7 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';
-import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 

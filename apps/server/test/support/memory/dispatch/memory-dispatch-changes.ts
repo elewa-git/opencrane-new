@@ -11,7 +11,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { budgetCallDispatchAdmittedDataSchema }
   from '@opencrane/events-budgets-records/reservations';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import type { fixture } from '@opencrane/models/testing';
+import type { fixture } from '@opencrane/models-runtime-fixture';
 
 import { LoadedChange, type MemoryChangeWriter } from './memory-dispatch-changes.types.ts';
 

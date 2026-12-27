@@ -41,7 +41,7 @@ and the tests compare those requests with saved events and service readiness.
 
 The [private service launcher](../../../../../infra/dev-stack/private-services.ts) starts
 each test process with separate loopback ports for Gateway commands, Approver,
-Budget, dispatch and Memory preparation. The [managed provider fixture](../../../../../libs/models/main/test/managed-fixture.ts)
+Budget, dispatch and Memory preparation. The [managed provider fixture](../../../../../tests/fixtures/models-runtime/test/managed-fixture.ts)
 supplies local credentials and records requests. The tests read the resulting events from
 NATS and check service readiness through HTTP.
 

@@ -5,7 +5,7 @@ import { until } from '@opencrane/authz-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import type { ChildStartRequest } from '@opencrane/models-decisions-commands/types';
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -18,7 +18,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations-children-requests';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import {
   AccessCase, BridgeCommand, Execution, GrantResource, MessageField, SessionFrame, SharedEvent,

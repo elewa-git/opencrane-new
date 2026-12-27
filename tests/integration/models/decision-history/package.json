@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/models-integration-decision-history",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the amount of saved activity Decisions needs and measure retained history.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "measure:summaries:memory": "node --experimental-strip-types --expose-gc --max-old-space-size=256 test/summary-memory.ts"
+  },
+  "devDependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

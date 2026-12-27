@@ -63,7 +63,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-memory-installation
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/memory-policy.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/memory/test/memory-policy.test.ts
 ```
 
 Pass the policy at the time of the review and the parsed event fields.

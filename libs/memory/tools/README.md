@@ -69,7 +69,7 @@ caller. It opens no database connection or network listener.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-tools
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/memory-context.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/memory/test/memory-context.test.ts
 ```
 
 A caller can recognise a safe refusal without displaying the underlying error.

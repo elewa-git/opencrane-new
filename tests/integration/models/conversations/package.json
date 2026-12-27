@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/models-integration-conversations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who may take part in direct and shared conversations and use child credentials.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0",
+    "@opencrane/models-access": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

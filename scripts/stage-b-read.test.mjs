@@ -11,7 +11,7 @@ import { losslessJson } from '@opencrane/events-json';
 import { grantStream } from '@opencrane/authz/members';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
-import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';
+import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models-runtime-fixture';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { createDemoServer } from '../tests/fixtures/demo-mcp/src/server.ts';
 import { catalogue } from '../tests/fixtures/demo-mcp/src/tools.ts';

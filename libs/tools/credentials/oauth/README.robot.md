@@ -47,6 +47,6 @@ scope lists and individual permissions. They distinguish operator settings
 from the stricter tool names allowed in a request.
 
 The [personal selection cases](../../../models/main/test/oauth-selection.test.ts)
-and [company cases](../../../models/main/test/company-selection.test.ts) cover the
+and [company cases](../../../../tests/integration/models/accounts/test/company-selection.test.ts) cover the
 two revision rules. The [renewal cases](../../../../apps/server/test/connections/oauth/refresh/personal-oauth-refresh.test.ts)
 exercise the worker and replay against disposable services.

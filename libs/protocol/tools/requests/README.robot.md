@@ -48,5 +48,5 @@ and 16,384 characters when encoded as JSON. Compare `threadId` and, when present
 ## Verification
 
 The [examples](test/call.test.ts) check nested client data, number precision,
-unsafe keys and two independent thread mismatches. The [gateway tests](../../../models/main/test/codex-mcp.test.ts)
+unsafe keys and two independent thread mismatches. The [gateway tests](../../../../tests/integration/models/codex/test/codex-mcp.test.ts)
 cover a captured request and the subsequent decision.

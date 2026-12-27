@@ -9,13 +9,13 @@ import { tmpdir } from 'node:os';
 import { beforeEach, afterEach } from 'vitest';
 
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { startTestGateway } from '@opencrane/models/testing/gateway-process';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestGateway } from '@opencrane/models-gateway-fixture/process';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { createLogger } from '@opencrane/observability';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { createStore } from '@opencrane/authz/client';

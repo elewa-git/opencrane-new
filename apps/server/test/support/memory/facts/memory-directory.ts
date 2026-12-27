@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
-import type { fixture } from '@opencrane/models/testing';
+import type { fixture } from '@opencrane/models-runtime-fixture';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 

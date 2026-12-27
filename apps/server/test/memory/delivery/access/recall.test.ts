@@ -11,7 +11,7 @@ import { memoryRecallTool as recallTool } from '@opencrane/events-memory-catalog
 import { losslessJson } from '@opencrane/events-json';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { grantStream } from '@opencrane/authz/members';
-import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import type { EventPayload } from '@opencrane/events-definitions/types';

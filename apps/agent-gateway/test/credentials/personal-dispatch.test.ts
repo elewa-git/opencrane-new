@@ -5,7 +5,7 @@ import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 

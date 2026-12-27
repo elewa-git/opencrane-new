@@ -23,7 +23,7 @@ call the gateway forwards the same command in `x-provider-command` to Approver
 at `/authorize/providers/`. Refuse an invalid signature
 with HTTP 403 before validating command fields or a reservation. A malformed
 signed command returns HTTP 400. Neither response includes a provider key.
-[The route test](../../../test/provider-routes.test.ts) checks both paths and
+[The route test](../../../../../../tests/integration/models/providers/test/provider-routes.test.ts) checks both paths and
 verifies that changing the order of the signed fields invalidates the request.
 
 ## Provider turn contracts before activation

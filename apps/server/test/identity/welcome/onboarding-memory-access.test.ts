@@ -8,7 +8,7 @@ import { installMemoryPolicy } from '@opencrane/tools-catalogue-memory';
 import { modelGrantHandler } from '@opencrane/models-access/grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';
-import { fga, fixture } from '@opencrane/models/testing';
+import { fga, fixture } from '@opencrane/models-runtime-fixture';
 import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

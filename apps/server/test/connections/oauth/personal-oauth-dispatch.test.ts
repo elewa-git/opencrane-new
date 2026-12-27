@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from '@opencrane/tools-credentials-choice';

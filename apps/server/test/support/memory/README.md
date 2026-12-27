@@ -39,7 +39,7 @@ or forgetting a fact. Each test still chooses who has access.
 Memory tool tests combine these definitions with their own services and choose who has
 access in each case.
 
-The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)
+The [Models helpers](../../../../../tests/fixtures/models-runtime/test/support/catalogue-evidence.ts)
 calculate the revision of each definition. Each test starts the services it needs.
 
 ## How to run or test it

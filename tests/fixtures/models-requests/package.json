@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/models-requests-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare signed model requests and spending limits for tests of Decisions.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./spending": "./test/spending.ts",
+    "./request": "./test/model-request.ts",
+    "./decision": "./test/test-decision.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/agents-verification": "0.1.0",
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/models-decisions-conversation": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/secrets-files": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
+    "jose": "6.2.12"
+  }
+}

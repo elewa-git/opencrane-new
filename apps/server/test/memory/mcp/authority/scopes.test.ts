@@ -20,7 +20,7 @@ import { expect, it, vi } from 'vitest';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import type { MemoryIdentity } from '@opencrane/events-memory-records';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildServer } from '../../../../src/server.ts';
 import {

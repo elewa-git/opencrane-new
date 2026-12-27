@@ -62,5 +62,5 @@ Server needs a private route for actions that require a signed command.
 Run `nice -n 10 npx vitest run apps/budget/test/commands.test.ts apps/budget/test/usage` with
 the [Budget test services](../../../budget/test/README.md).
 Use the [gateway settings](../../README.robot.md#signed-service-commands) and run
-`nice -n 10 npx vitest run libs/models/main/test/decision-internal.test.ts` with
+`nice -n 10 npx vitest run tests/integration/models/decision-commands/test/decision-internal.test.ts` with
 the [Models test services](../../../../libs/models/main/README.robot.md#run-and-test).

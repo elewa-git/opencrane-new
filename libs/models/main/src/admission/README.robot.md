@@ -263,7 +263,7 @@ uses the silo and event store for tool and Gateway evidence. The
 [usage contract](../../../../events/effects/README.robot.md#gateway-reports)
 rejects caller-supplied prices and charges. The reader calls only
 `reportUsage` for a checked provider report. A rejection stops the current
-pass before advancing the offset. The [reconciliation tests](../../test/reconcile.test.ts)
+pass before advancing the offset. The [reconciliation tests](../../../../../tests/integration/models/usage/test/reconcile.test.ts)
 check the failed line runs again before any later report.
 
 Use the same byte offset when reading usage during shutdown. The ordinary poll
@@ -298,7 +298,7 @@ Only explicitly listed exception messages and known error classes select a label
 Keep the original error and its cause for classification. A directly constructed
 `ZodError` also means `invalid_request`. An object with only a matching
 `message` cannot claim a known failure. The dispatcher rethrows the original
-value after logging. [Failure tests](../../test/decision-error.test.ts) check
+value after logging. [Failure tests](../../../../../tests/integration/models/refusals/test/decision-error.test.ts) check
 the reply and log for the same request.
 Unknown errors use `decision_unavailable`; raw errors, stacks, headers, credentials
 and request bodies are never included. The public response and event contract stay
@@ -695,7 +695,7 @@ tests retain their original security checks.
 
 ### Decision chat memory measurement
 
-The synthetic reader in `test/summary-memory.ts` supplies a posted message, a turn
+The synthetic reader in `tests/integration/models/decision-history/test/summary-memory.ts` supplies a posted message, a turn
 start and a turn completion for every turn. Each message carries a distinct
 32,000-character prose placeholder. Source rows are not kept by the reader.
 Ids are 36-character UUIDs. Events include request, conversation and turn
@@ -721,7 +721,7 @@ measurements are in the auth README.robot.md. The server chat kind uses its own
 A repeatable command from the repository root is:
 
 ```sh
-nice -n 10 npm run measure:summaries:memory -w libs/models/main -- chat 2 10000 1
+nice -n 10 npm run measure:summaries:memory -w tests/integration/models/decision-history -- chat 2 10000 1
 ```
 
 Arguments are kind, number of streams, turns per stream and turns per thread.
@@ -941,10 +941,10 @@ Final checks use `nice -n 10`. The targeted tests run twice with
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/ \
-  libs/models/main/test/memory-context.test.ts apps/server/test/memory/facts/ \
+  tests/integration/models/memory/test/memory-context.test.ts apps/server/test/memory/facts/ \
   apps/server/test/memory/changes/ apps/server/test/memory/maintenance/ \
   apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/tokens/test/tokens.test.ts
-npx vitest run libs/models/main/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
+npx vitest run tests/integration/models/codex/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
 ```
 
 These runs cover 157 tests and one selected external MCP test per run. The full

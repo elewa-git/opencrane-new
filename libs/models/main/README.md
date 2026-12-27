@@ -180,16 +180,19 @@ It waits for HTTPS to verify the site while the permission is still valid.
 
 ## How to run or test it
 
-Run the first two commands from the repository root. The routing test runs from
-[Model routing](../routing/README.md), and `model-request.test.ts` and
-`reconcile.test.ts` live inside `libs/models/main/test`. For settlement tests,
-set `PG_TEST_URL` to a disposable PostgreSQL database and follow the
+Run all three commands from the repository root. The routing test belongs to
+[Model routing](../routing/README.md). Open the
+[Codex suite](../../../tests/integration/models/codex/README.md) for
+`model-request.test.ts` and the
+[usage suite](../../../tests/integration/models/usage/README.md) for
+`reconcile.test.ts`. For settlement tests, set `PG_TEST_URL` to a disposable
+PostgreSQL database and follow the
 [test service setup](README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/models/main
-nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts libs/models/main/test/model-request.test.ts
-nice -n 10 npx vitest run libs/models/main/test/reconcile.test.ts
+nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts tests/integration/models/codex/test/model-request.test.ts
+nice -n 10 npx vitest run tests/integration/models/usage/test/reconcile.test.ts
 ```
 
 To look up the model for a chat message without starting a paid call, call

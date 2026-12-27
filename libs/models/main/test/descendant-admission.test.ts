@@ -11,8 +11,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
 import { admitDescendant, descendantId, readDescendantAgreement } from '../src/admission/descendant-admission.ts';
 import { history } from '@opencrane/event-store/event-history';
-import { fixture } from './fixture.ts';
-import { saveNativeAllowance } from './native-allowance.ts';
+import { fixture } from '@opencrane/models-runtime-fixture';
+import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';
 
 type Context = Awaited<ReturnType<typeof fixture>>;
 const scopes = { models: ['gpt-6.1-sol'], tools: [], resources: [], operations: [],

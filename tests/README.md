@@ -41,4 +41,5 @@ nice -n 10 npx vitest run --maxWorkers=1 tests/events
 nice -n 10 npx vitest run --maxWorkers=1 tests/integration/event-store
 nice -n 10 npx vitest run --maxWorkers=1 tests/integration/authz
 nice -n 10 npx vitest run --maxWorkers=1 tests/integration/handlers
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models
 ```

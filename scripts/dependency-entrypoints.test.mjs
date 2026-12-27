@@ -581,6 +581,17 @@ it.each([
 const accountSource = 'libs/tools/accounts/';
 const restrictedCases = [
   {
+    rule: 'gateway-delivery-only-in-its-tests',
+    target: 'tests/fixtures/models-gateway/test/gateway-delivery-fixture.ts',
+    allowed: [
+      'apps/ops/test/workers/dispatch/worker-gateway.test.ts',
+      'apps/server/test/support/connections/personal-key.ts',
+      'tests/integration/models/delivery/test/gateway-delivery.test.ts',
+      'tests/integration/models/delivery/test/gateway-reload.test.ts',
+      'tests/integration/models/delivery/test/ports.test.ts',
+    ],
+  },
+  {
     rule: 'authz-backfill-only-in-replay-and-tests',
     target: 'libs/authz/backfill/src/backfill.ts',
     allowed: [

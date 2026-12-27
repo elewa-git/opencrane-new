@@ -56,5 +56,5 @@ unrecognised fields. Do not include raw credentials or provider responses.
 ## Verification
 
 Run the [package checks](README.md#how-to-run-or-test-it) for the catalogue
-and the [settlement tests](../../models/main/test/settlement-handler.test.ts)
+and the [settlement tests](../../../tests/integration/models/decision-commands/test/settlement-handler.test.ts)
 to check replay against the original reservation.

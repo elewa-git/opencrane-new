@@ -1,4 +1,4 @@
-import { seedKeyAssistant } from './support/connection-release.ts';
+import { seedKeyAssistant } from '@opencrane/models-accounts-fixture/release';
 import { confirmPreparedCredentialRelease, credentialReleaseEvidence } from '../src/credential-release.ts';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -20,7 +20,7 @@ import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import type { PrepareCredentialAccess } from '../src/credential-release.types.ts';
 import { credentialBroker } from '../src/credential-broker.ts';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
-import { oauthSelectionFixture, selectPersonalFixture } from './support/oauth-selection.ts';
+import { oauthSelectionFixture, selectPersonalFixture } from '@opencrane/models-accounts-fixture/oauth-selection';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;

@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/models-integration-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check catalogue publication and deadlines on personal tool calls.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/isolation-network-https": "0.1.0",
+    "@opencrane/models-mcp-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  }
+}

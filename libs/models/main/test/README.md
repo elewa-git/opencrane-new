@@ -4,19 +4,25 @@
 
 **Paying for an assistant's work**
 
-Check access and budget → **Test calls and late reports** → Stop paid calls at the limit
+Check access and budget → **Test calls and payment choices** → Stop paid calls at the limit
 
 An assistant's paid call can finish long after it was allowed, and its usage report may
-arrive late or twice. These tests follow personal and shared calls from the first permission
-check to the final usage report. A failure could mean that someone is charged twice, a
-removed member can still spend, or a private error reaches a reply.
+arrive late or twice. The tests in this folder check permissions, payment choices and spending
+limits for personal and shared calls. Related integration suites check the final usage report.
+A failure could mean that someone is charged twice, a removed member can still spend, or a
+private error reaches a reply.
 
 ## What it is responsible for
 
-Exercise personal and shared access separately. Check that a late report counts once, that
-concurrent calls can finish and that the next paid call stops at the limit.
+Exercise personal and shared access separately. Check that a retry cannot spend twice and that
+the next paid call stops at the limit. The related usage suite checks late reports and
+concurrent calls.
 
 ## Main files
+
+This index includes tests in this folder and related work elsewhere. A path beginning `../`
+leads to another package or test suite. Most checks that span packages are in the
+[model integration tests](../../../../tests/integration/models/README.md).
 
 - [Credential checks](connection-custody.test.ts) share the local
   [provider](../../../../tests/fixtures/credentials/README.md) with the
@@ -24,18 +30,18 @@ concurrent calls can finish and that the next paid call stops at the limit.
   The [scan controls](../../../../tests/fixtures/credentials/src/maintenance/README.md) let a test
   interrupt a cleanup pass and check the next page after restart.
 
-- [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits in the
+- [Relay startup](../../../../tests/integration/models/egress/test/egress-startup.test.ts) checks that cancellation stops new permits in the
   [network relay library](../../../isolation/network/relay/README.md) while shutdown records
   each interrupted connection once.
 - [Provider retries](../../providers/changes/test/provider-change.test.ts) live in
   [Provider lifecycle changes](../../providers/changes/README.md) and check saved fields
-  and key references without connecting to a provider. Inside this folder,
-  [`provider-routes.test.ts`](provider-routes.test.ts) and
-  [`provider-turn-contract.test.ts`](provider-turn-contract.test.ts) check provider
+  and key references without connecting to a provider. In the integration tests,
+  [`provider-routes.test.ts`](../../../../tests/integration/models/providers/test/provider-routes.test.ts) and
+  [`provider-turn-contract.test.ts`](../../../../tests/integration/models/provider-turns/test/provider-turn-contract.test.ts) check provider
   route selection and admission behaviour.
-- [Settlement](reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
+- [Settlement](../../../../tests/integration/models/usage/test/reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
   If a write fails, the reader retries that line before processing later reports.
-- [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
+- [Tool follow-ups](../../../../tests/integration/models/codex/test/gateway-follow-up.test.ts) send a captured Codex request through the gateway.
   Invalid tool results must stop before a second upstream call or budget reservation.
 - [Native call checks](native-call-check.test.ts) exercise the signed turn, saved delegation
   and original deadline. [Access checks](native-call-access.test.ts) cover revoked group
@@ -48,11 +54,11 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
 - [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
-- [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
-- [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
-- [Personal plan commands](personal-plan-route.test.ts) check the signed member and saved
+- [`current-admission.test.ts`](../../../../tests/integration/models/ownership/test/current-admission.test.ts) compares roles across long and short histories.
+- [`post-event.test.ts`](../../../../tests/integration/models/usage/test/post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
+- [Personal plan commands](../../../../tests/integration/models/chatgpt/test/personal-plan-route.test.ts) check the signed member and saved
   membership. Invalid replies block a send. Bad usage alone leaves an offer available.
-- [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
+- [`chatgpt-link.test.ts`](../../../../tests/integration/models/chatgpt/test/chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
   Disconnecting during renewal stops a pending send. Signing in again also stops it after
@@ -73,22 +79,22 @@ concurrent calls can finish and that the next paid call stops at the limit.
   After a provider returns HTTP 429, only a confirmed limit gives the member a Manage usage
   link. The tests check that private errors stay out of replies and logs and that a restart
   cannot turn the refusal into an organisation charge.
-- [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
+- [`model-request.test.ts`](../../../../tests/integration/models/codex/test/model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
   It checks that nested JSON reaches the tool unchanged and that a direct caller
   cannot supply a value that JSON cannot represent.
-- [Gateway usage checks](support/gateway/README.md) cover writer changes and private input
-  during audit replay. [The suite](gateway.test.ts) owns startup, timeouts and shutdown.
-- [Gateway ports](ports.test.ts) confirm that a new process cannot use another test’s
+- [Gateway usage checks](../../../../tests/integration/models/gateway/test/README.md) cover writer changes and private input
+  during audit replay. [The suite](../../../../tests/integration/models/gateway/test/gateway.test.ts) owns startup, timeouts and shutdown.
+- [Gateway ports](../../../../tests/integration/models/delivery/test/ports.test.ts) confirm that a new process cannot use another test’s
   readiness reply to claim a listener it failed to open.
-- [Gateway delivery](gateway-delivery.test.ts) uses the local child process to
+- [Gateway delivery](../../../../tests/integration/models/delivery/test/gateway-delivery.test.ts) uses the local child process to
   check replacement, observation and replay across Tools and Models.
 - [The Tools renderer](../../../tools/gateway/delivery/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
-- [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
+- [Failed decisions](../../../../tests/integration/models/refusals/test/decision-error.test.ts) check private reasons against safe gateway replies.
 - [Tool permission routes](tool-permission-route.test.ts) check that the selected server
   and connection match the unmodified request path, including for a personal account.
-- [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
+- [Internal routes](../../../../tests/integration/models/decision-commands/test/decision-internal.test.ts) check saved event references and safe refusals.
   They also check rejected commands and draining pending replies before shutdown.
 - [Personal key verification](../../../tools/credentials/registration/test/identity.test.ts) checks the tool review
   and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
@@ -98,13 +104,13 @@ concurrent calls can finish and that the next paid call stops at the limit.
   single attempt and a fresh issuer rejects old permits. Only the caller that
   saved a new start can send the request or record a refusal against it.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
-- [Memory policy](memory-policy.test.ts) compares a local read with a received
+- [Memory policy](../../../../tests/integration/models/memory/test/memory-policy.test.ts) compares a local read with a received
   Recall and checks that the policy lookup makes no HTTP request.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
-- [Personal delivery](mcp-personal-deadline.test.ts) checks that an expired permission
+- [Personal delivery](../../../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts) checks that an expired permission
   stops the credential and the request body before either reaches the tool.
   A successful call or a lost reply records one result against the approved request.
-- [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
+- [fixtures](../../../../tests/fixtures/models-mcp/test/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.
 
 ## How it connects
@@ -113,8 +119,9 @@ Developers run these tests against the models code to find out whether a change 
 access checks, payment choices or recovery after a restart.
 
 The tests in this folder exercise the [main implementation](../src/README.md),
-including integration checks for personal plan turns, model requests and provider
-admission. Peer package suites live beside their own libraries in
+including personal plan renewal, native calls and tool dispatch. They share scenarios with
+other suites through the [test fixtures](../../../../tests/fixtures/README.md).
+Peer package suites live beside their own libraries in
 [Model routing](../../routing/README.md), [Model requests](../../requests/README.md),
 [Model access](../../access/README.md),
 [Provider lifecycle changes](../../providers/changes/README.md),
@@ -146,5 +153,5 @@ See the [detailed guide](README.robot.md) for test dependencies, timing and veri
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/models/main/test/post-event.test.ts
+nice -n 10 npm test -- tests/integration/models/usage/test/post-event.test.ts
 ```

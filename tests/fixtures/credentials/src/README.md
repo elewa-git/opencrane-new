@@ -35,7 +35,7 @@ short duplicate window only on a new, empty test broker.
 The [account tests](../../../../libs/tools/accounts/oauth/renewal/test/README.md) and
 [credential tests](../../../../libs/models/main/test/connection-custody.test.ts)
 each register their own setup and cleanup hooks. They use the same local
-[HTTPS fixture](../../../../libs/models/main/test/support/remote-mcp.ts).
+[HTTPS fixture](../../models-mcp/test/remote-mcp.ts).
 
 ## How to run or test it
 

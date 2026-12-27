@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/models-members-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Create test members and exercise the transition from existing ownership records.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./test/members.ts",
+    "./ownership": "./test/ownership-migration.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

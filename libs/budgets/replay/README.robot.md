@@ -38,5 +38,5 @@ conversion between exact units and whole euro cents.
 
 [Field checks](test/budget-replay-fields.test.ts) cover invalid calls,
 unmatched charges, saved payer identity and older limit records.
-[Writer recovery](../../models/main/test/budget-recovery.test.ts) exercises
+[Writer recovery](../../../tests/integration/models/recovery/test/budget-recovery.test.ts) exercises
 the same functions using the event store.

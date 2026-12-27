@@ -120,7 +120,7 @@ have no root or parent index entry and grant no authority. The projection does n
 verify native ancestry, issue tokens, reserve money or spawn work.
 `ProjectionRunner.rebuild(delegations)` rebuilds both tables offline with readers
 and workers stopped. No online replay command or browser read route is added here.
-`libs/models/main/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
+`tests/integration/models/delegation/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
 budget projection alongside the hierarchy, preserving 240 settled and 110 held cents.
 
 Import the runner, database adapter and the projection you want to run from their
@@ -753,10 +753,10 @@ SQL only stores the results. Live updates and offline rebuild use the same funct
 Startup refuses older metadata tables without all four closing columns and names the existing
 offline replay command. Rebuild restores activity and closing details, and increases generation.
 
-`libs/models/main/test/conversation-activity.test.ts` uses real NATS and disposable PostgreSQL databases.
+`tests/integration/models/conversations/test/conversation-activity.test.ts` uses real NATS and disposable PostgreSQL databases.
 It checks late token/tool/terminal reports, completed messages, repeated closes, old-table
 upgrade refusal and equality of live and rebuilt metadata and feed rows. Run with `PG_TEST_URL`
-set: `nice -n 10 npx vitest run libs/models/main/test/conversation-activity.test.ts`.
+set: `nice -n 10 npx vitest run tests/integration/models/conversations/test/conversation-activity.test.ts`.
 Fresh-install lifecycle journeys remain NOT RUN.
 
 ## Hosted tool review

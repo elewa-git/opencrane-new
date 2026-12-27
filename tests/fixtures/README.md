@@ -79,6 +79,13 @@ so tests can check that recovery neither loses nor repeats an effect.
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
 
+Models tests use [signed requests and budget setup](models-requests/README.md),
+[membership and ownership setup](models-members/README.md) and
+[local configuration](models-runtime/README.md). Other fixtures help check
+[accounts](models-accounts/README.md), [ChatGPT](models-chatgpt/README.md),
+the [gateway](models-gateway/README.md), [relays](models-egress/README.md) and
+[local MCP calls](models-mcp/README.md), which include two Codex request files.
+
 The [disposable Computer](computer/README.md) runs the selected image with
 a test credential and local model stub. No customer image includes these fixtures.
 

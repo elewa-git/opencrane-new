@@ -121,7 +121,7 @@ absolute UTC expiry in milliseconds. Check both clocks again before sending.
 If supplied, `sendDeadline.signal` stops a cancelled call before opening the socket
 or while waiting for TLS. Remove the cancellation listener before starting the
 POST and when closing a failed socket. After the request finishes writing,
-leave the reply to its original timeout. The [personal dispatch tests](../models/main/test/mcp-personal-deadline.test.ts)
+leave the reply to its original timeout. The [personal dispatch tests](../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts)
 check cancelled connections, listener removal and a reply after the send limit.
 [Gateway tests](../../apps/agent-gateway/test/credentials/bearer-identity.test.ts)
 cover a stalled socket and both deadlines during certificate verification.
@@ -161,7 +161,7 @@ The gateway tests in [Models](../models/main/README.robot.md#egress-socket-check
 also exercise the connection with the gateway and NATS running.
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models/main/test/egress-relay.test.ts
+nice -n 10 npx vitest run tests/integration/models/egress/test/egress-guard.test.ts tests/integration/models/egress/test/egress-relay.test.ts
 ```
 
 ## Unavailable personal context

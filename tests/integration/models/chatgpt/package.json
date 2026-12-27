@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/models-integration-chatgpt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the personal ChatGPT link and who may inspect the plan.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
+    "@openfga/sdk": "0.9.8",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

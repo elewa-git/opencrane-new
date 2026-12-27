@@ -3,8 +3,8 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
-Run [the follow-up test](gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
-Its [captured request](fixtures/codex-0.159.2-follow-up.json) must reach the provider once.
+Run [the follow-up test](../../../../tests/integration/models/codex/test/gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
+Its [captured request](../../../../tests/fixtures/models-mcp/test/codex-0.159.2-follow-up.json) must reach the provider once.
 All four malformed variants must return 403 and leave the reservation count at one.
 
 Start with [test dependencies](#test-dependencies) and [shared ports](#shared-test-ports).
@@ -35,7 +35,7 @@ same private copies and no further provider requests. No deadline is extended.
 
 ## Local demo TLS fixture
 
-`@opencrane/models/testing/remote-mcp` accepts an optional HTTP request handler after
+`@opencrane/models-mcp-fixture/remote` accepts an optional HTTP request handler after
 its existing wrong-hostname flag. A supplied handler replaces only the synthetic RPC
 responder; DNS, certificate creation, TLS listener, pin mapping and cleanup stay shared.
 Existing callers keep the default responder. With a handler, `calls` and `received`
@@ -51,14 +51,14 @@ loopback port with a local event store in memory. It leaves a budget request
 unfinished after the server accepts the headers. Closing the service must
 disconnect that request and allow the caller to close the service again.
 
-[Internal route checks](decision-internal.test.ts) use the [local services](#test-dependencies)
+[Internal route checks](../../../../tests/integration/models/decision-commands/test/decision-internal.test.ts) use the [local services](#test-dependencies)
 and the real listener. Only the calls to apply computer loss and settle an effect
 are replaced in the event reference test. Check actual replay separately in the
-[budget actor](actor.test.ts) and [computer loss](loss-backfill.test.ts) tests.
+[budget actor](../../../../tests/integration/models/usage/test/actor.test.ts) and [computer loss](../../../../tests/integration/models/recovery/test/loss-backfill.test.ts) tests.
 A rejected command propagates to the in-memory caller. The disposable socket returns
 an empty 500 response when it can still reply, then reports the failure on close.
 Close waits for all pending commands, including work that continues after a reply.
-[Provider checks](provider-routes.test.ts) compare the command sent to the gateway
+[Provider checks](../../../../tests/integration/models/providers/test/provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
 The [provider retry checks](../../providers/changes/test/provider-change.test.ts) compare a stored reference with
 an independent digest. They reorder fields and omit the absent reservation for a free
@@ -135,7 +135,7 @@ have 1–200 characters; window ids have 1–402. Turn metadata strings are at m
 Argument numbers keep their original text. Duplicate keys are refused.
 History catches up before the two-second access check.
 
-`test/fixtures/codex-0.159.2-tools-call.json` copies the saved 6 October 2026
+`tests/fixtures/models-mcp/test/codex-0.159.2-tools-call.json` copies the saved 6 October 2026
 wire capture. Its bearer presence marker was removed; it contains no credential.
 `codex-0.159.2-follow-up.json` is the full follow-up body captured on the same date
 from computer image `127.0.0.1:5001/opencrane/computer:p317` (image id `sha256:5cfe0d46972df36f2a2b3d2a6b09b78c10944ba8f6233b687a9501ed1dc58e1c`).
@@ -373,12 +373,12 @@ Separate test runs can share worker ids, so listeners are checked before use.
 
 `observeGateway` keeps the last ten stderr lines after removing private details.
 Only recognised startup and bind failures reach errors; other lines are withheld.
-[The test launcher](support/test-gateway.ts) also checks the reviewed binary’s
+[The test launcher](../../../../tests/fixtures/models-gateway/test/test-gateway.ts) also checks the reviewed binary’s
 `proxy::gateway` output for `started bind` with `bind="bind/<port>"` on the
 new child’s stdout. Its five-second window starts at launch, alongside the
 normal probes. It stops an unconfirmed child and reports a bind conflict
 without forwarding raw output. Recheck this message after a binary upgrade.
-[Port tests](ports.test.ts) occupy the readiness port with a refusing listener.
+[Port tests](../../../../tests/integration/models/delivery/test/ports.test.ts) occupy the readiness port with a refusing listener.
 They also leave both listeners of a healthy Gateway in place and require a second
 launch to fail while the first stays healthy.
 The admission benchmarks pause the first grant read until the cold request is refused.
@@ -439,7 +439,7 @@ Each repeated run starts these commands together, with `nice -n 10` and
 ```sh
 npx vitest run libs/models/main/test/connection-selection.test.ts \
   apps/server/test/connections/profiles/connection-selection-change-read.test.ts \
-  libs/models/main/test/connection-stage-lock.test.ts --maxWorkers=2
+  tests/integration/models/accounts/test/connection-stage-lock.test.ts --maxWorkers=2
 npx vitest run libs/projections/conversations/feed/test/streaming.test.ts \
   libs/projections/main/test/runner.test.ts --maxWorkers=2
 ```
@@ -550,7 +550,7 @@ eventId and sequence. It is audit evidence, never a lease or permission to send.
 The audit helper reads no custody and starts no network, reaction or spending work.
 The broker reads the credential from custody after the audit. Tests use NATS,
 OpenFGA and PostgreSQL fixtures. The [personal dispatch test](../../../../apps/server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
-checks a single send and refusal on replay. The [HTTPS tests](mcp-personal-deadline.test.ts)
+checks a single send and refusal on replay. The [HTTPS tests](../../../../tests/integration/models/mcp/test/mcp-personal-deadline.test.ts)
 move the local clock or UTC forward during certificate verification. A late request must
 leave the HTTPS peer with no HTTP headers or body. A consumed permit cannot authorise
 another attempt. Disconnecting while the socket waits for its pinned address cancels

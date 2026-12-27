@@ -93,7 +93,7 @@ directories. The connection tests need [the Models test services](../../models/m
 ```sh
 nice -n 10 npm run typecheck -w libs/secrets/main
 nice -n 10 npx vitest run libs/secrets/main/test
-nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts libs/models/main/test/connection-stage-lock.test.ts
+nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts tests/integration/models/accounts/test/connection-stage-lock.test.ts
 ```
 
 Load the connection store from the installation's mounted settings file.

@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/models-gateway-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run Agent Gateway against local services and record deliveries in tests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./process": "./test/test-gateway.ts",
+    "./delivery": "./test/gateway-delivery-fixture.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/models": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "jose": "6.2.12"
+  }
+}

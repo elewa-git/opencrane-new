@@ -76,7 +76,7 @@ HTTP 503 so the worker can retry. The test owns the temporary listener.
 
 ## Run and test
 
-`@opencrane/models/testing/members` exports `joinMembers(options, people)`.
+`@opencrane/models-members-fixture` exports `joinMembers(options, people)`.
 Options contain `store`, `silo`, optional `auth` with `db`, and optional
 `project(event, sequence)`. People contain `memberId`, `role`, optional `email`
 and optional `displayName`. Each `member.joined` uses `member-<memberId>`;
@@ -114,7 +114,7 @@ controlled subscription rebuild before enabling the new handler.
 
 ```sh
 bash spikes/s0-1c-real-model-smoke/scripts/fetch-tools.sh
-PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run libs/models/main/test/gateway.test.ts
+PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run tests/integration/models/gateway/test/gateway.test.ts
 ```
 
 Fixtures use real NATS, PostgreSQL 17, OpenFGA, agentgateway and a scripted SSE
@@ -513,7 +513,7 @@ model effects raise one security alert rather than charge an unrelated reservati
 The gateway has no retry policy: a lost upstream reply stays uncertain and does
 not cause another upstream attempt. The real gateway → recording upstream audit,
 JWT/outage, missing observation and replay cases run in
-`PG_TEST_URL=… npx vitest run libs/models/main/test/gateway.test.ts`.
+`PG_TEST_URL=… npx vitest run tests/integration/models/gateway/test/gateway.test.ts`.
 
 P3-2 adds event-backed single-use approvals at the MCP decision seam. The
 `lossless-json-v1` reader preserves number text, sorts UTF-16 keys and refuses
@@ -547,7 +547,7 @@ before consumption and audit credential release before forwarding. P3-5 owns nat
 Codex waiting, grant renewal, notification and continuation; this slice never
 redispatches from replay. Ask admission needs no conversation key. Malformed reviews and mismatched digests
 still refuse reads and decisions.
-The shared gateway fixture is exported as `@opencrane/models/testing` for API tests.
+The shared gateway fixture is exported as `@opencrane/models-runtime-fixture` for API tests.
 
 P3-15 adds `readEffect`, `listEffects` and `resolveEffect` for monetary uncertainty.
 The command conditionally appends one evidence-backed resolution on the effect

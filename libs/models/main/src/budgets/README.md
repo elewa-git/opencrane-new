@@ -86,7 +86,7 @@ See the [detailed guide](README.robot.md) for reservations, limits, accounting a
 ## How to run or test it
 
 After [setting up the test services](../../README.robot.md#run-and-test), run
-`nice -n 10 npx vitest run libs/models/main/test/budget-recovery.test.ts` from the repository root.
+`nice -n 10 npx vitest run tests/integration/models/recovery/test/budget-recovery.test.ts` from the repository root.
 Run `nice -n 10 npx vitest run apps/server/test/budgets/admission/budget-choices.test.ts` for
 page boundaries, unavailable limits and loss of access during a read.
 Run `nice -n 10 npx vitest run apps/server/test/budgets/stops/bridge-budget-stop.test.ts`

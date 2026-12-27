@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth-fixture';
-import { remoteFixture } from "@opencrane/models/testing/remote-mcp";
+import { remoteFixture } from "@opencrane/models-mcp-fixture/remote";
 import { afterEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import { natsFixture } from '@opencrane/nats-broker-fixture';

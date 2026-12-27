@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { registration, rotatedReply, scope, session, testIssuer } from './support/chatgpt-issuer.ts';
+import { registration, rotatedReply, scope, session, testIssuer } from '@opencrane/models-chatgpt-fixture/issuer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store-reads-positions/first';
 import { manualClock } from '@opencrane/nats-broker-fixture';
@@ -19,9 +19,9 @@ import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import * as storage from '@opencrane/secrets-files/provider-secrets';
 import { CallRetryRefused } from '@opencrane/budgets-root';
-import { inspectTestConsent } from './support/chatgpt-grant.ts';
+import { inspectTestConsent } from '@opencrane/models-chatgpt-fixture/grant';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';
-import { developmentReply, readModelEvents, signedModelRequest } from './support/model-request.ts';
+import { developmentReply, readModelEvents, signedModelRequest } from '@opencrane/models-requests-fixture/request';
 
 const status = { ...session, action: 'status' } as const;
 const disconnect = { ...session, action: 'disconnect' } as const;

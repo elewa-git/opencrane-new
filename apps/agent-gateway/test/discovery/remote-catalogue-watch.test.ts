@@ -11,7 +11,7 @@ import { discoverInventory } from '@opencrane/agents-catalogue/discover';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';

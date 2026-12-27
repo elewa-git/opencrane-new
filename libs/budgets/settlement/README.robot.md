@@ -65,7 +65,7 @@ Run from the repository root with a disposable PostgreSQL database in
 `PG_TEST_URL`. The transport tests use local certificates.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/actor.test.ts libs/models/main/test/reconcile.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/usage/test/actor.test.ts tests/integration/models/usage/test/reconcile.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/budget/test/settlement apps/budget/test/usage
 ```
 

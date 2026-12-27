@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/models-integration-personal-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check concurrent tool requests, their callers and their individual receipts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/models-accounts-fixture": "0.1.0",
+    "@opencrane/models-mcp-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

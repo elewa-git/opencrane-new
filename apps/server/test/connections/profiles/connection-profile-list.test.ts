@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { database } from '@opencrane/projections-database/testing';
-import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
+import { oauthSelectionFixture } from '@opencrane/models-accounts-fixture/oauth-selection';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 

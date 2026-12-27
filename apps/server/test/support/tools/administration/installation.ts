@@ -6,10 +6,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { budgets } from '@opencrane/budgets-accounting';
 import { BudgetActor } from '@opencrane/budgets-actor';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';

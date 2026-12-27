@@ -24,7 +24,7 @@ import { ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { providerCommand, providerSecretRef } from '@opencrane/models-providers-registry';
 import { readEffect, resolveEffect } from '@opencrane/budgets-reconciliation';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { providerDrainStatusSchema } from '@opencrane/protocol-models-chat-default';
 import type { ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 

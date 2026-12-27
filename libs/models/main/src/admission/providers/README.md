@@ -72,6 +72,8 @@ Start the [Models test services](../../../README.robot.md#run-and-test) and run
 `nice -n 10 npx vitest run apps/server/test/models/access/provider-switch-on.test.ts`
 from the repository root. This switch-on test belongs to Server.
 
-The [Models tests](../../../test/README.md) cover provider route selection and admission.
+The [providers suite](../../../../../../tests/integration/models/providers/README.md) and
+[provider turns suite](../../../../../../tests/integration/models/provider-turns/README.md)
+cover provider route and admission checks.
 The [provider change tests](../../../../providers/changes/test/provider-change.test.ts) live with
 Provider lifecycle changes.

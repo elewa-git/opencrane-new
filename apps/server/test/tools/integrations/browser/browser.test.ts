@@ -10,7 +10,7 @@ import { chromium, type Page, type Response } from 'playwright';
 import { stripVTControlCharacters } from 'node:util';
 import type { Request, Locator, BrowserContext } from 'playwright';
 
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import { encodeSession } from '@opencrane/auth-sessions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { members } from '@opencrane/projections-people-members';

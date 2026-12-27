@@ -19,5 +19,5 @@ server, grant access to memory or enable semantic search.
 
 ## Verification
 
-Run the [Memory policy tests](../../../models/main/test/memory-policy.test.ts)
+Run the [Memory policy tests](../../../../tests/integration/models/memory/test/memory-policy.test.ts)
 with a local NATS fixture and the [replay cases](../../tools/register/test/startup-mcp.test.ts).

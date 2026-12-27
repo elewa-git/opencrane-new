@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/models-egress-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulate an outbound connection and the first handshake with a test destination.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./hello": "./test/egress-hello-fixture.ts",
+    ".": "./test/egress-fixture.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/isolation-network-relay": "0.1.0",
+    "@opencrane/models-gateway-fixture": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
+    "@opencrane/projections-egress": "0.1.0",
+    "jose": "6.2.12"
+  }
+}

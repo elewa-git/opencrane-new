@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/models-integration-decision-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check how saved event references reach Decisions and the budget writer.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

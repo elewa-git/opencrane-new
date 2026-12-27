@@ -51,6 +51,6 @@ unfinished so the queue can retry the original event.
 
 ## Verification
 
-[Recovery tests](../../models/main/test/budget-recovery.test.ts) exercise
-ambiguous replies. [Access clock tests](../../models/main/test/access-clock.test.ts)
+[Recovery tests](../../../tests/integration/models/recovery/test/budget-recovery.test.ts) exercise
+ambiguous replies. [Access clock tests](../../../tests/integration/models/usage/test/access-clock.test.ts)
 check time limits across admission and publication.

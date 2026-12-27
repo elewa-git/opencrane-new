@@ -22,7 +22,7 @@ import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from '@opencrane/tools-accounts-oauth-settings/change';
 import * as toolPolicy from '@opencrane/tools-review/choices';
 
-import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
+import { oauthSelectionFixture } from '@opencrane/models-accounts-fixture/oauth-selection';
 import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from '../examples.ts';
 import { AccessRole } from '../../conversations/examples.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }

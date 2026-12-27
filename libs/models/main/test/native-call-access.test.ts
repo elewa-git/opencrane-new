@@ -6,8 +6,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
-import { fixture } from './fixture.ts';
-import { saveNativeAllowance } from './native-allowance.ts';
+import { fixture } from '@opencrane/models-runtime-fixture';
+import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';
 
 type Parent = { delegationId: string; turnId: string; threadId: string };
 type NativeClaims = ReturnType<typeof claims>;

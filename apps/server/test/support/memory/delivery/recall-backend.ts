@@ -17,7 +17,7 @@ import {
 } from '@opencrane/events-memory-catalogue';
 import { memoryContextClaims } from '@opencrane/memory-tools/tool-context';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { messageObjectSchema } from '@opencrane/protocol-json';

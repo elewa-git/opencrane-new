@@ -7,7 +7,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
 import {
   reviewCatalogue, catalogueEvidence, fixture, toolEvidence,
-} from '@opencrane/models/testing';
+} from '@opencrane/models-runtime-fixture';
 
 type ModelFixture = Awaited<ReturnType<typeof fixture>>;
 

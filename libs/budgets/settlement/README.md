@@ -86,7 +86,7 @@ available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-settlement
-nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/reconcile.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/usage/test/reconcile.test.ts
 ```
 
 Use the actor's saved reservation and the checked observation for that call.

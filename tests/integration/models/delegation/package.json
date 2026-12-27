@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/models-integration-delegation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check when a delegated turn can use the original request and its permissions.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/budgets-accounting": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models-mcp-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-delegations": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

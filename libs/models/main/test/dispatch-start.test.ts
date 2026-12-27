@@ -14,10 +14,10 @@ import { mcpDispatch, toolDispatchServices } from '../src/mcp-dispatch.ts';
 import { toolReceiver } from '../src/mcp-dispatch-request.ts';
 
 import { body, catalogue, permit, publishedFixture, send }
-  from './support/mcp-dispatch-fixture.ts';
-import { send as submit } from './support/model-request.ts';
-import { remoteFixture } from './support/remote-mcp.ts';
-import { listen } from './support/test-decision.ts';
+  from '@opencrane/models-mcp-fixture/dispatch';
+import { send as submit } from '@opencrane/models-requests-fixture/request';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
+import { listen } from '@opencrane/models-requests-fixture/decision';
 
 /** Match the recorded event name independently of the writer. */
 const dispatchStarted = 'tool.dispatch_started';

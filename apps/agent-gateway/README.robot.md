@@ -130,7 +130,7 @@ before opening the connection. No retry, redirect or local fallback is allowed. 
 and invalid replies return a refusal with 503. Server checks the receipt.
 
 Keep credential release under `/authorize/providers/` on Approver. The
-[isolation tests](../../libs/models/main/test/decision-internal.test.ts)
+[isolation tests](../../tests/integration/models/decision-commands/test/decision-internal.test.ts)
 check both directions. The command listener drains accepted work before
 the launcher releases the writer lease.
 
@@ -331,7 +331,7 @@ The [local test](test/relay-listener.test.ts) connects to the returned port,
 checks the local address and requires a new connection to fail after shutdown.
 It uses a private NATS stream to check the final receipt on cancellation or a
 failed bind. It also checks refusal of an unsafe directory and listener removal.
-[Relay tests](../../libs/models/main/test/egress-relay.test.ts) exercise
+[Relay tests](../../tests/integration/models/egress/test/egress-relay.test.ts) exercise
 expiry, revocation and repeated use. The [packaging check](../../infra/package/runtime-context.test.mjs)
 removes the listener from a copy of the runtime and expects the launcher import
 check to fail.

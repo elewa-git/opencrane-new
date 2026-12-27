@@ -3,9 +3,9 @@ import { constants } from 'node:os';
 import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approvalPermit,
   reviewRestoration,
   publishRestoration, restorationDelivery, generationHeaders, publishedFixture,
-  selectedPersonalFixture, requestFromPermit } from './support/mcp-dispatch-fixture.ts';
+  selectedPersonalFixture, requestFromPermit } from '@opencrane/models-mcp-fixture/dispatch';
 /* eslint max-lines: ["error", { max: 3622, skipBlankLines: true, skipComments: true }] */
-import { remoteFixture } from './support/remote-mcp.ts';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
@@ -24,7 +24,7 @@ import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { publicationDigest } from '@opencrane/tools-review/publication';
-import { startTestDecision } from './support/test-decision.ts';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { toolObservation } from '@opencrane/tools-dispatch/observation';
 import { recordAdapterObservation, recordToolObservation } from '../src/tool-dispatch.ts';
@@ -46,11 +46,11 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
-import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
+import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
+import capture from '@opencrane/models-mcp-fixture/tools-call.json' with { type: 'json' };
 import { type oauthSelectionFixture, refreshPersonalFixture }
-  from './support/oauth-selection.ts';
-import { projectionReplay } from './support/projection-replay.ts';
+  from '@opencrane/models-accounts-fixture/oauth-selection';
+import { projectionReplay } from '@opencrane/models-mcp-fixture/replay';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

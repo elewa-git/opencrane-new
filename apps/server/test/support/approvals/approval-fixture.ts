@@ -13,7 +13,7 @@ import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
-} from '@opencrane/models/testing';
+} from '@opencrane/models-runtime-fixture';
 import { auditTrail } from '@opencrane/projections-audit-history';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';

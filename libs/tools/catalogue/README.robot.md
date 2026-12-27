@@ -251,7 +251,7 @@ waiting, cancellation, release and pool exhaustion.
 Render settings come from the startup gateway options. Memory is optional; when
 present its route bytes are unchanged. Replay performs no delivery or observation.
 
-The [delivery tests](../../models/main/test/gateway-delivery.test.ts) also check projection-only Ready/Applying/Disabled/Unknown reads,
+The [delivery tests](../../../tests/integration/models/delivery/test/gateway-delivery.test.ts) also check projection-only Ready/Applying/Disabled/Unknown reads,
 receipt mismatches, failure deadlines and replay. Generation admission and final-send checks remain row 4. Fresh-install
 qualification is NOT RUN. The approval journey prints SKIP until rows 4, 5 and 14.
 

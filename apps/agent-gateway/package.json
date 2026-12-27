@@ -12,6 +12,8 @@
     "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/budgets-actor": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models-mcp-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/projections-database": "0.1.0",
     "@opencrane/projections-tools-register": "0.1.0",

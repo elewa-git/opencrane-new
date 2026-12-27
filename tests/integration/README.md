@@ -18,3 +18,4 @@ shows which behaviour to investigate.
 - [Event Store](event-store/README.md) — Writes, retries, recovery, backups and the loss of a cluster leader or quorum
 - [Authz](authz/README.md) — Permission changes, replay order and routine behaviour while routine scheduling is parked
 - [Handlers](handlers/README.md) — Queuing work, retrying failed dispatch, readiness and polling
+- [Models](models/README.md) — Account access, provider and tool calls, permissions, budgets, delivery, recovery, usage and refusals

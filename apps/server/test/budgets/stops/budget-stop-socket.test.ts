@@ -13,7 +13,7 @@ import { computers } from '@opencrane/projections-computers';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { fixture, fga } from '@opencrane/models/testing';
+import { fixture, fga } from '@opencrane/models-runtime-fixture';
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { buildServer } from '../../../src/server.ts';

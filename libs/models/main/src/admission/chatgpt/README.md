@@ -99,7 +99,7 @@ consent can use the simulated provider.
 From the repository root, run the simulated sign-in and renewal tests.
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/chatgpt-link.test.ts \
+nice -n 10 npx vitest run tests/integration/models/chatgpt/test/chatgpt-link.test.ts \
   libs/models/main/test/chatgpt-renewal.test.ts --maxWorkers=2
 ```
 

@@ -7,7 +7,7 @@ import { changeCompanyOptIn } from '@opencrane/tools-accounts-company/opt-in';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import * as memberAuthority from '@opencrane/people-access/member-authority';
-import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
+import { consentConfigurationWaits, consentWaits } from '@opencrane/models-accounts-fixture/consent';
 import { open } from 'node:fs/promises';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import {

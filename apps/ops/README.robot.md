@@ -399,7 +399,7 @@ and loss revoke old grants. The model decision also checks the active turn,
 personal assistant ownership and live requester membership. `-- budgets` projects
 spending. Set `BUDGET_SETTLEMENT_URL` to the [Budget listener](../budget/README.robot.md)
 to enable settlement. A missing or blank address leaves this handler off.
-The [gateway tests](../../libs/models/main/test/gateway.test.ts) exercise actual lifecycle
+The [gateway tests](../../tests/integration/models/gateway/test/gateway.test.ts) exercise actual lifecycle
 tokens and prove refusals leave the budget stream unchanged.
 Run `LIFECYCLE_K3D=1 PG_TEST_URL=... nice -n 10 npm test -- apps/ops/test/lifecycle-k3d.test.ts`
 for admission, ephemeral delivery, crash recovery, races, readiness and Pod/PVC loss.
@@ -545,7 +545,7 @@ updated model and run the handler subscription upgrade command to enable `seed-m
 members and assistants. The journey checks existing members/assistants have
 model grant history (including preserved revocations), and waits for new member
 and assistant grants in OpenFGA before chat.
-The real-gateway regression suite in `libs/models/main/test/gateway.test.ts` covers
+The real-gateway regression suite in `tests/integration/models/gateway/test/gateway.test.ts` covers
 fresh events, a later member, upgrade/replay and preserved revocations. A live
 fresh dev-stack journey remains unqualified.
 

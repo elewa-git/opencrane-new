@@ -7,7 +7,7 @@ import { onTestFinished } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { createLogger } from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth-sessions';
-import type { fixture } from '@opencrane/models/testing';
+import type { fixture } from '@opencrane/models-runtime-fixture';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
@@ -28,7 +28,7 @@ export async function personalOAuthFixture(accessToken?: string,
   const { personalKeyFixture } = await import('./personal-key.ts');
   const { oauthTestCustody } = await import('./oauth-custody.ts');
   const { localOAuthProvider } = await import('./oauth-provider.ts');
-  const { remoteFixture } = await import('@opencrane/models/testing/remote-mcp');
+  const { remoteFixture } = await import('@opencrane/models-mcp-fixture/remote');
   const callbackUri = 'https://app.example.test/api/my/tools/oauth/callback';
   const setup = await personalKeyFixture(runtime);
   const material = accessToken ?? setup.accounts[0].key;

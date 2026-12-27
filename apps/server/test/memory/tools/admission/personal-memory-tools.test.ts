@@ -18,7 +18,7 @@ import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';

@@ -37,5 +37,5 @@ releasing the key or forwarding the request if either check fails.
 [Position tests](test/mcp-position.test.ts) use a NATS fixture and control
 the head and stream reads. They verify the interval, silo, subject and
 deadline, including that unrelated streams require no history read.
-[Concurrent dispatch](../../models/main/test/mcp-personal-concurrency.test.ts)
+[Concurrent dispatch](../../../tests/integration/models/personal-mcp/test/mcp-personal-concurrency.test.ts)
 checks the broker against real permission changes and personal accounts.

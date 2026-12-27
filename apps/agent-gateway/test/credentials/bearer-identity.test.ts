@@ -7,7 +7,7 @@ import { checkServerIdentity, type PeerCertificate } from 'node:tls';
 import { it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import type { ApproveIdentity } from '@opencrane/tools-credentials-approval/approval.types';
 
 import { gatewayIdentity } from '../../src/credentials/identity.ts';

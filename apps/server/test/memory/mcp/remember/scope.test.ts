@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { buildServer } from '../../../../src/server.ts';

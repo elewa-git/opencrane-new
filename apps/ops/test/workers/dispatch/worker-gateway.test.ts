@@ -18,7 +18,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { provisionDispatcher } from '@opencrane/handlers-dispatcher';
 import { publicationEntry } from '@opencrane/tools-review/publication';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { gatewayFixture } from '@opencrane/models/testing/gateway';
+import { gatewayFixture } from '@opencrane/models-gateway-fixture/delivery';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { gatewayDelivery } from '@opencrane/tools-gateway-delivery';
 import { GatewayDeliveryMode } from '@opencrane/tools-gateway-delivery/types';

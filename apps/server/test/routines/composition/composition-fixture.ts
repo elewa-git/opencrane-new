@@ -32,7 +32,7 @@ import { computerChannel } from '../../../../computer/test/support/bridge/channe
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import {
   oauthSelectionFixture,
-} from '../../../../../libs/models/main/test/support/oauth-selection.ts';
+} from '@opencrane/models-accounts-fixture/oauth-selection';
 import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
 import { createRoutineComposition } from '../../../src/routines/delivery/routine-composition.ts';
 import {

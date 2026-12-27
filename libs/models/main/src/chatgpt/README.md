@@ -91,7 +91,7 @@ Run the sign-in tests from the repository root. They use a simulated OpenAI prov
 and temporary encrypted files. No personal account is needed.
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/chatgpt-link.test.ts \
+nice -n 10 npx vitest run tests/integration/models/chatgpt/test/chatgpt-link.test.ts \
   libs/models/main/test/chatgpt-renewal.test.ts --maxWorkers=2
 ```
 
@@ -99,5 +99,5 @@ With the [Models test services](../../README.robot.md#run-and-test) available, c
 that a command for another silo is refused and that removing a member blocks a pending write.
 
 ```sh
-nice -n 10 npx vitest run libs/models/main/test/personal-plan-route.test.ts --maxWorkers=2
+nice -n 10 npx vitest run tests/integration/models/chatgpt/test/personal-plan-route.test.ts --maxWorkers=2
 ```

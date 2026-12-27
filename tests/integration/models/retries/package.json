@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/models-integration-retries",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check when a model request may be retried and what work is charged.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/budgets-root": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0"
+  }
+}

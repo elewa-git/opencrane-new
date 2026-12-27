@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/models-integration-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check what a model can remember and when it receives the permitted context.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/tools-catalogue-memory": "0.1.0",
+    "@opencrane/tools-mcp-policy": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

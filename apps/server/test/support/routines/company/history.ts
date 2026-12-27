@@ -9,7 +9,7 @@ import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/con
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
-import { oauthSelectionFixture } from '../../../../../../libs/models/main/test/support/oauth-selection.ts';
+import { oauthSelectionFixture } from '@opencrane/models-accounts-fixture/oauth-selection';
 import { ProfileEvent } from '../../connections/profiles/receipt-examples.ts';
 import { RoutineRecord, RoutineExample, routineFields } from '../../../routines/examples.ts';
 import type { BrokerOccurrence, FixtureOptions } from './broker.types.ts';

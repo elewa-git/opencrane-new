@@ -31,5 +31,5 @@ Receipt errors list the unsent request first.
 ## Verification
 
 The [replay tests](../replay/test/budget-replay-fields.test.ts) cover
-older holds and incomplete provider choices. The [writer tests](../../models/main/test/budget-recovery.test.ts)
+older holds and incomplete provider choices. The [writer tests](../../../tests/integration/models/recovery/test/budget-recovery.test.ts)
 check recovery from storage.

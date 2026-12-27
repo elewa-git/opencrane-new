@@ -15,7 +15,7 @@ import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events-json';
 
-import { managedFixture, credential } from '../../../../../libs/models/main/test/managed-fixture.ts';
+import { managedFixture, credential } from '@opencrane/models-runtime-fixture/managed';
 
 const processTimeoutMs = 60_000;
 const exitTimeoutMs = 15_000;

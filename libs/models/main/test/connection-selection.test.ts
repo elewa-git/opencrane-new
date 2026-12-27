@@ -1,7 +1,7 @@
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
-import { publishServer } from './support/connection-publication.ts';
-import { seedKeyAssistant, releaseDigest, revokeDirect } from './support/connection-release.ts';
+import { publishServer } from '@opencrane/models-accounts-fixture/publication';
+import { seedKeyAssistant, releaseDigest, revokeDirect } from '@opencrane/models-accounts-fixture/release';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';

@@ -6,7 +6,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
-} from '@opencrane/models/testing';
+} from '@opencrane/models-runtime-fixture';
 import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';

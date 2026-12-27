@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { seedOwnership } from '@opencrane/people-ownership/state';
 import { computers } from '@opencrane/projections-computers';
 import { conversations } from '@opencrane/projections-conversations-feed';

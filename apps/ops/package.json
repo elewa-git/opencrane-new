@@ -99,6 +99,7 @@
     "@opencrane/authz-fixture": "0.1.0",
     "@opencrane/budgets-actor": "0.1.0",
     "@opencrane/handlers-fixture": "0.1.0",
+    "@opencrane/models-gateway-fixture": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections-tools-instances": "0.1.0",

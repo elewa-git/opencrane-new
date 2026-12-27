@@ -11,8 +11,8 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { checkNativeCall } from '../src/native-call-check.ts';
-import { fixture } from './fixture.ts';
-import { saveNativeAllowance } from './native-allowance.ts';
+import { fixture } from '@opencrane/models-runtime-fixture';
+import { saveNativeAllowance } from '@opencrane/models-runtime-fixture/native';
 
 /** Keep the route and wire values independent of the implementation under test. */
 const authorisationPath = '/authorize';

@@ -3,7 +3,7 @@ import type { ServerResponse, IncomingMessage } from 'node:http';
 import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
 import { expect } from 'vitest';
 import { sha256Hex } from '@opencrane/events-digest';
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { exchangePersonalOAuth } from '@opencrane/tools-accounts-oauth-consent/testing/exchange';
 import { callbackFixture } from './consent.ts';

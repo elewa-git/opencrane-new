@@ -27,7 +27,7 @@ import {
 } from '../../support/process/events/duplicate-window.ts';
 import {
   oauthSelectionFixture,
-} from '../../../../../libs/models/main/test/support/oauth-selection.ts';
+} from '@opencrane/models-accounts-fixture/oauth-selection';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, GrantResource, HttpMethod,
 } from '../../conversations/examples.ts';

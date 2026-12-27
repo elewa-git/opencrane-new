@@ -10,7 +10,7 @@ import { onTestFinished } from 'vitest';
 import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
 import type {
   ApprovalCredentials, ReviewIdentity,
 } from '@opencrane/tools-credentials-approval/approval.types';

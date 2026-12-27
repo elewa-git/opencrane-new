@@ -6,7 +6,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { approvalCards } from '@opencrane/models/approvals';
 import { envelope } from '@opencrane/event-store/model-event';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { auditTrail } from '@opencrane/projections-audit-history';

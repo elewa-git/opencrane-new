@@ -14,7 +14,7 @@ receipt is lost.
 ## What it is responsible for
 
 Check the ports Agent Gateway opens under the budget lease. The
-[Models tests](../../../libs/models/main/test/egress-relay.test.ts) check
+[Models tests](../../../tests/integration/models/egress/test/egress-relay.test.ts) check
 single use, loss of access, expiry and failed startup.
 
 ## Main files

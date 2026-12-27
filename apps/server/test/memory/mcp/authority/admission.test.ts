@@ -25,7 +25,7 @@ import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { envelope } from '@opencrane/event-store/model-event';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildServer } from '../../../../src/server.ts';
 import {

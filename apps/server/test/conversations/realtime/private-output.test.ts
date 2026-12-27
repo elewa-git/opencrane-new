@@ -11,7 +11,7 @@ import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth-sessions';
 import { testAuthConfig } from '@opencrane/auth-fixture';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import { envelope } from '@opencrane/event-store/model-event';

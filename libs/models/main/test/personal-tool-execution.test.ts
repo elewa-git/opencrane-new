@@ -5,8 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue-access/tool-permissions';
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
-import { fixture } from './fixture.ts';
-import { body, prepare, send } from './support/mcp-dispatch-fixture.ts';
+import { fixture } from '@opencrane/models-runtime-fixture';
+import { body, prepare, send } from '@opencrane/models-mcp-fixture/dispatch';
 
 async function personalExecution() {
   const setup = await fixture();

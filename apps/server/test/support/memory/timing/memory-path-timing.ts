@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { fixture } from '@opencrane/models/testing';
+import type { fixture } from '@opencrane/models-runtime-fixture';
 import * as delivery from '@opencrane/memory-recall/delivery';
 import * as lineage from '@opencrane/memory-agent-evidence/lineage';
 import * as preparation from '../../../../../../libs/models/main/src/memory-prepare-request.ts';

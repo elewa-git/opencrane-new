@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { rootTotals } from '@opencrane/budgets-root';
 import type { ChildStartRequest } from '@opencrane/models-decisions-commands/types';
-import { startTestDecision } from '@opencrane/models/testing/decision';
+import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';

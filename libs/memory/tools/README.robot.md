@@ -20,7 +20,7 @@ using the returned `MemoryContext`. Models still checks the live turn and rights
 Keep the same `MemoryToolRefused` class in Server, Models and Changes so callers
 recognise a refusal without reading the underlying error text.
 
-The [contract tests](../../models/main/test/memory-context.test.ts) exercise
+The [contract tests](../../../tests/integration/models/memory/test/memory-context.test.ts) exercise
 the Models parser and this verifier together. The [gateway tests](../../../apps/server/test/memory/mcp/README.md)
 also check that a signed pass cannot be reused.
 
@@ -49,7 +49,7 @@ request type with [Recall](../recall/README.robot.md) and
 ## Tests
 
 Run `nice -n 10 npm run typecheck -w @opencrane/memory-tools` and
-`nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/memory-context.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 tests/integration/models/memory/test/memory-context.test.ts`.
 The tests check the issuer’s key, signing algorithm, expiry within the
 current second, body size and refusal codes. For real calls, use the
 [Server test services](../../../apps/server/README.robot.md#test-dependencies)

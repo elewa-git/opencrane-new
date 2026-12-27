@@ -9,7 +9,7 @@ import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 import { databases } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { DispatchOptions } from '@opencrane/models/decision-types';
-import { fixture } from '@opencrane/models/testing';
+import { fixture } from '@opencrane/models-runtime-fixture';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
