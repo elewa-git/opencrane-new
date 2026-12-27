@@ -71,7 +71,7 @@ Pass the specific Zod object schema to `readEventFields(event, schema)` when
 reading part of an existing event. It throws the same error for a malformed
 record. On a valid record, check `result.success` before using `result.data`.
 Only the supplied schema decides the output fields and any conversions.
-See [the event data tests](test/event-data.test.ts).
+See the [payload reader tests](../envelope/test/envelope.test.ts).
 
 ## Model providers
 

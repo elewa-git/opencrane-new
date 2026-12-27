@@ -27,8 +27,8 @@ that saved conversation data keeps private text out of records that must omit it
   forgotten facts, cleanup, saved context and the review cap. The
   [maintenance checks](memory-maintenance.test.ts) test the allowance validator directly.
 
-- [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
-- [Envelope tests](../../envelope/test/README.md) check the common fields separately.
+- [Envelope tests](../../envelope/test/README.md) check common fields and payload readers.
+- [Conversation tests](../../conversations/main/test/README.md) check the author and subject.
 - [`generated-examples.test.ts`](../../../../tests/events/registry/test/generated-examples.test.ts) checks examples of registered events.
 - [Computers](../../../../tests/events/computers/README.md) checks delegated turns,
   control refusals and the administrator who changed the permitted websites.

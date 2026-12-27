@@ -21,6 +21,7 @@ participation, posted messages, stop requests and closure. They also distinguish
 a member's archive choice from an advance in that member's read position.
 Import `conversationEventId` from `@opencrane/events-conversations/identity`
 to check the recorded ID against a current or earlier conversation subject.
+[Identity cases](test/identity.test.ts) pin both formats and the preference author.
 [Membership](../membership/README.robot.md) checks group and child audiences.
 
 ## Preferences

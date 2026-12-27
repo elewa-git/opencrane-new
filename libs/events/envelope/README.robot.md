@@ -54,6 +54,8 @@ container throws. `data` copies enumerable fields, preserving their original val
 types and nested references. A non-enumerable key can be absent from the copy.
 For a valid container, `readEventFields` returns the supplied
 schema's parse result. Every call reads the current payload afresh.
+[Reader tests](test/envelope.test.ts) check the copied fields and the output
+types of the selected schema.
 
 ## Replay fixtures
 

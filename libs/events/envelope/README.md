@@ -50,7 +50,7 @@ Run these commands from the root without starting a silo.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-envelope
-nice -n 10 npx vitest run libs/events/envelope/test libs/events/main/test/event-data.test.ts
+nice -n 10 npx vitest run libs/events/envelope/test
 ```
 
 For example, check the identifiers that link a record to a conversation.

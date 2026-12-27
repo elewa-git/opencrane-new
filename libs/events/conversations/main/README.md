@@ -45,7 +45,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-conversations
-nice -n 10 npx vitest run tests/events/people/test/group-mode.test.ts tests/events/children/test/shared-child.test.ts
+nice -n 10 npx vitest run libs/events/conversations/main/test
 ```
 
 Import the check for the fields you need. For example, a space is invalid in a chat ID.
@@ -60,5 +60,6 @@ const refused = chatIdSchema.safeParse('team 1');
 ## Where to read more
 
 - [Field checks and limits](README.robot.md) covers IDs, modes, names and subjects.
+- [Identity checks](test/README.md) cover conversation subjects and preference authors.
 - [Source guide](src/README.md) links each responsibility to its check.
 - [Event catalogue](../../../../docs/architecture/events.md) lists the changes saved in the log.
