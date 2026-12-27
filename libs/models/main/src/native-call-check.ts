@@ -20,7 +20,7 @@ import {
 } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
 import type {
-  Computer, NativeReservation, NativeTurn, SignedTurn,
+  Computer, Descendant, NativeReservation, NativeTurn, SignedTurn,
 } from './native-call.types.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { requestSchema } from './admission/model-request.ts';
@@ -29,9 +29,6 @@ import { grantModelCall } from './call-retry.ts';
 const claimsRefusedMessage = 'Descendant claim refused';
 const recordRefusedMessage = 'Descendant record refused';
 const requestRefusedMessage = 'Descendant request refused';
-
-type Start = ReturnType<typeof computerTurnStartedDataSchema.parse>;
-type Descendant = Extract<Start, { task: typeof nativeDelegationTask }>;
 
 /** Deny an otherwise valid delegated call until native delivery is enabled. */
 export class NativeDelegationDisabled extends Error

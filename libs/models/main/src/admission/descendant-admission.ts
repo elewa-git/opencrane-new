@@ -44,7 +44,9 @@ import { data } from '@opencrane/events-envelope/fields';
 import { requireDescendantAllowance } from '@opencrane/budgets-stops/turn';
 
 import { decisionActivity } from '../decision-activity.ts';
-import type { DescendantTiming } from '../native-call.types.ts';
+import type {
+  AdmissionSummary, Descendant, DescendantTiming, SavedDescendant, TurnStart,
+} from '../native-call.types.ts';
 
 const admissionConflictMessage = 'Admission conflict';
 const admissionUnavailableMessage = 'Descendant admission unavailable';
@@ -55,17 +57,6 @@ const rootBindingRefusedMessage = 'Root binding refused';
 const rootConflictMessage = 'Root identity conflict';
 const inactiveRootMessage = 'Root is not active';
 
-type Start = z.infer<typeof computerTurnStartedDataSchema>;
-type Descendant = Extract<Start, { task: typeof nativeDelegationTask }>;
-type SavedDescendant = {
-  start: StoredEvent;
-  binding: Descendant;
-  closed: boolean;
-};
-type AdmissionSummary = {
-  computer: ComputerSummary;
-  descendants: Map<string, SavedDescendant>;
-};
 const descendantAdmission = 'descendant-admission';
 const personalPayer = 'personal-default';
 const admissionDeadlineMs = 10_000;
@@ -445,7 +436,7 @@ export function requireRoot(summary: AdmissionSummary, binding: Descendant)
   requireNarrowScopes(binding.scopes, maximum);
 }
 /** Require restricted mode for shared work and no Memory for private work. */
-function requireRootClass(start: Start, binding: Descendant)
+function requireRootClass(start: TurnStart, binding: Descendant)
 {
   const sharedRoot = start.sharingClass === sharedOnly &&
     start.executionMode === TurnExecutionMode.Restricted && binding.dataClass === DelegationDataClass.Shared;

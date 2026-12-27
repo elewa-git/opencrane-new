@@ -1,5 +1,12 @@
 /** @file Carry the checked Computer and the original access deadline into native model calls. */
 
+import type { z } from 'zod';
+
+import type { ComputerSummary } from '@opencrane/auth/computer-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { nativeDelegationTask } from '@opencrane/events-computers/delegation';
+import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+
 import type { parseTurnToken } from './admission/decision-turn-token.ts';
 
 /** Identify the Computer that presented the signed turn. */
@@ -15,6 +22,33 @@ export interface Computer
 
 /** Use the claims verified by the turn token parser. */
 export type SignedTurn = ReturnType<typeof parseTurnToken>;
+
+/** Read the same saved start that supplied the original turn's authority. */
+export type TurnStart = z.infer<typeof computerTurnStartedDataSchema>;
+
+/** Require the delegation details specific to a native descendant. */
+export type Descendant = Extract<TurnStart, {
+  /** Select native turns delegated by another turn. */
+  task: typeof nativeDelegationTask;
+}>;
+
+/** Keep the saved start and its verified delegation together until the turn closes. */
+export type SavedDescendant = {
+  /** Identify the exact start record for conflict checks. */
+  start: StoredEvent;
+  /** Match the assistant, generation and scope granted to the descendant. */
+  binding: Descendant;
+  /** Refuse a new call once this turn has closed. */
+  closed: boolean;
+};
+
+/** Recheck native calls against the same Computer history used to admit each turn. */
+export type AdmissionSummary = {
+  /** Supply the current Computer identity and the original turns. */
+  computer: ComputerSummary;
+  /** Look up the saved start and closure state by delegation identifier. */
+  descendants: Map<string, SavedDescendant>;
+};
 
 /** Keep a caller's deadline even if loading the saved turn takes most of the available time. */
 export interface DescendantTiming
