@@ -21,7 +21,7 @@ import { viewAccess } from '@opencrane/computers-viewing/access';
 import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
 import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
-import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
+import { grantWriter, renewWriter, returnWriter, WriterSlot } from '@opencrane/computers-control-leases';
 
 class ControlUnavailable extends Error {}
 class ControlBindingConflict extends ControlConflict {}

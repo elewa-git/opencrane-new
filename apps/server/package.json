@@ -180,6 +180,7 @@
     "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/agents-personal-onboarding-completion": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
+    "@opencrane/computers-control-leases": "0.1.0",
     "@opencrane/computers-destinations": "0.1.0",
     "@opencrane/conversations-context": "0.1.0",
     "@opencrane/events-json": "0.1.0",

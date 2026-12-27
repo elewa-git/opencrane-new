@@ -27,7 +27,8 @@ protocol that carries the desktop pictures. Temporary [control](control/README.m
 | [Website permissions](website-permissions/README.md) | Ask over private HTTPS whether the member can save a website change. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
 | [Viewing](viewing/README.md) | Check desktop access and renew permission to watch. |
-| [Control](control/main/README.md) | Check requests and short leases to send desktop input. |
+| [Control](control/main/README.md) | Check and record requests for temporary control. |
+| [Leases](control/leases/README.md) | Keep desktop input with one authorised session. |
 | [Pausing](control/pausing/README.md) | Verify that assistant work stopped before a member takes control. |
 | [Remote Framebuffer](rfb/README.md) | Check desktop messages or capture one picture for Server. |
 
@@ -39,7 +40,9 @@ flowchart LR
   server -.->|check desktop messages| rfb["libs/computers/rfb<br/>live pictures and screenshots"]
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
-  server -.->|check requests| control["Control<br/>temporary input"]
+  server -.->|check requests| control["Control<br/>requests"]
+  control -.-> lease["Leases<br/>temporary input"]
+  lease -.-> store
   control -.-> viewing
   control -.-> store
   server -.->|check stop receipts| pausing["Control<br/>pause assistant work"]

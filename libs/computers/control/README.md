@@ -10,8 +10,8 @@ or send input. A stopped executor alone cannot prove the desktop is idle.
 
 ## Main files
 
-[Control requests and leases](main/README.md) check who may request control and
-which session may send input. [Pausing](pausing/README.md) checks the supervisor’s replies and saves the
+[Control](main/README.md) checks who may request control.
+[Leases](leases/README.md) limits which session may send input. [Pausing](pausing/README.md) checks the supervisor’s replies and saves the
 outcome against the current control request.
 
 ## How it connects

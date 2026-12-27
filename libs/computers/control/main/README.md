@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check who can take temporary control of a Computer and when the session must stop.
+Check who can request temporary control of a Computer and recover earlier decisions.
 A member who asked an assistant to do the work can request control of its
 desktop. Only one session can send input. Taking control remains switched
 off in normal use.
@@ -17,17 +17,18 @@ It also checks who asked for the work and whether the member can still
 operate that Computer.
 
 [Pausing](../pausing/README.md) records the supervisor’s replies on the same
-Computer stream. Control checks those saved replies before granting a
-lease, the time during which one session can send input.
+Computer stream. [Leases](../leases/README.md) checks those saved replies before
+allowing a session to send input.
 
 ```mermaid
 flowchart LR
-  server["Server<br/>desktop route"] -.->|status or request| control["Control<br/>request and lease"]
+  server["Server<br/>desktop route"] -.->|status or request| control["Control<br/>request and status"]
   control -.-> viewing["Viewing<br/>desktop check"]
   control -.-> access["Conversations and People<br/>requester and permissions"]
+  control -.-> lease["Leases<br/>temporary input"]
   control -.-> store["Event Store"]
-  bridge["Server<br/>chat bridge"] -.-> pausing["Pausing<br/>supervisor checks"]
-  pausing -.-> store
+  lease -.-> store
+  pausing["Pausing<br/>supervisor checks"] -.-> store
   store -->|save and replay| history["NATS JetStream<br/>Computer and refusal records"]
 ```
 
@@ -36,8 +37,7 @@ flowchart LR
 - Check that the member sent the last human message and still has permission.
 - Show affected turns only to the requester.
 - Recognise a repeated request or refusal without stopping work twice.
-- Keep one writer session per assistant on this server and bound renewals by the original expiry.
-- Keep the assistant paused when the session cannot confirm that input stopped.
+- Check the member’s access again before asking Leases to allow input.
 
 ## Processes it handles
 
@@ -48,9 +48,9 @@ chat access. Reading the result does not stop the assistant or grant control.
 Computer the member saw. Control records an accepted request on that Computer’s
 stream. A refusal has its own record so it cannot interrupt work.
 
-**A test returns the desktop.** The session stops accepting new input and
-waits for pending input to finish. Repeating the command cannot extend
-the original lease.
+**A test returns the desktop.** Control checks the requester again and asks
+Leases to close the current writer. A repeated request cannot extend the
+original lease.
 
 ## How to run or test it
 
@@ -72,6 +72,6 @@ const status = await controlStatus(options, memberId, conversationId, false);
 ## Where to read more
 
 - [Control contracts](README.robot.md) list the private operations and timing limits.
-- [Source guide](src/README.md) maps the permission checks and the lease.
+- [Source guide](src/README.md) maps the permission checks and retries.
 - [Control events](../../../events/computers/control/README.md) describe the saved changes.
 - [Server tests](../../../../apps/server/test/computers/control/README.md) cover access and retries.

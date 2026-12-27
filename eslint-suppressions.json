@@ -185,7 +185,7 @@
       "count": 6
     }
   },
-  "libs/computers/control/main/src/writer-lease.ts": {
+  "libs/computers/control/leases/src/writer-lease.ts": {
     "max-params": {
       "count": 1
     }

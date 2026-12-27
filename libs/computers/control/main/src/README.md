@@ -1,11 +1,11 @@
 # Temporary desktop control
 
-A short lease allows one session to send input while assistant work is paused.
+Only the requester may ask to take control of an assistant’s desktop.
 
 ## What it is responsible for
 
-Check the lease and stop input when access or the lease expires. Keep work paused
-when the computer cannot confirm that all pending input has finished.
+Check the requester and current desktop permission before saving a request.
+Recognise a retry and recover the original result.
 
 ## Main files
 
@@ -13,11 +13,11 @@ when the computer cannot confirm that all pending input has finished.
 - [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
 - [takeover-errors.ts](takeover-errors.ts) identifies control conflicts and requests by another member.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.
-- [writer-lease.ts](writer-lease.ts) saves lease changes and checks each writer session.
 
 ## How it connects
 
 [Server](../../../../../apps/server/src/computers/README.md) identifies the signed-in member.
+[Leases](../../leases/README.md) checks the writer session.
 [Viewing](../../../viewing/README.md) checks access to the current desktop.
 [Conversations](../../../../conversations/README.md) checks who can use the session.
 The [chat bridge](../../../../../apps/server/src/chat/bridge/bridge-control.ts)
@@ -29,8 +29,8 @@ The production switch for taking control remains off.
 
 ## How to run or test it
 
-Run from the repository root with the NATS test server available.
+Use the [Server test services](../../../../../apps/server/test/README.md) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/control/takeover.test.ts
 ```

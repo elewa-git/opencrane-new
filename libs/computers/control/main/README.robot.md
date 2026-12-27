@@ -25,24 +25,11 @@ Server reads the refusal classes from `@opencrane/computers-control/errors`.
 The code that records and verifies a refusal stays private to Control.
 Server owns the HTTP switch and keeps it disabled.
 
-## Internal control operations
+## Writer sessions
 
-The production HTTP switch and writer relay remain disabled. Internal tests use
-`@opencrane/computers-control/writer-lease`. Its operations `grantWriter`,
-`renewWriter`, `returnWriter` and `endWriter` use the computer stream.
-The saved source is Server. Member requests use the requester’s human
-identity. A system closure uses the writer-closure identity after a disconnect,
-expiry or loss of permission.
-Callers supply access checks. `WriterSlot` admits one session for a given silo and
-assistant in this process. A new process has its own `writerProxyInstanceId`.
-[`writerStream`](../../rfb/src/rfb.ts) checks the slot before forwarding input. The original expiry limits
-renewals. Closure without proof leaves work paused. See the
-[server control contract](../../../../apps/server/README.robot.md#saved-requester-writer-lease-part-of-58).
-
-Renewals use the original expiry and never extend the session beyond 120 seconds.
-When a session closes, the writer waits up to two seconds for pending input
-and then up to two more for the Computer’s receipt.
-A missing closure receipt keeps the Computer paused.
+Only a checked requester can ask for a [writer lease](../leases/README.robot.md).
+Control supplies the callback to check the saved permissions again. Leases
+checks that callback during each change and while the session is active.
 
 ## Pause requests
 

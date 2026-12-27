@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/computers-control-leases",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Let one authorised session send input to a paused Computer for a limited time.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/writer-lease.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,0 +1,24 @@
+# Desktop writer sessions
+
+Hold a short permission to send input while an assistant is paused.
+
+## What it is responsible for
+
+Save each change against the original Computer stream position. Stop input before
+waiting for outstanding messages and the Computer’s final reply.
+
+## Main files
+
+[Writer leases](writer-lease.ts) handle grants, renewals and returns. Its
+`WriterSlot` checks the current session and stops input when it loses permission.
+
+## How it connects
+
+[Control](../../main/README.md) checks the requester and supplies the access
+check. The [Computer summary](../../../../auth/main/src/computer-summary.ts)
+reads the saved session and pause receipt. [Event Store](../../../../event-store/main/README.md)
+saves each change and lets the writer verify its contents.
+
+## How to run or test it
+
+Use the [lease checks](../README.md#how-to-run-or-test-it) against the local test server.

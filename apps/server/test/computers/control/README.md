@@ -19,7 +19,8 @@ active.
 ## How it connects
 
 [Desktop control](../../../../../libs/computers/control/main/README.md) checks
-requests and the lease. [Viewing fixtures](../../support/viewing/README.md) supply a known desktop, permissions and
+requests. [Leases](../../../../../libs/computers/control/leases/README.md)
+checks which session can send input. [Viewing fixtures](../../support/viewing/README.md) supply a known desktop, permissions and
 client messages.
 
 ## How to run or test it

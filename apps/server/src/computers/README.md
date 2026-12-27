@@ -35,7 +35,7 @@ The server checks that requester's access again after reading the computer. A cl
 | [screenshots.ts](screenshots.ts), [capture.ts](../../../../libs/computers/rfb/src/capture.ts) | Capture one desktop picture and submit it as a file. |
 | [takeover-routes.ts](takeover-routes.ts), [takeover.ts](../../../../libs/computers/control/main/src/takeover.ts), [stop-executor.ts](desktop/stop-executor.ts) | Read or request control preparation and ask the supervisor to stop work. |
 | [takeover-refusals.ts](../../../../libs/computers/control/main/src/takeover-refusals.ts) | Saves refused attempts and recovers their original result on retry. |
-| [writer-lease.ts](../../../../libs/computers/control/main/src/writer-lease.ts) | Saves the writer lease and Return, and checks one local writer slot. |
+| [writer-lease.ts](../../../../libs/computers/control/leases/src/writer-lease.ts) | Saves the writer lease and Return, and checks one local writer slot. |
 
 ## How it connects
 
