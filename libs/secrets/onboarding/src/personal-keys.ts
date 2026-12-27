@@ -1,3 +1,4 @@
+/** @file Prepare the member’s private onboarding key when Ops handles a saved join. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   memberJoinedDataSchema,

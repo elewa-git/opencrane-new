@@ -13,8 +13,8 @@ The [Secrets domain](../README.md) keeps credentials private.
 This package runs inside its callers. The [server](../../../apps/server/src/main.ts)
 sets up storage when it starts. The [models process](../../../apps/server/src/models-main.ts)
 uses keys for authorised requests. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
-jobs after a connection changes. When an operator enables personal keys,
-the same worker can prepare a key for each new member.
+jobs after a connection changes. The [onboarding key worker](../onboarding/README.md)
+handles membership changes separately.
 
 Provider keys and encrypted personal ChatGPT grants live in private files. Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
@@ -25,8 +25,7 @@ profile at once. The caller records business changes in NATS JetStream.
 flowchart LR
   server["apps/server and libs/tools<br/>account requests"] -.-> secrets["libs/secrets/main<br/>credential storage"]
   models["libs/models<br/>authorised calls"] -.-> secrets
-  ops["apps/ops<br/>preparation and cleanup"] -.-> secrets
-  secrets -.-> people["libs/people<br/>current membership"]
+  ops["apps/ops<br/>connection cleanup"] -.-> secrets
   secrets -->|stores keys and grants| disk["Private files<br/>keys and journal"]
   secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
@@ -34,7 +33,6 @@ flowchart LR
 
 ## What it is responsible for
 
-- Prepare a personal key only while the member still belongs to the organisation.
 - Keep the first complete provider key saved for each reference.
 - Keep each personal ChatGPT grant with its registered client and member.
 - Check a saved grant before replacing it so a late renewal cannot undo a disconnect.

@@ -14,8 +14,8 @@ the processes that handle connections. The [provider routes](../../apps/server/s
 accept a key. [Models](../models/README.md) checks whether a request may
 use it. The [main package](main/README.md) stores private material and
 helps callers detect copies in responses. The optional
-[personal key worker](main/src/custody/personal/README.md) checks current
-membership before preparing a conversation key.
+[onboarding key worker](onboarding/README.md) checks current
+membership before preparing an onboarding key.
 The [certificate issuer](certificates/README.md) signs private service identities
 for NATS and for the key check between Server and Agent Gateway. Ops runs OpenSSL.
 
@@ -25,19 +25,19 @@ The business history in NATS JetStream identifies which version is active.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>provider settings"] -.-> secrets["libs/secrets<br/>private credential storage"]
-  models["libs/models<br/>connection decisions"] -.-> secrets
+  callers["Server and Models"] -.-> secrets["libs/secrets/main<br/>private credential storage"]
   ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
   ops -.->|sign service identities| certificates["Service certificates"]
-  secrets -.-> people["People<br/>current membership"]
+  ops -.->|handle a join| onboarding["Onboarding keys"]
+  onboarding -->|check current membership| people["People"]
+  onboarding -->|prepare an onboarding key| files
   secrets -->|saves keys, grants and journal| files["Private files<br/>local storage"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
-  secrets -->|locks a profile| db["PostgreSQL<br/>shared locks"]
-  models -.-> store["libs/event-store<br/>connection history"]
 ```
 
 ## What it is responsible for
 
+- Prepare an onboarding key for each current member when the operator enables the worker.
 - Store a member’s [ChatGPT grant](main/src/custody/chatgpt/README.md) and check it before use.
 - Keep a saved provider key safe from accidental replacement on retry.
 - Record which operation created each private copy of a tool credential.

@@ -13,7 +13,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '../../../../libs/projections/main/test/database.ts';
-import { personalKeyHandler } from '@opencrane/secrets/personal';
+import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { buildServer } from '../../src/server.ts';
 import { preparePrivateDirectories } from '../../../../infra/dev-stack/private-directories.ts';

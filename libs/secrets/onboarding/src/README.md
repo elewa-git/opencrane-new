@@ -1,6 +1,6 @@
-# Personal conversation keys
+# Onboarding keys
 
-Prepare the private key for a member's personal conversations when they join.
+Prepare the private key for a member's survey and welcome answers when they join.
 
 ## What it is responsible for
 
@@ -13,9 +13,9 @@ left must never restore their access or create an assistant.
 
 ## How it connects
 
-The [Ops worker](../../../../../../apps/ops/src/worker.ts) registers the handler
-when a personal key directory is configured. [People](../../../../../people/README.md)
-checks membership against saved events. [Projections](../../../../../projections/README.md)
+The [Ops worker](../../../../apps/ops/src/worker.ts) registers the handler
+when a personal key directory is configured. [People](../../../people/README.md)
+checks membership against saved events. [Projections](../../../projections/README.md)
 supplies the key store. The event history contains no key bytes.
 
 ## How to run or test it

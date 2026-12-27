@@ -18,7 +18,7 @@ apps/ops/src/migrate-budget-default.ts,Keep,apps/ops/src/,App wiring,0,Keep oper
 apps/ops/src/migrate-model-grants.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/nightly-memory.ts,Split,apps/dispatcher/src/ + libs/memory/maintenance/src/,Memory / Changes,2,Keep the schedule trigger and installation settings in Dispatcher. Memory selects work for the intended date.
 apps/ops/src/ops.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
-apps/ops/src/personal-keys.ts,Move,libs/secrets/main/src/custody/personal/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+apps/ops/src/personal-keys.ts,Move,libs/secrets/onboarding/src/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 apps/ops/src/projection-reader.ts,Move,apps/projector/src/,App wiring,0,Wire the projection runner to the existing recovery policy in Handlers. Keep table writes in Projections.
 apps/ops/src/replay.ts,Keep,apps/ops/src/,App wiring,replay 1,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/routine-due.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."

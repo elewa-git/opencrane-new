@@ -654,7 +654,7 @@ stopped. The replay CLI does not yet select this table.
 ## Private survey keys and progress
 
 The `members` worker also runs `personalSettings`. The dispatcher loads
-`personalKeyHandler` from [Secrets](../../libs/secrets/main/README.robot.md#personal-conversation-keys).
+`personalKeyHandler` from [Onboarding keys](../../libs/secrets/onboarding/README.robot.md#registration-and-replay).
 It enables `prepare-personal-key` only with `PERSONAL_KEY_DIRECTORY`, a server-only
 secret-store directory separate from memory keys. It reuses `conversationKeys`
 with the identity `personal:<memberId>`. Events and computers never receive keys.

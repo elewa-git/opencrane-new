@@ -29,7 +29,7 @@ import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { SandboxClient } from './worker/sandbox.ts';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
-import { personalKeyHandler } from '@opencrane/secrets/personal';
+import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import {

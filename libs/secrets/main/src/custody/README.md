@@ -11,7 +11,6 @@ Two copies with the same contents can belong to different requests.
 ## Main files
 
 - [Personal ChatGPT grants](chatgpt/README.md) stores each member’s encrypted grant.
-- [Personal keys](personal/README.md) prepares conversation keys for current members.
 - [provider-secrets.ts](provider-secrets.ts) publishes a complete file without replacing an earlier key.
 - [connection-custody-file.ts](connection-custody-file.ts) loads the private settings.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
