@@ -170,6 +170,7 @@ function toolPackages()
   write('libs/tools/credentials/selection/src/personal.ts', 'export type Value = string;');
   write('libs/tools/credentials/selection/src/oauth.ts', 'export type Value = string;');
   library('tools/dispatch', '@opencrane/tools-dispatch');
+  library('tools/local', '@opencrane/tools-local');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/approvals', '@opencrane/tools-approvals');
@@ -209,6 +210,8 @@ function allowsToolChecks()
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
   write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
+  write('libs/tools/local/src/forward.ts', "import '@opencrane/tools-dispatch';");
+  write('libs/models/main/src/local.ts', "import '@opencrane/tools-local';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
   write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
   expect(ruleNames(['libs'])).toEqual([]);
@@ -258,6 +261,10 @@ test.each([
   ['tools/review', 'tools-catalogue', 'library-order-tools-review'],
   ['tools/review', 'tools-approvals', 'library-order-tools-review'],
   ['tools/dispatch', 'models', 'library-order-tools-dispatch'],
+  ['tools/dispatch', 'tools-local', 'library-order-tools-dispatch'],
+  ['tools/local', 'models', 'library-order-tools-local'],
+  ['tools/local', 'tools-remote', 'library-order-tools-local'],
+  ['tools/local', 'tools-approvals', 'library-order-tools-local'],
   ['tools/remote', 'models', 'library-order-tools-remote'],
   ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
   ['tools/dispatch', 'tools-catalogue', 'library-order-tools-dispatch'],
