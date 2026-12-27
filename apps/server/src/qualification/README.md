@@ -21,7 +21,7 @@ the connection to the collector.
 
 [Personal tools](../chat/personal-memory-tools.ts) and the
 [budget leader](../models-main.ts) use this reader.
-[Isolation](../../../../libs/isolation/main/src/protection/deployment.ts)
+[Isolation](../../../../libs/isolation/qualification/src/deployment.ts)
 compares the silo, image, container and event stream with the saved result.
 The [collector](../../../../scripts/private-memory-qualification/README.md)
 uses the same supervisor when it gathers the original evidence.

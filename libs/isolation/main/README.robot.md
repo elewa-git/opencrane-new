@@ -1,6 +1,6 @@
 # Isolation
 
-The `@opencrane/isolation/protection/qualification-checks` entry point lists nine
+The `@opencrane/isolation-qualification/checks` entry point lists nine
 checks and both required qualifications. Keep their order for receipt checks.
 
 For people, read [README.md](README.md) first.
@@ -14,7 +14,7 @@ share the caller's deadline. Position zero returns an empty list. A missing
 event at a non-zero position, a different silo or the wrong event type fails.
 The caller checks permission before using or changing the list.
 
-The server and deployment collector use `@opencrane/isolation/protection/deployment`.
+The server and deployment collector use `@opencrane/isolation-qualification/deployment`.
 `readDeploymentQualification` checks the silo and requires a complete passing result
 with distinct receipt digests. It checks the container identity and event stream
 creation time again. Call `confirm` before use to detect a changed target or result.

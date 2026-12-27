@@ -209,6 +209,7 @@
                 "@opencrane/isolation-network-addresses",
                 "@opencrane/isolation-network-egress",
                 "@opencrane/isolation-network-https",
+                "@opencrane/isolation-qualification",
                 "@opencrane/isolation-workloads-kubernetes",
                 "@opencrane/isolation-workloads-readiness",
                 "@opencrane/logging-fixture",

@@ -3,21 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check service protection and the results of deployment tests.",
+  "description": "Protect Server and Computer processes and check the native helper before use.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./protection": "./src/protection/service-protection.ts",
-    "./protection/deployment": "./src/protection/deployment.ts",
     "./protection/failure": "./src/protection/protection-failure.ts",
-    "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
     "./protection/roles": "./src/protection/service-protection.types.ts",
     "./protection/runner": "./src/protection/runner-protection.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
-  },
-  "dependencies": {
-    "@opencrane/events-digest": "0.1.0",
-    "zod": "4.6.6"
   }
 }

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import type { z } from 'zod';
 
 import { readDeploymentQualification as verifyDeployment }
-  from '@opencrane/isolation/protection/deployment';
+  from '@opencrane/isolation-qualification/deployment';
 
 import { runInContainer } from './container-process.ts';
 

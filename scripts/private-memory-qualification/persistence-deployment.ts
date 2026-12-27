@@ -6,7 +6,7 @@ import { isAbsolute, dirname, join } from 'node:path';
 import { z } from 'zod';
 import { computerInstallation, containerIdentity } from './bridge-proof.ts';
 import { assertFresh, assertInstallation, deploymentTarget, measure }
-  from '@opencrane/isolation/protection/deployment';
+  from '@opencrane/isolation-qualification/deployment';
 import { runCheck } from './deployment.ts';
 import { readCurrentInventory, type InventoryContext } from './joined-inventory.ts';
 import { startNativePersistenceClient } from './native-persistence-client.ts';

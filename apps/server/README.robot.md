@@ -1,7 +1,7 @@
 # Server
 
 Both the models process and personal Memory tools use
-`@opencrane/isolation/protection/deployment` to check the running installation.
+`@opencrane/isolation-qualification/deployment` to check the running installation.
 Keep the final check on the same target and saved result.
 
 The group routes call `groupCommand` in People. Keep session selection and HTTP errors here.
@@ -5033,7 +5033,7 @@ Activation, root allocation and bridge release are not built. Fresh-install qual
 ## Private Memory installation check
 
 [The reader](src/qualification/reader.ts) supplies a supervised probe to
-[Isolation](../../libs/isolation/main/src/protection/deployment.ts) for both
+[Isolation](../../libs/isolation/qualification/src/deployment.ts) for both
 personal tool requests and the current budget leader. The collector uses the
 same [launcher](src/qualification/container-process.ts). Keep
 [supervisor.mjs](src/qualification/supervisor.mjs) beside it in the image.

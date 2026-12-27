@@ -2,7 +2,7 @@
 
 For people, read [README.md](README.md) first.
 
-Use `@opencrane/isolation/protection/deployment` for the shared target, measurement
+Use `@opencrane/isolation-qualification/deployment` for the shared target, measurement
 and protected result reader. [Server](../../apps/server/src/qualification/reader.ts)
 runs the same bounded Docker inspections during collection and admission. The
 [command tests](inspection.test.ts) check the local socket, argument list, time

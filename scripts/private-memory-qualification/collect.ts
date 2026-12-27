@@ -3,7 +3,7 @@ import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { personalRecallQualified } from '@opencrane/tools-offers/recall-qualification';
-import { checks, qualifications } from '@opencrane/isolation/protection/qualification-checks';
+import { checks, qualifications } from '@opencrane/isolation-qualification/checks';
 
 const digestSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 const bindingSchema = z.strictObject({

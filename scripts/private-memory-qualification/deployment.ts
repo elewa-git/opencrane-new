@@ -5,9 +5,9 @@ import { renameSync, writeFileSync } from 'node:fs';
 import {
   assertFresh, assertInstallation, assertSame, bindingSchema, deploymentTarget,
   measure, resultPath,
-} from '@opencrane/isolation/protection/deployment';
+} from '@opencrane/isolation-qualification/deployment';
 import { z } from 'zod';
-import { checks, qualifications } from '@opencrane/isolation/protection/qualification-checks';
+import { checks, qualifications } from '@opencrane/isolation-qualification/checks';
 import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { computerInstallation, containerIdentity, proveComputerBridge } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
