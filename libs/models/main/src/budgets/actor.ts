@@ -131,7 +131,8 @@ export class BudgetActor {
   }
 
   /** Recover an earlier ceiling change before considering another write. */
-  async configure(raw: unknown, commandId: string = randomUUID(), expectedSequence?: number,
+  async configure(raw: Parameters<typeof prepareCeilingChange>[1],
+    commandId: string = randomUUID(), expectedSequence?: number,
     fresh?: () => Promise<void>) {
     const originalDeadline = knownAccessDeadline(fresh);
     const preparationDeadline = Math.min(originalDeadline ?? Infinity, performance.now() + 10_000);

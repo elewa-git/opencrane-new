@@ -1,13 +1,14 @@
 /** @file Match a limit change to its saved command before the writer appends it. */
 
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { history } from '@opencrane/event-store/event-history';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
+
+import type { CeilingChange, CeilingInput, CeilingWriter } from './ceiling.types.ts';
 
 /** Report a stop request only when it appears in the saved budget state. */
 export function ceilingReceipt(row: StoredEvent, state: BudgetState) {
@@ -35,8 +36,8 @@ export function ceilingReceiptFromHistory(row: StoredEvent, rows: StoredEvent[])
 
 /** Check for a saved command before checking access for a new write. */
 export async function prepareCeilingChange(
-  actor: { store: EventStore; silo: string; state: BudgetState },
-  raw: unknown, commandId: string,
+  actor: CeilingWriter,
+  raw: CeilingInput, commandId: string,
   fresh?: (newCommand?: boolean) => Promise<void>, deadline = performance.now() + 10_000,
 ) {
   const payload = budgetCeilingSetDataSchema.parse(raw);
@@ -63,8 +64,8 @@ export async function prepareCeilingChange(
 
 /** Check changes since preparation without accepting events beyond the writer’s position. */
 export async function readQueuedCeilingReceipt(
-  actor: { store: EventStore; silo: string; state: BudgetState },
-  payload: unknown, commandId: string, preparedSequence: number, deadline: number,
+  actor: CeilingWriter,
+  payload: CeilingChange, commandId: string, preparedSequence: number, deadline: number,
 ) {
   if (preparedSequence >= actor.state.sequence) return undefined;
   const subject = `budget-${actor.silo}`;
