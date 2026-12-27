@@ -556,7 +556,7 @@ Fresh-install and production Kubernetes qualification: NOT RUN.
 `credential-broker.ts` has no public export or route. It takes authenticated request
 context and reads the exact saved allowed decision. Concurrent requests on one server
 keep separate personal selections, custody reads and release audits, including when
-their dispatch admissions overlap. [Authz](../../../authz/main/src/checks/mcp-position.ts)
+their dispatch admissions overlap. [Authz](../../../authz/tools/src/mcp-position.ts)
 checks the saved positions before the release and again before the send.
 Ownership, selected profile,
 verified account, generation and scopes come from saved records. The existing

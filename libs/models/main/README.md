@@ -70,7 +70,7 @@ flowchart LR
 - Rebuild [profile history](../../tools/credentials/history/README.md) before replacing a key.
 - Use [profile checks](../../tools/credentials/profiles/README.md) before saving a personal account.
 - Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
-- Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
+- Ask [Authz](../../authz/tools/src/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.
 - Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.

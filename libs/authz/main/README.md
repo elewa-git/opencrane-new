@@ -43,8 +43,6 @@ flowchart LR
   references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
 - Check each [catalogue inspection](../../events/tools/catalogue/README.md) before
   letting a pending tool request continue.
-- Let another call to the same tool server start without overlooking a change to
-  its [access rules](src/checks/mcp-position.ts).
 - Recheck access when a write or a turn starts.
 - Identify membership changes that can affect a pending access check.
 - Turn saved membership, ownership, conversation, group and access changes into

@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 
-import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
+import { requireTrackedPosition } from '@opencrane/authz-tools';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ActivationReason } from '@opencrane/events-connections/accounts';

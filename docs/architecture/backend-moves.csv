@@ -417,7 +417,7 @@ libs/models/src/mcp-dispatch-request.ts,Split,apps/decisions/src/http/ + libs/to
 libs/models/src/mcp-dispatch.ts,Split,apps/decisions/src/ + libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Use Tools for policy and account decisions. Only an agent initiates an MCP call through Agent Gateway. Keep MCP transport out of Decisions.
 libs/models/src/mcp-instance-observation.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,0,Track requested and observed tool instances.
 libs/models/src/mcp-instance.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,1,Track requested and observed tool instances.
-libs/models/src/mcp-position.ts,Move,libs/tools/catalogue/src/dispatch/,Tools and accounts / Tool catalogue,0,Handle tool dispatch requests and the recorded position.
+libs/models/src/mcp-position.ts,Move,libs/authz/tools/src/,Permission / Checks at use,0,Check for access changes between approval and tool use.
 libs/models/src/mcp.ts,Split,libs/tools/catalogue/src/dispatch/ + libs/memory/recall/src/,Tools and accounts / Tool catalogue + Memory / Recall,1,Separate ordinary tool calls from the memory request and dispatch contract. Compose the two at the caller.
 libs/models/src/member-authority.ts,Move,libs/people/main/src/effective-access/,People and access / Effective access,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/member-budget.ts,Group,libs/models/main/src/budgets/,Models and spending / Budget and settlement,0,"Keep limits, allowance changes, receipts, totals and the single budget writer together."

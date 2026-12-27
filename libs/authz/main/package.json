@@ -7,7 +7,6 @@
     "./checks/authority": "./src/checks/authority.ts",
     "./checks/catalogue-renewal": "./src/checks/catalogue-renewal.ts",
     "./checks/decision-grants": "./src/checks/decision-grants.ts",
-    "./checks/mcp-position": "./src/checks/mcp-position.ts",
     "./checks/member-state-types": "./src/checks/member-state-types.ts",
     "./checks/turn-binding-check": "./src/checks/turn-binding-check.ts",
     "./checks/turn-origin": "./src/checks/turn-origin.ts",

@@ -234,7 +234,7 @@ This keeps the check outside Memory and avoids a dependency from Tools to Memory
 Server still supplies the connection. The agent uses the gateway to make a call.
 
 Both credential release and dispatch in Models check whether access changed
-since approval. [Authz](../../libs/authz/main/src/checks/mcp-position.ts)
+since approval. [Authz](../../libs/authz/tools/src/mcp-position.ts)
 allows other calls to start on the same tool server during that interval.
 A policy change still stops the call.
 [Isolation](../../libs/isolation/main/src/network/remote-https.ts) checks the

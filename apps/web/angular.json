@@ -114,6 +114,7 @@
                 "@opencrane/auth-workloads",
                 "@opencrane/authz",
                 "@opencrane/authz-settings",
+                "@opencrane/authz-tools",
                 "@opencrane/budget",
                 "@opencrane/budgets-accounting",
                 "@opencrane/budgets-ceilings",

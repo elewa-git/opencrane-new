@@ -11,9 +11,6 @@ ownership confirmation when it changes the evidence for the member's role.
 ## Main files
 
 - [authority.ts](authority.ts) rechecks permissions and the streams that can change them.
-- [mcp-position.ts](mcp-position.ts) checks what changed since a tool call was approved.
-  Only [admissions](../../../../events/tools/calls/README.md) for other calls
-  can advance the server position without changing access.
 - [catalogue-renewal.ts](catalogue-renewal.ts) rechecks tool availability after a catalogue change.
 - [decision-grants.ts](decision-grants.ts) reads model grants, identifies the teams that affect access
   and keeps the order of their receipts.

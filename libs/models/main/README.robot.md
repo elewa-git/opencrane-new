@@ -355,7 +355,7 @@ saved first, that call may proceed; the later Block applies to later admissions.
 Replay never sends a call or restores the process-local pass.
 
 The sender tries admission at most three times. It retries a conflict only when every
-new row is another call's admission. [Authz](../../authz/main/src/checks/mcp-position.ts)
+new row is another call's admission. [Authz](../../authz/tools/src/mcp-position.ts)
 reads only rows after the checked position. The sender checks access again and
 keeps the original deadline. Policy, freshness or hold changes
 refuse the pass. Admission advances the write position without changing tool rules,

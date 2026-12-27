@@ -15,6 +15,8 @@ owns membership and roles. [Server](../../apps/server/README.md) and
 [Models](../models/README.md) use the [main package](main/README.md)
 to check whether an action may proceed. The [settings package](settings/README.md)
 checks which silo, permission store and model a private service uses.
+[Tool access](tools/README.md) checks which changes can safely occur between
+an agent’s approval and its use of a tool.
 
 [Ops](../../apps/ops/src/worker.ts) uses the same package to apply saved changes
 to [OpenFGA](../../GLOSSARY.md#openfga-permissions-service), the permission service.
@@ -24,7 +26,7 @@ rebuild those permissions from the event log.
 ```mermaid
 flowchart LR
   approver["Approver"] -.-> settings["OpenFGA settings"]
-  server["apps/server<br/>protected requests"] -.-> authz["libs/authz<br/>permission checks and updates"]
+  server["apps/server<br/>protected requests"] -.-> authz["Permission checks, tool access and updates"]
   models["libs/models<br/>model and tool access"] -.-> authz
   ops["apps/ops<br/>background workers"] -.-> authz
   authz -.-> events["libs/event-store<br/>saved changes"]
