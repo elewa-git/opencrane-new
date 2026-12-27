@@ -726,3 +726,38 @@ function restrictConsentFixture(name, step, file)
 }
 
 it.each(consentFixtureRules)('limits the account fixture for %s', restrictConsentFixture);
+
+const senderSource = 'libs/tools/mcp/sender/src/mcp-dispatch.ts';
+const brokerSource = 'libs/tools/credentials/broker/src/credential-broker.ts';
+const deliverySource = 'libs/tools/credentials/broker/src/personal-mcp-dispatch.ts';
+const releaseSource = 'libs/tools/credentials/release/src/credential-release.ts';
+const toolDeliverySteps = [
+  ['mcp-sender-only-in-gateway-and-launchers', senderSource, 'apps/agent-gateway/src/tool-listener.ts'],
+  ['credential-delivery-only-in-mcp-sender', deliverySource, senderSource],
+  ['credential-broker-only-in-delivery-and-tests', brokerSource, deliverySource],
+  ['credential-release-only-in-broker-and-tests', releaseSource, brokerSource],
+  ['routine-release-only-in-credential-release',
+    'libs/tools/credentials/routine-release/src/routine-company-release.ts', releaseSource],
+];
+
+/** Limit each step from a permit to a private credential to the step before it. */
+function checkToolDeliveryStep(name, step, caller)
+{
+  function matches(rule)
+  {
+    return rule.name === name;
+  }
+  const rule = configuration.forbidden.find(matches);
+  expect(rule?.severity).toBe('error');
+  expect(applicationTests.forbidden.find(matches)).toEqual(rule);
+  expect(existsSync(step)).toBe(true);
+  const target = new RegExp(rule.to.path);
+  const allowed = new RegExp(rule.from.pathNot);
+  expect(target.test(step)).toBe(true);
+  expect(allowed.test(caller)).toBe(true);
+  expect(allowed.test('apps/approver/src/main.ts')).toBe(false);
+  expect(allowed.test('apps/server/src/main.ts')).toBe(false);
+  expect(allowed.test('libs/models/decisions/handler/src/decision.ts')).toBe(false);
+}
+
+it.each(toolDeliverySteps)('limits tool delivery through %s', checkToolDeliveryStep);

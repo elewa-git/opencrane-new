@@ -31,7 +31,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
     dependencies: {
       '@opencrane/authz': '0.1.0',
       '@opencrane/authz-turns': '0.1.0',
-      '@opencrane/events': '0.1.0',
+      '@opencrane/events-routines-records': '0.1.0',
       '@opencrane/routines': '0.1.0',
       '@opencrane/routines-schedule': '0.1.0',
     },
@@ -168,6 +168,10 @@ function dispatch()
     'approver-routines', 'mcp-dispatch', 'routine-dispatch',
   ]);
   assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), ['routine-dispatch']);
+  const sender = "import { mcpDispatch } from '@opencrane/tools-mcp-sender'; mcpDispatch(actor);";
+  assert.deepEqual(violations(sender, 'apps/agent-gateway/src/tool-listener.ts'), []);
+  for (const app of ['admin-api', 'approver', 'budget', 'server'])
+    assert.ok(violations(sender, 'apps/' + app + '/src/main.ts').includes('mcp-dispatch'), app);
   const payload = "const body = { method: 'tools/call', params };";
   assert.deepEqual(violations(payload), ['mcp-call']);
   assert.deepEqual(violations(payload, 'apps/computer/src/gateway/mcp-proxy.ts'), []);

@@ -137,6 +137,24 @@ function keepStoredCredentialsOutsideServer()
 }
 test('keeps the full credential store outside Server', keepStoredCredentialsOutsideServer);
 
+/** Follow indirect imports so no other service can load the code that sends a tool request. */
+function keepToolDeliveryInGateway(folder)
+{
+  library(folder, '@opencrane/delivery');
+  library('admin/requests', '@opencrane/admin-requests');
+  write('libs/admin/requests/src/index.ts', "export * from '@opencrane/delivery';");
+  const load = "import type { Value } from '@opencrane/admin-requests';";
+  write('apps/agent-gateway/src/main.ts', load);
+  expect(ruleNames(['apps'])).not.toContain('only-gateway-reaches-tool-delivery');
+  for (const app of ['admin-api', 'approver', 'budget', 'server'])
+  {
+    write('apps/' + app + '/src/main.ts', load);
+    expect(ruleNames(['apps/' + app])).toContain('only-gateway-reaches-tool-delivery');
+  }
+}
+test.each(['tools/mcp/sender', 'tools/credentials/broker'])(
+  'keeps %s out of every service except Agent Gateway', keepToolDeliveryInGateway);
+
 function keepApproverIndependent()
 {
   library('admin/requests', '@opencrane/admin-requests');
@@ -217,6 +235,8 @@ function toolPackages()
   library('tools/catalogue/main', '@opencrane/tools-catalogue');
   library('tools/approvals', '@opencrane/tools-approvals');
   library('models/main', '@opencrane/models');
+  library('tools/credentials/broker', '@opencrane/tools-credentials-broker');
+  library('tools/mcp/sender', '@opencrane/tools-mcp-sender');
 }
 
 /** The gateway validates both the selected destination and the reply before recording it. */
@@ -314,6 +334,9 @@ test.each([
   ['tools/dispatch', 'tools-catalogue', 'library-order-tools-dispatch'],
   ['models/main', 'tools-catalogue', 'library-order-models'],
   ['models/main', 'tools-approvals', 'library-order-models'],
+  ['models/main', 'tools-mcp-sender', 'library-order-models'],
+  ['tools/credentials/release', 'tools-credentials-broker', 'library-order-tools-credentials-release'],
+  ['tools/credentials/broker', 'tools-mcp-sender', 'library-order-tools-credentials-broker'],
 ])('rejects the tool dependency from %s to %s', refusesToolCycle);
 
 /** Exercise the tariff and signature readers without pulling Models into budget replay. */
