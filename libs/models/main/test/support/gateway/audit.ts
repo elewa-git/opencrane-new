@@ -9,6 +9,7 @@ import { expect } from 'vitest';
 import { z } from 'zod';
 
 import { until } from '@opencrane/authz/testing';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
 
@@ -116,7 +117,8 @@ export async function explainModelCall()
     observed.toEqual(expect.arrayContaining(permitRecords));
     const saved = JSON.stringify(before);
     assert.ok(!saved.includes(auditMarker));
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
     const after = expect(await readAudit(setup.db, silo, auditQuery));
     after.toEqual(before);
@@ -169,7 +171,8 @@ export async function separateForgedRequests()
     assert.equal(evidence.length, 2);
     assert.equal(new Set(evidence).size, 2);
     assert.ok(!evidence.includes(requestId));
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.run(auditTrail);
     const original = expect(await readAudit(setup.db, silo, query));
     original.toEqual(request);
@@ -188,7 +191,7 @@ export async function separateForgedRequests()
       assert.equal(failures[0]?.requesterId, undefined);
       assert.equal(failures[0]?.records.length, 1);
     }
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
     const replay = expect(await readAudit(setup.db, silo));
     replay.toEqual(before);
@@ -253,7 +256,8 @@ export async function keepTrustedDecisions()
     }
     assert.equal(new Set(requestIds).size, 2);
     assert.deepEqual(await refusedIds(setup), requestIds);
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.run(auditTrail);
     const before = await readAudit(setup.db, silo, auditQuery);
     assert.equal(before.rows.length, 2);
@@ -269,7 +273,7 @@ export async function keepTrustedDecisions()
       assert.deepEqual(records, [decisionRecord, gatewayRecorded]);
     }
     assert.equal(setup.received(), 0);
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     await setup.runner.rebuild(auditTrail);
     const replay = expect(await readAudit(setup.db, silo, auditQuery));
     replay.toEqual(before);
@@ -296,7 +300,8 @@ export async function refuseDuringAuditOutage()
     const text = await readFile(setup.options.usageFile, 'utf8');
     const evidence = tokenFailure.parse(JSON.parse(text.trim()));
     assert.notEqual(evidence.id, correlation);
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const failure = await history(setup.nats.store, `gateway-${evidence.id}`, silo);
     const record = expect(failure[0]?.event.data);
     record.toEqual({ requestId: evidence.id, outcome: auditExample.Error, reason: failedToken });

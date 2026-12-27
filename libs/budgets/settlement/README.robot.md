@@ -9,6 +9,21 @@ The caller owns access checks, event order and conditional appends.
 `StoredEvent` comes from [Event Store](../../event-store/main/README.md)
 as a type. The checker opens no stream and accepts no client credentials.
 
+## Local usage reports
+
+The [private launcher](../../../apps/server/src/models-main.ts) calls
+`localUsageReporter(actor)` from `@opencrane/budgets-settlement/usage`
+inside the active Budget lease. The caller still checks the lease before
+polling and before the final read. The same reporter and byte offset
+serve both calls.
+
+Pass the reader only the silo, its event store and `reportUsage`. Forward
+each [checked provider report](../../events/effects/README.robot.md#gateway-reports)
+through `deliverGatewayUsage`. The actor records a measured result or an
+explicit failure through `effect` and a missing result through `uncertain`.
+Pass a failure back to the reader so it can retry the same line. The
+reporter never starts a writer, takes a lease or changes transport.
+
 ## Observations
 
 `findReservation` matches the reservation ID. `observedPayload` checks the

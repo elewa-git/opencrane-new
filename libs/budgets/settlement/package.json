@@ -6,7 +6,8 @@
   "description": "Check a reported charge against the original model call and its saved price.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/settlement-amount.ts"
+    ".": "./src/settlement-amount.ts",
+    "./usage": "./src/usage.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

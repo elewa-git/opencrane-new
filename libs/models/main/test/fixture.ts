@@ -1,6 +1,7 @@
 /** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
 import assert from 'node:assert/strict';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
@@ -351,7 +352,20 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       return { status: response.status, text: await response.text() };
     },
     async settled() {
-      await until(async () => { await ingestUsage(actor, options.usageFile); return actor.state.reservations.every(r => r.settledCents !== undefined); });
+      /** Wait for the last hold to settle before replaying the budget. */
+      async function settledCalls()
+      {
+        const usageReporter = localUsageReporter(actor);
+        await ingestUsage(usageReporter, options.usageFile);
+        for (const reservation of actor.state.reservations)
+        {
+          if (reservation.settledCents === undefined)
+            return false;
+        }
+        return true;
+      }
+
+      await until(settledCalls);
       await runner.run(budgets);
     },
     async slowDecisions() {

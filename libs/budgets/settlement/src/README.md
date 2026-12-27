@@ -9,6 +9,8 @@ a repeat from a correction, even when both amounts round to the same cent.
 
 ## Main files
 
+[usage.ts](usage.ts) gives the Gateway reader one way to report provider usage
+under the current lease. The reader records tool outcomes and denials itself.
 [settlement-amount.ts](settlement-amount.ts) checks observations and resolutions.
 It also chooses an event ID when a new report must be saved.
 

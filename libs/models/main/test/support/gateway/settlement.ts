@@ -7,6 +7,7 @@ import { expect } from 'vitest';
 
 import { until } from '@opencrane/authz/testing';
 import { totals } from '@opencrane/budgets-replay/totals';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { history } from '@opencrane/event-store/event-history';
 
 import { ingestUsage } from '../../../src/admission/gateway.ts';
@@ -54,7 +55,8 @@ export async function settleWithoutAlert()
     /** Wait for one observation on the original permit before interrupting alert writes. */
     async function recordedEffect()
     {
-      await ingestUsage(setup.actor, setup.options.usageFile);
+      const usageReporter = localUsageReporter(setup.actor);
+      await ingestUsage(usageReporter, setup.options.usageFile);
       const effects = await history(setup.nats.store, `effect-${reservation.id}`, silo);
       return effects.length === 1;
     }
@@ -101,7 +103,8 @@ export async function retrySettlement()
     /** Read the current reservation and wait until the provider observation is durable. */
     async function recordedEffect()
     {
-      await ingestUsage(setup.actor, setup.options.usageFile);
+      const usageReporter = localUsageReporter(setup.actor);
+      await ingestUsage(usageReporter, setup.options.usageFile);
       const reservation = setup.actor.state.reservations[0]!;
       const effects = await history(setup.nats.store, `effect-${reservation.id}`, silo);
       return effects.length > 0;
@@ -139,7 +142,8 @@ export async function retainUncertainCall(status: number)
     setup.reject(status);
     assert.ok((await setup.call()).status >= 400);
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     setup.advance();
     await setup.actor.expire();
     const reservation = setup.actor.state.reservations[0]!;

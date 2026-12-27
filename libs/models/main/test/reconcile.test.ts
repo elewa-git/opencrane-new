@@ -3,11 +3,12 @@ import { rejects } from 'node:assert/strict';
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { GatewayUsageReporter } from '../src/admission/gateway.types.ts';
-import { gatewayUsage, gatewayUsageWriter, ingestUsage } from '../src/admission/gateway.ts';
+import { gatewayUsage, ingestUsage } from '../src/admission/gateway.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { resolveEffect, readEffect } from '../src/budgets/settlement/reconciliation.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
@@ -228,7 +229,8 @@ async function usesReservationTime(timestamp: string)
     const repeated = JSON.stringify(usage);
     const path = `${directory}/usage.jsonl`;
     await writeFile(path, `${repeated}\n${repeated}\n`);
-    await ingestUsage(actor, path);
+    const usageReporter = localUsageReporter(actor);
+    await ingestUsage(usageReporter, path);
     await collect(id);
     const previousMonth = new Date('2026-09-30T23:59:59Z');
     const previous = totals(actor.state, previousMonth);
@@ -255,22 +257,23 @@ async function settlesFinalReport()
   {
     const path = `${directory}/usage.jsonl`;
     const cursor = { offset: 0 };
-    await ingestUsage(actor, path, cursor, true);
+    const usageReporter = localUsageReporter(actor);
+    await ingestUsage(usageReporter, path, cursor, true);
     const id = await beginCall();
     const report = JSON.stringify({ id, inputTokens: 100_000, outputTokens: 100_000 });
     await writeFile(path, report);
-    await ingestUsage(actor, path, cursor);
+    await ingestUsage(usageReporter, path, cursor);
     assert.strictEqual(cursor.offset, 0);
 
     await appendFile(path, '\n');
-    await ingestUsage(actor, path, cursor, true);
+    await ingestUsage(usageReporter, path, cursor, true);
     await collect(id);
     const charged = totals(actor.state, clock);
     assert.isAbove(charged.monthCents, 0);
     assert.strictEqual(charged.reservedCents, 0);
 
     const replay = { offset: 0 };
-    await ingestUsage(actor, path, replay, true);
+    await ingestUsage(usageReporter, path, replay, true);
     await collect(id);
     assert.strictEqual(totals(actor.state, clock).monthCents, charged.monthCents);
     const rows = await history(nats.store, `effect-${id}`, 'test');
@@ -278,9 +281,9 @@ async function settlesFinalReport()
     assert.lengthOf(observations, 1);
 
     await writeFile(path, '');
-    await rejects(ingestUsage(actor, path, cursor, true), /truncated/u);
+    await rejects(ingestUsage(usageReporter, path, cursor, true), /truncated/u);
     await rm(path);
-    await rejects(ingestUsage(actor, path, cursor, true), /ENOENT/u);
+    await rejects(ingestUsage(usageReporter, path, cursor, true), /ENOENT/u);
   }
   finally
   {
@@ -294,12 +297,12 @@ async function resumesFailedUsage()
 {
   const directory = await mkdtemp(`${tmpdir()}/failed-usage-`);
   const path = `${directory}/usage.jsonl`;
-  const writer = gatewayUsageWriter(actor);
+  const writer = localUsageReporter(actor);
   const effects = vi.spyOn(actor, 'effect');
   const uncertain = vi.spyOn(actor, 'uncertain');
   try
   {
-    assert.hasAllKeys(writer, ['silo', 'store', 'effect', 'uncertain']);
+    assert.hasAllKeys(writer, ['silo', 'store', 'reportUsage']);
     assert.strictEqual(writer.silo, actor.silo);
     assert.strictEqual(writer.store, actor.store);
     const first = { id: await beginCall(), inputTokens: 5, outputTokens: 2 };
@@ -348,7 +351,8 @@ async function holdsInvalidEvidence(fields: string, reason: string)
     const usage = gatewayUsage(`bad-time reservation="${id}" ${fields}`);
     const path = `${directory}/usage.jsonl`;
     await writeFile(path, `${JSON.stringify(usage)}\n`);
-    await ingestUsage(actor, path);
+    const usageReporter = localUsageReporter(actor);
+    await ingestUsage(usageReporter, path);
     const effect = await readEffect(nats.store, 'test', id);
     assert.isDefined(effect);
     assert.strictEqual(effect.state, replayExample.Uncertain);
@@ -632,6 +636,22 @@ async function sendsOnlyProviderReports()
     await ingestUsage(writer, path, cursor, true);
     assert.equal(cursor.offset, Buffer.byteLength(saved + rest));
     assert.deepEqual(reportUsage.mock.calls, [[measured], [failed], [failed], [pending]]);
+
+    // Replay the same bytes locally. Retry from the same unsuccessful provider line.
+    const local = localUsageReporter(actor);
+    assert.hasAllKeys(local, ['silo', 'store', 'reportUsage']);
+    const measuredReport = local.reportUsage;
+    const delivery = vi.spyOn(local, 'reportUsage');
+    delivery.mockImplementationOnce(measuredReport);
+    delivery.mockRejectedValueOnce(error);
+    const retry = { offset: 0 };
+    await rejects(ingestUsage(local, path, retry), error);
+    assert.equal(retry.offset, Buffer.byteLength(saved));
+    assert.deepEqual(delivery.mock.calls, [[measured], [failed]]);
+    await ingestUsage(local, path, retry, true);
+    assert.equal(retry.offset, cursor.offset);
+    assert.deepEqual(delivery.mock.calls, reportUsage.mock.calls);
+    assert.equal(await actor.store.head(subject), position);
   }
   finally
   {

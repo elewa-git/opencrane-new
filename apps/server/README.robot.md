@@ -2583,8 +2583,9 @@ The first pass after restart always runs. Failed event-position or table reads a
 and retried after 250 ms. An unexpected watcher failure logs a fatal error and exits
 the server with status 1 so its supervisor can restart chat delivery.
 
-For polling and shutdown, `gatewayUsageWriter` supplies the silo, its event
-store, and the active writer's `effect` and `uncertain` callbacks. The reader
+For polling and shutdown, the
+[local reporter](../../libs/budgets/settlement/README.robot.md#local-usage-reports)
+supplies the silo, its event store and one `reportUsage` callback. The reader
 does not receive the actor's spending settings or admission operations.
 The models process keeps one usage-file byte offset for its 100 ms ticks.
 [Budget](../budget/src/usage/poll.ts) checks the writer session before

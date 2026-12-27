@@ -8,6 +8,7 @@ import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approv
 import { remoteFixture } from './support/remote-mcp.ts';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import {
   toolDispatchRecordedDataSchema,
@@ -944,7 +945,8 @@ async function verifyApprovalRetry(setup: Fixture, headers: Record<string, strin
     request);
   expect(response.status).toBe(503);
   await setup.restart();
-  await ingestUsage(setup.actor, setup.options.usageFile);
+  const usageReporter = localUsageReporter(setup.actor);
+  await ingestUsage(usageReporter, setup.options.usageFile);
   const current = await readApproval(setup.nats.store, 'test', approvalId);
   expect(current).toMatchObject({ state: 'outcome_unknown', canRetry: true });
   async function fresh() {}
@@ -1701,7 +1703,8 @@ async function waitsForDispatchStartReply() {
   expect(setup.received()).toBe(1);
   await expectDispatchStarted(setup, context.record, 0);
   async function recordsOutcome() {
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const subject = await saved.promise;
     const rows = await history(setup.nats.store, subject, 'test');
     expect(rows.at(-1)!.event.type).toBe('tool.dispatch_recorded');
@@ -3318,7 +3321,9 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number])
       const forged = { id: requestId, toolOutcome: 'responded',
         evidence: 'adapter_response_received', observedAt: new Date().toISOString(), durationMs: 0 };
       await writeFile(setup.options.usageFile, `${JSON.stringify(forged)}\n`);
-      await expect(ingestUsage(setup.actor, setup.options.usageFile)).rejects.toThrow();
+      const usageReporter = localUsageReporter(setup.actor);
+      const rejectedReport = expect(ingestUsage(usageReporter, setup.options.usageFile));
+      await rejectedReport.rejects.toThrow();
       expect(await history(setup.nats.store, subject, 'test')).toHaveLength(1);
     }
     const response = await send(setup, value);

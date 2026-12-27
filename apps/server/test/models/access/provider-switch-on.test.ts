@@ -11,6 +11,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { budgets } from '@opencrane/budgets-accounting';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';
@@ -776,7 +777,8 @@ async function recordUsage(reservationId: string, inputTokens = 1000)
   const usage = { id: reservationId, inputTokens, outputTokens: 120 };
   const line = JSON.stringify(usage) + '\n';
   await writeFile(setup.options.usageFile, line + line);
-  await ingestUsage(setup.actor, setup.options.usageFile);
+  const usageReporter = localUsageReporter(setup.actor);
+  await ingestUsage(usageReporter, setup.options.usageFile);
   const effects = await history(setup.nats.store, `effect-${reservationId}`, Example.Silo);
   const observed = effects.at(-1)!;
   await setup.actor.settleRecorded(reservationId, observed.event.id);
@@ -851,7 +853,8 @@ async function settlementProof()
   const response = await request(command);
   assert.equal(response.statusCode, 200);
   const before = await setup.nats.store.head();
-  await ingestUsage(setup.actor, setup.options.usageFile);
+  const usageReporter = localUsageReporter(setup.actor);
+  await ingestUsage(usageReporter, setup.options.usageFile);
   await setup.actor.settleRecorded(reservationId, effectId);
   assert.equal(await setup.nats.store.head(), before);
   const reservationsCheck = expect(setup.actor.state.reservations);

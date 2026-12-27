@@ -56,7 +56,8 @@ which unfinished turns still need the message.
 [Write recovery](writer/README.md) checks whether a spending change was
 saved when the event log did not reply.
 [Reservations](reservations/README.md) matches a hold to the original payer and call.
-[Settlement](settlement/README.md) compares usage reports with that call and its price.
+[Settlement](settlement/README.md) sends local usage reports to the active
+writer and compares those reports with the original call and its price.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
 

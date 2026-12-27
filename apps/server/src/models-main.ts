@@ -12,12 +12,13 @@ import type { JSONWebKeySet } from 'jose';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-maintenance/maintenance-preparation';
 import { decisionConversationReader } from '@opencrane/models/decision-conversation';
-import { gatewayUsageWriter, ingestUsage } from '@opencrane/models/gateway';
+import { ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
@@ -262,14 +263,14 @@ async function runAsLeader(
   let gateway: RunningGateway | undefined;
   const usageFile = `${directory}/usage.jsonl`;
   const usageCursor = { offset: 0 };
-  const usageWriter = gatewayUsageWriter(actor);
+  const usageReporter = localUsageReporter(actor);
   let finalPollCompleted = false;
 
   /** Require the installed provider mode before advancing the Gateway file cursor. */
   async function readUsage(): Promise<void>
   {
     await requireCurrentMode();
-    await ingestUsage(usageWriter, usageFile, usageCursor);
+    await ingestUsage(usageReporter, usageFile, usageCursor);
   }
 
   /** Stop the catalogue check before closing the sockets it uses. */
@@ -300,7 +301,7 @@ async function runAsLeader(
     if (!finalPollCompleted)
       return;
     await locked.query('SELECT 1');
-    await ingestUsage(usageWriter, usageFile, usageCursor, true);
+    await ingestUsage(usageReporter, usageFile, usageCursor, true);
   }
 
   /** Close Approver and drain the installer while its event store is still available. */

@@ -1,5 +1,6 @@
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
@@ -64,13 +65,14 @@ async function readsNewUsage() {
   try {
     const oldUsage = usageLine(first).repeat(100);
     await writeFile(file, oldUsage);
-    await ingestUsage(fixture.actor, file, cursor);
+    const usageReporter = localUsageReporter(fixture.actor);
+    await ingestUsage(usageReporter, file, cursor);
     reads.mockClear();
-    await ingestUsage(fixture.actor, file, cursor);
+    await ingestUsage(usageReporter, file, cursor);
     await fixture.actor.expire();
     expect(reads).not.toHaveBeenCalled();
     await appendFile(file, usageLine(second));
-    await ingestUsage(fixture.actor, file, cursor);
+    await ingestUsage(usageReporter, file, cursor);
     expect(await history(fixture.nats.store, `effect-${second}`, 'test')).toMatchObject([
       { event: { type: 'effect.observed' } },
     ]);
@@ -119,9 +121,10 @@ async function readsTruncatedFile() {
   const cursor = { offset: 0 };
   try {
     await writeFile(file, usageLine(first) + usageLine(first));
-    await ingestUsage(fixture.actor, file, cursor);
+    const usageReporter = localUsageReporter(fixture.actor);
+    await ingestUsage(usageReporter, file, cursor);
     await writeFile(file, usageLine(second));
-    await ingestUsage(fixture.actor, file, cursor);
+    await ingestUsage(usageReporter, file, cursor);
     const rows = await history(fixture.nats.store, `effect-${second}`, 'test');
     expect(rows).toMatchObject([{ event: { type: 'effect.observed' } }]);
   } finally {
@@ -140,15 +143,17 @@ async function retriesCompleteUsage() {
   const reads = vi.spyOn(fixture.nats.store, 'readStream');
   try {
     await writeFile(file, line.slice(0, -1));
-    await ingestUsage(fixture.actor, file, cursor);
+    const usageReporter = localUsageReporter(fixture.actor);
+    await ingestUsage(usageReporter, file, cursor);
     expect(reads).not.toHaveBeenCalled();
     await appendFile(file, '\n');
     const appends = vi.spyOn(fixture.nats.store, 'append');
     appends.mockRejectedValueOnce(new Error('Temporary event-store failure'));
-    await expect(ingestUsage(fixture.actor, file, cursor)).rejects.toThrow('Temporary');
-    await ingestUsage(fixture.actor, file, cursor);
+    const rejectedReport = expect(ingestUsage(usageReporter, file, cursor));
+    await rejectedReport.rejects.toThrow('Temporary');
+    await ingestUsage(usageReporter, file, cursor);
     reads.mockClear();
-    await ingestUsage(fixture.actor, file, cursor);
+    await ingestUsage(usageReporter, file, cursor);
     expect(reads).not.toHaveBeenCalled();
     const rows = await history(fixture.nats.store, `effect-${id}`, 'test');
     expect(rows).toMatchObject([{ event: { type: 'effect.observed' } }]);

@@ -3,6 +3,7 @@
 ## What this is
 
 Check a reported charge against the original model call and its saved price.
+Pass provider reports to the active budget writer.
 
 A provider can send the same receipt twice or correct it later. The
 budget writer needs to count the call once and keep disagreements visible
@@ -14,11 +15,15 @@ their token counts differ.
 Within [Budgets](../README.md), this package runs in memory for the
 [budget actor](../../models/main/src/budgets/actor.ts). The actor loads
 the reservation and reports from the silo event log. It alone can save
-the charge. These checks need no database, network or provider credentials.
+the charge. The [private launcher](../../../apps/server/src/models-main.ts)
+also uses this package to pass reports to the actor during polling and shutdown.
+Neither operation needs provider credentials.
 
 ```mermaid
 flowchart LR
-  actor["Budget actor"] -.-> check["Budget settlement"]
+  reader["Gateway usage reader"] -->|Checked report| local["Local reporter"]
+  local -->|Observation or uncertainty| actor["Budget actor"]
+  actor -.-> check["Budget settlement"]
   check -.-> prices["Model pricing"]
   check -.-> replay["Budget replay"]
   check -.-> reports["Effect events"]
@@ -26,6 +31,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Keep a failed report ready for the next poll by passing writer errors back to the reader.
 - Match the receipt to the permit, computer, model and saved price.
 - Distinguish an exact repeat from a correction and a missing report.
 - Compare costs before rounding and keep the usage behind the highest verified charge.

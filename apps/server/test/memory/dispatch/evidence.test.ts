@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { dirname } from 'node:path';
 
 import { until } from '@opencrane/authz/testing';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
@@ -336,7 +337,8 @@ async function refusesCallsAfterClose(subject: string)
   /** Account for usage from a call already in progress. */
   async function settleUsage()
   {
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const effects = await history(setup.nats.store, `effect-${reservationId}`, MemoryExample.Silo);
     for (const row of effects) {
       if (row.event.type === DispatchExample.Observed) {

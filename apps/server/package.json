@@ -18,6 +18,7 @@
     "@opencrane/budgets-choices": "0.1.0",
     "@opencrane/budgets-pages": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-settlement": "0.1.0",
     "@opencrane/budgets-stops": "0.1.0",
     "@opencrane/admin-overview": "0.1.0",
     "@opencrane/admin-permissions": "0.1.0",

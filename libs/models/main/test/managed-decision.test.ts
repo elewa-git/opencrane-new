@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -34,7 +35,8 @@ async function admitsAndSettles() {
   const decisions = await history(setup.nats.store, `decision-${reservation.call.requestId}`, 'test');
   expect(decisions).toHaveLength(1);
   expect(decisions[0]?.event.data).toMatchObject({ outcome: 'allow', permitId: reservation.id });
-  await ingestUsage(setup.actor, setup.options.usageFile);
+  const usageReporter = localUsageReporter(setup.actor);
+  await ingestUsage(usageReporter, setup.options.usageFile);
   const effects = await history(setup.nats.store, `effect-${reservation.id}`, 'test');
   expect(effects).toHaveLength(1);
   await setup.actor.settleRecorded(reservation.id, effects[0]!.event.id);

@@ -256,12 +256,13 @@ the bounded history read to finish before access reads.
 
 ## Gateway configuration checks and call usage
 
-Call `gatewayUsageWriter(actor)` once inside the active writer lease. Pass
+Call [`localUsageReporter(actor)`](../../../../budgets/settlement/README.robot.md#local-usage-reports)
+once inside the active writer lease. Pass
 the result to both the poll and the final `ingestUsage` call. The reader
 uses the silo and event store for tool and Gateway evidence. The
 [usage contract](../../../../events/effects/README.robot.md#gateway-reports)
 rejects caller-supplied prices and charges. The reader calls only
-`effect` and `uncertain` on the writer. A rejected report stops the current
+`reportUsage` for a checked provider report. A rejection stops the current
 pass before advancing the offset. The [reconciliation tests](../../test/reconcile.test.ts)
 check the failed line runs again before any later report.
 

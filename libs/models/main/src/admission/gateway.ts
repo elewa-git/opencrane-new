@@ -1,7 +1,7 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex } from '@opencrane/events-digest';
-import { deliverGatewayUsage, GatewayUsage } from '@opencrane/events-effects/gateway-usage';
+import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
@@ -16,12 +16,11 @@ import { once } from 'node:events';
 import { connect } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type {
   GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
-  GatewayUsageDestination, GatewayUsageWriter, RunningGateway, UsageCursor,
+  GatewayUsageReporter, RunningGateway, UsageCursor,
 } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
@@ -211,26 +210,8 @@ const observation = z.union([
   GatewayUsage.Failed,
 ]);
 
-/** Give both the polling and shutdown readers only the two reporting operations and the log. */
-export function gatewayUsageWriter(actor: BudgetActor): GatewayUsageWriter
-{
-  /** Forward each observation through the current writer's queue without changing its arguments. */
-  function effect(...report: Parameters<GatewayUsageWriter['effect']>)
-  {
-    return actor.effect(...report);
-  }
-
-  /** Leave the offset unchanged if the writer cannot record uncertainty. */
-  function uncertain(...report: Parameters<GatewayUsageWriter['uncertain']>)
-  {
-    return actor.uncertain(...report);
-  }
-
-  return { silo: actor.silo, store: actor.store, effect, uncertain };
-}
-
 /** Record the gateway observation or report usage to the budget writer. */
-async function recordUsageLine(actor: GatewayUsageDestination, line: string)
+async function recordUsageLine(actor: GatewayUsageReporter, line: string)
 {
   const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
@@ -253,10 +234,8 @@ async function recordUsageLine(actor: GatewayUsageDestination, line: string)
     const result = await actor.store.append(command);
     if (result.status !== AppendStatus.Appended)
       throw new Error('Gateway evidence unavailable');
-  } else if ('reportUsage' in actor) {
-    await actor.reportUsage(value);
   } else {
-    await deliverGatewayUsage(actor, value);
+    await actor.reportUsage(value);
   }
 }
 
@@ -266,7 +245,7 @@ const missingUsageFile = z.object({ code: z.literal(missingFileCode) });
 
 /** Keep partial reports for the next poll. On shutdown account for every byte. */
 export async function ingestUsage(
-  actor: GatewayUsageDestination, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
+  actor: GatewayUsageReporter, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
 ): Promise<void>
 {
   let handle: FileHandle;

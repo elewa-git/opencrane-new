@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -340,7 +341,8 @@ async function settlesLateUsageWithoutRestart() {
     await switchOn(setup);
     const dispatched = setup.actor.state.reservations.slice(0, 2);
     async function dispatchedEffectsExist() {
-      await ingestUsage(setup.actor, setup.options.usageFile);
+      const usageReporter = localUsageReporter(setup.actor);
+      await ingestUsage(usageReporter, setup.options.usageFile);
       for (const reservation of dispatched) {
         const effects = await history(setup.nats.store, `effect-${reservation.id}`, 'test');
         if (effects.length !== 1) return false;

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';
 import { chatFeedSchema } from '@opencrane/protocol/chat';
@@ -92,7 +93,8 @@ async function retriesOnlyVerifiedNonDispatch()
     await setup.refuseMcpConnection();
     assert.equal((await setup.call()).status, 503);
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const { cards } = await setup.read();
     const responseCheck = expect(cards[0]);
     responseCheck.toMatchObject({ state: ApprovalState.Uncertain, canRetry: true });
@@ -129,8 +131,9 @@ async function retriesOnlyVerifiedNonDispatch()
     assert.equal((await setup.call(undefined, replacementHeaders)).status, 200);
     assert.equal(setup.received(), 1);
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const retryReporter = localUsageReporter(setup.actor);
+    await ingestUsage(retryReporter, setup.options.usageFile);
+    await ingestUsage(retryReporter, setup.options.usageFile);
     const retried = (await setup.read()).cards[0]!;
     const retriedCheck = expect(retried);
     retriedCheck.toMatchObject({ state: ApprovalState.Uncertain, usedAt: firstUse.usedAt,
@@ -202,7 +205,8 @@ async function readsOriginalCallWithoutChangingIt()
     await setup.refuseMcpConnection();
     assert.equal((await setup.call()).status, 503);
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const card = (await setup.read()).cards[0]!;
     const permitId = card.uses?.[0]?.permitId;
     assert.notEqual(permitId, undefined);
@@ -560,7 +564,8 @@ async function refusesRetryWithoutProof(status: number)
     setup.mcpReply(status, false, '{"error":"Connection refused (os error 111)"}');
     await setup.call();
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const responseCheck = expect((await setup.read()).cards[0]);
     responseCheck.toMatchObject({
       state: ApprovalState.Uncertain, canRetry: false,
@@ -594,7 +599,8 @@ async function refusesRetryAfterBindingEnds(change: typeof retryChanges[number])
     await setup.refuseMcpConnection();
     await setup.call();
     await setup.restart();
-    await ingestUsage(setup.actor, setup.options.usageFile);
+    const usageReporter = localUsageReporter(setup.actor);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     const { cards } = await setup.read();
     assert.equal(cards[0]?.canRetry, true);
     signal = heldRequest(cards[0].approvalId);

@@ -14,6 +14,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 
@@ -442,7 +443,8 @@ async function releasesUndispatchedReservations()
     strictEqual((await setup.call()).status, 200);
     async function allSettled()
     {
-      await ingestUsage(recovered, setup.options.usageFile);
+      const usageReporter = localUsageReporter(recovered);
+      await ingestUsage(usageReporter, setup.options.usageFile);
       return recovered.state.reservations.every(isSettled);
     }
     await until(allSettled);
@@ -667,7 +669,8 @@ async function recoversOldTariffUsage()
     await recovered.start();
     const ports = restartPorts(setup.options.decisionUrl, setup.budgetUrl);
     replacement = await startTestDecision(recovered, setup.identity, setup.binding, ports);
-    await ingestUsage(recovered, setup.options.usageFile);
+    const usageReporter = localUsageReporter(recovered);
+    await ingestUsage(usageReporter, setup.options.usageFile);
     function knownChargesSettled()
     {
       for (const reservation of recovered.state.reservations)
@@ -686,7 +689,8 @@ async function recoversOldTariffUsage()
     strictEqual((await setup.call()).status, 200);
     async function latestSettled()
     {
-      await ingestUsage(recovered, setup.options.usageFile);
+      const usageReporter = localUsageReporter(recovered);
+      await ingestUsage(usageReporter, setup.options.usageFile);
       return recovered.state.reservations.at(-1)?.settledCents !== undefined;
     }
     await until(latestSettled);

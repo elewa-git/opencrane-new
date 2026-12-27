@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { readFile, readdir } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 
+import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { messageObjectSchema } from '@opencrane/protocol-json';
@@ -152,7 +153,8 @@ async function recordsNoFakeGatewayObservations()
     parseCheck.toMatchObject({ outcome: VerificationExample.Error,
       reason: VerificationExample.RejectedToken });
   }
-  await ingestUsage(actor, `${secretDirectory}/usage.jsonl`);
+  const usageReporter = localUsageReporter(actor);
+  await ingestUsage(usageReporter, `${secretDirectory}/usage.jsonl`);
   const files = await readdir(secretDirectory);
   const filesCheck = expect(files);
   const oldReference = providerSecretRef('acme', ProviderExample.Primary, 'save-primary');
