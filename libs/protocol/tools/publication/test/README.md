@@ -11,6 +11,8 @@ contains the details of the published configuration.
 
 [Publication tests](tool-publication.test.ts) compare ordinary updates
 with first publication, where the saved policy must identify the command.
+They reject stale reviews and future observations. Commands cannot name
+a reviewer or claim an invalid revision or position.
 
 ## How it connects
 
