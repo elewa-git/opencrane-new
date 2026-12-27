@@ -1,5 +1,6 @@
 /** @file Capture complete service logs so tests can inspect the output for leaks. */
 import type { LogFields } from '@opencrane/observability-redaction/types';
+
 import { parseLogLine } from './record.ts';
 
 /** Keep Pino's exact output and expose the same records as checked log fields. */
@@ -23,7 +24,9 @@ export function memorySink()
   function lines(): LogFields[]
   {
     const records: LogFields[] = [];
-    for (const line of text().split('\n'))
+    const combined = text();
+    const linesToRead = combined.split('\n');
+    for (const line of linesToRead)
     {
       if (line.length > 0)
         records.push(parseLogLine(line));
