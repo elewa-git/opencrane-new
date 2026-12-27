@@ -33,6 +33,17 @@ loopback certificate with the selected service name. An empty or malformed
 namespace is an error. Require the exact HTTPS origin and a non-zero port.
 No paths, URL parameters, redirects or fallback addresses are allowed.
 
+## Loading a mounted role
+
+[mountedWebsiteIdentity](src/settings.ts) requires one role, its fixed
+service and a directory containing only that role's
+[projected files](../../secrets/certificates/README.robot.md#reading-an-immutable-role).
+Check the public certificate of the opposite role, the local key, both
+purposes, the issuer and the listener name. A missing file cannot select a
+different identity. Tests create four separate disposable mounts and remove
+all of them before serving a request. An installed release would also need
+to pin the chosen authorities and certificates. No installed service loads these files.
+
 ## Before opening a socket
 
 Use [configuredWebsiteClient or configuredWebsiteListener](src/configuration.ts)

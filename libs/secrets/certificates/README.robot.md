@@ -42,6 +42,23 @@ The file must be regular, owned by the current user, have one link, mode
 `0600` and size at most 16 KiB. Close the descriptor on success and refusal.
 Use `singlePrivateKey` to reject an appended key or trailing bytes.
 
+## Reading an immutable role
+
+[mountedPeerFiles](src/peers.ts) reads a Kubernetes Secret from an absolute
+directory. Its `..data` link must resolve to one directory immediately below
+the mount. The only files are `ca.crt`, `tls.crt`, `tls.key` and `peer.crt`.
+Require each link to point to its namesake through `..data`. Read the four files
+from the same directory and check that the link still names that directory.
+Reject extra files, shared files, oversized files and trailing key data.
+
+Each target must be a regular file with one link and mode `0440`. The owner
+is root or the current user. The service must belong to the file's group.
+These rules apply to read-only mounts. The installer's staged files still
+require private access. The caller must check the issuer, host and both
+roles before opening a connection. Only the
+[website tests](../../../apps/admin-api/test/website-transport.test.ts)
+supply these mounts.
+
 ## Files and failures
 
 [The issuer](src/issue.ts) resolves the directory before passing paths to

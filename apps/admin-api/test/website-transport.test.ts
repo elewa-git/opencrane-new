@@ -1,15 +1,18 @@
 /** @file Refuse foreign roles and unrelated operations before checking an administrator's rights. */
 import { rejects } from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
+import { chmod, link, rm, symlink, writeFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { request } from 'node:https';
+import { join } from 'node:path';
 
-import { afterEach, assert, it, vi } from 'vitest';
+import { afterEach, assert, it, onTestFinished, vi } from 'vitest';
 
 import {
   configuredWebsiteClient, configuredWebsiteListener,
 } from '@opencrane/computers-website-permissions/configuration';
-import { WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { WebsiteRole, WebsiteService } from '@opencrane/computers-website-permissions/roles';
+import { mountedWebsiteIdentity } from '@opencrane/computers-website-permissions/settings';
 import { websiteClient } from '@opencrane/computers-website-permissions/transport';
 import type {
   WebsiteCredentials,
@@ -23,7 +26,7 @@ import {
 } from '../../../infra/dev-stack/key-check-certificates.ts';
 import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import {
-  websiteChannels, websiteEndpoint,
+  websiteChannels, websiteEndpoint, websiteRoleVolume,
 } from '../../../infra/dev-stack/test/website-permission.ts';
 
 afterEach(vi.restoreAllMocks);
@@ -362,3 +365,91 @@ async function rejectImplicitPort()
 
 it('requires an explicit private website service port at both ends',
   rejectImplicitPort, fixtureDeadlineMs);
+
+const gatewayEndpoint = { service: WebsiteService.Gateway, namespace: testNamespace };
+
+/** Issue two pairs with the same service names and keep them in separate disposable mounts. */
+async function adminMounts()
+{
+  const first = await temporaryWebsiteCredentials(testNamespace);
+  const second = await temporaryWebsiteCredentials(testNamespace);
+  const admin = { local: first.submission.client, peer: first.submission.listener.cert };
+  const other = { local: second.submission.client, peer: second.submission.listener.cert };
+  const current = await websiteRoleVolume(admin);
+  const foreign = await websiteRoleVolume(other);
+  onTestFinished(current.close);
+  onTestFinished(foreign.close);
+  return { current, foreign, admin, other };
+}
+
+/** A trusted authority for one connection cannot select another role, installation or peer. */
+async function checkWebsiteMount()
+{
+  const { current, admin, other } = await adminMounts();
+  const identity = await mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Admin);
+  assert.isTrue(identity.local.cert.equals(admin.local.cert));
+  assert.isTrue(identity.peer.equals(admin.peer));
+  const wrong = { service: WebsiteService.Gateway, namespace: 'another' };
+  await rejects(mountedWebsiteIdentity(current.root, wrong, WebsiteRole.Admin));
+  await rejects(mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Gateway));
+  await rejects(mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Reviewer));
+
+  const swapped = { ...admin, peer: other.peer };
+  const mount = await websiteRoleVolume(swapped);
+  onTestFinished(mount.close);
+  await rejects(mountedWebsiteIdentity(mount.root, gatewayEndpoint, WebsiteRole.Admin));
+}
+
+it('requires the expected installation and both public roles from the mounted website files',
+  checkWebsiteMount, fixtureDeadlineMs);
+
+/** The same certificate bytes copied outside this role are still forbidden as a source. */
+async function refuseForeignLinks()
+{
+  const { current, admin } = await adminMounts();
+  const clone = await websiteRoleVolume(admin);
+  onTestFinished(clone.close);
+  const key = 'tls.key';
+  const mounted = join(current.root, key);
+  await rm(mounted);
+  await symlink(join(clone.revision, key), mounted);
+  await rejects(mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Admin));
+
+  const certificate = 'tls.crt';
+  const alias = join(current.root, 'copy');
+  await link(join(clone.revision, certificate), alias);
+  await rejects(mountedWebsiteIdentity(clone.root, gatewayEndpoint, WebsiteRole.Admin));
+}
+
+it('refuses unrelated website mounts and shared credential files',
+  refuseForeignLinks, fixtureDeadlineMs);
+
+/** Publicly readable, writable or excessive role files cannot become a service identity. */
+async function refuseExtraMaterial()
+{
+  const { current, foreign, admin, other } = await adminMounts();
+  const key = join(current.revision, 'tls.key');
+  const readOnly = 0o440;
+  for (const mode of [0o444, 0o640, 0o600])
+  {
+    await chmod(key, mode);
+    await rejects(mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Admin));
+  }
+  await chmod(key, readOnly);
+
+  const extra = join(current.revision, 'ca.key');
+  await writeFile(extra, 'unexpected file');
+  await rejects(mountedWebsiteIdentity(current.root, gatewayEndpoint, WebsiteRole.Admin));
+
+  const keyPair = [other.local.key, admin.local.key];
+  const local = { ...other.local, key: Buffer.concat(keyPair) };
+  const bundled = { ...other, local };
+  const mount = await websiteRoleVolume(bundled);
+  onTestFinished(mount.close);
+  await rejects(mountedWebsiteIdentity(mount.root, gatewayEndpoint, WebsiteRole.Admin));
+  await rm(join(foreign.revision, 'peer.crt'));
+  await rejects(mountedWebsiteIdentity(foreign.root, gatewayEndpoint, WebsiteRole.Admin));
+}
+
+it('rejects incomplete or overexposed website mounts and additional private keys',
+  refuseExtraMaterial, fixtureDeadlineMs);

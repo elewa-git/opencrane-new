@@ -120,7 +120,10 @@ accepts no installation directory and deletes both pairs from disk before the
 test opens its loopback ports. The [four service roles](../../libs/computers/website-permissions/src/roles.ts)
 use separate private keys. A supplied namespace gives each listener one private
 Service name without a loopback alternative. Neither test issuer belongs to a
-packaged service. The fixture starts the dedicated Gateway and Approver
+packaged service. [websiteRoleVolume](test/website-permission.ts) recreates
+one Secret projection per disposable role. The tests load the four public
+and private files and remove each projection before binding a port.
+The fixture starts the dedicated Gateway and Approver
 listeners. Admin API receives only the Gateway client settings. The installed
 launchers do not use this path.
 

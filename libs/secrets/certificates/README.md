@@ -7,6 +7,8 @@ certificate lets two services check who is at the other end of a connection.
 [Budget](../../budgets/commands/README.md) and
 [website permissions](../../computers/website-permissions/README.md) use these
 checks to confirm the caller's role and the validity of each certificate.
+The website tests also load one read-only Secret per role. Each contains
+the expected peer's public certificate and only the local private key.
 
 ## Where it fits
 

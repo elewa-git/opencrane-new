@@ -15,7 +15,8 @@ launcher and per-certificate settings. [Service names](service-name.ts)
 check the service and namespace before building a certificate address.
 [Peer checks](peers.ts) require one valid certificate with the role and
 purpose chosen by the caller. Before reading staged role files, the installer
-checks their ownership, permissions, size and link count. [Listener addresses](address.ts) must identify
+checks their ownership, permissions, size and link count. The same reader
+limits the size of each file in a mounted role, which must be read-only. [Listener addresses](address.ts) must identify
 one interface on the service host.
 
 ## How it connects

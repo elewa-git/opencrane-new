@@ -23,6 +23,8 @@ while Admin API can still read the saved change.
 unexpected role, another request's answer and requests to check personal keys.
 They check the role before connecting and also send requests with untrusted
 certificates to confirm the listener checks its callers independently.
+The [mount tests](website-transport.test.ts) check the role and reject a
+missing file, a link outside the volume, shared keys and excessive file permissions.
 The disposable test issuer signs a second valid certificate for each role.
 The connection must still reject the new leaf until the expected peer changes.
 [process.ts](process.ts) starts a separate Node process and checks its exit status.

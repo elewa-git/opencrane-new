@@ -2,7 +2,7 @@
 import { createPrivateKey, type X509Certificate } from 'node:crypto';
 
 import {
-  certificate, clientAuthentication, correctPeer, serverAuthentication,
+  certificate, clientAuthentication, correctPeer, mountedPeerFiles, serverAuthentication,
 } from '@opencrane/secrets-certificates/peers';
 import { privateServiceName } from '@opencrane/secrets-certificates/service-name';
 
@@ -88,4 +88,20 @@ export function websiteReceiver(endpoint: WebsiteEndpoint, identity: WebsiteIden
   const pair = verifiedPair(endpoint, identity, identity.peer, identity.local.cert);
   const local = ownCredentials(identity, pair.receiver);
   return { local, peer: pair.sender };
+}
+
+/** Load exactly one local role and check both certificates before giving the app its settings. */
+export async function mountedWebsiteIdentity(
+  directory: string, target: WebsiteEndpoint, role: (typeof WebsiteRole)[keyof typeof WebsiteRole],
+): Promise<WebsiteIdentity>
+{
+  const { ca, cert, key, peer } = await mountedPeerFiles(directory, refused);
+  const identity = { local: { ca, cert, key }, peer };
+  if (role === callers[target.service])
+    websiteCaller(target, identity);
+  else if (role === listeners[target.service])
+    websiteReceiver(target, identity);
+  else
+    throw new Error(refused);
+  return identity;
 }

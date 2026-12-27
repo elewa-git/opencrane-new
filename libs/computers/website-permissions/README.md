@@ -27,6 +27,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Load only the four files for one [role](src/settings.ts) from a disposable test mount.
 - Require the expected peer on a fresh, mutually authenticated TLS connection.
 - Check requests and answers against the [shared contract](../../protocol/computers/destinations/README.md).
 - Cancel the outstanding operation when a caller leaves.
