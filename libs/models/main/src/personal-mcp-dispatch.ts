@@ -52,15 +52,37 @@ export function personalDispatch(store: ToolEventLog['store'], silo: string,
   /** Keep the released value out of the request object and all evidence callbacks. */
   async function sendAccess(material: string, limit: RemoteSendDeadline)
   {
-    if (!observer)
+    if (!observer || res.destroyed || res.socket?.destroyed)
       throw new Error(personalUnavailable);
+    const disconnected = new AbortController();
+
+    /** Stop a pending TLS handshake when the caller leaves. */
+    function cancel()
+    {
+      disconnected.abort();
+    }
+
     const existing = network.sendDeadline;
+    const signals = [disconnected.signal];
+    if (existing?.signal)
+      signals.push(existing.signal);
+    if (limit.signal)
+      signals.push(limit.signal);
     const sendDeadline = {
+      signal: AbortSignal.any(signals),
       deadline: Math.min(limit.deadline, deadline, existing?.deadline ?? Infinity),
       expiresAt: Math.min(limit.expiresAt, permit.expiresAt, existing?.expiresAt ?? Infinity),
     };
     const approved = { ...call, network: { ...network, sendDeadline } };
-    await forwardRemote(approved, res, observer, material);
+    res.once('close', cancel);
+    try
+    {
+      await forwardRemote(approved, res, observer, material);
+    }
+    finally
+    {
+      res.off('close', cancel);
+    }
   }
 
   /** Prepare the release evidence before entering the shared budget queue. */

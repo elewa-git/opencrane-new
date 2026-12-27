@@ -117,7 +117,11 @@ With `RemoteNetwork.sendDeadline`, withhold the body and headers until the
 socket reports `secureConnect` and authorisation succeeds. Stop a stalled
 connection at the earlier of the local performance clock limit and the
 absolute UTC expiry in milliseconds. Check both clocks again before sending.
-After the request finishes writing, leave the reply to its original timeout.
+If supplied, `sendDeadline.signal` stops a cancelled call before opening the socket
+or while waiting for TLS. Remove the cancellation listener before starting the
+POST and when closing a failed socket. After the request finishes writing,
+leave the reply to its original timeout. The [personal dispatch tests](../../models/main/test/mcp-personal-deadline.test.ts)
+check cancelled connections, listener removal and a reply after the send limit.
 [Gateway tests](../../../apps/agent-gateway/test/credentials/bearer-identity.test.ts)
 cover a stalled socket and both deadlines during certificate verification.
 

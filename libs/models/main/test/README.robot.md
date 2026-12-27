@@ -541,7 +541,9 @@ OpenFGA and PostgreSQL fixtures. The [personal dispatch test](../../../../apps/s
 checks a single send and refusal on replay. The [HTTPS tests](mcp-personal-deadline.test.ts)
 move the local clock or UTC forward during certificate verification. A late request must
 leave the HTTPS peer with no HTTP headers or body. A consumed permit cannot authorise
-another attempt. A fresh installation still needs its own live qualification.
+another attempt. Disconnecting while the socket waits for its pinned address cancels
+the pending send. A reply can still arrive after the handshake deadline if the request
+was sent in time. A fresh installation still needs its own live qualification.
 
 Dependency-error checks distinguish `Release unavailable` from `MemberAccessRefused`.
 After a history outage, a new attempt checks permission again and saves one exact audit.

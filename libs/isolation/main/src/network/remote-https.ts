@@ -17,6 +17,12 @@ import {
 const absentMime = '';
 const sendExpired = 'Permission expired before the HTTPS send';
 
+/** Report cancellation without copying a private reason from the caller. */
+function cancelledSend()
+{
+  return new DOMException('HTTPS request cancelled before sending', 'AbortError');
+}
+
 /** Check every address returned for the site before selecting one for the connection. */
 export async function prepareRemote(locator: string, network: RemoteNetwork, signal: AbortSignal)
 {
@@ -132,6 +138,8 @@ export function exchangeRemote(
       res.once('end', finished);
       res.once('error', failed);
     }
+    if (network.sendDeadline?.signal?.aborted)
+      return failed(cancelledSend());
     const req = (network.request ?? request)(endpoint, options, receive);
     req.removeHeader('connection');
     req.once('error', failed);
@@ -194,14 +202,25 @@ function sendBeforeExpiry(outgoing: ClientRequest, raw: string, limit: RemoteSen
     outgoing.destroy(new Error(sendExpired));
   }
 
+  /** Cancel only the pending handshake. Keep the reply timeout separate. */
+  function cancel()
+  {
+    outgoing.destroy(cancelledSend());
+  }
+
+  const signal = limit.signal;
+  if (signal?.aborted)
+    return cancel();
   const duration = remaining();
   if (!(duration > 0))
     return refuse();
   const timer = setTimeout(refuse, Math.ceil(duration));
+  signal?.addEventListener('abort', cancel, { once: true });
 
   /** Once the POST is sent, the normal response timeout still applies. */
-  function cancelTimer()
+  function release()
   {
+    signal?.removeEventListener('abort', cancel);
     clearTimeout(timer);
   }
 
@@ -217,13 +236,14 @@ function sendBeforeExpiry(outgoing: ClientRequest, raw: string, limit: RemoteSen
     {
       if (!secure.authorized || outgoing.destroyed || !(remaining() > 0))
         return refuse();
+      signal?.removeEventListener('abort', cancel);
       outgoing.end(raw);
     }
 
     socket.once('secureConnect', send);
   }
 
-  outgoing.once('finish', cancelTimer);
-  outgoing.once('close', cancelTimer);
+  outgoing.once('finish', release);
+  outgoing.once('close', release);
   outgoing.once('socket', connected);
 }

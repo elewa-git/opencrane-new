@@ -160,7 +160,8 @@ time before handing the credential to the tool. The [personal sender](src/person
 carries the remaining access time from the event store clock to the local HTTPS clock.
 The adapter holds the headers and body until TLS authenticates the peer. Both the access
 deadline and the earliest permit, account or release expiry still apply at that point.
-An earlier transport limit remains in force. Once sent, the usual reply timeout applies.
+An earlier transport limit remains in force. If the Gateway caller disconnects while
+TLS is pending, close the socket without sending. Once sent, the usual reply timeout applies.
 
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the
