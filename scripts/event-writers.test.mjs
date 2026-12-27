@@ -376,6 +376,42 @@ function otherEffectNames()
 test('recognises all three effect events from their contract', namedEffectEvents);
 test('leaves unrelated or unbound effect names unresolved', otherEffectNames);
 
+/** Keep team creation distinct from a change to the membership of an existing team. */
+function teamEventNames()
+{
+  const names = 'teamCreated as created, TeamMembershipEvent as Members';
+  const source = "import { " + names + " } from '@opencrane/events-people-membership';";
+  const request = 'envelope(silo, subject, ';
+  const creation = recordedType(source + request + 'created, data);');
+  const join = recordedType(source + request + 'Members.Added, data);');
+  const departure = recordedType(source + request + 'Members.Removed, data);');
+  expect(creation).toBe('team.created');
+  expect(join).toBe('team.member_added');
+  expect(departure).toBe('team.member_removed');
+}
+
+/** Reject a local value that hides the event import, a type import or a different package. */
+function otherTeamNames()
+{
+  const direct = "import { teamCreated } from '@opencrane/events-people-membership';";
+  const call = 'envelope(silo, subject, teamCreated, data);';
+  const hidden = direct + 'function write(teamCreated) { ' + call + ' }';
+  const otherPackage = direct.replace('events-people-membership', 'events');
+  const otherName = direct.replace('teamCreated', 'teamCreatedDataSchema as teamCreated');
+  const typeImport = direct.replace('import {', 'import type {');
+  const alternatives = [hidden, otherPackage + call, otherName + call, typeImport + call];
+  for (const example of alternatives)
+  {
+    const event = recordedType(example);
+    expect(event).toBe('unresolved teamCreated');
+  }
+  const mistaken = recordedType(direct + 'envelope(silo, subject, teamCreated.Added, data);');
+  expect(mistaken).toBe('unresolved teamCreated.Added');
+}
+
+test('recognises creation, joining and departure from the team contract', teamEventNames);
+test('refuses to infer a team event from a different binding', otherTeamNames);
+
 /** Resolve a remote or hosted registration only through the owning event module. */
 function namedRegistrationEvents()
 {

@@ -16,6 +16,10 @@ import { ComputerReportType } from '../libs/events/conversations/reports/src/com
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { FileEventType } from '../libs/events/files/src/file-event-type.ts';
+import {
+  TeamMembershipEvent,
+  teamCreated,
+} from '../libs/events/people/membership/src/membership.ts';
 import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
@@ -81,6 +85,11 @@ const eventOwners = new Map([
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
   ['@opencrane/events-files/names', { symbol: 'FileEventType', names: FileEventType }],
+  ['@opencrane/events-people-membership', {
+    symbol: 'TeamMembershipEvent',
+    names: TeamMembershipEvent,
+    constants: { teamCreated },
+  }],
   ['@opencrane/events-models-providers/choices', {
     symbol: 'ProviderEventType',
     names: ProviderEventType,
@@ -297,16 +306,26 @@ function writerSource(file, code)
   return { source: program.getSourceFile(file), checker: program.getTypeChecker() };
 }
 
-/** Read a field only from a direct runtime import of the object that owns the event name. */
+/** Resolve a single event or a field on a group of events through its actual runtime import. */
 function importedEventName(node, checker)
 {
-  const binding = declaration(node.expression, checker);
+  const direct = ts.isIdentifier(node);
+  const reference = direct ? node : node.expression;
+  const binding = declaration(reference, checker);
   if (!binding || !ts.isImportSpecifier(binding) || binding.isTypeOnly)
     return;
   const clause = binding.parent.parent;
   const symbol = binding.propertyName ?? binding.name;
   const owner = eventOwners.get(clause.parent.moduleSpecifier.text);
-  if (clause.isTypeOnly || !owner || symbol.text !== owner.symbol)
+  if (clause.isTypeOnly || !owner)
+    return;
+  if (direct)
+  {
+    if (owner.constants && Object.hasOwn(owner.constants, symbol.text))
+      return owner.constants[symbol.text];
+    return;
+  }
+  if (symbol.text !== owner.symbol)
     return;
   const field = node.name.text;
   if (Object.hasOwn(owner.names, field))
@@ -328,7 +347,7 @@ function templateTypes(node, seen, checker) {
 /** Follow literal alternatives. Leave opaque expressions visible as individual exceptions. */
 function eventTypes(node, checker, seen = new Set()) {
   if (ts.isStringLiteralLike(node)) return [node.text];
-  if (checker && ts.isPropertyAccessExpression(node))
+  if (checker && (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)))
   {
     const name = importedEventName(node, checker);
     if (typeof name === 'string')
