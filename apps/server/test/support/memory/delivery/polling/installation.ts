@@ -17,7 +17,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-cus
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
-import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { createLogger } from '@opencrane/observability';
 import type { AgentSession } from '@opencrane/conversations-bridge/input/types';

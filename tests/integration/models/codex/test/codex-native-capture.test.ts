@@ -11,7 +11,8 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz/members';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 vi.mock('node:fs/promises', { spy: true });
 

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { dirname } from 'node:path';
 import { grantStream } from '@opencrane/authz/members';
-import { catalogueEvidence, fixture, reviewCatalogue,
-  toolEvidence } from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

@@ -1,5 +1,4 @@
 /** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
-export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
 import assert from 'node:assert/strict';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';

@@ -46,7 +46,8 @@ import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import capture from '@opencrane/models-mcp-fixture/tools-call.json' with { type: 'json' };
 import { type oauthSelectionFixture, refreshPersonalFixture }
   from '@opencrane/models-accounts-fixture/oauth-selection';

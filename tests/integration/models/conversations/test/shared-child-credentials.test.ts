@@ -5,7 +5,8 @@ import { grantStream } from '@opencrane/authz/members';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 async function allowFixtureTool(setup: Awaited<ReturnType<typeof fixture>>) {
   const tool = toolEvidence({ name: 'read', reviewed: true, costCents: 0 });

@@ -9,7 +9,8 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { buildServer } from '../../../src/server.ts';

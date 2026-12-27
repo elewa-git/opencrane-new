@@ -9,9 +9,8 @@ import { z } from 'zod';
 
 import type { MemoryDispatch } from '@opencrane/memory-tools/tool-context.types';
 import { grantStream } from '@opencrane/authz/members';
-import {
-  catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
-} from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

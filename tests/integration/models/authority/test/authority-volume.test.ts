@@ -3,7 +3,8 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '@opencrane/authz/members';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
-import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { reviewCatalogue, fixture } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 function unrelated(index: number): EventEnvelope {
   const id = `unrelated-${index}`;

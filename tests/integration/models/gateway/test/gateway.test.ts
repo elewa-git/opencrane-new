@@ -30,8 +30,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 
 import {
-  reviewCatalogue, catalogueEvidence, fixture, fga, isSettled, toolEvidence, waitForModelGrants,
+  reviewCatalogue, fixture, fga, isSettled, waitForModelGrants,
 } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 import {
   explainModelCall, keepTrustedDecisions, refuseDuringAuditOutage, separateForgedRequests,

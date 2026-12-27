@@ -6,7 +6,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';
-import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from '@opencrane/models-runtime-fixture';
+import { reviewCatalogue, fixture } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 /** Describe the competing change saved while a decision is in progress. */

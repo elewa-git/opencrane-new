@@ -4,9 +4,8 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
 import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
-import {
-  catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
-} from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';

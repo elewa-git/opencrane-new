@@ -11,9 +11,8 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import {
-  catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
-} from '@opencrane/models-runtime-fixture';
+import { fixture, reviewCatalogue } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 import { auditTrail } from '@opencrane/projections-audit-history';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
