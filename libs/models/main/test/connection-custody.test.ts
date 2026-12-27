@@ -54,6 +54,7 @@ import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { startPersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts/testing/consent';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
+import { nextCandidate } from '../../../../tests/fixtures/credentials/src/runtime.ts';
 
 const material = 'synthetic-custody-material';
 const keyring = { currentKeyId: 'fixture', keys: { fixture: Buffer.alloc(32, 7) } };
@@ -330,9 +331,9 @@ type IdentityVerification = { algorithm: 'RS256'; publicKey: string };
 
 async function consentStartFixture(identityVerification?: IdentityVerification) {
   const store = await fixture();
-  candidateCount += 1;
-  const userId = `consent${candidateCount}`;
-  const serverId = `consent-server-${candidateCount}`;
+  const candidateNumber = nextCandidate();
+  const userId = `consent${candidateNumber}`;
+  const serverId = `consent-server-${candidateNumber}`;
   // Keep each case's server history independent of earlier consent tests.
   const input = oauthFixture(true, serverId);
   const configuration: typeof input.configuration & {
@@ -1520,7 +1521,6 @@ it('refuses recovery without a prepared operation', refusesMissingPreparation);
 
 let events: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;
-let candidateCount = 0;
 let consentFga: Awaited<ReturnType<typeof openfga>>;
 let consentBinding: Awaited<ReturnType<typeof createStore>>;
 async function startReconciliation() {
@@ -1540,9 +1540,9 @@ afterAll(stopReconciliation);
 async function candidateFixture(appendUntil = stage.appendUntil,
   expectedSequence = 0, generation = 1) {
   const store = await fixture();
-  candidateCount += 1;
-  const input = { ...stage, siloId: 'test', profileId: `candidate-${candidateCount}`,
-    operationId: `operation-${candidateCount}`, appendUntil, expectedSequence, generation };
+  const candidateNumber = nextCandidate();
+  const input = { ...stage, siloId: 'test', profileId: `candidate-${candidateNumber}`,
+    operationId: `operation-${candidateNumber}`, appendUntil, expectedSequence, generation };
   const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
   const saved = await store.custody.stage(input, material);
   const db = waitingCleanupDatabase(pgDb(storage.queue));
@@ -5288,9 +5288,9 @@ it.each([false, true])(
 
 async function companyFixture(enable = true, accountMode = 'company', withTools = false) {
   const store = await fixture();
-  candidateCount += 1;
-  const userId = `custodian${candidateCount}`;
-  const serverId = `company${candidateCount}`;
+  const candidateNumber = nextCandidate();
+  const userId = `custodian${candidateNumber}`;
+  const serverId = `company${candidateNumber}`;
   const joined = envelope('test', `member-${userId}`, 'member.joined', {
     memberId: userId, role: 'admin', email: `${userId}@example.test`, displayName: userId,
   });
