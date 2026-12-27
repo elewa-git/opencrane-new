@@ -14,7 +14,7 @@ import type {
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
-  toolDispatchPrefix, toolReceiver }
+  requireFreshDispatch, toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
@@ -475,15 +475,6 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 
   const permits = { bindPolicy, setPermit, acknowledged };
   return { permits, receive: toolReceiver(handle) };
-}
-
-/** Refuse an expired permit or a client that disconnected before the send. */
-function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
-  permit: Permit) {
-  if (permit.expiresAt <= Date.now() || performance.now() >= permit.accessDeadline ||
-      req.socket.destroyed || res.destroyed) {
-    throw new Error('MCP dispatch expired');
-  }
 }
 
 /** Send a permitted request to its bound upstream once and stream the reply to the caller. */

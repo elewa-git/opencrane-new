@@ -20,7 +20,9 @@ Choose a model, check access before sending and account for usage afterwards.
   [verified credentials](decision-context.types.ts).
 - [Approval checks](approval-invalidation.ts) use the [saved request and conversation](approval-invalidation.types.ts)
   to decide whether consent still covers a tool call.
-- [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
+- [Tool requests](mcp-dispatch-request.ts) consume each permit once and check
+  the deadline and client connection again before sending.
+- [Tool dispatch](mcp-dispatch.ts) checks the route and passes remote responses to
   [Tools](../../../tools/remote/README.md) before replying to the computer.
 - [Credential release](credential-release.ts) reads the saved evidence and calls
   [Tools](../../../tools/credentials/release/README.md) to check the decision and

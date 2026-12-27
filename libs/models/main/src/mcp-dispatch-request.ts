@@ -7,7 +7,7 @@ import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { readBody } from '@opencrane/models-decision-request';
 
-import type { PermitConsumer, Route } from './mcp-dispatch.types.ts';
+import type { Permit, PermitConsumer, Route } from './mcp-dispatch.types.ts';
 
 /** Only a gateway request carrying an issued permit can use this private path. */
 export const toolDispatchPrefix = '/dispatch/mcp/';
@@ -89,6 +89,15 @@ export function consumePermit(req: IncomingMessage, body: string, state: PermitC
     throw new Error('MCP credential headers refused');
   }
   return permit;
+}
+
+/** Refuse an expired permit or a client that disconnected before the send. */
+export function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
+  permit: Permit) {
+  if (permit.expiresAt <= Date.now() || performance.now() >= permit.accessDeadline ||
+      req.socket.destroyed || res.destroyed) {
+    throw new Error('MCP dispatch expired');
+  }
 }
 
 /** Resolve a remote tool before the access deadline. Local tools need no lookup. */
