@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { id, requestReferenceSchema } from '@opencrane/events-fields';
 
+import type { EventEnvelope } from './envelope.types.ts';
+
 /** Distinguish commands, background confirmations and permission decisions during replay. */
 export const EventSource = {
   /** Identify policy events written when a silo installs its built-in tools. */
@@ -33,6 +35,14 @@ export const PrincipalKind = {
 
 /** Identify the system worker allowed to record a personal assistant assignment. */
 export const computerLifecyclePrincipal = 'computer-lifecycle';
+
+/** Match the recorded Models worker identity. Callers must also check the stream and operation. */
+export function isModelsWorker(event: Pick<EventEnvelope, 'source' | 'principal'>): boolean
+{
+  return event.source === EventSource.Models &&
+    event.principal?.kind === PrincipalKind.System &&
+    event.principal.id === EventSource.Models;
+}
 
 const optionalId = id.optional();
 const principalKinds = Object.values(PrincipalKind);

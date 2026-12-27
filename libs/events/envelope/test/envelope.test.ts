@@ -2,15 +2,18 @@
 import { assert, describe, it } from 'vitest';
 import { z } from 'zod';
 
-import { correlationIdsSchema, eventEnvelopeSchema, principalSchema } from '../src/envelope.ts';
+import {
+  correlationIdsSchema, eventEnvelopeSchema, isModelsWorker, principalSchema,
+} from '../src/envelope.ts';
 
 const greeting = z.strictObject({ hello: z.string() });
 const greetingEnvelope = eventEnvelopeSchema(greeting);
+const human = 'human';
+const system = 'system';
 
 function checkEventEnvelope()
 {
   const memberJoined = 'member.joined';
-  const human = 'human';
   const validEnvelope = {
     id: 'evt_1',
     type: memberJoined,
@@ -136,3 +139,24 @@ function checksPrincipalChoices()
   assert.deepEqual(values, expected);
 }
 it('keeps the lower-case key used by existing event writers', checksPrincipalChoices);
+
+function checksModelsWorker()
+{
+  const source = 'models';
+  const worker = { id: source, kind: system } as const;
+  const otherWorker = { id: 'opencrane-ops', kind: system } as const;
+  const member = { id: source, kind: human } as const;
+  const records = [
+    { source, principal: worker, expected: true },
+    { source: 'opencrane-server', principal: worker, expected: false },
+    { source, principal: otherWorker, expected: false },
+    { source, principal: member, expected: false },
+    { source, principal: undefined, expected: false },
+  ];
+  for (const record of records)
+  {
+    const recognised = isModelsWorker(record);
+    assert.strictEqual(recognised, record.expected);
+  }
+}
+it('requires the Models source, system role and worker identity together', checksModelsWorker);

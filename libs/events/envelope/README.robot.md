@@ -32,6 +32,11 @@ colons. Each other identifier need only be a non-empty string.
 `EventSource` names Server, Ops, Models and the Computer bridge.
 Records from other writers still parse.
 
+Use `isModelsWorker` only for changes that require the Models worker.
+The source and principal id must both be `models`, and the principal kind
+must be `system`. The reader still checks the event type, silo, subject and
+the operation that the change belongs to. Matching the writer grants no permission.
+
 ## Computer reports
 
 The optional report records a Computer id, a positive sequence number and
