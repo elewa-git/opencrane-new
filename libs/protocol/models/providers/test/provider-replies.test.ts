@@ -43,16 +43,21 @@ function unrelatedReasons()
   }
 }
 
-/** Pin the names Web reads from the schema as well as the services and choices on the wire. */
+/** Pin the provider services and choice refusals that Web recognises. */
 function providerChoices()
 {
   const services = ['openai', 'anthropic'];
+  assert.deepEqual(providerRowSchema.shape.provider.options, services);
+  assert.deepEqual(providerChoiceRefusalSchema.options, choices);
+}
+
+/** Keep the model table's assistant and silo choices compatible with saved bindings. */
+function usageChoices()
+{
   const targets = { assistant: 'assistant', silo_default: 'silo_default' };
   const states = { active: 'active', paused: 'paused' };
-  assert.deepEqual(providerRowSchema.shape.provider.options, services);
   assert.deepEqual(modelBindingSchema.shape.kind.enum, targets);
   assert.deepEqual(modelBindingSchema.shape.state.enum, states);
-  assert.deepEqual(providerChoiceRefusalSchema.options, choices);
 }
 
 /** Preserve optional progress text, but never report an unsuccessful write as a saved change. */
@@ -77,5 +82,6 @@ function providerReceipt()
 
 it('recognises a missing price without adding it to the binding reasons', refusalReasons);
 it('never infers a specific cause from another refusal', unrelatedReasons);
-it('keeps the names of provider services, targets and states', providerChoices);
+it('keeps the names of provider services and choice refusals', providerChoices);
+it('keeps the names of model binding targets and states', usageChoices);
 it('requires a recorded change and checks the optional progress', providerReceipt);
