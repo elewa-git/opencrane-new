@@ -2,12 +2,11 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
 import type { Db } from '@opencrane/projections/db';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
+import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
@@ -39,7 +38,7 @@ function verifiedResult(result: Evidence) {
 }
 
 /** Send only from the live claim. Restart can recover private bytes, never send again. */
-export async function exchangePersonalOAuthRefresh(store: EventStore, binding: Binding,
+export async function exchangePersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {

@@ -23,6 +23,9 @@ export interface PersonalOAuthDependencies
   network?: RemoteNetwork;
 }
 
+/** Check saved access and append a conditional renewal under the existing store clock. */
+export type RenewalEvents = Pick<MembershipOptions['store'], 'readStream' | 'head' | 'clock' | 'append'>;
+
 /** Use the current membership and provider settings when renewing a selected account. */
 export interface PersonalOAuthRefreshOptions
   extends Pick<PersonalOAuthDependencies, 'db' | 'network'>
@@ -30,8 +33,8 @@ export interface PersonalOAuthRefreshOptions
   /** Retain the old token until expiry before retiring a renewed account’s previous generation. */
   custody: Pick<Store, 'readAttempt' | 'recover' | 'claimSend' | 'stage' | 'retire'
     | 'hasRefreshMaterial' | 'readRefreshMaterial' | 'readRevocationMaterial'>;
-  /** Read the selected account and current membership before renewing. */
-  store: MembershipOptions['store'];
+  /** Read the selection and membership, then record and confirm the renewal. */
+  store: RenewalEvents;
   /** Recheck permission for the selected tool server in the member’s installation. */
   binding: MembershipOptions['binding'];
   /** Load the provider settings that applied to the saved permission. */

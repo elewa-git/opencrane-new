@@ -13,6 +13,7 @@ import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 import type { StartGateway } from '@opencrane/models/gateway-types';
 import type { Db, Query } from '@opencrane/projections/db';
+import type { PersonalOAuthRefreshOptions } from '@opencrane/tools-accounts/options';
 
 /** Let the leader check freshness without giving it a client for remote tool servers. */
 interface CatalogueMonitor
@@ -44,7 +45,7 @@ export interface GatewayServices
   /** Prepare the private credential reader and optional renewal on a dedicated profile lock. */
   personalDispatchOptions: (
     database: Pick<Db, 'lock'>,
-    actor: Pick<BudgetActor, 'store'>,
+    actor: Pick<PersonalOAuthRefreshOptions, 'store'>,
     binding: Binding,
   ) => Promise<Pick<DispatchOptions, 'credentialDispatch'>>;
   /** Recover the current installation's receipts before accepting permits on private ports. */

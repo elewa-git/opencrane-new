@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   connectionRefreshStartedDataSchema,
@@ -24,6 +23,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { activeMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
+import type { RenewalEvents } from '../options.types.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
@@ -46,7 +46,7 @@ export function takePersonalOAuthRefreshClaim(raw: unknown): LiveClaim | undefin
 }
 
 /** Claim only a saved refresh attempt. Transport and staging are separate work. */
-export async function claimPersonalOAuthRefresh(store: EventStore, binding: Binding,
+export async function claimPersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
@@ -116,7 +116,7 @@ function refreshClaimEvent(siloId: string, prepared: Prepared, workerId: string,
 }
 
 /** Append once, then confirm this invocation's exact worker identity from saved history. */
-async function appendRefreshClaim(store: EventStore, event: EventEnvelope,
+async function appendRefreshClaim(store: RenewalEvents, event: EventEnvelope,
   checked: Awaited<ReturnType<typeof refreshAccess>>, checkAccess: () => Promise<void>) {
   const command = { event, expectedSequence: checked.categorySequence,
     expectedSubject: 'connection-*', historyChecked: true as const,
@@ -131,7 +131,7 @@ async function appendRefreshClaim(store: EventStore, event: EventEnvelope,
 }
 
 /** Start or join an internal attempt. Saving its reference grants no provider send or tool use. */
-export async function startPersonalOAuthRefresh(store: EventStore, binding: Binding,
+export async function startPersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
@@ -166,7 +166,7 @@ type Session = z.infer<typeof sessionSchema>;
 type Prepared = Awaited<ReturnType<typeof prepareRefresh>>;
 
 /** Match the request to the saved generation, service and tool policy. */
-export async function prepareRefresh(store: EventStore, binding: Binding, session: Session,
+export async function prepareRefresh(store: RenewalEvents, binding: Binding, session: Session,
   input: Input, loadConfiguration: OAuthConfigurationLoader) {
   const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
   const historyDeadline = performance.now() + 10_000;
@@ -242,7 +242,7 @@ async function checkPrivateRefresh(custody: Custody, prepared: Prepared, siloId:
 }
 
 /** Check the original member and tool permissions again before writing. */
-export async function refreshAccess(store: EventStore, binding: Binding, prepared: Prepared,
+export async function refreshAccess(store: RenewalEvents, binding: Binding, prepared: Prepared,
   loadConfiguration: OAuthConfigurationLoader, sequence = prepared.state.sequence) {
   const { input, subject, membership, configuration, server } = prepared;
   // Finish history and private reads before starting the original two-second access check.
@@ -268,7 +268,7 @@ export async function refreshAccess(store: EventStore, binding: Binding, prepare
 }
 
 /** Record the attempt only at the expected account position. */
-async function appendRefresh(store: EventStore, siloId: string, prepared: Prepared,
+async function appendRefresh(store: RenewalEvents, siloId: string, prepared: Prepared,
   checked: Awaited<ReturnType<typeof refreshAccess>>) {
   const { input, subject, activation, expectedSequence } = prepared;
   const attemptId = connectionOperationId(siloId, subject, `${input.changeRef}-refresh`);

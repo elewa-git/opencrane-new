@@ -2,7 +2,6 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionRefreshedDataSchema } from '@opencrane/events-connections/accounts';
 import {
@@ -13,7 +12,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
+import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
@@ -27,7 +26,7 @@ type Custody = PersonalOAuthRefreshOptions['custody'];
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;
 
 /** Save verified private material once. Recovery never grants a new provider send. */
-export async function savePersonalOAuthRefresh(store: EventStore, binding: Binding,
+export async function savePersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {
@@ -97,7 +96,7 @@ export async function savePersonalOAuthRefresh(store: EventStore, binding: Bindi
 }
 
 /** Record a verified renewal against the exact claimed attempt. */
-async function appendGeneration(store: EventStore, binding: Binding, custody: Custody,
+async function appendGeneration(store: RenewalEvents, binding: Binding, custody: Custody,
   evidence: Evidence, loadConfiguration: OAuthConfigurationLoader) {
   const { prepared, generation, resultStage, contents, expiresAt } = evidence;
   const operationId = connectionOperationId(binding.silo, prepared.subject,
