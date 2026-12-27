@@ -273,10 +273,11 @@ function refusesFixtureSourceOverride()
 
 test('checks size limits inside shared fixture workspaces', refusesFixtureSourceOverride);
 
-function tracksCustodyTest(previousFile, previousLimit, limit)
+function tracksModelTest(previousFile, previousLimit, limit, suite)
 {
   const list = 'scripts/lint-size-exceptions.json';
-  const file = 'tests/integration/models/credential-custody/test/connection-custody.test.ts';
+  const name = previousFile.split('/').at(-1);
+  const file = 'tests/integration/models/' + suite + '/test/' + name;
   const previous = { ...entry, file: previousFile, max: previousLimit };
   const current = { ...entry, file, max: limit };
   write(previousFile, override.replace('520', String(previousLimit)));
@@ -295,7 +296,7 @@ function tracksCustodyTest(previousFile, previousLimit, limit)
   write(file, override.replace('520', String(limit + 1)));
   json(list, [entry, { ...current, max: limit + 1 }]);
   expect(runCheck(revision).stderr).toContain(`rose from ${limit} to ${limit + 1}`);
-  const copy = file.replace('custody.test.ts', 'copy.test.ts');
+  const copy = file.replace('.test.ts', '-copy.test.ts');
   renameSync(join(repository, file), join(repository, copy));
   git('add', '--', file, copy);
   json(list, [entry, { ...current, file: copy }]);
@@ -303,7 +304,9 @@ function tracksCustodyTest(previousFile, previousLimit, limit)
 }
 
 test.each([
-  ['libs/models/test/connection-custody.test.ts', 6104, 4658],
-  ['libs/models/main/test/connection-custody.test.ts', 4658, 4658],
-  ['libs/models/main/test/connection-custody.test.ts', 4300, 4300],
-])('transfers only the reduced custody test limit from %s', tracksCustodyTest);
+  ['libs/models/test/connection-custody.test.ts', 6104, 4658, 'credential-custody'],
+  ['libs/models/main/test/connection-custody.test.ts', 4658, 4658, 'credential-custody'],
+  ['libs/models/main/test/connection-custody.test.ts', 4300, 4300, 'credential-custody'],
+  ['libs/models/test/mcp-dispatch.test.ts', 3622, 3622, 'mcp'],
+  ['libs/models/main/test/mcp-dispatch.test.ts', 3622, 3622, 'mcp'],
+])('transfers only the existing integration test limit from %s', tracksModelTest);
