@@ -6,7 +6,7 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
-import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
+import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 import {
   chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema, currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult,

@@ -162,7 +162,6 @@
     "jose": "6.2.12",
     "zod": "4.6.6",
     "@opencrane/auth": "0.1.0",
-    "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",

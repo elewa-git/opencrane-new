@@ -1,9 +1,8 @@
 /** @file Describe the session values used to check the personal assistant and plan. */
 
 import type { Signal } from '@angular/core';
-import {
-  chatGptPlanRefusalSchema, memoryAdmissionSchema, type ChatConversation,
-} from '@opencrane/protocol/chat';
+import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
+import { memoryAdmissionSchema, type ChatConversation } from '@opencrane/protocol/chat';
 import type { SessionDraftsStore } from '../drafts/session-drafts.store';
 import type { Turn } from '../turns/chat-state.types';
 

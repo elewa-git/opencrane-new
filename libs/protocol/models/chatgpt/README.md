@@ -87,5 +87,7 @@ The [test guide](test/README.md) describes the usage behaviour covered by tests.
 
 ## Where to read more
 
+[plan.ts](src/plan.ts) exports `chatGptPlanRefusalSchema`, `ChatGptPlanRefusal` and `chatGptPlanOfferIdSchema` at `@opencrane/protocol-models-chatgpt/plan`.
+
 - [Technical guide](README.robot.md) for exact fields and limits
 - [Source guide](src/README.md) for the layout of the code

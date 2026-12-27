@@ -19,8 +19,8 @@
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
-    "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
     "zod": "4.6.6"
   }
 }

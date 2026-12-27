@@ -13,7 +13,7 @@ import {
   messagePostedDataSchema,
 } from '@opencrane/events-conversations-turns/messages';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { chatGptPlanOfferIdSchema } from '@opencrane/protocol/chat';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol-models-chatgpt/plan';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
 const id = chatIdSchema;

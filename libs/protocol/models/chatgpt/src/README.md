@@ -4,9 +4,11 @@
 
 This folder holds the definitions that Server and Web share when they handle a linked ChatGPT plan.
 
-## Main file
+## Main files
 
-[chatgpt.ts](chatgpt.ts) is the only source file and the package's public entry point. It contains three groups of definitions.
+[plan.ts](plan.ts) exports `chatGptPlanRefusalSchema`, `ChatGptPlanRefusal` and `chatGptPlanOfferIdSchema` at `@opencrane/protocol-models-chatgpt/plan`.
+
+[chatgpt.ts](chatgpt.ts) is the package's main public entry point. It contains three groups of definitions.
 
 - **Commands** ask for status, start a link, disconnect an account or handle the sign-in callback.
 - **Usage** describes plan windows and manual resets, then removes figures that have expired.

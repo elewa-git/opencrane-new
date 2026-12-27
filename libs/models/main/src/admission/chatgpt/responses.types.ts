@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
+import type { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
 import type { AnswerField } from '../response-values.ts';
 import type { LocalCall, ModelRequest } from '../model-request.types.ts';

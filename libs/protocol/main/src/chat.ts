@@ -4,6 +4,8 @@ import { WelcomeRefusal } from '@opencrane/protocol-agents-welcome/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { memberRoleSchema } from '@opencrane/events-people-membership';
 import { chatGptAccountSchema, chatGptUsageSchema } from '@opencrane/protocol-models-chatgpt';
+import { chatGptPlanRefusalSchema, chatGptPlanOfferIdSchema }
+  from '@opencrane/protocol-models-chatgpt/plan';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
@@ -232,13 +234,6 @@ export const chatChangeSchema = z.object({
     content: z.enum(['current', 'applying']), iam: z.enum(['current', 'applying']),
   }).strict(),
 }).strict();
-export const chatGptPlanRefusalSchema = z.strictObject({
-  conversationId: chatIdSchema,
-  turnId: chatIdSchema,
-  reason: z.enum(['usage_limit', 'rate_limited', 'usage_unavailable', 'uncertain']),
-});
-export type ChatGptPlanRefusal = z.infer<typeof chatGptPlanRefusalSchema>;
-export const chatGptPlanOfferIdSchema = z.string().regex(/^[0-9a-f]{64}$/u);
 const planOffer = chatGptAccountSchema.extend({
   offerId: chatGptPlanOfferIdSchema,
   organisationLimitReached: z.boolean(),
@@ -264,7 +259,6 @@ export type ChatRow = z.infer<typeof chatRowSchema>;
 export function sessionSlug(text: string): string {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.slice(0, 4).join('-').slice(0, 24).replace(/-+$/, '') || 'personal-session';
 }
-
 
 export const chatParticipantCommandSchema = z.union([
   z.strictObject({ id: chatIdSchema, action: z.literal('add'),
