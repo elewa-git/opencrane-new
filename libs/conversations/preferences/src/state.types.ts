@@ -19,7 +19,10 @@ export type PreferenceJoin = Pick<ArchiveEvent, 'conversationId' | 'memberId' | 
 export type PreferenceCommand = z.output<typeof chatStateCommandSchema>;
 
 /** Require a message position and event ID when checking a read request. */
-export type ReadCommand = Extract<PreferenceCommand, { action: typeof DirectAction.Read }>;
+export type ReadCommand = Extract<PreferenceCommand, {
+  /** Choose only the read fields from the two validated preference commands. */
+  action: typeof DirectAction.Read;
+}>;
 
 /** Keep the last archive decision and its event position together. */
 export type ArchiveChoice = {
