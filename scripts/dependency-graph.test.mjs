@@ -915,6 +915,45 @@ function refusesCatalogueDecision()
 }
 test('prevents other services from issuing a catalogue decision', refusesCatalogueDecision);
 
+const catalogueAdapter = "import '../../apps/approver/src/permissions/catalogue.ts';";
+const approvalSource = 'apps/agent-gateway/src/discovery/';
+
+/** Use real service and launcher paths so another entry point cannot borrow the local grants. */
+function cataloguePageFiles()
+{
+  write('apps/approver/src/permissions/catalogue.ts', 'export const approve = 1;');
+  write('infra/dev-stack/private-gateway.ts', catalogueAdapter);
+  write(approvalSource + 'approval.ts', 'export const check = 1;');
+  write(approvalSource + 'install-worker.ts', "import './approval.ts';");
+  write(approvalSource + 'remote-catalogue-watch.ts', "import './approval.ts';");
+  const localTest = "import '../../src/discovery/approval.ts';";
+  write('apps/agent-gateway/test/discovery/approval.test.ts', localTest);
+}
+
+/** Keep the one local binding available while Gateway calls the shared client. */
+function allowsCataloguePage()
+{
+  cataloguePageFiles();
+  expect(ruleNames(['apps', 'infra'])).toEqual([]);
+}
+test('allows the private launcher and workers to check a catalogue page', allowsCataloguePage);
+
+/** Neither service may re-export these operations to other jobs or launchers. */
+function refusesCataloguePage()
+{
+  cataloguePageFiles();
+  write('apps/approver/src/main.ts', "export * from './permissions/catalogue.ts';");
+  write('infra/dev-stack/other.ts', catalogueAdapter);
+  write(approvalSource + 'copy.ts', "import './approval.ts';");
+  write(approvalSource + 'index.ts', "export * from './approval.ts';");
+  const adapter = 'catalogue-approval-only-in-private-launcher';
+  const client = 'catalogue-page-only-in-gateway-workers';
+  const violations = ruleNames(['apps', 'infra']);
+  violations.sort();
+  expect(violations).toEqual([adapter, adapter, client, client]);
+}
+test('refuses a catalogue page check through any other entry', refusesCataloguePage);
+
 const policySource = 'libs/tools/catalogue/src/policy/';
 const instanceSource = 'libs/tools/instances/main/src/';
 const directPolicy = "import './access-explanation.ts';";

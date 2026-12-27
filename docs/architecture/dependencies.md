@@ -250,6 +250,14 @@ in production. Gateway checks the [request and reply](../../libs/tools/catalogue
 and keeps the remote address and page cursor. A decision covers one catalogue
 read and gives no permission to run a tool.
 
+While Gateway and Approver share one private process, only the
+[launcher](../../infra/dev-stack/private-gateway.ts) may import the
+[Approver callback](../../apps/approver/src/permissions/catalogue.ts).
+The two Gateway workers share a [page check](../../apps/agent-gateway/src/discovery/approval.ts).
+When the services run in separate processes, replace this single local
+binding with the authenticated Approver entry. Keep the page check inside
+Gateway. Neither service needs to import the other service's source.
+
 Models and Conversations can check the facts recorded for a turn before
 a call. The recorded facts package cannot import either caller or another
 Memory package. Shared Memory may read recorded facts, but it cannot import

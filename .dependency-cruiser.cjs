@@ -237,6 +237,20 @@ const catalogueDecision = _restrictedEntry('catalogue-decision-only-in-approver'
     'libs/tools/catalogue-approval/test/decision.test.ts',
   ]);
 
+// The local private launcher supplies this operation while both services share a process.
+const localCatalogueApproval = _restrictedEntry('catalogue-approval-only-in-private-launcher',
+  'apps/approver/src/permissions/catalogue.ts', [
+    'infra/dev-stack/private-gateway.ts',
+  ]);
+
+// Only the workers that own the transport may ask for a page on the agent's behalf.
+const cataloguePageCheck = _restrictedEntry('catalogue-page-only-in-gateway-workers',
+  'apps/agent-gateway/src/discovery/approval.ts', [
+    'apps/agent-gateway/src/discovery/install-worker.ts',
+    'apps/agent-gateway/src/discovery/remote-catalogue-watch.ts',
+    'apps/agent-gateway/test/discovery/approval.test.ts',
+  ]);
+
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
@@ -416,6 +430,8 @@ module.exports = {
     registrationReview,
     catalogueTransport,
     catalogueDecision,
+    localCatalogueApproval,
+    cataloguePageCheck,
     approvalRequests,
     computerDestinations,
     destinationTypes,
