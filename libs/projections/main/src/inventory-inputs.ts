@@ -3,6 +3,7 @@
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
+import { conversationPreferenceStream } from '@opencrane/events-conversations/identity';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
@@ -28,7 +29,6 @@ type InventoryCategory = typeof categoryNames[keyof typeof categoryNames];
 export const inventoryCategories: string[] = Object.values(categoryNames);
 
 const participationCategory = 'participation';
-const chatStateCategory = 'chat-state';
 const membershipPrefix = 'team.member_';
 const grantPrefix = 'grant.';
 /** Distinguish a conversation history link from the latest position of an indexed stream. */
@@ -131,8 +131,8 @@ export async function applyInventoryInput(db: Query, table: string,
   event: EventEnvelope, position: number)
 {
   let category = event.subject.slice(0, event.subject.indexOf('-'));
-  if (event.subject.startsWith(`${chatStateCategory}-`)) {
-    category = chatStateCategory;
+  if (event.subject.startsWith(`${conversationPreferenceStream}-`)) {
+    category = conversationPreferenceStream;
   }
   // Count each saved subject once. Ordinary messages do not change this count.
   const inserted = await db.query<{ subject: string }>(`INSERT INTO ${table}

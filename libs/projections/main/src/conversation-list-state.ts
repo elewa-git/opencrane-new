@@ -1,3 +1,4 @@
+import { conversationPreferenceStream } from '@opencrane/events-conversations/identity';
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
@@ -19,7 +20,8 @@ export async function createConversationListState(db: Query) {
 
 export async function applyConversationPreference(db: Query, event: EventEnvelope,
   position: number): Promise<boolean> {
-  if (getEventDefinition(event.type)?.stream !== 'chat-state') return false;
+  if (getEventDefinition(event.type)?.stream !== conversationPreferenceStream)
+    return false;
   const commandId = event.commandId;
   if (!parseEventByType(event).success || !commandId) {
     throw new Error('Invalid conversation preference');

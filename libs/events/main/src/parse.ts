@@ -8,7 +8,8 @@ import { validChildRequest } from '@opencrane/events-conversations-children/requ
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { validSurveyEvent } from '@opencrane/events-agents-onboarding';
 import { validEgressRuleEvent } from '@opencrane/events-egress';
-import { validPreferenceIdentity } from '@opencrane/events-conversations/identity';
+import { conversationPreferenceStream, validPreferenceIdentity }
+  from '@opencrane/events-conversations/identity';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
@@ -117,7 +118,7 @@ function schemaFor(definition: NonNullable<ReturnType<typeof getEventDefinition>
   const mcpSchema = definition.stream === 'mcp'
     ? envelopeSchema.refine(validMcpIdentity)
     : envelopeSchema;
-  const checkedSchema = definition.stream === 'chat-state'
+  const checkedSchema = definition.stream === conversationPreferenceStream
     ? mcpSchema.refine(validPreferenceIdentity)
     : mcpSchema;
   let schema: z.ZodType<EventEnvelope> = checkedSchema;

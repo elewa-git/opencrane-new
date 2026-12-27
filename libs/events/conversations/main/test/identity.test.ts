@@ -1,7 +1,12 @@
 /** @file Check conversation subjects and the member who issued a preference command. */
 import { assert, test } from 'vitest';
 
-import { conversationEventId, validPreferenceIdentity } from '../src/conversation.ts';
+import {
+  conversationEventId,
+  conversationPreferenceStream,
+  conversationPreferenceSubject,
+  validPreferenceIdentity,
+} from '../src/conversation.ts';
 
 const participantAdded = 'participant.added';
 const participantRemoved = 'participant.removed';
@@ -80,3 +85,14 @@ function checksPreferenceOwner()
 }
 
 test('ties a preference to a command from its human owner', checksPreferenceOwner);
+
+/** Match both the event catalogue stream and the original subject used for member choices. */
+function checksPreferenceSubject()
+{
+  const savedStream = 'chat-state';
+  const savedSubject = 'chat-state-alice';
+  assert.equal(conversationPreferenceStream, savedStream);
+  assert.equal(conversationPreferenceSubject('alice'), savedSubject);
+}
+
+test('keeps the saved stream and subject of a member preference', checksPreferenceSubject);

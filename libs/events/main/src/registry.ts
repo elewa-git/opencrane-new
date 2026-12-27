@@ -2,6 +2,7 @@
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
+import { conversationPreferenceStream } from '@opencrane/events-conversations/identity';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { addonRequestEvents } from '@opencrane/events-tools-requests';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
@@ -184,13 +185,13 @@ export const eventRegistry: readonly EventDefinition[] = [
   // Conversations and agent activity
   event(
     ConversationEventType.ArchiveSet,
-    'chat-state',
+    conversationPreferenceStream,
     'A person set their archive choice.',
     conversationArchiveSetDataSchema,
     { conversationId: 'conv_1', memberId: 'mem_1', joinEventId: 'join_1', archived: true }),
   event(
     ConversationEventType.ReadAdvanced,
-    'chat-state',
+    conversationPreferenceStream,
     'A person advanced their read position.',
     conversationReadAdvancedDataSchema, { conversationId: 'conv_1', memberId: 'mem_1',
       joinEventId: 'join_1', throughPosition: 1, throughEventId: 'event_1' }),

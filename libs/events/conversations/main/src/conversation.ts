@@ -31,6 +31,15 @@ export function conversationEventId<Payload>(event: EventInput<Payload>): string
   return id;
 }
 
+/** Keep archive and read choices on the member’s own stream across all conversations. */
+export const conversationPreferenceStream = 'chat-state';
+
+/** Use the same subject to save, replay and check choices for the current member. */
+export function conversationPreferenceSubject(memberId: string): string
+{
+  return `${conversationPreferenceStream}-${memberId}`;
+}
+
 /** Require a command from the member who owns the saved preference. */
 export function validPreferenceIdentity<Payload>(event: EventInput<Payload>): boolean
 {
@@ -39,7 +48,7 @@ export function validPreferenceIdentity<Payload>(event: EventInput<Payload>): bo
     return false;
   }
   const memberId = owner.data.memberId;
-  return event.subject === `chat-state-${memberId}` &&
+  return event.subject === conversationPreferenceSubject(memberId) &&
     event.principal?.kind === human && event.principal.id === memberId &&
     event.commandId !== undefined;
 }

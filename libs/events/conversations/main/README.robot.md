@@ -26,7 +26,9 @@ to check the recorded ID against a current or earlier conversation subject.
 
 ## Preferences
 
-Import `validPreferenceIdentity` from `@opencrane/events-conversations/identity`.
+Use `conversationPreferenceStream` from `@opencrane/events-conversations/identity`
+for the registered `chat-state` stream. Use `conversationPreferenceSubject(memberId)`
+for a specific member and `validPreferenceIdentity` to check a saved command.
 [The subject checks](src/conversation.ts) require a command ID, a human writer
 matching `data.memberId` and the subject `chat-state-<memberId>`.
 [Membership](../membership/README.robot.md#preferences) checks the join,

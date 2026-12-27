@@ -31,7 +31,8 @@ flowchart LR
 - Reject identifiers that could change how the event log interprets a subject.
 - Name the changes that start, update and close a conversation.
 - Match a conversation ID to the stream that saved the event.
-- Match a preference command to the person whose archive or read setting it changes.
+- Name the stream for a member’s archive and read choices. Match a saved
+  command to the person whose setting it changes.
 
 ## Processes it handles
 
