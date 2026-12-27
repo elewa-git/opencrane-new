@@ -388,12 +388,9 @@ await eventStore.close();
 
 ## Personal connection list index
 
-`connectionProfiles` indexes valid personal `connection.created` records by silo,
-member, server and first saved position. Its table stores identifiers and a position,
-never profile payloads or custody references. The `mcp-catalogue` worker runs it
-alongside the catalogue projection. Readers compare its checkpoint with the latest
-connection event position and bind pages to its rebuild generation. Exact profile
-history remains the source of current status; replay cannot release credentials.
+The [profile index](../connections/profiles/README.robot.md) owns the
+`connection-profiles` checkpoint and the saved creation positions.
+The worker uses the query and projection interfaces in this package.
 
 ## Routine presence for member and provider reviews
 

@@ -9,7 +9,7 @@ import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { database } from '../../../../../libs/projections/main/test/database.ts';
 import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
 import { buildServer } from '../../../src/server.ts';

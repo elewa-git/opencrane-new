@@ -234,6 +234,7 @@
                 "@opencrane/ops",
                 "@opencrane/people",
                 "@opencrane/projections",
+                "@opencrane/projections-connections-profiles",
                 "@opencrane/projections-memory-installation",
                 "@opencrane/protocol",
                 "@opencrane/protocol-agents-onboarding",

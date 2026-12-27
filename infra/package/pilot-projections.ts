@@ -10,7 +10,7 @@ import { groups } from '@opencrane/projections/groups';
 import { providers } from '@opencrane/projections/providers';
 import { modelAccess } from '@opencrane/projections/model-access';
 import { egressPolicy } from '@opencrane/projections/egress-policy';
-import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { childRequests } from '@opencrane/projections/child-requests';
 import { addonRequests } from '@opencrane/projections/addon-requests';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';

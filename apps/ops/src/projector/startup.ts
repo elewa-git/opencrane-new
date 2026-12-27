@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { addonRequests } from '@opencrane/projections/addon-requests';
 import { childRequests } from '@opencrane/projections/child-requests';
-import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import type { Db } from '@opencrane/projections/db';
 import { egressPolicy } from '@opencrane/projections/egress-policy';
 import { groups } from '@opencrane/projections/groups';

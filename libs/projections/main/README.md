@@ -26,6 +26,10 @@ When rebuilding a tool policy, use the
 [Memory review](../memory/installation/README.md) to check the exact
 tool definitions supplied by this installation.
 
+During catalogue replay the same worker also runs the
+[personal profile index](../connections/profiles/README.md).
+The index has its own checkpoint and uses this package’s runner.
+
 Import each reader from the module that maintains its table. For example, use
 [`@opencrane/projections/members`](src/members.ts) for membership and
 [`@opencrane/projections/runner`](src/runner.ts) to apply changes. A reader can load

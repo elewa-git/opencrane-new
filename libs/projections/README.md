@@ -12,6 +12,9 @@ changes and records how far it has read.
 Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Its [main package](main/README.md) provides the table definitions, the worker
 that applies changes and the queries that read them.
+The [Connections folder](connections/README.md) holds the
+[profile index](connections/profiles/README.md). It lists each member's
+saved tool accounts in creation order.
 The [Memory folder](memory/README.md) contains the
 [installation review](memory/installation/README.md). It checks the review
 saved when the installation first made its own tools available.
@@ -24,14 +27,14 @@ current access before returning private data from a table.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.-> projections["libs/projections<br/>read table updates"]
-  server["apps/server<br/>member requests"] -.-> projections
-  models["libs/models<br/>model and spending checks"] -.-> projections
-  projections -.-> store["libs/event-store<br/>ordered event reads"]
-  store -->|reads saved changes| nats["NATS JetStream<br/>event log"]
-  projections -->|updates and reads tables| db["PostgreSQL<br/>content and progress"]
-  projections -.-> review["Memory installation review"]
-  projections -.-> events["libs/events<br/>record definitions"]
+  log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
+  ops -.->|run updates| main["Main projections"]
+  ops -.->|run profile index| profiles["Connection profiles"]
+  main -.->|check built-in tools| review["Memory installation review"]
+  main -->|tables and progress| db["PostgreSQL"]
+  profiles -->|identifiers and positions| db
+  db -->|read tables| server["Server and Models"]
+  db -->|page of identifiers| tools["Tool accounts"]
 ```
 
 ## What it is responsible for

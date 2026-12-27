@@ -14,7 +14,6 @@
     "./child-requests": "./src/child-requests.ts",
     "./computer-chat-state": "./src/computer-chat-state.ts",
     "./computers": "./src/computers.ts",
-    "./connection-profiles": "./src/connection-profiles.ts",
     "./conversation-list": "./src/conversation-list.ts",
     "./conversations": "./src/conversations.ts",
     "./db": "./src/db.ts",

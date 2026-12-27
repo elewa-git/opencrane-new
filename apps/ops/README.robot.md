@@ -318,7 +318,9 @@ restart and SIGKILL after creation before the delivery can acknowledge completio
 
 `npm run worker -w apps/ops -- members`, `-- mcp-catalogue` and `-- computers` run the
 projections continuously with projection-reader NATS credentials and `DATABASE_URL`.
-The `mcp-catalogue` worker also builds `connectionProfiles`. It creates the table with
+The `mcp-catalogue` worker also builds the
+[profile index](../../libs/projections/connections/profiles/README.robot.md).
+It creates the table with
 the shared setup lock and catches up its own checkpoint before starting another pass.
 
 `createLiveProjectionRunner` wraps only reads from the event log. If the store is
