@@ -1,29 +1,20 @@
-import type { PersonalCredentialDispatch } from './credential-release.types.ts';
+/** @file Check the personal tool and selected account before the turn's final access check. */
+import type { PersonalCallRequest, PersonalToolRequest } from './credential-release.types.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
-import type { OAuthConfigurationLoader, PersonalToolContext }
+import type { PersonalToolContext }
   from '@opencrane/tools-credentials-selection/types';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
-
-/** Bind one verified choice to the authenticated requester before the short access check. */
-export interface PersonalToolRequest {
-  assistantId: string;
-  toolName: string;
-  loadConfiguration: OAuthConfigurationLoader;
-  boundSelection: { profileId: string; selectionRevision: number };
-  serverRows?: StoredEvent[];
-}
 
 export async function personalToolContext(store: EventStore, binding: Binding,
   requesterId: string, serverId: string,
@@ -79,13 +70,6 @@ export async function personalToolContext(store: EventStore, binding: Binding,
 
 async function readServerRows(store: EventStore, silo: string, serverId: string, deadline: number) {
   return history(store, `mcp-${serverId}`, silo, deadline);
-}
-
-export interface PersonalCallRequest {
-  credentials: PersonalCredentialDispatch | undefined;
-  assistantId: string;
-  url: string | undefined;
-  body: string;
 }
 
 /** Prepare personal account history before the decision's short access check starts. */

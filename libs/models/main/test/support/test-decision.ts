@@ -10,7 +10,7 @@ import { settlementReceiver } from '@opencrane/budgets-writer/settlement';
 import { createLogger } from '@opencrane/observability';
 
 import type {
-  DecisionHandlerOptions, DecisionServiceIdentity,
+  DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions,
 } from '../../src/admission/decision-listener.types.ts';
 import type { BudgetActor } from '../../src/budgets/actor.ts';
 import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-commands.ts';
@@ -20,7 +20,11 @@ import type { send } from './model-request.ts';
 import { testSpending } from './spending.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
-type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
+type TestOptions = Pick<Partial<DecisionHandlerOptions>, 'providers' | 'logger' | 'egress'> & {
+  dispatchOptions?: DispatchOptions | undefined;
+  port?: number;
+  budgetPort?: number;
+};
 
 /** Keep both addresses only when a restarting caller still has clients for them. */
 export function restartPorts(decisionUrl: string, budgetUrl: string)

@@ -100,6 +100,41 @@ export interface PersonalCredentialDispatch
   loadConfiguration: OAuthConfigurationLoader;
 }
 
+/** Check the selected account without giving Approver the profile lock or private credentials. */
+export type PersonalPreparation = Pick<PersonalCredentialDispatch,
+  'loadConfiguration' | 'preparePersonalOAuth'>;
+
+/** Resolve only the operations installed for this permission request. */
+export type ReadPersonalPreparation = () => PersonalPreparation | undefined;
+
+/** Bind one verified choice to the authenticated requester before the short access check. */
+export interface PersonalToolRequest
+{
+  /** Check this assistant against the member's recorded consent. */
+  assistantId: string;
+  /** Require the selected account to cover this exact tool. */
+  toolName: string;
+  /** Load the operator's public OAuth settings for the selected server. */
+  loadConfiguration: OAuthConfigurationLoader;
+  /** Keep the profile and selection revision that the turn authorised. */
+  boundSelection: { profileId: string; selectionRevision: number };
+  /** Reuse the server events read before renewal when the caller has them. */
+  serverRows?: StoredEvent[];
+}
+
+/** Check a personal account against the caller and tool on this turn. */
+export interface PersonalCallRequest
+{
+  /** Refuse a personal call when Gateway has no account preparation service. */
+  credentials: PersonalPreparation | undefined;
+  /** Verify this assistant still has permission to use the selected account. */
+  assistantId: string;
+  /** Identify the requested registration from the authorisation route. */
+  url: string | undefined;
+  /** Check the tool named in these original request bytes. */
+  body: string;
+}
+
 /** Bind a single credential delivery to the approved request and its remaining lifetime. */
 export interface PersonalCredentialRequest
 {

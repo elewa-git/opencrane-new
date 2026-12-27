@@ -5,6 +5,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.types.ts';
+import type { ReadPersonalPreparation } from '../credential-release.types.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';
@@ -38,6 +39,8 @@ export interface ToolListener
   url: string;
   /** Supply only the permit operations to the permission handler. */
   permits: ToolPermitIssuer;
+  /** Check a personal account before issuing a permit when Gateway supports it. */
+  personalPreparation?: ReadPersonalPreparation | undefined;
   /** Stop accepting calls and disconnect requests that have not finished. */
   close: () => Promise<void>;
 }
@@ -58,6 +61,8 @@ export interface DecisionHandlerOptions
   permits?: ToolPermitIssuer | undefined;
   providers?: ProviderVerificationOptions | undefined;
   dispatchOptions?: DispatchOptions | undefined;
+  /** Check sign-in metadata and request renewal without reading a tool credential. */
+  personalPreparation?: ReadPersonalPreparation | undefined;
   egress?: EgressRelayRegistry | undefined;
   logger: Pick<Logger, 'warn'>;
 }
