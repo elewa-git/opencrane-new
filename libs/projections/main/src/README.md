@@ -11,7 +11,8 @@ change history.
 ## Main files
 
 - [Tool policy](tool-policy.ts) uses the [Memory installation review](../../memory/installation/README.md) while replaying the saved tool list.
-
+- [Catalogue columns](mcp-catalogue.types.ts) describe the rows [PostgreSQL](pg.ts) returns
+  to the [tool register](mcp-catalogue.ts).
 - [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.
 - [`memory-keys.ts`](memory-keys.ts) checks the storage size and manages the key for each revision.
 - [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.

@@ -13,6 +13,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import type { SharedStateKind } from '@opencrane/protocol-status/types';
+import type { McpCatalogueRow } from './mcp-catalogue.types.ts';
 import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
@@ -107,7 +108,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       const data: unknown = getEventDefinition(event.type)?.dataSchema.parse(event.data);
       const serverId = field(data, 'serverId');
       if (event.subject !== `mcp-${serverId}`) throw new Error('MCP subject mismatch');
-      const existing = await db.query(
+      const existing = await db.query<Pick<McpCatalogueRow, 'server_id' | 'policy'>>(
         `SELECT server_id, policy FROM ${tables.catalogue} WHERE silo = $1 AND server_id = $2`,
         [event.silo, serverId]);
       const savedPolicy = existing.rows[0]?.['policy'];
@@ -153,19 +154,6 @@ function catalogueLifecycle(type: string, published: boolean)
 
 export const mcpCatalogue = mcpCatalogueProjection('mcp catalogue', live);
 export const replayMcpCatalogue = mcpCatalogueProjection('mcp catalogue-replay', replayMcpCatalogueTables);
-
-export interface McpCatalogueRow extends Record<string, unknown> {
-  server_id: string;
-  source_kind: ToolServerSource;
-  locator: string;
-  catalogue_ref: string | null;
-  server_name: string | null;
-  server_version: string | null;
-  tool_count: number | null;
-  lifecycle: string;
-  changed_at: string;
-  modes: SavedToolMode[] | null;
-}
 
 function words(serverId: string): string {
   const value = serverId.replace(/^mcp[-_]/u, '').replaceAll(/[-_]+/gu, ' ');

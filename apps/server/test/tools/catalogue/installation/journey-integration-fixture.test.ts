@@ -12,8 +12,9 @@ import { mcpCatalogueCheckedDataSchema } from '@opencrane/events-tools-catalogue
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import {
-  mapMcpCatalogueRows, mcpCatalogue, type McpCatalogueRow,
+  mapMcpCatalogueRows, mcpCatalogue,
 } from '@opencrane/projections/mcp-catalogue';
+import type { McpCatalogueRow } from '@opencrane/projections/mcp-catalogue.types';
 import { pgDb } from '@opencrane/projections/postgres';
 import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';
 

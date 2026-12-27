@@ -218,6 +218,8 @@ the server quarantined for review. A rejected remote server shows Needs input fo
 for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
 [register rows](../../protocol/tools/register/README.robot.md) with
 [shared status names](../../protocol/status/README.robot.md).
+Import `McpCatalogueRow` from `@opencrane/projections/mcp-catalogue.types`.
+The register checks the policy JSON against `toolPolicySchema` before reading its tools.
 It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)
 as available for requests. It uses the saved mode rows when the policy has no
 tools and caps the count at the total reported by the server. Both tables can be

@@ -27,6 +27,7 @@
     "./inventory-inputs": "./src/inventory-inputs.ts",
     "./keys": "./src/keys.ts",
     "./mcp-catalogue": "./src/mcp-catalogue.ts",
+    "./mcp-catalogue.types": "./src/mcp-catalogue.types.ts",
     "./mcp-instances": "./src/mcp-instances.ts",
     "./member-key-custody": "./src/member-key-custody.ts",
     "./members": "./src/members.ts",
