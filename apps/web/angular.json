@@ -301,6 +301,7 @@
                 "@opencrane/protocol-tools-requests",
                 "@opencrane/secrets",
                 "@opencrane/secrets-certificates",
+                "@opencrane/secrets-files",
                 "@opencrane/secrets-onboarding",
                 "@opencrane/server",
                 "@opencrane/test-events-budgets",

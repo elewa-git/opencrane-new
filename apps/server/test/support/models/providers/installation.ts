@@ -17,7 +17,7 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';
-import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';

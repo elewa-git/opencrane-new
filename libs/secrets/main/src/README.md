@@ -9,7 +9,7 @@ who has access and saves the event that names the active copy.
 
 ## Main files
 
-- [Provider keys](custody/provider-secrets.ts) stores a key under its private reference.
+- [Private files](../../files/README.md) stores encrypted grants and recovery records.
 - [Connection settings](custody/connection-custody-file.ts) opens the configured credential store.
 - [Credential storage](custody/README.md) covers private files, Kubernetes and recovery.
 

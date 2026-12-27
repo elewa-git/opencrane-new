@@ -2,7 +2,7 @@
 
 ## Public modules
 
-Server and Ops load private settings with `connectionCustodyFromFile` from
+Server, Agent Gateway and Ops load private settings with `connectionCustodyFromFile` from
 [`@opencrane/secrets/connection-custody-file`](src/custody/connection-custody-file.ts).
 Use `@opencrane/secrets/connection-custody` to work with the configured store.
 Import the types for pending changes from `@opencrane/secrets/connection-custody-stage`.
@@ -35,13 +35,8 @@ must share the same store instance.
 
 ## Private files
 
-Import `providerSecrets` from `@opencrane/secrets/provider-secrets`.
-`providerSecrets(directory)` accepts a reference of the form
-`secret:provider-` followed by 64 lower-case hexadecimal characters. Create
-the directory with mode `0700` and temporary files with mode `0600`.
-Link the completed file to its final name. If the destination already exists,
-preserve it without comparing the stored key. The caller supplies a directory
-on a filesystem that supports hard links.
+The grant store and connection journal use [private files](../files/README.robot.md).
+Their callers choose separate directories and keep the references out of public replies.
 
 ## Connection credentials
 

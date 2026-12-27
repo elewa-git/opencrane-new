@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
-import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';

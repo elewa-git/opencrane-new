@@ -586,6 +586,7 @@
           "name": "Credential custody",
           "paths": [
             "libs/secrets/main/src/custody/",
+            "libs/secrets/files/src/",
             "libs/secrets/certificates/src/",
             "libs/secrets/onboarding/src/"
           ]

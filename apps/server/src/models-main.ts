@@ -26,7 +26,7 @@ import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';
-import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';

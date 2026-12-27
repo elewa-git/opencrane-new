@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { z } from 'zod';
-import { providerSecrets } from './provider-secrets.ts';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 
 const missingFile = z.object({ code: z.literal('ENOENT') });
 const identitySchema = z.object({ reference: z.string(), uid: z.string(),

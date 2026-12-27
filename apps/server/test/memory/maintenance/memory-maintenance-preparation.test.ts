@@ -17,7 +17,7 @@ import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
-import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

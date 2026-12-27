@@ -13,7 +13,7 @@ import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { seedOwnership } from '@opencrane/people/ownership/state';
-import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';

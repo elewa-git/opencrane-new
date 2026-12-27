@@ -12,7 +12,8 @@ without seeing the key in the event history.
 [Secrets](../../docs/architecture/areas.md#secrets) provides storage inside
 the processes that handle connections. The [provider routes](../../apps/server/src/providers/routes.ts)
 accept a key. [Models](../models/README.md) checks whether a request may
-use it. The [main package](main/README.md) stores private material and
+use it. [Private files](files/README.md) publishes each provider key once.
+The [main package](main/README.md) stores connection credentials and
 helps callers detect copies in responses. The optional
 [onboarding key worker](onboarding/README.md) checks current
 membership before preparing an onboarding key.
@@ -31,7 +32,9 @@ flowchart LR
   ops -.->|handle a join| onboarding["Onboarding keys"]
   onboarding -->|check current membership| people["People"]
   onboarding -->|prepare an onboarding key| files
-  secrets -->|saves keys, grants and journal| files["Private files<br/>local storage"]
+  callers -.->|provider keys| storage["libs/secrets/files"]
+  secrets -.->|grants and journal| storage
+  storage -->|publish once| files["Private files<br/>local storage"]
   secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
 ```
 
@@ -58,12 +61,12 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [provider key tests](main/test/provider-secrets.test.ts)
+Run from the repository root. The [provider key tests](files/test/provider-secrets.test.ts)
 use temporary directories and need no provider account.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/secrets
-nice -n 10 npx vitest run libs/secrets/main/test/provider-secrets.test.ts
+nice -n 10 npx vitest run libs/secrets/files/test/provider-secrets.test.ts
 ```
 
 Check a reply for an accidental copy using harmless sample text. The result

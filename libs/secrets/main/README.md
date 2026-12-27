@@ -2,21 +2,22 @@
 
 ## What this is
 
-Store provider keys and connection credentials for OpenCrane.
-An admin can save a model provider key. A member can connect a personal account
+Keep personal grants and connection credentials private during use and recovery.
+A member can connect a personal account
 for an assistant to use. The saved event names the private copy, so someone
 reading the event history cannot recover the key from it.
 
 ## Where it fits
 
 The [Secrets domain](../README.md) keeps credentials private.
-This package runs inside its callers. The [server](../../../apps/server/src/main.ts)
-sets up storage when it starts. The [models process](../../../apps/server/src/models-main.ts)
-uses keys for authorised requests. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
+This package runs inside its callers. [Server](../../../apps/server/src/main.ts)
+sets up storage when it starts. [Agent Gateway](../../../apps/agent-gateway/src/credentials/README.md)
+uses a connection credential for an authorised tool call. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
 jobs after a connection changes. The [onboarding key worker](../onboarding/README.md)
 handles membership changes separately.
 
-Provider keys and encrypted personal ChatGPT grants live in private files. Connection credentials live in Kubernetes
+Encrypted personal ChatGPT grants live in [private files](../files/README.md).
+Connection credentials live in Kubernetes
 Secrets, one object for each version. A local journal records which object a
 request created. PostgreSQL supplies a lock so two workers cannot change the same
 profile at once. The caller records business changes in NATS JetStream.
@@ -24,16 +25,15 @@ profile at once. The caller records business changes in NATS JetStream.
 ```mermaid
 flowchart LR
   server["apps/server and libs/tools<br/>account requests"] -.-> secrets["libs/secrets/main<br/>credential storage"]
-  models["libs/models<br/>authorised calls"] -.-> secrets
+  gateway["Agent Gateway<br/>approved tool calls"] -.-> secrets
   ops["apps/ops<br/>connection cleanup"] -.-> secrets
-  secrets -->|stores keys and grants| disk["Private files<br/>keys and journal"]
+  secrets -.->|grants and journal| disk["libs/secrets/files<br/>private storage"]
   secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
 ```
 
 ## What it is responsible for
 
-- Keep the first complete provider key saved for each reference.
 - Keep each personal ChatGPT grant with its registered client and member.
 - Check a saved grant before replacing it so a late renewal cannot undo a disconnect.
 - Match a connection credential to the operation that created it.
@@ -43,15 +43,11 @@ flowchart LR
 
 ## Processes it handles
 
-1. **An admin saves a key.** The [provider route](../../../apps/server/src/providers/routes.ts)
-   checks access and asks Secrets to store the key. Models records the reference
-   in `provider.key_saved`. If the response is lost, the server checks saved
-   history before removing any file.
-2. **A member connects a tool.** [Tools](../../tools/credentials/personal/src/personal-key-save.ts)
+1. **A member connects a tool.** [Tools](../../tools/credentials/personal/src/personal-key-save.ts)
    checks the member's access and asks Secrets to store a private copy.
    [The connection command](../../models/main/src/bearer-connections.ts) records which
    version is active. A stored copy alone grants no access.
-3. **The member disconnects.** A [cleanup job](../../tools/accounts/src/connection-cleanup.ts)
+2. **The member disconnects.** A [cleanup job](../../tools/accounts/src/connection-cleanup.ts)
    checks the saved revocation and requests removal of the old copy. If Kubernetes
    still returns that object, removal remains unconfirmed.
 

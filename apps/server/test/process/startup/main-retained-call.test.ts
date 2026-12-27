@@ -41,7 +41,7 @@ async function peopleModule(
 
 /** Preserve the module's other exports without opening a provider secret store. */
 async function secretsModule(
-  importOriginal: () => Promise<typeof import('@opencrane/secrets/provider-secrets')>,
+  importOriginal: () => Promise<typeof import('@opencrane/secrets-files/provider-secrets')>,
 )
 {
   const secrets = await importOriginal();
@@ -203,7 +203,7 @@ function shutdownModule()
 
 vi.mock('@opencrane/auth/config', authModule);
 vi.mock('@opencrane/people/ownership/state', peopleModule);
-vi.mock('@opencrane/secrets/provider-secrets', secretsModule);
+vi.mock('@opencrane/secrets-files/provider-secrets', secretsModule);
 vi.mock('@opencrane/secrets/connection-custody-file', custodyModule);
 vi.mock('@opencrane/tools-credentials-verification/client', verificationModule);
 vi.mock('@opencrane/observability', loggingModule);

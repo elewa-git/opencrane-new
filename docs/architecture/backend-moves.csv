@@ -469,7 +469,7 @@ libs/models/src/provider-drain.ts,Group,libs/models/main/src/admission/providers
 libs/models/src/provider-gateway.ts,Split,libs/models/main/src/admission/providers/ + libs/isolation/main/src/network/,Models and spending / Call admission + Isolation / Network enforcement,0,Separate the provider route description from gateway configuration.
 libs/models/src/provider-retirement-preview.ts,Group,libs/models/main/src/selection/providers/,Models and spending / Model selection,1,"Provider catalogue, model binding and retirement decisions stay with Models."
 libs/models/src/provider-routine-presence.ts,Move,libs/projections/main/src/,Record / Projection and replay,0,Share the provider usage fact with member inventory and Models.
-libs/models/src/provider-secrets.ts,Move,libs/secrets/main/src/custody/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
+libs/models/src/provider-secrets.ts,Move,libs/secrets/files/src/,Secrets / Credential custody,0,Preserve behaviour. Review the access checks separately.
 libs/models/src/provider-switch-on.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,0,"Handle provider readiness, switching, verification and per-turn admission."
 libs/models/src/provider-turns.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,0,Determine provider readiness and payment options for a turn.
 libs/models/src/provider-verification.ts,Group,libs/models/main/src/admission/providers/,Models and spending / Call admission,4,"Handle provider readiness, switching, verification and per-turn admission."

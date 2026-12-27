@@ -1,0 +1,25 @@
+# Private file contract
+
+## Private files
+
+Import `providerSecrets` from `@opencrane/secrets-files/provider-secrets`.
+`providerSecrets(directory)` accepts a reference of the form
+`secret:provider-` followed by 64 lower-case hexadecimal characters. Create
+the directory with mode `0700` and temporary files with mode `0600`.
+Link the completed file to its final name. If the destination already exists,
+preserve it without comparing the stored key. The caller supplies a directory
+on a filesystem that supports hard links.
+
+## Ownership and removal
+
+Callers choose the directory and reference. A successful save can also mean
+another writer published that reference first. Never treat a saved file as proof
+that an event was accepted. The caller must check saved history before removal.
+Use `read` with the same reference and `remove` to unlink it. A second removal
+succeeds without recreating the directory.
+
+## Verification
+
+The [tests](test/provider-secrets.test.ts) use temporary directories. One case
+retries after the first write. The other verifies a complete retry can publish
+before an earlier writer finishes.

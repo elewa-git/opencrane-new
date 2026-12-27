@@ -35,7 +35,7 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
-import type { ProviderSecrets } from '@opencrane/secrets/provider-secrets';
+import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 
 import type { MaintenanceAdmission } from './maintenance-root.types.ts';

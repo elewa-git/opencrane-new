@@ -4,14 +4,14 @@ Keep the right private copy when a save or removal is interrupted.
 
 ## What it is responsible for
 
-Store a complete provider key or one version of a connection credential.
+Store an encrypted grant or one version of a connection credential.
 After a lost reply, check the identity of the saved copy before acting on it.
 Two copies with the same contents can belong to different requests.
 
 ## Main files
 
 - [Personal ChatGPT grants](chatgpt/README.md) stores each member’s encrypted grant.
-- [provider-secrets.ts](provider-secrets.ts) publishes a complete file without replacing an earlier key.
+- [Private files](../../../files/README.md) publishes grants and journal entries once.
 - [connection-custody-file.ts](connection-custody-file.ts) loads the private settings.
 - [connection-custody.ts](connection-custody.ts) creates and checks Kubernetes Secrets.
 - [connection-stage-journal.ts](connection-stage-journal.ts) records the object identity for recovery.
