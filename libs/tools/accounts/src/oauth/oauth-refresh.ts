@@ -24,6 +24,7 @@ import { activeMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { RenewalEvents } from '../options.types.ts';
+import type { RenewalSession } from './personal-oauth-context.types.ts';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
@@ -33,10 +34,15 @@ export const refreshInput = inputSchema.extend({ expectedSequence: z.int().posit
   expectedGeneration: z.int().positive() });
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'hasRefreshMaterial'>;
 type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };
+/** A copied receipt may contain only some fields. Only the original object has authority. */
+type ClaimCandidate = Partial<LiveClaim>;
+type StartReceipt = Awaited<ReturnType<typeof startPersonalOAuthRefresh>>;
 const liveClaims = new WeakMap<object, LiveClaim>();
 
 /** Consume only the original live claim. A copied receipt or replay grants no send. */
-export function takePersonalOAuthRefreshClaim(raw: unknown): LiveClaim | undefined {
+export function takePersonalOAuthRefreshClaim(
+  raw: ClaimCandidate | StartReceipt | undefined,
+): LiveClaim | undefined {
   if (typeof raw !== 'object' || raw === null) {
     return undefined;
   }
@@ -47,7 +53,7 @@ export function takePersonalOAuthRefreshClaim(raw: unknown): LiveClaim | undefin
 
 /** Claim only a saved refresh attempt. Transport and staging are separate work. */
 export async function claimPersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
-  rawSession: unknown, custody: Custody, raw: unknown,
+  rawSession: RenewalSession, custody: Custody, raw: Input,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
@@ -132,7 +138,7 @@ async function appendRefreshClaim(store: RenewalEvents, event: EventEnvelope,
 
 /** Start or join an internal attempt. Saving its reference grants no provider send or tool use. */
 export async function startPersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
-  rawSession: unknown, custody: Custody, raw: unknown,
+  rawSession: RenewalSession, custody: Custody, raw: Input,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);

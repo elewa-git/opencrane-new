@@ -7,6 +7,7 @@ import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-conn
 import type { Db } from '@opencrane/projections/db';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
+import type { RenewalSession } from './personal-oauth-context.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
@@ -14,9 +15,12 @@ import { oauthProviderTransport } from './oauth-exchange.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { prepareRefresh, refreshAccess, refreshInput,
   takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
+import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
+type Input = z.input<typeof refreshInput>;
+type ClaimReceipt = Awaited<ReturnType<typeof claimPersonalOAuthRefresh>>;
 type Custody = Pick<PersonalOAuthRefreshOptions['custody'],
   'readAttempt' | 'recover' | 'claimSend' | 'stage' | 'readRefreshMaterial'>;
 type Evidence = { prepared: Awaited<ReturnType<typeof prepareRefresh>>;
@@ -39,9 +43,9 @@ function verifiedResult(result: Evidence) {
 
 /** Send only from the live claim. Restart can recover private bytes, never send again. */
 export async function exchangePersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
-  rawSession: unknown, custody: Custody, raw: unknown,
+  rawSession: RenewalSession, custody: Custody, raw: Input,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
-  liveClaim?: unknown, network: RemoteNetwork = {}) {
+  liveClaim?: ClaimReceipt, network: RemoteNetwork = {}) {
   const live = takePersonalOAuthRefreshClaim(liveClaim);
   try {
     const session = sessionSchema.parse(rawSession);

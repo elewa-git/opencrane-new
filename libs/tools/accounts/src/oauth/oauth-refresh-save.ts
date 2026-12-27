@@ -1,6 +1,7 @@
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
+import type { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionRefreshedDataSchema } from '@opencrane/events-connections/accounts';
@@ -13,23 +14,27 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '../options.types.ts';
+import type { RenewalSession } from './personal-oauth-context.types.ts';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
+import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
+type Input = z.input<typeof refreshInput>;
+type ClaimReceipt = Awaited<ReturnType<typeof claimPersonalOAuthRefresh>>;
 type Custody = PersonalOAuthRefreshOptions['custody'];
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;
 
 /** Save verified private material once. Recovery never grants a new provider send. */
 export async function savePersonalOAuthRefresh(store: RenewalEvents, binding: Binding,
-  rawSession: unknown, custody: Custody, raw: unknown,
+  rawSession: RenewalSession, custody: Custody, raw: Input,
   loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
-  liveClaim?: unknown, network: RemoteNetwork = {}) {
+  liveClaim?: ClaimReceipt, network: RemoteNetwork = {}) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = refreshInput.parse(raw);

@@ -3700,7 +3700,7 @@ async function refreshFixture(mode = 'valid') {
     expectedSequence: rows[2]!.sequence, expectedGeneration: 1 };
   const dueAt = generation.activation.account.expiresAt - 30_000;
   vi.spyOn(Date, 'now').mockReturnValue(dueAt);
-  async function start(raw: unknown = input, session: unknown = test.session, restart = false) {
+  async function start(raw = input, session = test.session, restart = false) {
     const { startPersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
     const custody = restart ? test.store.restart() : test.custody;
     return startPersonalOAuthRefresh(events.store, consentBinding, session, custody,
@@ -3935,7 +3935,7 @@ it.each(['slow', 'legacy', 'bearer', 'old-oauth'])(
   'checks OAuth refresh with %s profile history before its short access check', checksRefreshHistory);
 
 async function claimRefresh(test: Awaited<ReturnType<typeof refreshFixture>>,
-  input: unknown = test.input, session: unknown = test.session, restart = false,
+  input = test.input, session = test.session, restart = false,
   db: Pick<Db, 'lock'> = pgDb(storage.queue)) {
   const { claimPersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
@@ -4175,7 +4175,7 @@ it('retains refresh claims without rereading consent and refuses altered replay 
   checksRefreshClaimReplay);
 
 async function sendRefresh(test: Awaited<ReturnType<typeof refreshFixture>>,
-  live?: unknown, restart = false, network = test.providerFixture.network) {
+  live?: Awaited<ReturnType<typeof claimRefresh>>, restart = false, network = test.providerFixture.network) {
   const { exchangePersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
   return exchangePersonalOAuthRefresh(events.store, consentBinding, test.session, custody,
@@ -4346,7 +4346,7 @@ it.each(['generation-uid', 'generation-version', 'result-uid', 'result-version',
   'claim-expired', 'result-expired'])(
   'refuses a claimed refresh with changed %s', refusesChangedRefreshCustody);
 
-async function saveRefresh(test: Awaited<ReturnType<typeof refreshFixture>>, live?: unknown,
+async function saveRefresh(test: Awaited<ReturnType<typeof refreshFixture>>, live?: Awaited<ReturnType<typeof claimRefresh>>,
   restart = false) {
   const { savePersonalOAuthRefresh } = await import('@opencrane/tools-accounts/testing/renewal');
   const custody = restart ? test.store.restart() : test.custody;
