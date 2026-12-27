@@ -10,7 +10,8 @@ Compare the names in Protocol with the exact words used in a link.
 
 [Section examples](conversation-section.test.ts) keep the two link values independent.
 [Query examples](conversation-list-query.test.ts) check defaults, limits, rejected fields
-and how each section matches an archive choice.
+and how each section matches an archive choice. They also pin the command
+names and check the joins, positions and fields accepted for a change.
 
 ## How it connects
 

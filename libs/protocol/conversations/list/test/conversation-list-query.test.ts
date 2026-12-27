@@ -1,6 +1,7 @@
-/** @file Protect saved search links and the limits Server applies before loading a page. */
+/** @file Check list requests and the changes a member can submit for the current join. */
 import { assert, it } from 'vitest';
 
+import { chatStateCommandSchema } from '@opencrane/protocol-conversations-list/preferences';
 import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
 
 /** Keep the section, page size and search defaults for links without query fields. */
@@ -55,3 +56,56 @@ function matchingSection()
 }
 
 it('keeps archived and recent conversations in separate lists', matchingSection);
+
+const archiveChoice = 'archive';
+const readChoice = 'read';
+
+const archiveCommand = {
+  id: 'archive-one',
+  action: archiveChoice,
+  joinEventId: 'join-first',
+  archived: true,
+  expectedArchivePosition: 0,
+} as const;
+
+const readCommand = {
+  id: 'read-one',
+  action: readChoice,
+  joinEventId: 'join-first',
+  throughPosition: 1,
+  throughEventId: 'message-one',
+} as const;
+
+/** Accept the first archive choice and a read that points to an actual event position. */
+function initialChoices()
+{
+  const archive = chatStateCommandSchema.parse(archiveCommand);
+  const read = chatStateCommandSchema.parse(readCommand);
+  assert.deepEqual(archive, archiveCommand);
+  assert.deepEqual(read, readCommand);
+}
+
+/** Reject incomplete commands, mixed actions and untrusted fields before reading a chat. */
+function invalidChoices()
+{
+  const cases = [
+    { ...archiveCommand, expectedArchivePosition: -1 },
+    { ...archiveCommand, archived: 'true' },
+    { ...archiveCommand, joinEventId: undefined },
+    { ...archiveCommand, id: 'extra.subject' },
+    { ...archiveCommand, action: readChoice },
+    { ...readCommand, throughPosition: 0 },
+    { ...readCommand, throughPosition: 1.1 },
+    { ...readCommand, throughEventId: '' },
+    { ...readCommand, joinEventId: '' },
+    { ...readCommand, memberId: 'other' },
+  ];
+  for (const input of cases)
+  {
+    const result = chatStateCommandSchema.safeParse(input);
+    assert.isFalse(result.success);
+  }
+}
+
+it('accepts archive and read commands for one join', initialChoices);
+it('refuses invalid positions, IDs and unexpected fields', invalidChoices);
