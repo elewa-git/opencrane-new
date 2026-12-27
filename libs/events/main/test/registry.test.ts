@@ -145,74 +145,109 @@ function checkEffectContracts()
 
 it('uses the same uncertainty and resolution checks as budget replay', checkEffectContracts);
 
-describe('eventRegistry', () => {
-  it('has no duplicate event types', () => {
-    const types = listEventTypes();
-    expect(new Set(types).size).toBe(types.length);
-  });
+/** A repeated name would hide one schema during lookup. */
+function checksUniqueNames()
+{
+  const types = listEventTypes();
+  const names = new Set(types);
+  assert.strictEqual(names.size, types.length);
+}
 
-  it('gives every entry a non-empty stream and description', () => {
-    for (const entry of eventRegistry) {
-      expect(entry.stream.length).toBeGreaterThan(0);
-      expect(entry.description.length).toBeGreaterThan(0);
-    }
-  });
+/** Require the writer's stream and an explanation for every change. */
+function checksDefinitionDetails()
+{
+  for (const entry of eventRegistry) {
+    assert.isAbove(entry.stream.length, 0);
+    assert.isAbove(entry.description.length, 0);
+  }
+}
 
-  it('finds a known event by type', () => {
-    expect(getEventDefinition('member.joined')?.stream).toBe('member');
-    expect(getEventDefinition('no.such.event')).toBeUndefined();
-  });
+/** Keep a missing definition distinct from a registered change. */
+function checksLookup()
+{
+  const known = getEventDefinition('member.joined');
+  const absent = getEventDefinition('no.such.event');
+  assert.strictEqual(known?.stream, 'member');
+  assert.isUndefined(absent);
+}
 
-  // Keep separate event types for the computer's tools and a registered server's tools.
-  // The first name was
-  // mcp.tool_list_changed; it is a clean rename, with no alias left behind.
-  it('names the MCP tool-change event mcp.tools_changed, and the computer one toolset.changed', () => {
-    expect(getEventDefinition('mcp.tool_list_changed')).toBeUndefined();
-    expect(getEventDefinition('mcp.tools_changed')?.stream).toBe('mcp');
-    expect(getEventDefinition('toolset.changed')?.stream).toBe('toolset');
-  });
+/** Keep a Computer's tool set distinct from the tools published by a registered server. */
+function checksToolStreams()
+{
+  const former = getEventDefinition('mcp.tool_list_changed');
+  const published = getEventDefinition('mcp.tools_changed');
+  const installed = getEventDefinition('toolset.changed');
+  assert.isUndefined(former);
+  assert.strictEqual(published?.stream, 'mcp');
+  assert.strictEqual(installed?.stream, 'toolset');
+}
 
-  it('reuses the same four schema instances for their events', () => {
-    expect(getEventDefinition('member.joined')?.dataSchema).toBe(memberJoinedDataSchema);
-    expect(getEventDefinition('message.posted')?.dataSchema).toBe(messagePostedDataSchema);
-    expect(getEventDefinition('approval.decided')?.dataSchema).toBe(approvalDecidedDataSchema);
-    expect(getEventDefinition('effect.observed')?.dataSchema).toBe(effectObservedDataSchema);
-  });
+/** A direct reader and a reader using the registry must share each validator. */
+function checksRegisteredSchemas()
+{
+  const joined = getEventDefinition('member.joined');
+  const posted = getEventDefinition('message.posted');
+  const decided = getEventDefinition('approval.decided');
+  const observed = getEventDefinition('effect.observed');
+  assert.strictEqual(joined?.dataSchema, memberJoinedDataSchema);
+  assert.strictEqual(posted?.dataSchema, messagePostedDataSchema);
+  assert.strictEqual(decided?.dataSchema, approvalDecidedDataSchema);
+  assert.strictEqual(observed?.dataSchema, effectObservedDataSchema);
+}
 
-  // Every event now has a real, strict schema (no more z.unknown()
-  // placeholders): arbitrary data must be rejected everywhere.
-  it('rejects arbitrary data for every event type', () => {
-    for (const entry of eventRegistry) {
-      expect(entry.dataSchema.safeParse({ anything: 'goes' }).success).toBe(false);
-    }
-  });
+/** Every registered record must reject a payload with unrelated fields. */
+function rejectsArbitraryData()
+{
+  for (const entry of eventRegistry) {
+    const payload = { anything: 'goes' };
+    const result = entry.dataSchema.safeParse(payload);
+    assert.isFalse(result.success);
+  }
+}
 
-  it('carries at least one entry for every stream named in the catalogue', () => {
-    const expectedStreams = [
-      'org',
-      'member',
-      'team',
-      'assistant',
-      'computer',
-      'toolset',
-      'conversation',
-      'approval',
-      'effect',
-      'mcp',
-      'connection',
-      'grant',
-      'budget',
-      'scope',
-      'routine',
-      'delegation',
-      'security',
-    ];
-    const actualStreams = new Set(eventRegistry.map((entry) => entry.stream));
-    for (const stream of expectedStreams) {
-      expect(actualStreams.has(stream)).toBe(true);
-    }
-  });
-});
+/** Compare the registered streams with the names in the catalogue. */
+function checksCatalogueStreams()
+{
+  const expectedStreams = [
+    'org',
+    'member',
+    'team',
+    'assistant',
+    'computer',
+    'toolset',
+    'conversation',
+    'approval',
+    'effect',
+    'mcp',
+    'connection',
+    'grant',
+    'budget',
+    'scope',
+    'routine',
+    'delegation',
+    'security',
+  ];
+  const actualStreams = new Set<string>();
+  for (const entry of eventRegistry)
+    actualStreams.add(entry.stream);
+  for (const stream of expectedStreams)
+    assert.isTrue(actualStreams.has(stream));
+}
+
+/** Run the checks shared by registration and lookup. */
+function registryChecks()
+{
+  it('has no duplicate event types', checksUniqueNames);
+  it('gives every entry a non-empty stream and description', checksDefinitionDetails);
+  it('finds a known event by type', checksLookup);
+  it('names the MCP tool-change event mcp.tools_changed, and the computer one toolset.changed',
+    checksToolStreams);
+  it('reuses the same four schema instances for their events', checksRegisteredSchemas);
+  it('rejects arbitrary data for every event type', rejectsArbitraryData);
+  it('carries at least one entry for every stream named in the catalogue', checksCatalogueStreams);
+}
+
+describe('eventRegistry', registryChecks);
 
 function checksViewReasons()
 {
