@@ -22,6 +22,7 @@ const files = [
   'infra/package/immutable-secret.ts',
   'infra/package/key-check-secrets.ts',
   'infra/package/key-check-secrets.types.ts',
+  'infra/package/key-check-secrets-websites.ts',
   'infra/dev-stack/bounded-input.ts',
   'infra/dev-stack/command-limits.ts',
   'infra/dev-stack/computer-image-pull.ts',
