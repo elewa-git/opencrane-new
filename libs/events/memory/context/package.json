@@ -6,7 +6,8 @@
   "description": "Validate the saved references to facts supplied during one private turn.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/memory-context.ts"
+    ".": "./src/memory-context.ts",
+    "./types": "./src/memory-context.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

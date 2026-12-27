@@ -1,5 +1,5 @@
 /** @file Describe a turn’s recorded facts and delivery totals without execution rights. */
-import type { MemoryContextRecord } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 
 /** Identify one revision supplied to the assistant for this turn. */
 export type Reference = MemoryContextRecord['additions'][number];

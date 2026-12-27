@@ -9,6 +9,9 @@ conversation. It returns the validated record with its defaults. A broken
 JSON document raises `SyntaxError`. A rejected event raises `ZodError`.
 This checks the record format. Callers still need the current permissions.
 
+Use `MemoryContextRecord` from `@opencrane/events-memory-context/types`
+for the data inside an already checked event.
+
 ## Private turn records
 
 `agent.memory_context_recorded` is a Server event on the conversation stream.

@@ -8,8 +8,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   memoryContextRecordedEventSchema,
-  type MemoryContextRecord,
 } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';

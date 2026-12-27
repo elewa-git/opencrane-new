@@ -6,7 +6,8 @@ import {
   type InitialMemoryReadStart, decisionAuthorityFence,
 } from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events-memory-context';
+import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import {
   approvalActivity,
   changesDecisionActivity,

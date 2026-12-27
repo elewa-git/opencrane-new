@@ -2,8 +2,8 @@
 import {
   memoryContextRecordedDataSchema,
   memoryContextRecordedEventSchema,
-  type MemoryContextRecord,
 } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryContextState, Reference } from './memory-context-fold.types.ts';
 

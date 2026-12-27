@@ -2,7 +2,7 @@ import type { Binding } from '@opencrane/authz/client';
 import { AuthorityRefused, ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { MemoryContextRecord } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { loadedMemoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReceipts } from '@opencrane/models/memory-preparation';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';

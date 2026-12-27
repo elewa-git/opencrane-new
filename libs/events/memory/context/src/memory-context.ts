@@ -23,7 +23,7 @@ const recordSchema = z.strictObject({
   reason: z.enum(['none', 'content_changed', 'access_changed', 'expired', 'ended', 'unavailable']),
 });
 /** Describe the references and delivery details recorded for one turn. */
-export type MemoryContextRecord = z.infer<typeof recordSchema>;
+type MemoryContextRecord = z.infer<typeof recordSchema>;
 /** Reject delivery details that do not belong to the recorded action. */
 export const memoryContextRecordedDataSchema = recordSchema.refine(validAction);
 

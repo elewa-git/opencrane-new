@@ -10,8 +10,9 @@ import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import {
-  memoryContextRecordedDataSchema, readRecordedContext, type MemoryContextRecord,
+  memoryContextRecordedDataSchema, readRecordedContext,
 } from '@opencrane/events-memory-context';
+import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
