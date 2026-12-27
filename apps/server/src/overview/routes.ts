@@ -2,7 +2,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';

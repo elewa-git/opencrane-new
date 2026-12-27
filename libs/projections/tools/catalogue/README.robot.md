@@ -11,7 +11,7 @@ queries, replay, policy checks and tool counts.
 
 Discovery can leave `server_name`, `server_version` or `tool_count` empty.
 A row can lack `rejection_reason` or `policy`. The caller checks stored
-policy JSON with [the tool policy schema](../../../protocol/main/src/integrations.ts)
+policy JSON with [the tool policy schema](../../../protocol/tools/policy/src/integrations.ts)
 before using any saved permissions. The saved mode rows are a fallback
 when the policy lacks a tool list.
 

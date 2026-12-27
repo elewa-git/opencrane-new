@@ -16,8 +16,8 @@
   "dependencies": {
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
-    "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-status": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
   }

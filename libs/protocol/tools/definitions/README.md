@@ -10,7 +10,7 @@ value. Removing that input altogether is a different change.
 
 This [Tools](../README.md) package runs in the browser. The
 [Web comparison](../../../../apps/web/state/tools/comparison/tool-changes.ts) reads the
-saved definitions in a [tool policy reply](../../main/src/integrations.ts)
+saved definitions in a [tool policy reply](../policy/src/integrations.ts)
 and shows an admin which fields changed. The check runs in memory and
 needs no access to a tool server.
 

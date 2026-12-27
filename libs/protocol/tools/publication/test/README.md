@@ -16,7 +16,7 @@ a reviewer or claim an invalid revision or position.
 
 ## How it connects
 
-The examples pass a [saved policy](../../../main/src/integrations.ts)
+The examples pass a [saved policy](../../policy/src/integrations.ts)
 to the [publication checks](../src/tool-publication.ts) in memory.
 [Web tests](../../../../../apps/web/src/app/features/tools/integrations/review/checks/publication-ready.spec.ts)
 cover mismatched receipts and replies that arrive late.

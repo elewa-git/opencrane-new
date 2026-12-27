@@ -9,6 +9,9 @@ optional fields appear.
 
 ## Main files
 
+Only six chat tests remain in this folder. Tests for the other contracts are in sibling packages,
+linked below.
+
 - [Socket messages](../../connection/socket/test/messages.test.ts) check the request and reply lists,
   including [member updates](../../people/updates/README.md) in both directions.
   [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
@@ -20,8 +23,10 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Child review](../../conversations/children/test/child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
-  and the recipient choices shared with the model editor.
+- [`tool-policy-reply.test.ts`](../../tools/policy/test/tool-policy-reply.test.ts) checks saved policy replies,
+  receipt positions and tool modes.
+- [`integration-facts.test.ts`](../../tools/facts/test/integration-facts.test.ts) checks grant states, saved
+  memberships and the recipient choices shared with the model editor.
 - [Tool publication](../../tools/publication/test/README.md) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](../../tools/personal/test/personal-key.test.ts) checks key receipts and saved consent details.
 - [`key-assistants.test.ts`](../../tools/personal/test/key-assistants.test.ts) checks assistant lists and selection receipts.

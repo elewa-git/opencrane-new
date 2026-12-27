@@ -12,7 +12,7 @@ import {
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import { losslessJson } from '@opencrane/events-json';
-import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import {
   modelAccessChangeSchema,
   modelAccessCommandSchema,

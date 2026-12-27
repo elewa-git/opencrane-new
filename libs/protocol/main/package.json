@@ -5,8 +5,7 @@
   "type": "module",
   "description": "Shared message shapes for the OpenCrane browser app and back end.",
   "exports": {
-    "./chat": "./src/chat.ts",
-    "./integrations": "./src/integrations.ts"
+    "./chat": "./src/chat.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -21,13 +20,10 @@
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
-    "@opencrane/events-tools-catalogue": "0.1.0",
-    "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/protocol-agents-welcome": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-models-chatgpt": "0.1.0",
-    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

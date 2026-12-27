@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
 
-import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 
 import {
   isReadyPublication,

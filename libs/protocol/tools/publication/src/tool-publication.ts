@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 /** Check what Server has confirmed about the latest publication. */
 export const PublicationResult = {

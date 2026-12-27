@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 /** Read the latest saved facts and the tool modes joined by the register query. */
 export type McpCatalogueRow = {

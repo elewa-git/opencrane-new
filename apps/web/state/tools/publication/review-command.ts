@@ -1,6 +1,6 @@
 /** @file Bind an administrator’s choices to the reviewed tools and their saved details. */
 
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 import type { SavedTool } from '../comparison/tool-changes.types';
 import type { PolicyTool, ToolPolicyMode, ToolReviewChoice } from '../policy/tool-policy.types';
 import { compareToolCatalogues } from '../comparison/tool-changes';

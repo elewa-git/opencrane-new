@@ -16,7 +16,7 @@ then match the receipt to the review and the gateway’s configuration.
 ## How it connects
 
 [Events](../../../../events/tools/catalogue/src/publication.ts) supplies the
-intent fields. [Protocol](../../../main/src/integrations.ts) owns the policy
+intent fields. [Protocol](../../policy/src/integrations.ts) owns the policy
 type. This package makes no calls to the gateway or the tool server.
 
 ## How to run or test it

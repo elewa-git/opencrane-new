@@ -46,7 +46,7 @@ Pass the policy at the time of the review and the parsed event fields.
 import { isMemoryInstallationReview } from '@opencrane/projections-memory-installation/review';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 

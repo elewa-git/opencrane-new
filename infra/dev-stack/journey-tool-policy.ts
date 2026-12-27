@@ -7,7 +7,7 @@ import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-cata
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 type Tool = NonNullable<Catalogue['tools']>[number];

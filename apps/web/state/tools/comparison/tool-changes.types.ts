@@ -1,6 +1,6 @@
 /** @file Describe the rows and totals Web shows when an administrator reviews a tool update. */
 
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 type Catalogue = NonNullable<ToolPolicy['catalogue']>;
 /** A saved tool with the revision used in the administrator's review. */

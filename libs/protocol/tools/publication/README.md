@@ -9,7 +9,7 @@ evidence from the gateway before saying that those settings are ready.
 ## Where it fits
 
 The [Web store](../../../../apps/web/state/tools/details/README.md) checks
-publication progress against the [saved policy](../../main/src/integrations.ts).
+publication progress against the [saved policy](../policy/src/integrations.ts).
 [Server tests](../../../../apps/server/test/tools/catalogue/integration-publication.test.ts)
 check the same reply against a running gateway. This [Protocol](../README.md)
 package checks values in memory. It opens no connections and writes no events.

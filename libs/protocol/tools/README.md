@@ -15,6 +15,7 @@ the decision to publish a tool or allow a call.
 list is current enough to confirm its first publication.
 [Approval cards](approvals/README.md) show the review and the choices a member can make.
 [Permissions](permissions/README.md) checks personal choices and the resulting list in settings.
+[Policy](policy/README.md) checks tool rules, suggestions and the reply after saving.
 [Personal tool connections](personal/README.md) checks personal tool profiles, consent and key choices.
 [Requests](requests/README.md) checks the fields and thread of an actual call.
 
@@ -34,7 +35,7 @@ a participant may see after a lost reply.
 [Server](../../../apps/server/src/integrations/registry-search.ts) checks
 each search before asking the public registry.
 [Web](../../../apps/web/state/tools/README.md) compares two saved lists.
-[Tool policy](../main/src/integrations.ts) describes the lists and their revisions.
+[Tool policy](policy/README.md) describes the lists and their revisions.
 [Tools](../../tools/approvals/src/original-call-status.ts) reads the saved attempts.
 Neither the comparison nor the checks call a tool.
 

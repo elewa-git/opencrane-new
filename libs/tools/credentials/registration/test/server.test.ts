@@ -5,7 +5,7 @@ import { afterEach, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 import * as review from '@opencrane/tools-review/choices';
 
 import { connectionEndpointDigest, connectionServer } from '../src/server.ts';

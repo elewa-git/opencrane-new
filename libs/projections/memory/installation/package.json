@@ -16,6 +16,6 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
-    "@opencrane/protocol": "0.1.0"
+    "@opencrane/protocol-tools-policy": "0.1.0"
   }
 }

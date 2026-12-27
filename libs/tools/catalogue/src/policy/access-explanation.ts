@@ -10,7 +10,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import {
   applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
 } from '@opencrane/projections/tool-policy';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 import {
   CheckedGrant, ProfileStatus, ReviewStatus, ToolAccessReason,
 } from '@opencrane/protocol-people-inventory/review';

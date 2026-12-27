@@ -7,7 +7,7 @@ import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events-json';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol-tools-policy';
 import type { Query } from './db.ts';
 import { isToolPolicyAvailable, isToolReviewCurrent } from './tool-policy.ts';
 

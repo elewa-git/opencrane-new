@@ -3,7 +3,7 @@
 import { createLogger } from '@opencrane/observability';
 import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
-import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import { projectionLockKey, QueryDeadlineExceeded, type Db } from "./db.ts";
 import { mapMcpCatalogueRows } from './mcp-catalogue.ts';

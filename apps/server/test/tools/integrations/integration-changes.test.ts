@@ -23,7 +23,7 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import type { ToolModeCommand } from '@opencrane/protocol/integrations';
+import type { ToolModeCommand } from '@opencrane/protocol-tools-policy';
 
 import { buildServer } from '../../../src/server.ts';
 import {

@@ -10,6 +10,9 @@ reader may do now.
 
 ## Main files
 
+Only the chat contracts in [`chat.ts`](chat.ts) remain in this folder. The other entries link to
+sibling packages.
+
 - [Socket messages](../../connection/socket/src/messages.ts) include [greetings and event checks](../../connection/checks/README.md)
   as well as subscriptions and live updates.
 - [Conversation checks](../../conversations/main/README.md) check the participants and
@@ -32,7 +35,9 @@ reader may do now.
   model choices and changes. A member's view leaves out administrative grants.
 - [Status](../../status/src/README.md) checks the status shown with each integration.
 - [Register](../../tools/register/src/README.md) checks the organisation list and each tool server name.
-- [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
+- [Tool policy](../../tools/policy/src/integrations.ts) checks the tool list, rules and saved policy.
+- [Server facts](../../tools/facts/src/integration-facts.ts) check the saved facts about a tool server.
+- [Hosted admission](../../tools/hosted/src/admission.ts) contains the admission contract for hosted tools.
 - [Tool publication](../../tools/publication/src/README.md) checks gateway publication evidence.
 - [`personal-connections.ts`](../../tools/personal/src/personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](../../tools/personal/src/personal-connections.types.ts) distinguish a list row from the details shown before revocation.

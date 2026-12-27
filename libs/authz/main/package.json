@@ -35,10 +35,10 @@
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0",
     "@openfga/sdk": "0.9.8",
     "@opencrane/observability": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

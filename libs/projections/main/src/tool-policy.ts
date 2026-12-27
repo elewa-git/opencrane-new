@@ -32,7 +32,7 @@ import {
   mcpHostedStartObservedSchema,
   sameHostedRun,
 } from '@opencrane/events-tools-catalogue';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 const sequenceOnlyEvents = new Set<string>([
   ToolAdmissionEventType.DispatchAdmitted,

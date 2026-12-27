@@ -1018,7 +1018,7 @@ provider and includes streamed text, Stop and reload through the shipped UI.
 [Policy state](state/tools/policy/tool-policy.store.ts) keeps drafts and the
 pending command for one visit. The [screen](src/app/features/tools/policy/rules/tool-policy.component.ts)
 reports input and restores focus. Each change needs a 200 reply and a
-[checked policy](../../libs/protocol/main/src/integrations.ts) before it
+[checked policy](../../libs/protocol/tools/policy/src/integrations.ts) before it
 can appear as saved. The [store tests](state/tools/policy/tool-policy.store.spec.ts)
 cover a lost save and a refusal from an earlier read.
 

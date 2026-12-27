@@ -171,7 +171,8 @@ Choose a path under `@opencrane/protocol` from the message being checked.
 
 - [`/chat`](src/chat.ts) covers chat history and live changes.
   [Socket messages](../connection/socket/README.robot.md) check frames and subscriptions.
-- [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
+- [`@opencrane/protocol-tools-facts`](../tools/facts/README.robot.md) checks facts about a server.
+- [`@opencrane/protocol-tools-policy`](../tools/policy/README.robot.md) checks the tool policy.
   [Tool publication](../tools/publication/README.md) checks which review the gateway has applied.
 - [`@opencrane/protocol-tools-personal`](../tools/personal/src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
@@ -351,9 +352,9 @@ revision, requested mode and expected sequence.
 choice and the saved mode. A review can suggest only Allow or Ask, even when
 the saved mode is Block.
 `toolPolicyReplySchema` checks the outer reply. It does not confirm a save.
-[`readSavedToolPolicy`](src/integrations.ts) requires an `appended` reply
+[`readSavedToolPolicy`](../tools/policy/src/integrations.ts) requires an `appended` reply
 and checks the saved policy with `toolPolicySchema` before returning it.
-The [reply tests](test/tool-policy-reply.test.ts)
+The [reply tests](../tools/policy/test/tool-policy-reply.test.ts)
 check missing and invalid policies and uncertain outcomes.
 
 `toolPolicySchema.hostedRun` names the image and workload generation that supplied

@@ -304,6 +304,7 @@
                 "@opencrane/protocol-tools-installation",
                 "@opencrane/protocol-tools-permissions",
                 "@opencrane/protocol-tools-personal",
+                "@opencrane/protocol-tools-policy",
                 "@opencrane/protocol-tools-publication",
                 "@opencrane/protocol-tools-register",
                 "@opencrane/protocol-tools-requests",

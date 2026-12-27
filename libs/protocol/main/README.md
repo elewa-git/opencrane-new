@@ -135,6 +135,17 @@ const context = chatContextSchema.parse({ memberId: 'alice', assistantId: null }
 
 ## Where to read more
 
+This package contains only the chat contracts in [`chat.ts`](src/chat.ts) and six chat tests.
+These related contracts are in sibling packages:
+
+- [Tool policy](../tools/policy/src/integrations.ts) and its [tests](../tools/policy/test/tool-policy-reply.test.ts).
+- [Server facts](../tools/facts/src/integration-facts.ts) and their [tests](../tools/facts/test/integration-facts.test.ts).
+- [Hosted admission](../tools/hosted/src/admission.ts).
+- [Personal tools](../tools/personal/src/personal-connections.ts).
+- [ChatGPT](../models/chatgpt/src/chatgpt.ts).
+
+The guides below give more detail.
+
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
 - [Package contracts](README.robot.md) lists message fields and supported values.
 - [The domain map](../../../docs/architecture/areas.md) explains which code makes each decision.

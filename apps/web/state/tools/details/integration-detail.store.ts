@@ -8,7 +8,7 @@ import {
   type toolPublicationCommandSchema,
   isReadyPublication,
 } from '@opencrane/protocol-tools-publication';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol-tools-policy';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { policyToolsUrl } from '../policy/tool-policy-http';

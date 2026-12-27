@@ -7,7 +7,7 @@ import { gatewayEntrySchema } from '@opencrane/events-tools-gateway';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 /** Match each published tool to the fields accepted by Agent Gateway. */
 type PublishedTool = z.output<typeof gatewayEntrySchema>['tools'][number];

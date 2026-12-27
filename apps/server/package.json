@@ -155,6 +155,7 @@
     "@opencrane/protocol-tools-installation": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/protocol-tools-personal": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0",
     "@opencrane/protocol-tools-register": "0.1.0",
     "@opencrane/protocol-tools-requests": "0.1.0",
     "@opencrane/secrets": "0.1.0",

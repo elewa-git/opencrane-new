@@ -1,7 +1,7 @@
 /** @file Check whether a saved account still matches the reviewed tool permissions. */
 import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { ToolPolicy } from '@opencrane/protocol-tools-policy';
 
 type AccountOwner = typeof ConnectionOwner[keyof typeof ConnectionOwner];
 
