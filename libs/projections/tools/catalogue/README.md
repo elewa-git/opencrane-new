@@ -45,6 +45,7 @@ Run these checks from the repository root. The replay cases use the
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-tools-catalogue
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/tools/catalogue/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/projections/main/test/mcp-evidence.test.ts
 ```
 
@@ -63,5 +64,6 @@ function sourceLabel(row: McpCatalogueRow)
 ## Where to read more
 
 - [Source](src/README.md) describes each input.
+- [Examples](test/README.md) check label and refusal details without a database.
 - [Row contract](README.robot.md) lists the fields and how readers use them.
 - [Register checks](../../main/test/mcp-evidence.test.ts) exercise older records and replay.
