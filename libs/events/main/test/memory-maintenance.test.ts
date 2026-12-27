@@ -29,7 +29,7 @@ function acceptsExactlyOneHundredCents() {
 }
 it('accepts an explicit nightly cap of exactly 100 cents', acceptsExactlyOneHundredCents);
 
-function refusesOtherCaps(acceptedCapCents: unknown) {
+function refusesOtherCaps(acceptedCapCents: typeof refusedCaps[number]) {
   const input = { ...binding, acceptedCapCents };
   const result = memoryMaintenanceBoundDataSchema.safeParse(input);
   expect(result.success).toBe(false);
