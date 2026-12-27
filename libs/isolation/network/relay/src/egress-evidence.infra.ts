@@ -1,6 +1,6 @@
 /** @file Keep the local copy of a relay's close record until the event log has it. */
 import { randomUUID } from 'node:crypto';
-import { link, open, unlink } from 'node:fs/promises';
+import { link, open, unlink, type FileHandle } from 'node:fs/promises';
 import { isIP } from 'node:net';
 
 import { z } from 'zod';
@@ -17,11 +17,14 @@ import type { Binding } from './models/egress-receipt.model.ts';
 /** Recognise a file that does not exist, which means that no copy was kept. */
 const missing = z.object({ code: z.literal('ENOENT') });
 
+/** Accept any JSON here. The event rules check the record itself. */
+const savedJson = z.json();
+
 // Keep one bounded JSONL record per relay. This file is evidence, never permission to connect.
 /** Read the retained close record within the file size limit. */
-export async function readEvidence(file: string): Promise<unknown>
+export async function readEvidence(file: string): Promise<z.core.util.JSONType | undefined>
 {
-  let handle;
+  let handle: FileHandle | undefined;
   try {
     handle = await open(file, 'r');
     const details = await handle.stat();
@@ -29,7 +32,7 @@ export async function readEvidence(file: string): Promise<unknown>
       throw new Error('egress_receipt_refused');
     }
     const bytes = await handle.readFile('utf8');
-    return JSON.parse(bytes) as unknown;
+    return savedJson.parse(JSON.parse(bytes));
   } catch (error) {
     if (missing.safeParse(error).success) {
       return undefined;
@@ -88,7 +91,7 @@ export async function saveEvidence(file: string, directory: string, event: Event
 const noAddress = '';
 
 /** Refuse evidence recorded for a different installation, permit or destination. */
-export function checkedEvidence(raw: unknown, silo: string, binding: Binding,
+export function checkedEvidence(raw: z.core.util.JSONType | EventEnvelope, silo: string, binding: Binding,
   destinationDigest: string)
 {
   const observationId = egressObservationId(silo, binding.permitId);

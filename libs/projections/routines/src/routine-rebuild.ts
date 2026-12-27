@@ -1,16 +1,20 @@
 /** @file Replace the routine tables from saved events in one transaction. */
 import { isDeepStrictEqual } from 'node:util';
+import type { z } from 'zod';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from '@opencrane/projections/db';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { EventSource } from '@opencrane/projections/models/event-source';
 import { routines } from './routines.ts';
 
+/** Hold one row of either table with whatever columns it has. */
+type SavedRow = Record<string, z.core.util.JSONType | Date>;
+
 /** Read both tables in a fixed order so two copies can be compared. */
 async function rows(db: Query)
 {
-  const current = await db.query('SELECT * FROM routines ORDER BY silo, routine_id');
-  const occurrences = await db.query(
+  const current = await db.query<SavedRow>('SELECT * FROM routines ORDER BY silo, routine_id');
+  const occurrences = await db.query<SavedRow>(
     'SELECT * FROM routine_occurrences ORDER BY silo, routine_id, occurrence_id');
   return { current: current.rows, occurrences: occurrences.rows };
 }

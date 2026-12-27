@@ -14,7 +14,7 @@ const id = recordIdSchema;
  * Require the decision, its evidence and the position the administrator last saw. A decision based
  * on older evidence is refused as a conflict.
  */
-export const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),
+const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),
   outcome: z.enum(['settled', 'released']), settledCents: z.int().nonnegative(),
   evidence: effectResolvedDataSchema.shape.evidence }).strict();
 
@@ -90,18 +90,25 @@ export function sufficient(payload: z.infer<typeof effectResolvedDataSchema>)
   return payload.evidence.every(showsExactCharge);
 }
 
-/** Check the original number text before parsing a proposed resolution. */
-export function resolutionInput(raw: unknown): unknown
+/** Check the original number text before a proposed resolution is parsed. */
+function checkedNumbers(raw: string): string
 {
-  if (typeof raw !== 'string')
-    return raw;
   try {
     const value = losslessJson(raw);
     if (!integerNumbers(value))
       throw new Error('Integer required');
-    return JSON.parse(value.canonical) as unknown;
+    return value.canonical;
   } catch { throw new Error('Invalid resolution JSON'); }
 }
+
+/** Accept a complete resolution, either as the original request text or as decoded JSON. */
+export function resolutionCommand(raw: z.core.util.JSONType)
+{
+  if (typeof raw !== 'string')
+    return resolutionCommandSchema.parse(raw);
+  return resolutionCommandSchema.parse(JSON.parse(checkedNumbers(raw)));
+}
+
 /** Reject fractional or unsafe numbers even inside nested evidence. */
 function integerNumbers(node: JsonValue): boolean
 {

@@ -30,7 +30,7 @@ function maintenanceSource(event: EventEnvelope): 'scheduler' | 'preflight' | nu
  * Return the details of maintenance on one person’s Memory. Throw when the scope, member or sender
  * does not match. Skip shared Memory and older records without a public reference.
  */
-export function maintenanceAuditData(event: EventEnvelope): Record<string, unknown> | undefined {
+export function maintenanceAuditData(event: EventEnvelope): EventEnvelope['data'] | undefined {
   const parsed = memoryMaintenanceRecordedDataSchema.safeParse(event.data);
   if (!parsed.success || event.subject !== `scope-${parsed.data.scopeId}`) {
     throw new Error('Invalid maintenance audit event');

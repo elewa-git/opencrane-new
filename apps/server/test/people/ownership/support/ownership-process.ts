@@ -39,6 +39,7 @@ const Operation = {
 const defaultActor = 'alice';
 const abortName = 'AbortError';
 const actor = z.string();
+const proposedEvent = z.record(z.string(), z.json());
 const requestSchema = z.strictObject({
   operation: z.enum(Operation),
   input: messageJsonSchema.optional(),
@@ -115,7 +116,7 @@ async function perform(message: WorkerRequest)
     const membership = await currentMembership(store, 'test', 'bob');
     if (membership.role === MemberRole.Owner)
       throw new Error('owner_removal_refused');
-    removal = { event: message.input, expectedSequence: await store.head('member-bob') };
+    removal = { event: proposedEvent.parse(message.input), expectedSequence: await store.head('member-bob') };
     return 'prepared' as const;
   }
   if (message.operation === Operation.Remove)

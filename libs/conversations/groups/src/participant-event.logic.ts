@@ -1,5 +1,4 @@
 /** @file Build the event for a participant change and recognise the same change on a retry. */
-import { z } from 'zod';
 
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -29,15 +28,12 @@ function participantData(input: Input, memberId: string, conversationId: string,
   return { conversationId, participantId, removedBy: memberId, ...childFields };
 }
 
-/** Read the fields of a saved change without assuming which change it was. */
-const eventFields = z.record(z.string(), z.unknown());
-
 /** Reject an ID reused for a different chat, person or change. */
 export function verifyRetry(row: StoredEvent, event: EventEnvelope)
 {
   const previous = row.event;
-  const fields = eventFields.parse(previous.data);
-  const wanted = eventFields.parse(event.data);
+  const fields = previous.data;
+  const wanted = event.data;
   if (previous.id !== event.id || previous.silo !== event.silo ||
       previous.subject !== event.subject || previous.type !== event.type ||
       previous.principal?.kind !== PrincipalKind.Human || previous.principal.id !== event.principal?.id) {

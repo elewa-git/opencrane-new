@@ -16,7 +16,7 @@ import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
 import type { RebuildOptions } from './models/rebuild-options.model.ts';
-import { lockTimedOut, rows } from './table-rows.infra.ts';
+import { lockTimedOut, tableText } from './table-rows.infra.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeMcpReplay(tx: Query): Promise<void>
@@ -38,21 +38,21 @@ async function sameMcpState(db: Query): Promise<boolean>
 {
   const comparisons = await Promise.all([
     Promise.all([
-      rows(db, "mcp_publication_records", "silo, position"),
-      rows(db, replayMcpCatalogueTables.publications, "silo, position"),
+      tableText(db, "mcp_publication_records", "silo, position"),
+      tableText(db, replayMcpCatalogueTables.publications, "silo, position"),
     ]),
     Promise.all([
-      rows(db, "mcp_catalogue", "silo, server_id"),
-      rows(db, replayMcpCatalogueTables.catalogue, "silo, server_id"),
+      tableText(db, "mcp_catalogue", "silo, server_id"),
+      tableText(db, replayMcpCatalogueTables.catalogue, "silo, server_id"),
     ]),
     Promise.all([
-      rows(db, "mcp_tool_modes", "silo, server_id, tool_name"),
-      rows(db, replayMcpCatalogueTables.toolModes, "silo, server_id, tool_name"),
+      tableText(db, "mcp_tool_modes", "silo, server_id, tool_name"),
+      tableText(db, replayMcpCatalogueTables.toolModes, "silo, server_id, tool_name"),
     ]),
   ]);
   for (const [current, rebuilt] of comparisons)
   {
-    if (JSON.stringify(current) !== JSON.stringify(rebuilt))
+    if (current !== rebuilt)
       return false;
   }
   return true;

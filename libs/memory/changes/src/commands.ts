@@ -180,6 +180,17 @@ async function rememberLocked(options: MemoryOptions, input: Input,
   return appendPrepared(options, input, entry, rows, attempt);
 }
 
+/** Repeat the assistant's access check. The store needs only its success or failure. */
+function repeatCheck(agent: AgentWrite)
+{
+  /** Pass on a refusal and drop the checked details. */
+  async function checkAccess()
+  {
+    await agent.checkAccess();
+  }
+  return checkAccess;
+}
+
 /** Record the attempt before appending so a lost reply can be checked without a second save. */
 async function appendPrepared(options: MemoryOptions, input: Input,
   entry: JournalEntry, rows: StoredEvent[], attempt: SaveAttempt)
@@ -219,7 +230,7 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     journal.save(pendingAppend);
     const command = { event, expectedSequence: rows.at(-1)?.sequence ?? 0,
       historyChecked: true as const, deadline: fresh.deadline,
-      ...(agent ? { checkAccess: agent.checkAccess } : {}) };
+      ...(agent ? { checkAccess: repeatCheck(agent) } : {}) };
     let result: AppendResult;
     try {
       /** Save the fact only at the expected position in the scope. */

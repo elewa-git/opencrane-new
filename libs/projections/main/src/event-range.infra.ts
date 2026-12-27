@@ -19,11 +19,13 @@ const replayIdleMs = 1_000;
 /** Report that the source went quiet before the range was complete. Callers may retry this. */
 export class EventReadTimeoutError extends Error
 {
+  /** Let logs tell this failure apart from other read errors. */
+  override readonly name = 'EventReadTimeoutError';
+
   /** Keep the reason for the timeout as the cause. */
-  constructor(cause: unknown)
+  constructor(cause: Error)
   {
     super('EVENTS stream read timed out with an incomplete result', { cause });
-    this.name = 'EventReadTimeoutError';
   }
 }
 
@@ -37,7 +39,12 @@ function readTimeout(signal: AbortSignal)
     /** Fail the read when its time limit passes. */
     function expired()
     {
-      reject(new EventReadTimeoutError(signal.reason));
+      try {
+        signal.throwIfAborted();
+      } catch (error) {
+        const cause = error instanceof Error ? error : new Error('Read stopped waiting');
+        reject(new EventReadTimeoutError(cause));
+      }
     }
     signal.addEventListener('abort', expired, { once: true });
   });

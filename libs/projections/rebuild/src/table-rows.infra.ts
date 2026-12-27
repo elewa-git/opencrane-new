@@ -11,9 +11,10 @@ export function lockTimedOut(error: Error): boolean
 }
 
 /**
- * Return every row. Pass only fixed table and column names, because they become part of the SQL.
+ * Return every row as text, so that two tables can be compared. Pass only fixed table and column names, because they become part of the SQL.
  */
-export async function rows(db: Query, table: string, order: string)
+export async function tableText(db: Query, table: string, order: string): Promise<string>
 {
-  return (await db.query(`SELECT * FROM ${table} ORDER BY ${order}`)).rows;
+  const result = await db.query(`SELECT * FROM ${table} ORDER BY ${order}`);
+  return JSON.stringify(result.rows);
 }

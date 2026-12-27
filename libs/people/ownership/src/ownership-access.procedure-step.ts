@@ -34,13 +34,18 @@ export async function ownershipStatusAccess(store: EventStore, binding: Binding,
   await checkReceipts(binding, memberId, facts, MemberRole.Admin);
   return membership;
 }
+/** Recognise the two roles that may change ownership. */
+function isAdministrator(role: string): boolean
+{
+  return role === MemberRole.Owner || role === MemberRole.Admin;
+}
 /** Check the saved role within the existing access deadline. */
 async function readableMembership(store: EventStore, binding: Binding, memberId: string,
   fresh?: FreshAuthority)
 {
   const membership = await currentMembership(store, binding.silo, memberId, fresh,
     fresh?.deadline ?? performance.now() + 10_000);
-  if (!['owner', 'admin'].includes(membership.role)) {
+  if (!isAdministrator(membership.role)) {
     throw new OwnershipRefused('owner_or_admin_required');
   }
   return membership;

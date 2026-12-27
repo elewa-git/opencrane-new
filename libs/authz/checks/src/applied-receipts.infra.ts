@@ -7,21 +7,30 @@ import { AuthorityRefused } from './permission-refusals.logic.ts';
 /** Check each batch and give a confirmed missing receipt priority over a service error. */
 export async function requireReceipts(receipts: string[], checkApplied: (id: string) => Promise<boolean>)
 {
-  const results: PromiseSettledResult<boolean>[] = [];
+  /** Keep a failed check with the answers, so that every receipt in the batch is still read. */
+  async function check(id: string)
+  {
+    try {
+      return await checkApplied(id);
+    } catch (cause) {
+      return new Error('Current authority unavailable', { cause });
+    }
+  }
+  const results: Array<boolean | Error> = [];
   for (let offset = 0; offset < receipts.length; offset += 16) {
     const batch = receipts.slice(offset, offset + 16);
-    const reads = batch.map(checkApplied);
-    results.push(...await Promise.allSettled(reads));
+    const reads = batch.map(check);
+    results.push(...await Promise.all(reads));
   }
   // Keep a missing receipt decisive even if another batch could not be checked.
   for (const result of results) {
-    if ('value' in result && !result.value) {
+    if (!result) {
       throw new AuthorityRefused('IAM projection behind');
     }
   }
   for (const result of results) {
-    if ('reason' in result) {
-      throw new Error('Current authority unavailable', { cause: result.reason });
+    if (result instanceof Error) {
+      throw result;
     }
   }
 }

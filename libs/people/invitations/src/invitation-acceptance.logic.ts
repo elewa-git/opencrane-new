@@ -133,9 +133,9 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
   /** Recognise an event that does not name the invited member throughout. */
   function namesAnotherMember({ event }: StoredEvent)
   {
-    const data: unknown = event.data;
+    const data = event.data;
     return event.subject !== `member-${input.memberId}` || typeof data !== 'object' || data === null
-      || !('memberId' in data) || data.memberId !== input.memberId;
+      || data['memberId'] !== input.memberId;
   }
   if (events.some(namesAnotherMember))
     return { status: InvitationJoinStatus.Refused, reason: JoinRefusal.InvalidHistory };

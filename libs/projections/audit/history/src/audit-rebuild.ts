@@ -10,6 +10,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { readEvents } from '@opencrane/projections/event-range';
 import type { EventSource } from '@opencrane/projections/models/event-source';
 import { auditTrail } from './audit.ts';
+import type { Entry } from './models/audit-entry.model.ts';
 
 /** Replace the metadata and checkpoint in one transaction. Replay never imports effect reactions. */
 export async function rebuildAuditProjection(db: Db, source: EventSource, logger: Logger, { verify = false } = {}) {
@@ -23,7 +24,7 @@ export async function rebuildAuditProjection(db: Db, source: EventSource, logger
     /** Replay, compare and swap in one transaction so readers never see a partial history. */
     async function replaceRows(tx: Query)
     {
-      const before = (await tx.query('SELECT * FROM audit_entries ORDER BY silo, event_id')).rows;
+      const before = (await tx.query<Entry>('SELECT * FROM audit_entries ORDER BY silo, event_id')).rows;
       await tx.query('TRUNCATE audit_entries');
       await tx.query('DELETE FROM projection_events WHERE projection = $1', [auditTrail.name]);
       /** Apply one range of events so the rebuild can pause at the live position and compare. */
@@ -35,7 +36,7 @@ export async function rebuildAuditProjection(db: Db, source: EventSource, logger
         }
       };
       await apply(1, checkpoint);
-      const rebuilt = (await tx.query('SELECT * FROM audit_entries ORDER BY silo, event_id')).rows;
+      const rebuilt = (await tx.query<Entry>('SELECT * FROM audit_entries ORDER BY silo, event_id')).rows;
       const changed = JSON.stringify(before) !== JSON.stringify(rebuilt);
       if (verify && changed)
         throw new Error('Rebuilt audit differs from the live projection');

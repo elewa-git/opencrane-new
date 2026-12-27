@@ -21,5 +21,5 @@ export interface EventSubscription {
   /** Cancel the subscription before waiting for it to close. */
   stop: AbortController;
   /** Take the next event from the subscription. */
-  iterator: AsyncIterator<StoredEvent, unknown>;
+  iterator: AsyncIterator<StoredEvent, undefined>;
 }

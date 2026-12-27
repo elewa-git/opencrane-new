@@ -4,12 +4,12 @@ import type { RoutineState } from '@opencrane/events-routines-state/models/routi
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 /** Read one field from an event whose data has not been checked yet. */
-export function field(event: EventEnvelope, name: string): unknown
+export function field(event: EventEnvelope, name: string): EventEnvelope['data'][string]
 {
   if (typeof event.data !== 'object' || event.data === null) {
     throw new Error('Invalid routine access record');
   }
-  return Reflect.get(event.data, name);
+  return event.data[name];
 }
 
 /**

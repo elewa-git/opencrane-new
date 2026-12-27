@@ -55,9 +55,11 @@ async function applyMember(
   ) {
     return;
   }
-  const data: unknown = getEventDefinition(event.type)?.dataSchema.parse(
-    event.data,
-  );
+  const definition = getEventDefinition(event.type);
+  if (!definition) {
+    throw new Error("Missing member field");
+  }
+  const data = definition.dataSchema.parse(event.data);
   const id = field(data, "memberId");
   if (event.subject !== `member-${id}`) {
     throw new Error("Member subject mismatch");

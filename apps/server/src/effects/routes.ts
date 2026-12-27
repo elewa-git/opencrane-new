@@ -13,6 +13,9 @@ import { sessionFor } from '@opencrane/auth-sessions/request';
 
 const changeId = recordIdSchema;
 const effectChangeParamsSchema = z.object({ permitId: changeId, commandId: changeId }).strict();
+/** Accept any JSON value. The reconciliation rules check the proposal itself. */
+const proposalSchema = z.json();
+
 /** Keep the request body as text here, so the reconciliation rules can check it exactly. */
 export function registerEffectRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions) {
   void app.register((scope, _options, done) => {
@@ -92,6 +95,7 @@ function effectCsrf(request: FastifyRequest, config: AuthConfig, permitId: strin
   return hmac.digest('hex');
 }
 
+/** Check the session, the token and current access before saving an operator's decision. */
 async function handleEffect(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: EffectOptions,
   sub: string) {
@@ -108,8 +112,9 @@ async function handleEffect(request: FastifyRequest, reply: FastifyReply,
     }
     await operator.fresh?.();
   }
+  const proposal = proposalSchema.parse(request.body);
   const result = await resolveEffect(
-    options.store, options.silo, permitId, memberId, request.body, fresh);
+    options.store, options.silo, permitId, memberId, proposal, fresh);
   const codes = { appended: 202, not_found: 404, unavailable: 503, conflict: 409, held: 409, rejected: 409 };
   return reply.code(codes[result.status]).send({ status: result.status });
 }

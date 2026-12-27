@@ -30,7 +30,8 @@ export function savedAppend(saved: StoredEvent): AppendResult
 export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
   kind: AppendFailure = AppendRecovery.TransportFailure): AppendResult
 {
-  const result = { status: AppendStatus.Unavailable, cause };
+  const reason = cause instanceof Error ? cause : String(cause);
+  const result = { status: AppendStatus.Unavailable, cause: reason };
   const outcome = { kind, possiblyPublished };
   return appendResult(result, outcome);
 }

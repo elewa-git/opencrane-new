@@ -4,6 +4,7 @@
  * A provider may charge for a call without sending a usable reply. The server uses this code to
  * list the evidence for such calls. An owner or administrator can then settle or release each one.
  */
+import type { z } from 'zod';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { effectResolvedDataSchema } from '@opencrane/events-effects';
@@ -17,7 +18,7 @@ import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 import {
-  originalResolutionReceipt, resolutionCommandSchema, resolutionInput, savedResolutionReceipt,
+  originalResolutionReceipt, resolutionCommand, savedResolutionReceipt,
   sufficient,
 } from './effect-resolution.logic.ts';
 import { effectStatus } from './effect-status.logic.ts';
@@ -105,10 +106,10 @@ export async function listEffects(store: EventStore, silo: string) {
 }
 
 /** The HTTP adapter supplies session identity; the command rechecks the event-backed role. */
-export async function resolveEffect(store: EventStore, silo: string, permitId: string, memberId: string, raw: unknown,
+export async function resolveEffect(store: EventStore, silo: string, permitId: string, memberId: string, raw: z.core.util.JSONType,
   fresh?: () => Promise<void>) {
   id.parse(permitId);
-  const command = resolutionCommandSchema.parse(resolutionInput(raw));
+  const command = resolutionCommand(raw);
   const deadline = performance.now() + 10_000;
   const records = await effectRecords(store, silo, permitId, deadline);
   // Start HTTP access checks after history; call them again immediately before saving.

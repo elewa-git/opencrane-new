@@ -29,7 +29,7 @@ export function requireHistoryReview(input: Input, access: Access)
 {
   if ('contextKind' in access.created) {
     if (input.action === participantAction.Add) {
-      let acknowledged: unknown;
+      let acknowledged: boolean | undefined;
       if ('historyReleaseAcknowledged' in input)
         acknowledged = input.historyReleaseAcknowledged;
       reviewAcknowledged.parse(acknowledged);

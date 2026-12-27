@@ -170,10 +170,17 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
   return { original, event, configuration, prepared, checkCurrent, expiresAt: appendUntil };
 }
 
+/** Hold the checked position and the access check that the store repeats before saving. */
+type StartChecks = {
+  categorySequence: number;
+  deadline: number;
+  checkAccess: () => Promise<void>;
+};
+
 /** Append once. Custody preparation and URL construction belong to the surrounding process. */
 async function appendStart(store: EventStore, event: EventEnvelope,
-  checked: { categorySequence: number; deadline: number; checkAccess: () => Promise<unknown> },
-  original?: StoredEvent) {
+  checked: StartChecks, original?: StoredEvent)
+{
   let saved = original;
   if (!saved) {
     // Bind membership and server policy to publication, keeping the original access deadline.

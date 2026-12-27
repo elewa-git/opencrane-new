@@ -68,24 +68,24 @@ export function explain(anchor: Entry, entries: Entry[], signals: Entry[],
   for (const entry of [anchor, ...signals]) summaryEntries.set(entry.event_id, entry);
   const summaryRecords = Array.from(summaryEntries.values(), publicRecord);
   summaryRecords.sort(byPosition);
-  const savedDecision = decisions.safeParse(anchor['decision']);
+  const savedDecision = decisions.safeParse(anchor.decision);
   const decision = savedDecision.data ?? notRecorded;
   const effect = summaryRecords.findLast(isObservedEffect);
   const settlement = summaryRecords.findLast(isSettlement);
   const reservation = summaryRecords.find(isReservation);
   const outcome = observedOutcome(decision, summaryRecords, effect, settlement);
-  let safeOutcome = anchor['event_type'] === MaintenanceEventType.Recorded
+  let safeOutcome = anchor.event_type === MaintenanceEventType.Recorded
     ? maintenanceOutcome(records[0]!) : outcome;
-  if (routineIsAnchor(String(anchor['event_type']))) {
+  if (routineIsAnchor(String(anchor.event_type))) {
     const state = routineOutcome(summaryRecords);
     safeOutcome = state.outcome;
     records[0] = { ...records[0]!, routineState: state.state };
   }
   return auditResponseSchema.shape.rows.element.parse({
-    id: anchor['public_id'] ?? anchor.event_id, decision, outcome: safeOutcome, records,
+    id: anchor.public_id ?? anchor.event_id, decision, outcome: safeOutcome, records,
     ...(hasMoreEvidence ? { hasMoreEvidence } : {}),
     requestId: anchor.request_id ?? undefined, permitId: anchor.permit_id ?? undefined,
     conversationId: anchor.conversation_id ?? undefined, turnId: anchor.turn_id ?? undefined,
-    requesterId: anchor.requester_id ?? undefined, contextDigest: anchor['context_digest'] ?? undefined,
+    requesterId: anchor.requester_id ?? undefined, contextDigest: anchor.context_digest ?? undefined,
     reservedCents: reservation ? 0 : undefined, settledCents: reportedSettlement(settlement) });
 }

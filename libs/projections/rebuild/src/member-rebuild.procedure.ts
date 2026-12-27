@@ -12,7 +12,7 @@ import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
 import type { RebuildOptions } from './models/rebuild-options.model.ts';
-import { lockTimedOut, rows } from './table-rows.infra.ts';
+import { lockTimedOut, tableText } from './table-rows.infra.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeReplay(tx: Query): Promise<void>
@@ -34,29 +34,29 @@ async function sameState(db: Query): Promise<boolean>
 {
   const comparisons = await Promise.all([
     Promise.all([
-      rows(db, "members", "silo, member_id"),
-      rows(db, replayMemberTables.members, "silo, member_id"),
+      tableText(db, "members", "silo, member_id"),
+      tableText(db, replayMemberTables.members, "silo, member_id"),
     ]),
     Promise.all([
-      rows(db, "member_identities", "silo, member_id"),
-      rows(db, replayMemberTables.identities, "silo, member_id"),
+      tableText(db, "member_identities", "silo, member_id"),
+      tableText(db, replayMemberTables.identities, "silo, member_id"),
     ]),
     Promise.all([
-      rows(db, "member_changes", "silo, position"),
-      rows(db, replayMemberTables.changes, "silo, position"),
+      tableText(db, "member_changes", "silo, position"),
+      tableText(db, replayMemberTables.changes, "silo, position"),
     ]),
   ]);
   comparisons.push(await Promise.all([
-    rows(db, 'silo_ownership', 'silo'),
-    rows(db, replayMemberTables.ownership, 'silo'),
+    tableText(db, 'silo_ownership', 'silo'),
+    tableText(db, replayMemberTables.ownership, 'silo'),
   ]));
   comparisons.push(await Promise.all([
-    rows(db, 'inventory_inputs', 'silo, subject, link_kind, link_id'),
-    rows(db, replayMemberTables.inventory, 'silo, subject, link_kind, link_id'),
+    tableText(db, 'inventory_inputs', 'silo, subject, link_kind, link_id'),
+    tableText(db, replayMemberTables.inventory, 'silo, subject, link_kind, link_id'),
   ]));
   for (const [current, rebuilt] of comparisons)
   {
-    if (JSON.stringify(current) !== JSON.stringify(rebuilt))
+    if (current !== rebuilt)
       return false;
   }
   return true;

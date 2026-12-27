@@ -1,7 +1,9 @@
 /** @file Describe a saved history row as it comes back from the audit table. */
 
-/** Keep the ids that join a row to its evidence. Other columns are checked when they are read. */
-export interface Entry extends Record<string, unknown> {
+import type { z } from 'zod';
+
+/** Name every column that the history reads. The saved details are checked before use. */
+export type Entry = {
   /** Identify the event behind this row. Some rows must show `public_id` instead. */
   event_id: string;
   /** Locate the event in the event log. */
@@ -19,5 +21,13 @@ export interface Entry extends Record<string, unknown> {
   /** Name the member on whose behalf it was requested. */
   requester_id: string | null;
   /** Hold the details that administrators may see. */
-  metadata: unknown;
-}
+  metadata: z.core.util.JSONType;
+  /** Name the kind of event. */
+  event_type: string | null;
+  /** Replace the internal event id for rows that must hide it. */
+  public_id: string | null;
+  /** Hold the answer of a permission check. */
+  decision: string | null;
+  /** Identify the exact context that the decision covered. */
+  context_digest: string | null;
+};

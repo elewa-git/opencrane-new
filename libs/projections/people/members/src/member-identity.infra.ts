@@ -21,7 +21,7 @@ export async function applyIdentity(
   tables: MemberTables,
   db: Query,
   event: EventEnvelope,
-  data: unknown,
+  data: EventEnvelope['data'],
   id: string,
 ): Promise<void>
 {

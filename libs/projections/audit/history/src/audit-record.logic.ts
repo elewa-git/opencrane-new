@@ -11,6 +11,7 @@ import { effectResolvedDataSchema, EffectEventType } from '@opencrane/events-eff
 import { DelegationEventType } from '@opencrane/events-computers/delegation';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema, teamCreated } from '@opencrane/events-people-membership';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { auditReasons, withheldAuditText } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
@@ -34,12 +35,10 @@ import { EffectResolution } from '@opencrane/events-effects/values';
 import { isDestinationRule } from './audit-filters.ts';
 
 /** Check each event family and omit private command previews before indexing. */
-export function auditData(event: EventEnvelope): Record<string, unknown> | undefined
+export function auditData(event: EventEnvelope): EventEnvelope['data'] | undefined
 {
-  const dataSchema = z.record(z.string(), z.unknown());
   if (event.type === ComputerReportType.CommandRan) {
-    const data = dataSchema.parse(event.data);
-    const { view: _view, ...safeData } = data;
+    const { view: _view, ...safeData } = event.data;
     return safeData;
   }
   if (event.type === MaintenanceEventType.Recorded) {
@@ -66,21 +65,22 @@ export function auditData(event: EventEnvelope): Record<string, unknown> | undef
       // Keep rejected arguments, replies and credentials out of projection errors.
       throw new Error('Invalid dispatch audit event');
     }
-    return dataSchema.parse(parseResult.data);
+    return parseResult.data;
   }
-  return dataSchema.parse(event.data);
+  return event.data;
 }
 
 /** Reject a resolution if its actor or reservation does not match the recorded effect. */
-function resolutionData(event: EventEnvelope): Record<string, unknown> {
+function resolutionData(event: EventEnvelope)
+{
   const parsed = effectResolvedDataSchema.safeParse(event.data);
   if (!parsed.success) {
     // Keep private evidence and rejected fields out of projection errors.
     throw new Error('Invalid resolution audit event');
   }
   const data = parsed.data;
-  if (event.source !== 'opencrane-server' || event.subject !== `effect-${data.permitId}` ||
-      data.reservationId !== data.permitId || event.principal?.kind !== 'human' ||
+  if (event.source !== EventSource.Server || event.subject !== `effect-${data.permitId}` ||
+      data.reservationId !== data.permitId || event.principal?.kind !== PrincipalKind.Human ||
       event.principal.id !== data.resolvedBy || !recordIdSchema.safeParse(data.resolvedBy).success ||
       !recordIdSchema.safeParse(data.permitId).success) {
     throw new Error('Invalid resolution audit event');
@@ -120,14 +120,16 @@ function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord
   return { kind: 'unverified' };
 }
 
+const reference = z.string();
+
 /** Choose a safe reference when a history entry needs to conceal its internal event id. */
-export function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
+export function publicAuditId(event: EventEnvelope, data: EventEnvelope['data'],
   anchor: boolean): string | null
 {
   if (event.type === DelegationEventType.Completed)
     return delegationPublicId(event.id);
   if (event.type === MaintenanceEventType.Recorded && anchor) {
-    return String(data['publicReference']);
+    return reference.parse(data['publicReference']);
   }
   if (routineIsAnchor(event.type) && anchor)
     return routineReference(event.id);
@@ -229,7 +231,7 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
 const resolvedOutcome = z.enum(EffectResolution);
 
 /** Select the fields an administrator may see, leaving private contents out of the row. */
-export function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord
+export function metadata(event: EventEnvelope, d: EventEnvelope['data'], position: number): AuditRecord
 {
   let reason: AuditRecord['reason'];
   if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {

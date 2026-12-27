@@ -11,7 +11,7 @@ import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
 import type { RebuildOptions } from './models/rebuild-options.model.ts';
-import { rows } from './table-rows.infra.ts';
+import { tableText } from './table-rows.infra.ts';
 
 /** Clear the temporary table and progress left by this or an interrupted rebuild. */
 async function removeComputerReplay(tx: Query): Promise<void>
@@ -40,8 +40,8 @@ export async function rebuildComputersProjection(
     await rebuilt.initialise(replayComputers);
     try {
       await rebuilt.run(replayComputers, { toSequence: liveCheckpoint });
-      const unchanged = JSON.stringify(await rows(locked, 'computers', 'silo, assistant_id'))
-        === JSON.stringify(await rows(locked, replayComputersTable, 'silo, assistant_id'));
+      const unchanged = await tableText(locked, 'computers', 'silo, assistant_id')
+        === await tableText(locked, replayComputersTable, 'silo, assistant_id');
       if (verify && !unchanged)
         throw new Error('Rebuilt computers state differs from the live projection');
       const head = await source.head();

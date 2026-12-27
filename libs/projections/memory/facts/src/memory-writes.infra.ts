@@ -15,8 +15,10 @@ import { indexTerms } from './memory-search.logic.ts';
 /** Mark a memory whose text and encrypted copy have been removed for good. */
 const erasedContent = 'erased';
 
+type ColumnValue = string | number | boolean | null | undefined;
+
 /** List the column values for a record. Older records leave these columns empty. */
-function metadata(current: MemoryWrite | null): unknown[]
+function metadata(current: MemoryWrite | null): ColumnValue[]
 {
   if (current === null) {
     return [null, null, null, null, null, null, '[]'];

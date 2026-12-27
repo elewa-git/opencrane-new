@@ -22,11 +22,11 @@ const occurrenceTypes = new Set([
  * Return the checked details of a planned run. Return nothing for other routine events and for
  * versions whose fields this history cannot read.
  */
-export function routineAuditData(event: EventEnvelope): Record<string, unknown> | undefined {
+export function routineAuditData(event: EventEnvelope): EventEnvelope['data'] | undefined {
   if (!occurrenceTypes.has(event.type)) return undefined;
   const parsed = parseEventByType(event);
   if (!parsed.success) throw new Error('Invalid routine audit event');
-  const data = z.record(z.string(), z.unknown()).parse(parsed.event.data);
+  const data = parsed.event.data;
   if (data['version'] !== 1) return undefined;
   const routineId = data['routineId'];
   if (typeof routineId !== 'string' || event.subject !== `routine-${routineId}`) {

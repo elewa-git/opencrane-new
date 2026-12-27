@@ -12,7 +12,7 @@ import { safeAuditId } from './audit-links.ts';
  * Accept the event only if the person who recorded it also published the result. Throw a fixed
  * message otherwise, so private text never reaches an error.
  */
-export function publicationAuditData(event: EventEnvelope): Record<string, unknown> {
+export function publicationAuditData(event: EventEnvelope): EventEnvelope['data'] {
   const parsed = childResultPublishedDataSchema.safeParse(event.data);
   if (!parsed.success || event.source !== 'opencrane-server' ||
       event.subject !== `conversation-${parsed.data.conversationId}` ||

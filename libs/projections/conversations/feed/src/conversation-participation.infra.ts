@@ -12,12 +12,15 @@ import type { Query } from '@opencrane/projections/db';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 
+import type { FeedRow } from './models/feed-row.model.ts';
 import type { ConversationActivity } from './models/conversation-activity.model.ts';
+
+type SavedChat = Pick<FeedRow, 'data'>;
 
 /** Refuse to create a chat twice or to change who is in a direct chat. */
 export async function validateMode(db: Query, event: EventEnvelope, conversationId: string)
 {
-  const result = await db.query<{ data: unknown }>(
+  const result = await db.query<SavedChat>(
     `SELECT data FROM conversation_feed
       WHERE silo = $1 AND conversation_id = $2 AND type = 'conversation.created'`,
     [event.silo, conversationId]);
@@ -140,7 +143,7 @@ async function foldParticipant(db: Query, event: EventEnvelope,
   if (typeof event.data !== 'object' || event.data === null) {
     throw new Error('Invalid participant data');
   }
-  const participantId: unknown = Reflect.get(event.data, 'participantId');
+  const participantId = event.data['participantId'];
   if (typeof participantId !== 'string')
     throw new Error('Invalid participant id');
   const current = await db.query<ParticipantRow>(

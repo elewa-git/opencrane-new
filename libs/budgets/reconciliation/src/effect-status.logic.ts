@@ -8,6 +8,16 @@ import {
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
+type Observed = z.infer<typeof effectObservedDataSchema>;
+
+/** Keep what one provider report said about the call. */
+type Observation = {
+  eventId: string;
+  outcome: Observed['outcome'];
+  costCents: Observed['costCents'];
+  usage: Observed['usage'];
+};
+
 /**
  * Show the latest decision alongside the provider’s reports so an unresolved disagreement stays
  * visible.
@@ -15,8 +25,8 @@ import type { BudgetState } from '@opencrane/budgets-replay/types';
 export function effectStatus(r: BudgetState['reservations'][number], rows: StoredEvent[])
 {
   const permitId = r.id;
-  const observations = [];
-  const amounts = [];
+  const observations: Observation[] = [];
+  const amounts: Array<Observed['costCents']> = [];
   const reasons = new Set<z.infer<typeof effectUncertainDataSchema>['reason']>();
   let resolution: z.infer<typeof effectResolvedDataSchema> | undefined;
   for (const { event } of rows)

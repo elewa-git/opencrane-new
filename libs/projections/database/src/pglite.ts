@@ -6,6 +6,9 @@
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import type { Db } from "@opencrane/projections/db";
 
+/** Name the values that projections send with a statement. */
+type SqlValue = string | number | boolean | Date | null | undefined | string[];
+
 /** The caller owns the engine and closes it after the runner stops. */
 export function pgliteDb(engine: PGlite): Db {
   const db: Db = {
@@ -17,10 +20,12 @@ export function pgliteDb(engine: PGlite): Db {
       /** Give the work a query that stays inside the open transaction. */
       function runWork(transaction: Transaction)
       {
-        return work({
-          /** Run each statement inside the open transaction. */
-          query: (sql, parameters) => transaction.query(sql, parameters),
-        });
+        /** Run each statement inside the open transaction. */
+        function query<Row extends object>(sql: string, parameters?: SqlValue[])
+        {
+          return transaction.query<Row>(sql, parameters);
+        }
+        return work({ query });
       }
       return engine.transaction(runWork);
     },

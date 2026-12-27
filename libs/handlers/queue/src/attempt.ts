@@ -57,7 +57,11 @@ export async function withinAttempt<T>(
     /** Stop waiting for the handler as soon as its attempt is cancelled. */
     function stopWaiting()
     {
-      reject(new Error("Handler attempt aborted", { cause: signal.reason }));
+      try {
+        signal.throwIfAborted();
+      } catch (cause) {
+        reject(new Error("Handler attempt aborted", { cause }));
+      }
     }
     abort = stopWaiting;
     signal.addEventListener("abort", abort, { once: true });

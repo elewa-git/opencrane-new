@@ -95,7 +95,7 @@ it.each(scenarios)('reports evidence for %s (after conflict: %s)', scenario);
 async function rejection(reason: 'invalid_event' | 'duplicate_id') {
   const first = event('collision');
   await store.append({ event: first, expectedSequence: 0 });
-  let input: unknown = {};
+  let input: object = {};
   if (reason === 'duplicate_id') input = event('collision', 'member-bob');
   const result = await store.append({ event: input, expectedSequence: 0 });
   expect(result).toMatchObject({ status: 'rejected', reason,
