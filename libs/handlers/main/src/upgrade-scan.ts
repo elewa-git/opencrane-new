@@ -3,7 +3,7 @@ import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
-import type { UpgradeProgress } from './dispatcher.types.ts';
+import type { UpgradeScan } from './dispatcher.types.ts';
 import type { HandlerRuntime } from './queue.ts';
 const safeMaintenanceBackends = new Set([
   // Start vacuum workers without applying application changes.
@@ -96,13 +96,22 @@ async function queueChunk(runtime: HandlerRuntime, events: EventEnvelope[],
   return queued;
 }
 
-export async function scanUpgrade(runtime: HandlerRuntime, source: EventSource,
-  changes: SubscriptionChange[], target: number, manifest: string, previous: string,
-  progress: UpgradeProgress | undefined, dryRun: boolean): Promise<SubscriptionChange[]> {
+/** Count a full preview or resume an interrupted upgrade from the last committed batch. */
+export async function scanUpgrade(
+  runtime: HandlerRuntime,
+  source: EventSource,
+  scan: UpgradeScan,
+  dryRun: boolean,
+): Promise<SubscriptionChange[]>
+{
+  const { changes, target, manifest, previous } = scan;
+  const progress = dryRun ? undefined : scan.progress;
   let sequence = Number(progress?.sequence ?? 0);
   let queued = Number(progress?.jobs ?? 0);
   const counts = progress?.counts ?? changes;
-  function needsScan(change: SubscriptionChange) {
+  /** Count removals in a preview, but only queue work for new subscriptions. */
+  function needsScan(change: SubscriptionChange)
+  {
     return change.addedTypes.length > 0 || (dryRun && change.removedTypes.length > 0);
   }
   const needsHistory = counts.some(needsScan);
@@ -135,7 +144,9 @@ export async function scanUpgrade(runtime: HandlerRuntime, source: EventSource,
     if (dryRun) {
       await queueChunk(runtime, events, counts);
     } else {
-      async function saveChunk(tx: Query) {
+      /** Commit each batch and its cumulative counts together so a restart can resume it. */
+      async function saveChunk(tx: Query)
+      {
         const jobs = await queueChunk(runtime, events, counts, tx, queued);
         await tx.query('UPDATE handler_upgrade SET sequence = $1, counts = $2, jobs = $3 WHERE id = 1',
           [end, JSON.stringify(counts), queued + jobs]);

@@ -504,8 +504,17 @@ function upgradeTests() {
           }
           vi.spyOn(runtime.boss, 'insert').mockImplementation(fewerIds);
         }
-        await expect(scanUpgrade(scanning, current.nats.store, changes, 4,
-          'target-manifest', oldManifest, undefined, false)).rejects.toThrow(message);
+        const targetManifest = 'target-manifest';
+        const scan = {
+          changes,
+          target: 4,
+          manifest: targetManifest,
+          previous: oldManifest,
+          progress: undefined,
+        };
+        const attempted = scanUpgrade(scanning, current.nats.store, scan, false);
+        const rejected = expect(attempted);
+        await rejected.rejects.toThrow(message);
       } finally {
         runtime.options.db = originalDb;
       }

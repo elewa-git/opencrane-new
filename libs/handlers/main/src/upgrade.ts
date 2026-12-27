@@ -3,8 +3,9 @@ import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, Query } from "@opencrane/projections/db";
 import type { EventSource } from "@opencrane/projections/runner";
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
-import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
-import type { DispatcherState, UpgradeProgress, UpgradeReport } from './dispatcher.types.ts';
+import type {
+  DispatcherState, UpgradeProgress, UpgradeReport, UpgradeScan,
+} from './dispatcher.types.ts';
 import { scanUpgrade, requireOnlySession } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { checkHandlers } from "./registration.ts";
@@ -56,10 +57,9 @@ async function progressRow(db: Query): Promise<UpgradeProgress | undefined> {
   return result.rows[0];
 }
 
-async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<{
-  row: DispatcherState; sequence: number; manifest: string; changes: SubscriptionChange[];
-  progress: UpgradeProgress | undefined;
-}> {
+/** Bind the proposed subscriptions to the installed manifest and its last event. */
+async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<UpgradeScan>
+{
   const { db, silo, handlers } = runtime.options;
   const state = await db.query<DispatcherState>(
     'SELECT silo, manifest, sequence FROM handler_dispatcher WHERE id = 1',
@@ -76,7 +76,7 @@ async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<{
     throw new Error('An unfinished upgrade uses different subscriptions; resume it with the same code');
   }
   const changes = subscriptionChanges(row.manifest, manifest);
-  return { row, sequence, manifest, changes, progress };
+  return { previous: row.manifest, target: sequence, manifest, changes, progress };
 }
 
 /** Take the dispatcher lock before checking or changing subscriptions in this session. */
@@ -93,13 +93,12 @@ async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: D
   try {
     await requireOnlySession(db);
     const state = await inspect(local, source);
-    if (state.row.manifest === state.manifest) {
+    if (state.previous === state.manifest) {
       return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     await local.start();
-    const plan = await scanUpgrade(local, source, state.changes, state.sequence,
-      state.manifest, state.row.manifest, state.progress, false);
+    const plan = await scanUpgrade(local, source, state, false);
     async function finish(tx: Query) {
       await requireOnlySession(tx);
       await tx.query("UPDATE pgboss.job SET start_after = now() WHERE start_after = 'infinity'");
@@ -124,12 +123,11 @@ export async function upgradeHandlers(
   const { db } = runtime.options;
   if (dryRun) {
     const state = await inspect(runtime, source);
-    if (state.row.manifest === state.manifest) {
+    if (state.previous === state.manifest) {
       return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
-    const plan = await scanUpgrade(runtime, source, state.changes, state.sequence,
-      state.manifest, state.row.manifest, undefined, true);
+    const plan = await scanUpgrade(runtime, source, state, true);
     return { manifestChanged: true, plan, failedJobs: failures };
   }
   // Check the old dispatcher lock before reporting its other database connections.

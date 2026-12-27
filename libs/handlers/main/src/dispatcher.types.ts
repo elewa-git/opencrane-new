@@ -37,3 +37,18 @@ export type UpgradeReport = {
   /** List failed originals without exposing job payloads or diagnostic copies. */
   failedJobs: FailedJob[];
 };
+
+/** Bind a history scan to the checked checkpoint and both subscription lists. */
+export interface UpgradeScan
+{
+  /** Count the events for each job added or removed by this upgrade. */
+  changes: SubscriptionChange[];
+  /** Read history only up to the dispatcher's last saved event. */
+  target: number;
+  /** Install this manifest when all batches are complete. */
+  manifest: string;
+  /** Check that the previous manifest is still in use when resuming. */
+  previous: string;
+  /** Resume committed batches only when applying the upgrade. */
+  progress: UpgradeProgress | undefined;
+}

@@ -205,11 +205,6 @@
       "count": 1
     }
   },
-  "libs/handlers/main/src/upgrade-scan.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/main/src/budgets/actor.ts": {
     "max-params": {
       "count": 1
