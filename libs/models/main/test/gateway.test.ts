@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -30,6 +30,13 @@ import { history } from '@opencrane/event-store/event-history';
 
 import { reviewCatalogue, catalogueEvidence, fixture, fga, toolEvidence, waitForModelGrants } from './fixture.ts';
 
+import {
+  explainModelCall, keepTrustedDecisions, refuseDuringAuditOutage, separateForgedRequests,
+} from './support/gateway/audit.ts';
+import {
+  retainUncertainCall, retrySettlement, settleWithoutAlert,
+} from './support/gateway/settlement.ts';
+
 let suiteFixture: Awaited<ReturnType<typeof fixture>>;
 beforeAll(async () => {
   suiteFixture = await fixture(0, 0);
@@ -42,18 +49,6 @@ afterAll(async () => {
 it('starts a gateway fixture from beforeAll and keeps its slow gateway alive', () => {
   expect(suiteFixture.gatewayHealthy()).toBe(true);
 });
-
-async function waitForJwtLogs(f: Awaited<ReturnType<typeof fixture>>, count: number) {
-  await until(async () => {
-    try {
-      const lines = (await readFile(f.options.usageFile, 'utf8')).split('\n').slice(0, -1);
-      return lines.filter(line => z.object({ reason: z.literal('jwt_failed') }).safeParse(JSON.parse(line) as unknown).success).length === count;
-    } catch (error) {
-      if (z.object({ code: z.literal('ENOENT') }).safeParse(error).success) return false;
-      throw error;
-    }
-  });
-}
 
 it('admits a normal Sol turn under a four-cent cap with a 2,000-token output bound', async () => {
   const f = await fixture(4, 4, false, 'gpt-6.1-sol');
@@ -756,51 +751,11 @@ it('does not duplicate exhaustion after its append succeeds but the acknowledgem
     expect(f.received()).toBe(1);
   } finally { await f.close(); }
 }, 40_000);
-it('settles once despite an unavailable security log and repeated delivery', async () => {
-  const f = await fixture(2, 2, false, 'gpt-6.1-sol');
-  try {
-    await f.runtime.stop();
-    f.usage(300_000, 0, 128);
-    expect((await f.call()).status).toBe(200);
-    const r = f.actor.state.reservations[0]!;
-    const eventId = `${r.id}:effect.observed`;
-    await until(async () => { await ingestUsage(f.actor, f.options.usageFile); return (await history(f.nats.store, `effect-${r.id}`, 'test')).length === 1; });
-    const append = f.nats.store.append.bind(f.nats.store);
-    const outage = vi.spyOn(f.nats.store, 'append').mockImplementation(command =>
-      z.object({ type: z.literal('security.alert_raised') }).safeParse(command.event).success ? Promise.resolve({ status: 'unavailable', cause: new Error('Alert unavailable') }) : append(command));
-    try {
-      await f.actor.settleRecorded(r.id, eventId);
-      expect(totals(f.actor.state, f.actor.now())).toMatchObject({ todayCents: 115, monthCents: 115, reservedCents: 0 });
-      expect((await f.call()).status).toBe(402);
-    } finally { outage.mockRestore(); }
-    const recovered = new BudgetActor(f.nats.store, 'test', f.actor.now);
-    await recovered.start();
-    await recovered.settleRecorded(r.id, eventId);
-    await recovered.settleRecorded(r.id, eventId);
-    await expect(recovered.beginCall(r.call)).rejects.toThrow('spending cap');
-    expect((await history(f.nats.store, 'budget-test', 'test')).filter(row => row.event.type === 'budget.settled')).toHaveLength(1);
-    expect((await history(f.nats.store, `security-${r.id}`, 'test'))).toHaveLength(0);
-    expect(f.received()).toBe(1);
-  } finally { await f.close(); }
-}, 40_000);
+it('settles once despite an unavailable security log and repeated delivery',
+  settleWithoutAlert, 40_000);
 
-it('leaves money reserved on settlement failure and retries the recorded effect idempotently', async () => {
-  const f = await fixture();
-  try {
-    await f.runtime.stop(); expect((await f.call()).status).toBe(200);
-    await until(async () => { await ingestUsage(f.actor, f.options.usageFile); return (await history(f.nats.store, `effect-${f.actor.state.reservations[0]!.id}`, 'test')).length > 0; });
-    expect(totals(f.actor.state).reservedCents).toBe(0);
-    const r = f.actor.state.reservations[0]!;
-    await expect(f.actor.settleRecorded(r.id, randomUUID())).rejects.toThrow('Effect not recorded');
-    const effect = (await history(f.nats.store, `effect-${r.id}`, 'test'))[0]!.event;
-    const replacement = new BudgetActor(f.nats.store, 'test'); await replacement.start();
-    await expect(f.actor.settle(effect)).rejects.toThrow('lost its fence');
-    expect(totals(f.actor.state).reservedCents).toBe(0);
-    await replacement.settle(effect); await replacement.settle(effect);
-    expect(totals(replacement.state).reservedCents).toBe(0);
-    expect((await history(f.nats.store, 'budget-test', 'test')).filter(r => r.event.type === 'budget.settled')).toHaveLength(1);
-  } finally { await f.close(); }
-}, 40_000);
+it('leaves money reserved on settlement failure and retries the recorded effect idempotently',
+  retrySettlement, 40_000);
 it.each([400, 401, 404, 429, 500])('releases an observed provider %i rejection without usage or consuming the cap', async status => {
   const f = await fixture(1, 1);
   try {
@@ -817,18 +772,8 @@ it.each([400, 401, 404, 429, 500])('releases an observed provider %i rejection w
     f.reject(0); expect((await f.call()).status).toBe(200); await f.settled();
   } finally { await f.close(); }
 }, 40_000);
-it.each([408, 504, -1])('retains the reservation for an ambiguous provider outcome %i', async status => {
-  const f = await fixture(1, 1);
-  try {
-    f.reject(status); expect((await f.call()).status).toBeGreaterThanOrEqual(400);
-    await f.restart(); // Drain the gateway log writer before inspecting its observations.
-    await ingestUsage(f.actor, f.options.usageFile);
-    f.advance(); await f.actor.expire();
-    const r = f.actor.state.reservations[0]!;
-    expect((await history(f.nats.store, `effect-${r.id}`, 'test')).map(r => r.event.type)).toEqual(['effect.uncertain']);
-    expect(totals(f.actor.state).reservedCents).toBe(0);
-  } finally { await f.close(); }
-}, 40_000);
+it.each([408, 504, -1])('retains the reservation for an ambiguous provider outcome %i',
+  retainUncertainCall, 40_000);
 it('rolls UTC periods without forgetting outstanding reservations', async () => {
   const f = await fixture(25, 250);
   try {
@@ -1231,142 +1176,17 @@ it('resets daily totals at UTC midnight while keeping the old turn stopped', asy
 }, 40_000);
 
 
-it('explains a real model call by ids and rebuilds the same decision, outcome and charge', async () => {
-  const f = await fixture();
-  try {
-    await f.runner.initialise(auditTrail);
-    expect((await f.call({}, { input: 'private-audit-canary', instructions: 'bearer-audit-canary' })).status).toBe(200);
-    await f.settled();
-    await until(() => f.admitted.length === 1);
-    await f.runner.run(auditTrail);
-    const before = await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' });
-    expect(before.rows).toHaveLength(1);
-    expect(before.rows[0]).toMatchObject({ requestId: f.admitted[0], conversationId: 'conversation', turnId: 'turn',
-      decision: 'allow', outcome: 'success', reservedCents: 0, settledCents: 1,
-      permitId: f.actor.state.reservations[0]?.id });
-    expect(before.rows[0]?.records.map(r => r.type)).toEqual(expect.arrayContaining([
-      'decision.recorded', 'budget.reserved', 'effect.observed', 'budget.settled']));
-    expect(JSON.stringify(before)).not.toContain('audit-canary');
-    await ingestUsage(f.actor, f.options.usageFile);
-    await f.runner.rebuild(auditTrail);
-    expect(await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' })).toEqual(before);
-    expect(f.received()).toBe(1);
-    expect(f.actor.state.reservations).toHaveLength(1);
-  } finally { await f.close(); }
-}, 40_000);
+it('explains a real model call by ids and rebuilds the same decision, outcome and charge',
+  explainModelCall, 40_000);
 
-it('keeps forged JWT failures distinct from a caller-selected request through ingestion and replay', async () => {
-  const f = await fixture();
-  try {
-    await f.runner.initialise(auditTrail);
-    expect((await f.call()).status).toBe(200);
-    await f.settled();
-    await until(() => f.admitted.length === 1);
-    const requestId = f.admitted[0]!;
-    await f.runner.run(auditTrail);
-    const request = await readAudit(f.db, 'test', { requestId });
-    for (let i = 0; i < 2; i++) {
-      expect((await f.call({ authorization: 'Bearer forged-secret-canary', 'x-audit-id': requestId,
-        'x-request-id': requestId }, { input: 'private-secret-canary' })).status).toBe(401);
-    }
-    await waitForJwtLogs(f, 2);
-    await f.restart();
-    const evidence = z.array(z.object({ id: z.uuid(), reason: z.string().optional() }))
-      .parse((await readFile(f.options.usageFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line) as unknown))
-      .filter(row => row.reason === 'jwt_failed');
-    expect(evidence).toHaveLength(2);
-    expect(new Set(evidence.map(row => row.id)).size).toBe(2);
-    expect(evidence.map(row => row.id)).not.toContain(requestId);
-    await ingestUsage(f.actor, f.options.usageFile);
-    await f.runner.run(auditTrail);
-    expect(await readAudit(f.db, 'test', { requestId })).toEqual(request);
-    const before = await readAudit(f.db, 'test');
-    for (const row of evidence) {
-      const failure = before.rows.filter(entry => entry.requestId === row.id);
-      expect(failure).toHaveLength(1);
-      expect(failure[0]).toMatchObject({ decision: 'not_recorded', outcome: 'error' });
-      expect(failure[0]?.requesterId).toBeUndefined();
-      expect(failure[0]?.records).toHaveLength(1);
-    }
-    await ingestUsage(f.actor, f.options.usageFile);
-    await f.runner.rebuild(auditTrail);
-    expect(await readAudit(f.db, 'test')).toEqual(before);
-    expect(await readFile(f.options.usageFile, 'utf8')).not.toContain('secret-canary');
-  } finally { await f.close(); }
-}, 40_000);
+it('keeps forged JWT failures distinct from a caller-selected request through ingestion and replay',
+  separateForgedRequests, 40_000);
 
-it('keeps the trusted decision id on authenticated refusals through gateway ingestion and replay', async () => {
-  const f = await fixture();
-  const forged = randomUUID();
-  try {
-    await f.runner.initialise(auditTrail);
-    const requestIds: string[] = [];
-    for (let i = 0; i < 2; i++) {
-      const response = await f.call({ 'x-audit-id': forged, 'x-request-id': forged }, { max_output_tokens: 0 });
-      expect(response.status).toBe(403);
-      const { requestId } = z.object({ requestId: z.uuid() }).parse(JSON.parse(response.text));
-      requestIds.push(requestId);
-      expect(requestId).not.toBe(forged);
-    }
-    expect(new Set(requestIds).size).toBe(2);
-    await until(async () => existsSync(f.options.usageFile) &&
-      (await readFile(f.options.usageFile, 'utf8')).split('\n').filter(line => line.includes('"reason":"dispatch_denied"')).length === 2);
-    await f.restart();
-    const evidence = z.array(z.object({ id: z.uuid(), outcome: z.literal('error'), reason: z.literal('dispatch_denied') }))
-      .parse((await readFile(f.options.usageFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line) as unknown));
-    expect(evidence.map(row => row.id)).toEqual(requestIds);
-    await ingestUsage(f.actor, f.options.usageFile);
-    await f.runner.run(auditTrail);
-    const before = await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' });
-    expect(before.rows).toHaveLength(2);
-    for (const row of before.rows) {
-      expect(requestIds).toContain(row.requestId);
-      expect(row).toMatchObject({ decision: 'deny', outcome: 'not_dispatched' });
-      expect(row.records.map(record => record.type)).toEqual(['decision.recorded', 'gateway.observation_recorded']);
-    }
-    expect(f.received()).toBe(0);
-    await ingestUsage(f.actor, f.options.usageFile);
-    await f.runner.rebuild(auditTrail);
-    expect(await readAudit(f.db, 'test', { conversationId: 'conversation', requesterId: 'alice' })).toEqual(before);
-  } finally { await f.close(); }
-}, 40_000);
+it('keeps the trusted decision id on authenticated refusals through gateway ingestion and replay',
+  keepTrustedDecisions, 40_000);
 
-it('retains safe JWT correlation, denies an audit outage and alerts once for unmatched gateway effects', async () => {
-  const f = await fixture();
-  const correlation = randomUUID(), unmatched = randomUUID();
-  try {
-    await f.runner.initialise(auditTrail);
-    expect((await f.call({ authorization: 'Bearer forged-secret-canary', 'x-audit-id': correlation }, { input: 'private-secret-canary' })).status).toBe(401);
-    await waitForJwtLogs(f, 1);
-    await f.restart();
-    const evidence = z.object({ id: z.uuid(), reason: z.literal('jwt_failed') }).parse(JSON.parse((await readFile(f.options.usageFile, 'utf8')).trim()));
-    expect(evidence.id).not.toBe(correlation);
-    await ingestUsage(f.actor, f.options.usageFile);
-    const failure = await history(f.nats.store, `gateway-${evidence.id}`, 'test');
-    expect(failure[0]?.event.data).toEqual({ requestId: evidence.id, outcome: 'error', reason: 'jwt_failed' });
-    expect(JSON.stringify(failure)).not.toContain('requesterId');
-    await f.actor.effect(unmatched, { inputTokens: 1, outputTokens: 1 });
-    await f.actor.effect(unmatched, { inputTokens: 1, outputTokens: 1 });
-    const alerts = await history(f.nats.store, `security-${unmatched}`, 'test');
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0]?.event.type).toBe('security.alert_raised');
-    expect(alerts[0]?.event.data).toMatchObject({ reason: 'effect_without_permit' });
-    const append = f.nats.store.append.bind(f.nats.store);
-    const fault = vi.spyOn(f.nats.store, 'append').mockImplementation(command =>
-      z.object({ type: z.literal('decision.recorded') }).safeParse(command.event).success ? Promise.resolve({ status: 'unavailable', cause: new Error('secret-error-canary') }) : append(command));
-    try { expect((await f.call()).status).toBe(503); } finally { fault.mockRestore(); }
-    expect(f.received()).toBe(0);
-    const unaudited = f.actor.state.reservations.at(-1)!;
-    await f.actor.effect(unaudited.id, { inputTokens: 1, outputTokens: 1 });
-    expect((await history(f.nats.store, `security-${unaudited.id}`, 'test'))[0]?.event.data).toMatchObject({ reason: 'effect_without_permit' });
-    expect(unaudited.settledCents).toBe(0);
-    await f.runner.run(auditTrail);
-    const rows = await readAudit(f.db, 'test');
-    expect(rows.rows.some(row => row.outcome === 'success')).toBe(false);
-    expect(JSON.stringify(rows)).not.toContain('secret-canary');
-    expect(await readFile(f.options.usageFile, 'utf8')).not.toContain('secret-canary');
-  } finally { await f.close(); }
-}, 40_000);
+it('retains safe JWT correlation, denies an audit outage and alerts once for unmatched gateway effects',
+  refuseDuringAuditOutage, 40_000);
 
 it('keeps an admitted model call uncertain when the recording upstream loses its reply', async () => {
   const f = await fixture();

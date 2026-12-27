@@ -18,6 +18,7 @@ describes the behaviour.
 
 - [Consent checks](consent-waits.ts) pair a paused request with the access change it must detect.
 
+- [Gateway usage](gateway/README.md) checks settlement, rejected calls and audit replay.
 - [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
   Models checks the binary and routes. The helper waits for the child to confirm
   it opened its own port, even when another process answers the readiness checks.
