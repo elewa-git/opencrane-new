@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check the provider details, model usage and refusal reasons shown in settings.
+Name the provider actions and check the details, usage and refusal reasons shown in settings.
 An administrator can see which assistants use a model. If a request fails,
 the page can tell a missing price apart from a lack of permission.
 
@@ -17,7 +17,7 @@ Server has recorded a change. The checks run in memory. They hold no credentials
 
 ```mermaid
 flowchart LR
-  web["Web<br/>provider settings"] -.-> contracts["Provider replies<br/>check returned fields"]
+  web["Web<br/>provider settings"] -.-> contracts["Provider settings<br/>actions and replies"]
   setup["Chat setup<br/>saved revisions"] -.-> contracts
   models["Models<br/>refusal reasons"] -.-> contracts
   contracts -.-> events["Provider events<br/>services and choices"]
@@ -29,6 +29,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check connections, selected models, price tables and task routing.
+- Distinguish an absent change from a recorded check that has no answer yet.
 - Read a saved change receipt and its reported progress.
 - Identify an assistant or silo choice and the number of assistants using it.
 - Distinguish a refusal to choose a model from a refusal to test it.

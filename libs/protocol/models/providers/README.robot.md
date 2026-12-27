@@ -2,6 +2,17 @@
 
 ## Settings and receipts
 
+Import actions and readiness states from
+[`@opencrane/protocol-models-providers/settings`](src/settings.ts).
+Only Server can turn a submitted key into a command with a stored reference.
+Web can create a connection or choose models. A key form sends the key to its
+own route and never supplies a reference.
+
+A missing change has status `not_found`. A recorded attempt without a result has
+outcome `outcome_unknown`. Keep the original command ID when checking again.
+Use `providerTestStatus` for a model check that has an outcome other than a
+pass or a skipped test. Preserve unfamiliar outcomes for older clients.
+
 Import [registry checks](src/registry.ts) from
 `@opencrane/protocol-models-providers/registry`.
 `providerRowSchema` checks the saved revision, position, status, enabled models

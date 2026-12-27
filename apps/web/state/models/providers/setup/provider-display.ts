@@ -1,7 +1,7 @@
 /** @file Label setup steps and explain the current connection and its most recent checks. */
 
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
-import { ProviderStatus } from '@opencrane/protocol-models-providers/settings';
+import { ProviderStatus, providerTestStatus } from '@opencrane/protocol-models-providers/settings';
 import { knownLabel } from '../../../presentation';
 import type { ProviderRow } from '../requests/provider.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
@@ -31,12 +31,12 @@ export const stepNames: readonly string[] = steps.map(stepName);
 const statusLabels: Record<string, string> = {
   [ProviderStatus.NeedsKey]: 'Needs a key',
   [ProviderStatus.Saved]: 'Saved, not verified',
-  connected_not_tested: 'Connected, not tested',
+  [ProviderStatus.Connected]: 'Connected, not tested',
   [ProviderStatus.Ready]: 'Model answered',
-  model_test_fail: 'Model test failed',
-  model_test_unknown: 'Model test outcome unknown',
-  model_test_outcome_unknown: 'Model test outcome unknown',
-  model_test_budget_refused: 'Model test refused by budget',
+  [providerTestStatus(CheckOutcome.Failed)]: 'Model test failed',
+  [providerTestStatus(CheckOutcome.Unknown)]: 'Model test outcome unknown',
+  [providerTestStatus(CheckOutcome.Unconfirmed)]: 'Model test outcome unknown',
+  [providerTestStatus(CheckOutcome.BudgetRefused)]: 'Model test refused by budget',
 };
 
 /** Give an explicit fallback when the connection has no recognised status. */

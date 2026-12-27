@@ -15,6 +15,9 @@ rows](provider.types.ts) describe what each operation needs.
 
 ## How it connects
 
+[Provider settings](../../../../../../libs/protocol/models/providers/src/settings.ts)
+name the commands and connection states. The key form submits a key to Server.
+Only Server can supply a stored reference.
 [Verification commands](../../../../../../libs/protocol/models/verification/src/command.types.ts)
 keep a paid model check distinct from a free connection check.
 [Shared grants](../../../access/README.md) describe recipients and existing permissions.

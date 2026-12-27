@@ -2,6 +2,7 @@
 
 import type { z } from 'zod';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
+import { ProviderStatus } from '@opencrane/protocol-models-providers/settings';
 import type {
   providerChangeReceiptSchema,
   providerRegistrySchema,
@@ -23,7 +24,7 @@ export const ProviderResult = {
   /** The reviewed revision or selection changed. */
   Conflict: 'conflict',
   /** The requested change or connection is missing. */
-  NotFound: 'not_found',
+  NotFound: ProviderStatus.NotFound,
   /** Keep the original command until its outcome can be checked. */
   Failed: 'failed',
 } as const;

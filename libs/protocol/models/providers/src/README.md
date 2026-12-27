@@ -8,6 +8,7 @@ Check the fields a screen uses. The server still checks who may read or change a
 
 ## Main files
 
+- [Settings](settings.ts) names each action and distinguishes saved keys from checked connections.
 - [Registry](registry.ts) checks connections, model lists and change receipts.
 - [Usage](model-usage.ts) checks saved choices and assistant names.
 - [Refusals](refusals.ts) checks why an operation failed.

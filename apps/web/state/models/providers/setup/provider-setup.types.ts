@@ -1,5 +1,6 @@
 /** @file Keep the provider draft, consent and pending changes separate throughout setup. */
 
+import { unconfirmedProviderCheck } from '@opencrane/protocol-models-providers/settings';
 import type { PresentationState } from '../../../../src/app/core/presentation.types';
 import type { ProviderRow } from '../requests/provider.types';
 
@@ -108,7 +109,7 @@ export const CheckOutcome = {
   /** A free check may finish without confirming reachability. */
   Unknown: 'unknown',
   /** The original attempt still needs checking. */
-  Unconfirmed: 'outcome_unknown',
+  Unconfirmed: unconfirmedProviderCheck,
 } as const;
 
 /** Let provider commands request focus and navigation without holding page elements. */
