@@ -23,6 +23,13 @@ When a session closes, the writer waits up to two seconds for pending input
 and then up to two more for the Computer’s receipt.
 A missing closure receipt keeps the Computer paused.
 
+## Computer identity
+
+Control and Leases import `readyIdentity` from the [command checks](src/commands.ts).
+`@opencrane/computers-control-leases/commands` loads only validators. Both readers
+check the assistant, Computer and Pod identifiers and require a positive integer
+generation. Ignore other fields on the ready event before comparing identities.
+
 ## Session checks
 
 `WriterSlot` checks the saved lease twice around an access check. The second

@@ -27,6 +27,8 @@ Server owns the HTTP switch and keeps it disabled.
 
 ## Writer sessions
 
+The [ready identity](../leases/src/commands.ts) check is shared with Leases.
+It reads the assistant, Computer, generation and Pod from the current ready record.
 Only a checked requester can ask for a [writer lease](../leases/README.robot.md).
 Control supplies the callback to check the saved permissions again. Leases
 checks that callback during each change and while the session is active.

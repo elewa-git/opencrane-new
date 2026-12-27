@@ -24,6 +24,7 @@ import { savedControlRefusal, recordControlRefusal,
 import type { ControlWriteCheck } from './control.types.ts';
 import type { Grant, Renew, Return } from '@opencrane/computers-control-leases/types';
 import { grantWriter, renewWriter, returnWriter } from '@opencrane/computers-control-leases';
+import { readyIdentity } from '@opencrane/computers-control-leases/commands';
 import { WriterSlot } from '@opencrane/computers-control-leases/session';
 
 class ControlUnavailable extends Error {}
@@ -39,9 +40,6 @@ const writerIdentitySchema = z.object({ requesterId: id, conversationId: id,
 type ControlRequest = z.infer<typeof requestSchema>;
 
 const turnOwnerSchema = z.object({ conversationId: id, requesterId: id });
-const readySchema = z.object({
-  assistantId: id, computerId: id, generation: z.int().positive(), podUid: id,
-});
 /** Copy the current control state and collect turns that have not finished. */
 function takeComputer(summary: ComputerSummary, sequence: number) {
   const openTurns: { turnId: string; row: StoredEvent }[] = [];
@@ -95,7 +93,7 @@ async function refusalAccess(options: ChatOptions, memberId: string, input: Cont
     if (session.assistant.kind === 'team') subjects.push(`team-${session.assistant.ownerId}`);
     if (session.created.payingGroupId) subjects.push(`team-${session.created.payingGroupId}`);
   }
-  const ready = readySchema.safeParse(facts?.lifecycle?.event.data);
+  const ready = readyIdentity.safeParse(facts?.lifecycle?.event.data);
   if (ready.success) subjects.push(grantStream('shared_desktop', ready.data.computerId));
   const accessRequest = { memberId, conversationId: input.conversationId };
   const fresh = await writeChatAccess(options, accessRequest);
@@ -141,7 +139,7 @@ async function checkedControl(options: ChatOptions, memberId: string, input: Con
   if (facts?.lifecycle?.event.type !== 'computer.ready') {
     throw new ControlUnavailable('Computer unavailable');
   }
-  const parsedReady = readySchema.safeParse(facts.lifecycle.event.data);
+  const parsedReady = readyIdentity.safeParse(facts.lifecycle.event.data);
   if (!parsedReady.success) {
     throw new ControlUnavailable('Computer unavailable', { cause: parsedReady.error });
   }
@@ -172,7 +170,7 @@ function affectedTurns(facts: ReturnType<typeof takeComputer>, memberId: string,
 
 /** Check the session, desktop permission and requester together. */
 async function controlAccess(options: ChatOptions, memberId: string, input: ControlRequest,
-  ready: z.infer<typeof readySchema>, chat: ChatFacts, store: EventStore, authority: ControlWriteCheck) {
+  ready: z.infer<typeof readyIdentity>, chat: ChatFacts, store: EventStore, authority: ControlWriteCheck) {
   const assistantId = ready.assistantId;
   // Load access history before opening the short write check.
   const accessRequest = { memberId, conversationId: input.conversationId,
@@ -232,7 +230,7 @@ function repeatedRequest(previous: NonNullable<ComputerSummary['control']>,
 
 /** Save one request against the reviewed computer position. */
 async function saveIntent(options: ChatOptions, memberId: string, input: ControlRequest,
-  ready: z.infer<typeof readySchema>, affectedTurnIds: string[], sequence: number,
+  ready: z.infer<typeof readyIdentity>, affectedTurnIds: string[], sequence: number,
   fresh: ControlWriteCheck) {
   const assistantId = ready.assistantId;
   const subject = `computer-${assistantId}`;
@@ -309,7 +307,7 @@ async function writerAccess(options: ChatOptions, memberId: string, raw: z.input
 /** Check the computer identity against the saved writer request. */
 function writerReady(computer: ReturnType<typeof takeComputer> | undefined,
   input: z.infer<typeof writerIdentitySchema>) {
-  const ready = readySchema.safeParse(computer?.lifecycle?.event.data);
+  const ready = readyIdentity.safeParse(computer?.lifecycle?.event.data);
   if (computer?.lifecycle?.event.type !== 'computer.ready' || !ready.success
     || ready.data.assistantId !== input.assistantId
     || ready.data.computerId !== input.computerId
@@ -369,7 +367,7 @@ export async function controlStatus(options: ChatOptions, memberId: string,
 function canRequest(chat: ChatFacts, computer: ReturnType<typeof takeComputer> | undefined,
   memberId: string) {
   if (computer?.lifecycle?.event.type !== 'computer.ready') return false;
-  const ready = readySchema.safeParse(computer.lifecycle.event.data);
+  const ready = readyIdentity.safeParse(computer.lifecycle.event.data);
   return ready.success && !computer.control && !chat.conversationClosed &&
     chat.latestHuman?.authorId === memberId;
 }
