@@ -201,8 +201,13 @@ export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   };
 }
 
-/** Keep each signed administrative command valid only for its intended operation. */
-export const commandAudiences = ['budget-admin', 'chatgpt-link', 'provider-verification'] as const;
+/** Restrict signed spending commands to the budget writer's administrator checks. */
+export const budgetCommandAudience = 'budget-admin';
+
+/** Accept only the service operation named by a signed command. */
+export const commandAudiences = [
+  budgetCommandAudience, 'chatgpt-link', 'provider-verification',
+] as const;
 
 /** Fix the audience when the issuer is built so command data cannot select another operation. */
 function commandSigner(audience: typeof commandAudiences[number],
@@ -305,7 +310,7 @@ export async function tokenIssuer(options: TokenOptions) {
       const payload = { ...input, typ: 'takeover-gate' };
       return issue(payload, 'takeover-gate', 30);
     },
-    budget: commandSigner('budget-admin', issue),
+    budget: commandSigner(budgetCommandAudience, issue),
     chatGptLink: commandSigner('chatgpt-link', issue),
     providerVerification: commandSigner('provider-verification', issue),
     /** Issue the Computer pass for one silo, assistant and running generation. */

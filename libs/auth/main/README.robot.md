@@ -273,6 +273,13 @@ confirmations. Only the exact operation `remember` with the boolean `preparing: 
 gets the preparation limit. Other Memory operations allow two seconds.
 The memory server checks claims and lifetime separately from computer/turn credentials.
 
+## Spending commands
+
+Use `budgetCommandAudience` from [tokens.ts](src/tokens.ts) to sign and
+verify a spending change. The wire value remains `budget-admin`. The signed
+request identifies the member and the exact command. [Budget](../../../apps/budget/README.md)
+still checks administrator access and its writer lease.
+
 ## Personal account commands
 
 The `chatgpt-link` audience lasts 30 seconds and binds the silo, member and
