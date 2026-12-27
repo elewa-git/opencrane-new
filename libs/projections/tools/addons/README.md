@@ -47,10 +47,12 @@ Rebuilding never grants access or installs a tool.
 
 ## How to run or test it
 
-Check the reader and projector from the repository root.
+From the repository root, use a disposable PostgreSQL server whose
+`PG_TEST_URL` allows the test to create and drop a database.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/projections-tools-addons
+nice -n 10 npx vitest run --maxWorkers=1 libs/projections/tools/addons/test
 ```
 
 The catalogue worker uses the existing projection runner.
@@ -69,5 +71,6 @@ async function updateRequests(runner: ProjectionRunner)
 ## Where to read more
 
 - [Source](src/README.md) explains the worker and reader.
+- [Tests](test/README.md) cover matching IDs and private answers.
 - [Storage and access](README.robot.md) describes the saved fields and read checks.
 - [Add-on messages](../../../protocol/tools/addons/README.md) defines what Web can receive.
