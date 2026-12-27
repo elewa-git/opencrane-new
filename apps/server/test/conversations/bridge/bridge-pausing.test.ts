@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -155,3 +156,65 @@ async function failsOversizedRequest() {
     .toMatchObject({ phase: 'failed', affectedTurnIds: turns });
 }
 it('can fail a saved request that exceeds the signed gate cap', failsOversizedRequest);
+
+/** Pin the command identities and fields independently of the event names used by the writer. */
+async function recordedPauseEvents(success: boolean)
+{
+  const test = await setup();
+  await test.save(test.receipt);
+  const control = await readComputerControl(test.store, 'test', 'assistant');
+  if (control?.phase !== 'pausing')
+    throw new Error('Missing pause in progress');
+  const position = await test.store.head('computer-assistant');
+  if (success)
+  {
+    const proof = { bridgeEpoch: 'new-bridge', report: test.receipt };
+    await savePaused(test.store, 'test', control, position, proof);
+  }
+  else
+    await saveFailed(test.store, 'test', control, position);
+
+  const records = test.store.readStream('computer-assistant', test.position + 1);
+  const saved: StoredEvent[] = [];
+  for await (const record of records)
+    saved.push(record);
+  expect(saved).toHaveLength(2);
+  const [first, next] = saved;
+  if (!first || !next)
+    throw new Error('Missing saved pause events');
+  const started = first.event;
+  const result = next.event;
+  const identity = { assistantId: 'assistant', computerId: 'computer', generation: 1,
+    podUid: 'pod', takeoverId: 'takeover', affectedTurnIds: ['first', 'second'] };
+  const principal = { kind: 'system', id: 'opencrane-server' };
+  for (const event of [started, result])
+  {
+    expect(event.subject).toBe('computer-assistant');
+    expect(event.silo).toBe('test');
+    expect(event.source).toBe('opencrane-server');
+    expect(event.principal).toEqual(principal);
+    expect(event.commandId).toBe(event.id);
+  }
+  const pausing = { ...identity, bridgeEpoch: 'bridge-epoch', supervisorEpoch: 'supervisor-epoch',
+    executionProof: 'exited', quietProof: 'unavailable' };
+  expect(started.type).toBe('takeover.pausing');
+  expect(started.id).toBe('d943b441afe7ed9d9f4f6497b92525c58ca862072899ac3fd69fe3367ef03162');
+  expect(started.data).toEqual(pausing);
+  if (success)
+  {
+    const paused = { ...identity, bridgeEpoch: 'new-bridge', supervisorEpoch: 'supervisor-epoch',
+      quietProof: 'complete' };
+    expect(result.type).toBe('takeover.paused');
+    expect(result.id).toBe('49da1e823f16a03625a7d39c169fbcaba08a2f8c914cff0a145ad2180c188fa0');
+    expect(result.data).toEqual(paused);
+  }
+  else
+  {
+    const timedOut = { ...identity, reason: 'pause_timeout' };
+    expect(result.type).toBe('takeover.failed');
+    expect(result.id).toBe('68b61cd3814d4843dded1fe71ced04bdd6ece33e8b8769356510818b00a9e8d0');
+    expect(result.data).toEqual(timedOut);
+  }
+}
+
+it.each([true, false])('preserves pause events and command IDs on success %s', recordedPauseEvents);
