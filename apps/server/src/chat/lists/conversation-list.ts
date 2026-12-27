@@ -26,7 +26,7 @@ import {
   conversationListCandidates,
   conversationListRevision,
 } from '@opencrane/projections/conversation-list';
-import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
+import { type conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
 import type { ChatOptions } from '../options.ts';
 
 type ListStatus = Awaited<ReturnType<typeof summary>>['status'];
@@ -136,8 +136,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
 
 /** Return one page only if the visible chats and welcome entry stayed current. */
 export async function conversationList(options: ChatOptions, memberId: string,
-  input: unknown, secret: string) {
-  const query = conversationListQuery.parse(input);
+  query: ListQuery, secret: string) {
   const welcome = await welcomeListChoice(options, memberId);
   const candidates = await conversationListCandidates(options.db, options.silo, memberId);
   // Refuse a partial scan without returning rows or positions from denied chats.

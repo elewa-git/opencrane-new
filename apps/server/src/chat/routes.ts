@@ -22,6 +22,7 @@ import {
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
+import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
 import { conversationList } from './lists/conversation-list.ts';
 import {
   writeChatAccess,
@@ -55,6 +56,7 @@ import { closeCommand } from '@opencrane/conversations/close';
 type ReviewedGroup = Awaited<ReturnType<typeof reviewedGroup>>;
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
+const unrecognisedFailure = 'Unknown chat error';
 
 /** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
 export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
@@ -153,7 +155,10 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       const result = await write(request, configured, memberId, conversationId);
       return sendChatReceipt(reply, result);
     } catch (error) {
-      return chatRefusal(request, reply, error);
+      if (error instanceof Error)
+        return chatRefusal(request, reply, error);
+      const unavailable = new Error(unrecognisedFailure, { cause: error });
+      return chatRefusal(request, reply, unavailable);
     }
   }
 }
@@ -213,7 +218,8 @@ async function read(
     await activeChatMember(options, memberId);
     return checked;
   }
-  return conversationList(options, memberId, request.query, secret);
+  const query = conversationListQuery.parse(request.query);
+  return conversationList(options, memberId, query, secret);
 }
 
 /** Confirm the member's choice before opening the short access check for the append. */
@@ -331,7 +337,7 @@ async function assistantCreation(
 }
 
 /** Give the caller a safe refusal without disclosing private plan or chat details. */
-function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknown) {
+function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: Error) {
   if (error instanceof PersonalPlanFailure) {
     const reason = error.reason;
     if (reason === 'personal_plan_refused') {
@@ -358,7 +364,9 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
   if (error instanceof PayingGroupRefused) {
     return reply.code(403).send({ status: 'refused', error: error.message });
   }
-  if (isChatRefused(error)) return reply.code(403).send({ status: 'refused' });
+  const accessRefused: boolean = isChatRefused(error);
+  if (accessRefused)
+    return reply.code(403).send({ status: 'refused' });
   if (error instanceof z.ZodError || error instanceof InvalidChatRequest) {
     return reply.code(400).send({ status: 'refused' });
   }
@@ -366,7 +374,7 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
     return reply.code(409).send({ status: 'refused', error: error.message });
   }
   if (error instanceof ChatConflict) return reply.code(409).send({ status: 'refused' });
-  const message = error instanceof Error ? error.message : 'Unknown chat error';
+  const message = error.message;
   request.log.error({ message }, 'Chat request unavailable');
   return reply.code(503).send({ status: 'unavailable' });
 }
