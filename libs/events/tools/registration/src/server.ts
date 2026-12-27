@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { PrincipalKind } from '@opencrane/events-envelope';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import { id } from '@opencrane/events-fields';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 
@@ -67,7 +67,9 @@ export function readHostedInstallation(event: EventEnvelope)
 }
 
 /** Keep each MCP server change on the stream named by its server ID. */
-export function validMcpIdentity(event: EventEnvelope): boolean
+export function validMcpIdentity(
+  event: EventInput<EventEnvelope['data'] | null | undefined>,
+): boolean
 {
   if (typeof event.data !== 'object' || event.data === null)
     return false;
