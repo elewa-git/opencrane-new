@@ -16,8 +16,7 @@ async function _completeStartup(): Promise<void>
   const report = vi.spyOn(console, 'error');
   const startup = Promise.resolve({ ready: true });
   await _WatchStartup(startup);
-  const reports = expect(report);
-  reports.not.toHaveBeenCalled();
+  expect(report).not.toHaveBeenCalled();
 }
 
 /** Preserve the stack when Angular rejects startup with an Error. */
@@ -27,8 +26,7 @@ async function _retainStartupError(): Promise<void>
   report.mockReturnValue(undefined);
   const error = new Error('Loading failed');
   await _WatchStartup(Promise.reject(error));
-  const reports = expect(report);
-  reports.toHaveBeenCalledExactlyOnceWith(error);
+  expect(report).toHaveBeenCalledExactlyOnceWith(error);
 }
 
 /** Preserve a browser rejection as the cause if it has no stack of its own. */
@@ -41,8 +39,7 @@ async function _retainStartupCause(): Promise<void>
   loadApplication.mockRejectedValue(reason);
   await _WatchStartup(loadApplication());
   const expected = new Error('Browser startup failed', { cause: reason });
-  const reports = expect(report);
-  reports.toHaveBeenCalledExactlyOnceWith(expected);
+  expect(report).toHaveBeenCalledExactlyOnceWith(expected);
 }
 
 it('stays quiet after a successful browser start', _completeStartup);

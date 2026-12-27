@@ -8,8 +8,7 @@ const tabCount = 3;
 function checkPosition(key: string, current: number, expected: number): void
 {
   const position = nextTabIndex(key, current, tabCount);
-  const result = expect(position);
-  result.toBe(expected);
+  expect(position).toBe(expected);
 }
 
 function firstAndLast(): void

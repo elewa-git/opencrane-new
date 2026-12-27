@@ -45,8 +45,7 @@ function protectDraft()
   current.set(usage);
   store.showBudget(usage, budget);
   const organisationWide = 'global';
-  const draft = expect(store.command());
-  draft.toMatchObject({
+  expect(store.command()).toMatchObject({
     scope: organisationWide, expectedSequence: 6, ceilingCents: 29, dailyCeilingCents: 8,
     defaultPayingGroupId: 'group-b',
   });
@@ -76,8 +75,7 @@ function invalidAmount()
   assert.isUndefined(store.command());
   assert.strictEqual(store.invalid(), 'daily-ceiling');
   store.changeDaily('0');
-  const corrected = expect(store.command());
-  corrected.toMatchObject({ ceilingCents: 0, dailyCeilingCents: 0 });
+  expect(store.command()).toMatchObject({ ceilingCents: 0, dailyCeilingCents: 0 });
 }
 
 /** A cancelled lookup cannot restore private choices or refuse a new visit. */
@@ -118,8 +116,7 @@ async function loseAccess()
   assert.deepEqual(store.choices(), []);
   assert.isNull(store.next());
   assert.strictEqual(store.choiceState(), 'idle');
-  const refusal = expect(refused);
-  refusal.toHaveBeenCalledExactlyOnceWith();
+  expect(refused).toHaveBeenCalledExactlyOnceWith();
 }
 
 it('keeps one draft per visit through a usage update', protectDraft);

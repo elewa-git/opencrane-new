@@ -19,8 +19,7 @@ function makesValidGroupId() {
   for (const name of ['', '👋', 'X'.repeat(200)]) {
     const id = newGroupId(name);
     const valid = isRecordId(id);
-    const result = expect(valid);
-    result.toBe(true);
+    expect(valid).toBe(true);
   }
 }
 it('makes a readable, valid id for any group name', makesValidGroupId);
