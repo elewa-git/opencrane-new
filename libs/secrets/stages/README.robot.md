@@ -26,6 +26,17 @@ credential to its stage. The recorded field order matters. Do not log the
 input, the key or the verifier. The [journal](../main/README.robot.md)
 must identify the original object and version independently.
 
+## Store replies
+
+`CustodyStatus` names the replies for a single generation. Only `staged` and
+`recovered` can supply a verified identity. Treat `unknown` as inconclusive.
+A timeout does not mean the object is absent or that it was deleted. A worker
+must verify the original operation and version before acting on a later reply.
+
+`ReadPurpose` distinguishes sign-in, active access and revocation. `OAuthField`
+selects the requested token from an already checked grant. Choosing a field
+grants no permission by itself.
+
 ## Verification
 
 Run the [connection tests](../../models/main/test/connection-custody.test.ts)

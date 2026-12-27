@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 
+import { companyStage, personalStage, validationStage } from './connection-custody-values.ts';
+
 const identifierTextSchema = z.string();
 const nonEmptyIdentifierSchema = identifierTextSchema.min(1);
 /** Keep operation and account identifiers within the storage limit. */
@@ -17,7 +19,7 @@ const stageFields = {
   serverId: connectionIdentifierSchema,
   connectionId: connectionIdentifierSchema,
   profileId: connectionIdentifierSchema,
-  purpose: z.enum(['personal', 'validation']),
+  purpose: z.enum([personalStage, validationStage]),
   generation: positiveIntegerSchema,
   endpointDigest: digestSchema,
   operationId: connectionIdentifierSchema,
@@ -30,8 +32,8 @@ const stageSchema = z.strictObject(stageFields);
 const personalOwnerFields = { userId: true } as const;
 const stageWithoutPersonalOwnerSchema = stageSchema.omit(personalOwnerFields);
 const companyStageFields = {
-  ownerKind: z.literal('company'),
-  purpose: z.literal('company'),
+  ownerKind: z.literal(companyStage),
+  purpose: z.literal(companyStage),
   custodianId: connectionIdentifierSchema,
   registrationRevision: positiveIntegerSchema,
   optInRevision: positiveIntegerSchema,

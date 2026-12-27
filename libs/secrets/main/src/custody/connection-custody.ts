@@ -10,14 +10,23 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 
 import { digest, equalDigest } from '@opencrane/secrets-stages/digest';
 import { metadataFor, nameFor, prefix, recordFor } from '@opencrane/secrets-stages/identity';
-import type { ConnectionIdentity, Keyring, Result } from './connection-custody.types.ts';
-import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
-import { connectionStageJournal } from './connection-stage-journal.ts';
-
 import { custodyStageSchema, connectionIdentifierSchema as identifier }
   from '@opencrane/secrets-stages/stage';
 import type { ConnectionStage, CompanyConnectionStage, CustodyStage }
   from '@opencrane/secrets-stages/types';
+import {
+  companyStage, CredentialFormat, CustodyStatus, listedCandidates, OAuthField,
+  personalStage, preparedAttempt, ReadPurpose, validationStage,
+} from '@opencrane/secrets-stages/values';
+
+import type { ConnectionIdentity, Keyring, Result } from './connection-custody.types.ts';
+import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
+import { connectionStageJournal } from './connection-stage-journal.ts';
+
+type MaterialPurpose = typeof ReadPurpose[keyof typeof ReadPurpose];
+type AccessFormat = typeof CredentialFormat[keyof typeof CredentialFormat];
+type OAuthTokenField = typeof OAuthField[keyof typeof OAuthField];
+
 const textSchema = z.string();
 const requiredIdentifier = textSchema.min(1);
 const maximumTokenCharacters = 11_000;
@@ -138,39 +147,39 @@ class ConnectionCustody
       const name = nameFor(checked);
       // Rebuild missing preparation only when the caller supplies independent identity evidence.
       if (!await this.journal.prepared(recordFor(checked), expected !== undefined)) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       const recorded = await this.journal.identity(name);
       const response = await this.request('GET', name);
       if (response.status === 404) {
-        return { status: 'not_found' };
+        return { status: CustodyStatus.NotFound };
       }
       if (!response.ok) {
-        return { status: 'unknown' };
+        return { status: CustodyStatus.Uncertain };
       }
       const secret = await readResponse(response, trySecret);
       if (!secret.success) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       // Require evidence from the create reply. Copied Secret fields cannot prove its UID.
       const original = recorded ?? expected;
       if (!original) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       const identity = this.verify(secret.data, checked, original, material);
       if (identity && expected && !sameIdentity(identity, expected)) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       if (!identity) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       if (!await this.journal.pin(identity)) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
-      return { status: 'recovered', identity };
+      return { status: CustodyStatus.Recovered, identity };
     } catch {
       // Keep transport errors private: they can contain request or response material.
-      return { status: 'unknown' };
+      return { status: CustodyStatus.Uncertain };
     }
   }
   /** Create one private copy or recover the copy already prepared for this operation. */
@@ -196,7 +205,7 @@ class ConnectionCustody
       data: { token: materialBytes.toString('base64') } };
     try {
       if (!await this.journal.prepared(recordFor(checked), true)) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       const recorded = await this.journal.identity(nameFor(checked));
       if (recorded) {
@@ -209,16 +218,16 @@ class ConnectionCustody
       if (response.ok) {
         const secret = await readResponse(response, trySecret);
         if (!secret.success) {
-          return { status: 'conflict' };
+          return { status: CustodyStatus.Conflict };
         }
         const identity = this.verify(secret.data, checked, undefined, material);
         if (!identity) {
-          return { status: 'conflict' };
+          return { status: CustodyStatus.Conflict };
         }
         if (!await this.journal.pin(identity)) {
-          return { status: 'conflict' };
+          return { status: CustodyStatus.Conflict };
         }
-        return { status: 'staged', identity };
+        return { status: CustodyStatus.Staged, identity };
       }
     } catch {
       // Resolve a lost reply by reading this name, without creating a second generation.
@@ -254,45 +263,45 @@ class ConnectionCustody
       const record = await this.journal.preparation(input.operationId);
       const appendUntil = record?.appendUntil ?? Date.now() + 600_000;
       const stage = checkedStage({ ...input, appendUntil });
-      if (stage.purpose === 'validation' || !stage.attemptId || Date.now() >= appendUntil) {
-        return { status: 'unknown' as const };
+      if (stage.purpose === validationStage || !stage.attemptId || Date.now() >= appendUntil) {
+        return { status: CustodyStatus.Uncertain } as const;
       }
       if (!record) {
         await this.stage(stage, material());
       }
       const recovered = await this.recover(stage);
-      if (recovered.status !== 'recovered' || !recovered.identity) {
-        return { status: 'unknown' as const };
+      if (recovered.status !== CustodyStatus.Recovered || !recovered.identity) {
+        return { status: CustodyStatus.Uncertain } as const;
       }
       const contents = await this.readAttempt(stage, recovered.identity);
       if (contents === undefined || Date.now() >= stage.appendUntil) {
-        return { status: 'unknown' as const };
+        return { status: CustodyStatus.Uncertain } as const;
       }
-      return { status: 'prepared' as const, stage, identity: recovered.identity, contents };
+      return { status: preparedAttempt, stage, identity: recovered.identity, contents } as const;
     } catch {
-      return { status: 'unknown' as const };
+      return { status: CustodyStatus.Uncertain } as const;
     }
   }
   /** Read only an exact private attempt. Never expose this through a member or admin API. */
   async readAttempt(input: CustodyStage, expected: ConnectionIdentity)
   {
-    return this.readMaterial(input, expected, 'attempt');
+    return this.readMaterial(input, expected, ReadPurpose.Attempt);
   }
   /** Read access material only under the broker's profile lock. */
   async readAccessMaterial(input: ConnectionStage, expected: ConnectionIdentity,
-    format: 'oauth' | 'bearer' = 'oauth')
+    format: AccessFormat = CredentialFormat.OAuth)
   {
-    if (input.purpose !== 'personal') {
+    if (input.purpose !== personalStage) {
       return undefined;
     }
-    if (format === 'bearer') {
-      const material = await this.readMaterial(input, expected, 'active');
+    if (format === CredentialFormat.Bearer) {
+      const material = await this.readMaterial(input, expected, ReadPurpose.Active);
       if (!personalKeyCommandSchema.shape.material.safeParse(material).success) {
         return undefined;
       }
       return material;
     }
-    return this.readOAuthToken(input, expected, 'access_token');
+    return this.readOAuthToken(input, expected, OAuthField.Access);
   }
   /** Check private refresh availability without returning any material to the command. */
   async hasRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity)
@@ -302,17 +311,17 @@ class ConnectionCustody
   /** Read an exact generation only for the private refresh worker. */
   async readRefreshMaterial(input: CustodyStage, expected: ConnectionIdentity)
   {
-    return this.readOAuthToken(input, expected, 'refresh_token');
+    return this.readOAuthToken(input, expected, OAuthField.Refresh);
   }
   /** Return only the requested field of a verified active credential. */
   private async readOAuthToken(input: CustodyStage, expected: ConnectionIdentity,
-    field: 'access_token' | 'refresh_token')
+    field: OAuthTokenField)
   {
     try {
       if (input.attemptId) {
         return undefined;
       }
-      const contents = await this.readMaterial(input, expected, 'active');
+      const contents = await this.readMaterial(input, expected, ReadPurpose.Active);
       const schema = z.object({ [field]: textSchema.regex(/^[\x21-\x7e]{1,4096}$/u) });
       if (contents === undefined) {
         return undefined;
@@ -330,7 +339,7 @@ class ConnectionCustody
     }
     // Allow cleanup to revoke tokens whose local deletion has started but not finished.
     // Keep ordinary attempt and refresh readers blocked by their deletion markers.
-    return this.readMaterial(input, expected, 'revocation');
+    return this.readMaterial(input, expected, ReadPurpose.Revocation);
   }
   /** Block ordinary reads once deletion starts or an attempt expires. */
   private async unreadable(stage: CustodyStage)
@@ -340,16 +349,16 @@ class ConnectionCustody
   }
   /** Verify the purpose and exact stored identity before returning private data. */
   private async readMaterial(input: CustodyStage, expected: ConnectionIdentity,
-    purpose: 'attempt' | 'active' | 'revocation')
+    purpose: MaterialPurpose)
   {
     try {
       const stage = checkedStage(input);
       if (!canReadMaterial(stage, purpose) || !expected ||
-          (purpose !== 'revocation' && await this.unreadable(stage))) {
+          (purpose !== ReadPurpose.Revocation && await this.unreadable(stage))) {
         return undefined;
       }
       const recovered = await this.recover(stage, expected);
-      if (recovered.status !== 'recovered') {
+      if (recovered.status !== CustodyStatus.Recovered) {
         return undefined;
       }
       const response = await this.request('GET', expected.reference);
@@ -363,7 +372,7 @@ class ConnectionCustody
         return undefined;
       }
       // Refuse retirement or expiry that happened while the private read was waiting.
-      if (purpose !== 'revocation' && await this.unreadable(stage)) {
+      if (purpose !== ReadPurpose.Revocation && await this.unreadable(stage)) {
         return undefined;
       }
       const bytes = decodeToken(secret.data.token);
@@ -377,7 +386,7 @@ class ConnectionCustody
   {
     try {
       if (continuation !== undefined && continuation.length > maximumContinuationLength) {
-        return { status: 'unknown' as const };
+        return { status: CustodyStatus.Uncertain } as const;
       }
       const parameters = { limit: String(maximumPageEntries),
         labelSelector: 'app.kubernetes.io/managed-by=opencrane-server' };
@@ -388,7 +397,7 @@ class ConnectionCustody
       const response = await this.request('GET', undefined, undefined, query);
       if (!response.ok) {
         await response.body?.cancel();
-        return { status: 'unknown' as const };
+        return { status: CustodyStatus.Uncertain } as const;
       }
       const checkPage = pageSchema.parse.bind(pageSchema);
       const page = await readResponse(response, checkPage, maximumPageBytes);
@@ -399,10 +408,10 @@ class ConnectionCustody
           stages.push(stage);
         }
       }
-      return { status: 'listed' as const, stages, complete: stages.length === page.items.length,
-        continuation: page.metadata.continue || undefined };
+      return { status: listedCandidates, stages, complete: stages.length === page.items.length,
+        continuation: page.metadata.continue || undefined } as const;
     } catch {
-      return { status: 'unknown' as const };
+      return { status: CustodyStatus.Uncertain } as const;
     }
   }
   /** Skip a malformed entry so the rest of a maintenance page can still be checked. */
@@ -439,7 +448,7 @@ class ConnectionCustody
   async remove(input: CustodyStage, expected?: ConnectionIdentity): Promise<Result>
   {
     if (!expected || input.attemptId !== undefined) {
-      return { status: 'conflict' };
+      return { status: CustodyStatus.Conflict };
     }
     return this.retire(input, expected);
   }
@@ -451,25 +460,25 @@ class ConnectionCustody
       const pending = await this.journal.deletion(nameFor(checked));
       if (pending) {
         if (!await this.matchesDeletion(checked, expected, pending)) {
-          return { status: 'conflict' };
+          return { status: CustodyStatus.Conflict };
         }
         const result = await this.confirmRemoval(expected.reference);
-        if (result.status === 'deleted') {
+        if (result.status === CustodyStatus.Deleted) {
           return result;
         }
         // Retry a failed send only while the original object is still unchanged.
         // Keep changed versions, including objects waiting for finalisers.
         const observed = await this.recover(checked, expected);
-        if (observed.status !== 'recovered') {
+        if (observed.status !== CustodyStatus.Recovered) {
           return result;
         }
       }
       const observed = await this.recover(checked, expected);
-      if (observed.status !== 'recovered') {
+      if (observed.status !== CustodyStatus.Recovered) {
         return observed;
       }
       if (!await this.journal.markDeletion(expected)) {
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
       const preconditions = { uid: expected.uid, resourceVersion: expected.resourceVersion };
       const response = await this.request('DELETE', expected.reference, { preconditions });
@@ -477,16 +486,16 @@ class ConnectionCustody
         return await this.confirmRemoval(expected.reference);
       }
       if (response.status === 404) {
-        return { status: 'not_found' };
+        return { status: CustodyStatus.NotFound };
       }
       if (response.status === 409) {
         // Observe the conflict and stop. Never retry deletion with the new identity.
         await this.recover(checked, expected);
-        return { status: 'conflict' };
+        return { status: CustodyStatus.Conflict };
       }
-      return { status: 'unknown' };
+      return { status: CustodyStatus.Uncertain };
     } catch {
-      return { status: 'unknown' };
+      return { status: CustodyStatus.Uncertain };
     }
   }
   /** Check that the object has disappeared before reporting deletion. */
@@ -496,28 +505,28 @@ class ConnectionCustody
     // Confirm absence. A successful DELETE can leave the credential readable behind a finaliser.
     await response.body?.cancel();
     if (response.status === 404) {
-      return { status: 'deleted' };
+      return { status: CustodyStatus.Deleted };
     }
-    return { status: 'unknown' };
+    return { status: CustodyStatus.Uncertain };
   }
   /** Keep an uncertain create outcome unresolved if no object can be found. */
   private async recoverCreate(input: CustodyStage, material: string): Promise<Result>
   {
     const recovered = await this.recover(input, undefined, material);
-    if (recovered.status === 'not_found') {
-      return { status: 'unknown' };
+    if (recovered.status === CustodyStatus.NotFound) {
+      return { status: CustodyStatus.Uncertain };
     }
     return recovered;
   }
 }
 
 /** Restrict private reads to the purpose of this stage. */
-function canReadMaterial(stage: CustodyStage, purpose: 'attempt' | 'active' | 'revocation')
+function canReadMaterial(stage: CustodyStage, purpose: MaterialPurpose)
 {
-  if (stage.purpose === 'company') {
-    return purpose === 'attempt' && stage.attemptId !== undefined;
+  if (stage.purpose === companyStage) {
+    return purpose === ReadPurpose.Attempt && stage.attemptId !== undefined;
   }
-  return purpose !== 'attempt' || stage.attemptId !== undefined;
+  return purpose !== ReadPurpose.Attempt || stage.attemptId !== undefined;
 }
 
 /** Check the operation and consent fields before using the supplied stage. */
@@ -530,7 +539,7 @@ function checkedStage(input: CustodyStage | z.core.util.JSONType): CustodyStage
   const stage = checked.data;
   if (stage.attemptId !== undefined || stage.attemptDigest !== undefined) {
     if (stage.attemptId !== stage.operationId || !stage.attemptDigest ||
-        stage.generation !== 1 || stage.purpose === 'validation') {
+        stage.generation !== 1 || stage.purpose === validationStage) {
       throw new Error('Connection stage invalid');
     }
   }

@@ -1,5 +1,10 @@
-import type { connectionCustody } from './connection-custody.ts';
+/** @file Hand a verified storage identity back to the command that saved the credential. */
+
+import { CustodyStatus } from '@opencrane/secrets-stages/values';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
+
+import type { connectionCustody } from './connection-custody.ts';
+
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 
 /** Return only a confirmed identity and keep storage errors out of the response. */
@@ -7,7 +12,8 @@ export async function stageMaterial(custody: Custody, stage: ConnectionStage, ma
 {
   try {
     const result = await custody.stage(stage, material);
-    if ((result.status === 'staged' || result.status === 'recovered') && result.identity) {
+    const saved = result.status === CustodyStatus.Staged || result.status === CustodyStatus.Recovered;
+    if (saved && result.identity) {
       return result.identity;
     }
   } catch (error) {

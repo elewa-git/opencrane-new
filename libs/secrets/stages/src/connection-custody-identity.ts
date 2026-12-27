@@ -5,6 +5,7 @@
 
 import { sha256Hex } from '@opencrane/events-digest';
 
+import { companyStage } from './connection-custody-values.ts';
 import type { CustodyStage } from './connection-custody-stage.types.ts';
 
 /** Separate OpenCrane labels and annotations from Kubernetes metadata. */
@@ -18,8 +19,8 @@ function nameFor(input: CustodyStage)
 {
   const coordinates = [input.siloId, input.connectionId, input.profileId];
   let identity = JSON.stringify(coordinates);
-  if (input.purpose === 'company')
-    identity += 'company';
+  if (input.purpose === companyStage)
+    identity += companyStage;
   if (input.attemptId !== undefined)
     identity += JSON.stringify(['oauth-attempt', input.attemptId]);
 

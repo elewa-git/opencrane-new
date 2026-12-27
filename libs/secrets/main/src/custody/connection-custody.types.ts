@@ -1,5 +1,7 @@
 /** @file Describe the exact private copy that a credential operation can create or recover. */
 
+import type { CustodyStatus } from '@opencrane/secrets-stages/values';
+
 import type { connectionStageJournal } from './connection-stage-journal.ts';
 
 type Journal = ReturnType<typeof connectionStageJournal>;
@@ -11,7 +13,7 @@ export type ConnectionIdentity = NonNullable<Awaited<ReturnType<Journal['identit
 export interface Result
 {
   /** Distinguish confirmed creation or recovery from conflicts and inconclusive replies. */
-  status: 'staged' | 'recovered' | 'conflict' | 'unknown' | 'not_found' | 'deleted';
+  status: typeof CustodyStatus[keyof typeof CustodyStatus];
   /** Only a confirmed object can be referenced by a command that saves the connection. */
   identity?: ConnectionIdentity;
 }
