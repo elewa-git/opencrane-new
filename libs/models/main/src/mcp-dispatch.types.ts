@@ -5,6 +5,7 @@ import type { z } from 'zod';
 
 import type { DispatchQueueDeadline } from '@opencrane/budgets-writer';
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { mcpDispatchAdmittedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
@@ -46,8 +47,21 @@ export interface ToolDispatchServices extends ToolEventLog
   ): Promise<void>;
 }
 
+/** Supply the installed destination and revision contract to the local HTTP adapter. */
+export type LocalRoute = z.infer<typeof mcpDispatchRouteSchema>;
+
+/** Supply only the approved identifiers and optional Memory method to local delivery. */
+export type LocalPermit = Pick<z.infer<typeof mcpDispatchAdmittedDataSchema>,
+  'requestId' | 'schemaDigest' | 'toolName'> & {
+  /** Use this method when forwarding a signed Memory request. */
+  readonly memory?: {
+    /** Forward the approved method, including operations without a tool name. */
+    readonly method: string;
+  };
+};
+
 /** Bind an approved request to its tool server and connection. */
-export type Route = z.infer<typeof mcpDispatchRouteSchema> & {
+export type Route = LocalRoute & {
   /** Use the reviewed HTTPS destination for a remote call. Local routes use the upstream address. */
   locator?: string;
 };

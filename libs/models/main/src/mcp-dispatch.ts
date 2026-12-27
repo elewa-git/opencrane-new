@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
-  McpDispatchOptions, McpPermitRequest, Permit,
+  LocalPermit, LocalRoute, McpDispatchOptions, McpPermitRequest, Permit,
   PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
@@ -480,7 +480,7 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
 }
 
 /** Send a permitted request to its bound upstream once and stream the reply to the caller. */
-function forward(route: Route, permit: Permit, body: string, res: ServerResponse,
+function forward(route: LocalRoute, permit: LocalPermit, body: string, res: ServerResponse,
   memoryContext?: string) {
   const destination = new URL(`http://${route.upstream}`);
   const method = permit.memory?.method ?? toolCallMethod;
