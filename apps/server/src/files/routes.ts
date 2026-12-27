@@ -1,3 +1,5 @@
+/** @file Authorise chat file requests before listing, uploading or streaming private content. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type {
   FastifyBodyParser,
@@ -209,18 +211,17 @@ async function authorise(options: FileOptions, config: AuthConfig,
   return { memberId, conversationId, joinPosition, createdBy };
 }
 
-type UploadStatus = 'appended' | typeof FileScanResult.Infected | 'unavailable' | 'conflict';
+type UploadStatus = Awaited<ReturnType<typeof uploadFile>>['status'];
 
-/** Choose the HTTP status for a saved upload, scanner refusal, outage or conflict. */
-function uploadStatus(status: UploadStatus) {
+/** Choose the HTTP status for a saved upload, scanner refusal or conflict. */
+function uploadStatus(status: UploadStatus)
+{
   switch (status) {
     case FileScanResult.Infected:
       return 422;
-    case 'appended':
+    case AppendStatus.Appended:
       return 201;
-    case 'unavailable':
-      return 503;
-    case 'conflict':
+    case AppendStatus.Conflict:
       return 409;
   }
 }

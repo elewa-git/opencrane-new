@@ -1,4 +1,5 @@
 /** @file Check one upload and confirm the saved result before reporting it to Server. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { DocumentRefusal, FileEventType, FileScanResult } from '@opencrane/events-files/names';
@@ -88,7 +89,8 @@ export async function uploadFile(
     const saved = verifySavedUpload(previous, data);
     if (!saved) return infectedUpload(fileId);
     const warning = scanNotice(saved.scanWarning);
-    return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
+    const sequence = previous.sequence;
+    return { status: AppendStatus.Appended, sequence, fileId, ...warning } as const;
   }
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
@@ -148,16 +150,16 @@ async function storeScannedFile(options: FileOptions,
 
 /** Report a warning only after the file event was saved. */
 function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable) {
     if (result.cause instanceof FileRefusal) {
       throw result.cause;
     }
     throw new FileUnavailable(FileDependency.EventStore, result);
   }
-  if (result.status === 'rejected') {
+  if (result.status === AppendStatus.Rejected) {
     throw new Error('File event rejected');
   }
-  if (result.status === 'appended' && verdict === FileScanResult.Infected) {
+  if (result.status === AppendStatus.Appended && verdict === FileScanResult.Infected) {
     return infectedUpload(fileId);
   }
   return { ...result, fileId };

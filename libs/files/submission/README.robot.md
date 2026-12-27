@@ -53,6 +53,8 @@ and `uploadIdentity`. The [file contract](../../events/files/src/file-events.ts)
 supplies `maximumFileBytes`. The same 20 MiB limit applies to Fastify's body
 parser, the scanner and each upload. A repeated key must identify the same bytes
 and source. A saved receipt takes precedence over a newer scan result.
+Use [AppendStatus](../../event-store/receipts/src/append-receipt.ts) for a
+confirmed write, conflict or outage. The scanner owns the malware refusal.
 
 For a new upload, inspect the bytes, ask for a scan and run the supplied
 access check again before accepting the answer. Check the digest before

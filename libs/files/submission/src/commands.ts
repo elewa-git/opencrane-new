@@ -1,4 +1,5 @@
 /** @file Check upload permissions and match repeated submissions to their saved files. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
@@ -156,7 +157,9 @@ export async function fileCommand(
     ? await store.append({ ...append, checkAccess, historyChecked: true,
       deadline: store.clock.now() + 2000 })
     : await store.append(append);
-  if (result.status !== 'appended') return result;
+  if (result.status !== AppendStatus.Appended) {
+    return result;
+  }
   // Two scans can finish on opposite sides of an update. Use the committed receipt.
   const savedRows = await chatHistory(store, silo, conversationId);
   const saved = findEventById(savedRows, eventId);
@@ -205,7 +208,7 @@ function savedReceipt(previous: StoredEvent, command: FileCommand, data: EventPa
   if (event.type !== command.type || event.principal?.id !== command.memberId) {
     throw new FileRefusal(FileRefusalKind.ReusedId);
   }
-  const receipt = { status: 'appended' as const, sequence };
+  const receipt = { status: AppendStatus.Appended, sequence } as const;
   if (event.type === FileEventType.Uploaded) {
     const input = fileUploadedDataSchema.parse(data);
     const file = verifySavedUpload(previous, uploadSource.parse(input));

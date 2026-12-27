@@ -1,4 +1,5 @@
 /** @file Publish the Computer’s completed files to the chat that requested them. */
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { DocumentRefusal, FileChangeType, FileEventType } from '@opencrane/events-files/names';
 import {
@@ -48,7 +49,9 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     const command = { silo: files.silo, memberId, eventId: key,
       type: FileEventType.Changed, value: data };
     const result = await fileCommand(files.store, command);
-    if (result.status !== 'appended') throw new Error('Artifact record unavailable');
+    if (result.status !== AppendStatus.Appended) {
+      throw new Error('Artifact record unavailable');
+    }
   }
 }
 
@@ -61,7 +64,9 @@ async function bindPublication(files: FileOptions, memberId: string,
   const command = { silo: files.silo, memberId, eventId: key,
     type: FileEventType.PublicationStarted, value: data };
   const result = await fileCommand(files.store, command);
-  if (result.status !== 'appended') throw new Error('Artifact set unavailable');
+  if (result.status !== AppendStatus.Appended) {
+    throw new Error('Artifact set unavailable');
+  }
 }
 
 const chunkSchema = z.object({ type: z.literal('artifact_chunk'), id: z.string(),
