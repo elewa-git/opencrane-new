@@ -78,8 +78,9 @@ export interface ApproverServices
   port: number;
   /** Verify calls to managed providers when a secret store is available. */
   providers: ProviderVerificationOptions | undefined;
-  /** Use the same installed tool configuration and leadership checks as the gateway. */
-  dispatchOptions: DispatchOptions;
+  /** Give the launcher the installed routes and checks without the credential reader. */
+  dispatchOptions: Pick<DispatchOptions,
+    'routes' | 'remoteNetwork' | 'acknowledged' | 'requireLeader' | 'requireCatalogue' | 'childStart'>;
   /** Supply only the gateway with the operation that can prepare a recorded night. */
   maintenancePrepare: PrepareNight;
   /** Track the network connections opened for authorised turns. */
@@ -97,6 +98,13 @@ export interface PrivateListeners extends DecisionListener
 export type StartListeners = (
   services: ApproverServices, locked: Db,
 ) => Promise<PrivateListeners>;
+
+/** Configure personal dispatch under one lease and return only the listener startup operation. */
+export type PrepareListeners = (
+  database: Pick<Db, 'lock'>,
+  actor: Pick<PersonalOAuthRefreshOptions, 'store'>,
+  binding: Binding,
+) => Promise<StartListeners>;
 
 /** Keep the writer tied to the connection whose lease permits it to serve requests. */
 export interface BudgetLease
