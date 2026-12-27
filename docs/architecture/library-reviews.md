@@ -13,18 +13,25 @@ Some packages also own tests for several other parts of the product.
 ## Review of 27 December 2026
 
 The five-file limit on libraries ended on this date. A package can hold as many files as its
-purpose needs, but it can still be in the wrong place, so this review followed the imports between packages. No library cycles, forwarding exports or
-live services inside libraries were found. The list below puts boundary problems first.
+purpose needs, but it can still be in the wrong place. This review therefore followed the
+imports between packages. It found no library cycles, forwarding exports or live services inside
+libraries. The list below puts boundary problems first.
+
+Large library files were then split inside their packages. Data shapes are now in
+`src/models/*.model.ts`, and rules, storage and events have separate files. Files that stayed long
+hold one sequence, are the only file allowed to import an outside library, or are compared line by
+line with their version on `main`.
 
 | Priority | Finding | Proposed destination |
 | --- | --- | --- |
-| 1 | The [permission handler](../../libs/models/decisions/handler/README.md) imports 39 packages, almost all from one 551-line source file. [Personal tool checks](../../libs/models/decisions/personal-tools/README.md) and [tool preparation](../../libs/models/decisions/tool-preparation/README.md) have no other production caller. | Split `decision.ts` by the kind of request, then keep the tool checks beside the tool branch in `libs/models/decisions/handler`. This changes function boundaries, so do it separately from file moves. |
+| 1 | The [permission handler](../../libs/models/decisions/handler/README.md) imports 39 packages. Its main file is now split by the kind of request, but the package still has to know every kind. [Personal tool checks](../../libs/models/decisions/personal-tools/README.md) and [tool preparation](../../libs/models/decisions/tool-preparation/README.md) have no other production caller. | Keep the tool checks beside the tool branch in `libs/models/decisions/handler`. This changes function boundaries, so do it separately from file moves. |
 | 1 | [Computer lifecycle](../../libs/computers/lifecycle/README.md) still creates the personal assistant and imports 32 packages. | Move assistant creation to `libs/agents/identity` in the order set by the [migration plan](migration-plan.md#9-assistant-identity). |
 | 1 | [Delegated turns](../../libs/models/decisions/native-delegation/README.md) writes `delegation.started` for Conversations from the permission domain. | Supply the check to `libs/conversations/children` and let Conversations append the event. |
 | 1 | [Company release for saved routines](../../libs/tools/credentials/routine-release/README.md) keeps rules about Routines in Tools. | Move the run and definition checks to `libs/routines` when the owner reopens the feature. Pass the checked facts to the release. |
 | 2 | Conversations and Models, Memory and Models, Models and Tools, and Memory and Tools import each other through different packages. The package graph has no cycle, but a domain cannot be understood alone. | Start with the nine imports from Conversations to Models. Move turn facts that both need to `libs/events/computers/turns` or `libs/authz/turns`. |
 | 2 | [Hosted tool capture](../../libs/tools/hosted/capture/README.md) has no production caller. Only a Server test imports it. | Keep it if hosted discovery is next. Otherwise remove it with its test. |
-| 2 | [Initial Memory delivery](../../libs/memory/initial-delivery/README.md), [Memory changes](../../libs/memory/changes/README.md), [provider changes](../../libs/models/providers/changes/README.md), [invitations](../../libs/people/invitations/README.md) and Computer lifecycle each hold more than 1,100 lines and several decisions. | Review each by the question it answers. Split invitations into sending and accepting first, because it has the fewest imports. |
+| 2 | [Initial Memory delivery](../../libs/memory/initial-delivery/README.md), [Memory changes](../../libs/memory/changes/README.md), [provider changes](../../libs/models/providers/changes/README.md), [invitations](../../libs/people/invitations/README.md) and Computer lifecycle each hold more than 1,100 lines and several decisions. Their files are now separate, but each package still answers several questions. | Review each by the question it answers. Split invitations into sending and accepting first, because it has the fewest imports. |
+| 2 | [Ownership](../../libs/people/ownership/README.md) and [member removal](../../libs/people/main/README.md) still have long files. The stream read check compares both with their version on `main`, so it would report a split as a new read. | Split them once this branch has reached `main`. |
 | 3 | `requireSamePause` and `requireRevisions` are identical in [routine-pause.ts](../../apps/server/src/routines/management/routine-pause.ts) and [routine-admin-pause.ts](../../apps/server/src/routines/management/routine-admin-pause.ts). Five management commands repeat the same receipt. | One file under `apps/server/src/routines/management`, then `libs/routines` when it opens. |
 | 3 | `requireWakeLive` is identical in [bridge-control.ts](../../apps/server/src/chat/bridge/bridge-control.ts) and [bridge-opening.ts](../../apps/server/src/chat/bridge/bridge-opening.ts). | One file under `apps/server/src/chat/bridge`. |
 | 3 | The check that joins the archive and read-position records appears in [Conversations](../../libs/conversations/preferences/src/preference.validators.ts) and in its [projection](../../libs/projections/conversations/preferences/src/conversation-list-state.ts). The cleared account choice appears in Events and Protocol. | Own each combined check in `libs/events` and import it. |
