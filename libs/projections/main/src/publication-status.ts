@@ -19,7 +19,13 @@ const unknown = { status: 'unknown', stage: 'read', reason: 'unavailable' };
 type Configuration = z.infer<typeof gatewayConfigurationSchema>;
 type Observation = z.infer<typeof gatewayObservationSchema>;
 type Member = Configuration['members'][number];
-type Row = { type: string; data: unknown; time: string; position: string };
+/** Keep the original JSON until the matching policy or receipt schema checks it. */
+type Row = {
+  type: string;
+  data: z.core.util.JSONType;
+  time: string;
+  position: string;
+};
 
 export async function createPublicationRecords(db: Query, table: string) {
   await db.query(`CREATE TABLE IF NOT EXISTS ${table} (

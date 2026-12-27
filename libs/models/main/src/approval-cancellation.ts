@@ -5,6 +5,7 @@ import { ComputerControlPhase, readComputerControl } from '@opencrane/auth/compu
 import { grantStream } from '@opencrane/authz/members';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady, computerResumed } from '@opencrane/events-computers/lifecycle';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
@@ -72,7 +73,7 @@ export async function approvalPolicyChange(store: EventStore, silo: string, requ
 }
 
 /** Explain which change to the reviewed tool invalidates a pending approval. */
-export function policyReason(type: string, data: unknown, request: Request): Reason | undefined {
+export function policyReason(type: string, data: EventPayload, request: Request): Reason | undefined {
   if (type === ToolReviewEventType.Unpublished)
     return ApprovalCancelReason.Unpublished;
   if (type === ToolDiscoveryEventType.ToolsChanged)
