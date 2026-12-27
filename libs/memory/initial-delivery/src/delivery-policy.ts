@@ -1,7 +1,7 @@
 /** @file Share the limits and permission checks for preview, load and release. */
 
 import { grantStream } from '@opencrane/authz/members';
-import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { readFacts } from '@opencrane/events-grants/changes';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import type { Scope } from '@opencrane/memory/access/types';

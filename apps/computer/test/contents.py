@@ -17,6 +17,8 @@ helper = Path('/scripts/private-memory-qualification/runner-protection.node')
 assert helper.samefile(protection / 'runner-protection.node')
 assert not Path('/app/libs/events/src/digest.ts').exists()
 assert not Path('/app/node_modules/@opencrane/events-json').exists()
+assert not Path('/app/node_modules/@opencrane/events').exists()
+assert not Path('/app/node_modules/@opencrane/events-memory-catalogue').exists()
 assert not Path('/app/libs/events/src/memory-text.ts').exists()
 assert not Path('/app/node_modules/@opencrane/models').exists()
 # Check the individual files reached through the exact workspace links Node follows.
@@ -37,6 +39,7 @@ for package, module in [
     ('events-fields', 'fields.ts'),
     ('events-files', 'file-delivery.ts'),
     ('events-memory-text', 'memory-text.ts'),
+    ('events-conversations-session', 'session-configuration.ts'),
 ]:
     installed = Path('/app/node_modules/@opencrane', package, 'src', module)
     expected = Path('/expected', package, module)
@@ -47,11 +50,11 @@ assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').re
 assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
 assert not Path('/app/libs/events/src/file-delivery.ts').exists()
 assert not Path('/app/libs/events-files/src/file-events.ts').exists()
-recall_receipt = Path('/app/libs/events/src/recall-receipt.ts')
+recall_receipt = Path('/app/libs/events-memory-recall/src/recall-receipt.ts')
 assert recall_receipt.read_bytes() == Path('/expected/recall-receipt.ts').read_bytes()
-memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
+memory_server_id = Path('/app/libs/events-memory-recall/src/memory-server-id.ts')
 assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
-session_types = Path('/app/libs/events/src/session-configuration.types.ts')
+session_types = Path('/app/libs/events-conversations-session/src/session-configuration.types.ts')
 assert session_types.read_bytes() == Path('/expected/session-configuration.types.ts').read_bytes()
 print('PASS: computer source, model routing and tool report checks match this checkout')
 

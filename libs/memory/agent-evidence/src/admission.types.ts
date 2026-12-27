@@ -1,5 +1,5 @@
 /** @file Describe the saved turn and rights needed for assistant changes. */
-import type { MemoryTool } from '@opencrane/events/memory-server-id';
+import type { MemoryTool } from '@opencrane/events-memory-recall/server';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';

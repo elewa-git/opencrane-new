@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished } from 'vitest';
 import { countReads, natsFixture } from '@opencrane/nats-broker-fixture';
-import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
+import { personalMemoryCatalogue } from '@opencrane/events-memory-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';

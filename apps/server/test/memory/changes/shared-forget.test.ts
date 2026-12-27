@@ -7,7 +7,7 @@ import { afterAll, beforeAll, expect, it, type MockInstance, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
-import { memoryForgottenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryForgottenEventSchema, type MemoryIdentity } from '@opencrane/events-memory-records';
 import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { until } from '@opencrane/handlers-fixture';
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';

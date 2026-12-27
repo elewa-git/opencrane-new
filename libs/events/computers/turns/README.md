@@ -16,7 +16,7 @@ memory and never start work or contact a provider.
 ## Where it fits
 
 These [Computer events](../README.md) are part of the
-[registered history](../../main/src/bridge-events.ts). The
+[registered history](../bridge/src/bridge-events.ts). The
 [Computer lifecycle](../../../computers/lifecycle/README.md) uses turn records
 when deciding whether work is still running.
 

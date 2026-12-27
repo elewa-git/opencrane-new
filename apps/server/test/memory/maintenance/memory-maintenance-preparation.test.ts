@@ -13,7 +13,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';

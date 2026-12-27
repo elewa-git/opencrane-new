@@ -86,4 +86,4 @@ function acceptsReview(policy: ToolPolicy, event: EventEnvelope, review: Review)
 
 - [Source](src/README.md) explains what the comparison reads.
 - [Contract](README.robot.md) records the exact matching rules.
-- [Memory definitions](../../../events/main/src/memory-recall.ts) define the two lists.
+- [Memory definitions](../../../events/memory/catalogue/src/memory-recall.ts) define the two lists.

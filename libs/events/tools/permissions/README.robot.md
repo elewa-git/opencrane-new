@@ -3,7 +3,7 @@
 ## Saved fields
 
 Import [the checks](src/tool-permissions.ts) from `@opencrane/events-tools-permissions`.
-The [registry](../../main/src/mcp-events.ts) uses `personalToolChoiceDataSchema`
+The [registry](../records/src/mcp-events.ts) uses `personalToolChoiceDataSchema`
 for `ToolPermissionEventType.ModeSet` (`permission.tool_mode_set`). A record carries `memberId`, `serverId`,
 `toolName`, `mode` and a non-negative integer `expectedSequence`.
 The command id belongs in the event envelope. Reject extra fields in the data.

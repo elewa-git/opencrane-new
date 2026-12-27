@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/events-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Register the evidence recorded for network access, credential use and gateway failures.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/audit-events.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

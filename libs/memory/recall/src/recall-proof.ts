@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { MemoryTool } from '@opencrane/events/memory-server-id';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';

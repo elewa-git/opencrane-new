@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { rememberTool } from '@opencrane/events/memory-recall';
+import { rememberTool } from '@opencrane/events-memory-catalogue';
 import * as commands from '@opencrane/memory-changes/commands';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildPrivateTurnRememberTools } from '@opencrane/tools-offers/turn-tools';

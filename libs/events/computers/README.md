@@ -26,7 +26,7 @@ describe who can send input and when a lease ends.
 
 ## How it connects
 
-The [event registry](../main/src/bridge-events.ts) applies these checks
+The [event registry](bridge/src/bridge-events.ts) applies these checks
 during writes and replay. [Computers](../../computers/README.md) decides
 whether a member can see a particular desktop.
 

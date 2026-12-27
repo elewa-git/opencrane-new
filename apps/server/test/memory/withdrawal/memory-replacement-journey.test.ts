@@ -6,7 +6,7 @@ import * as childProcess from 'node:child_process';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
-import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 

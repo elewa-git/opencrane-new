@@ -17,7 +17,7 @@ rejected.
 
 These [Events](../../README.md) contracts run in memory in the browser and in
 the customer installation. [Protocol](../../../protocol/tools/policy/src/integrations.ts)
-checks the catalogue shown in settings. The [event registry](../../main/src/mcp-events.ts)
+checks the catalogue shown in settings. The [event registry](../records/src/mcp-events.ts)
 checks the same records during replay. [Tools](../../../tools/catalogue/README.md)
 decides when to inspect a server. Importing the checks opens no connection.
 

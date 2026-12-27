@@ -156,7 +156,7 @@ test('requires the provider event choices when checking a provider append', prov
 /** Refuse similar exports that do not own the nightly event names. */
 function nightlyWriter()
 {
-  const source = "import { MaintenanceEventType as Night } from '@opencrane/events/memory';";
+  const source = "import { MaintenanceEventType as Night } from '@opencrane/events-memory-records';";
   const other = "import { MaintenanceEventType as Night } from '@opencrane/memory';";
   const body = 'serverEvent({ type: Night.Recorded, data });';
   const saved = recordedType(source + body);

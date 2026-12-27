@@ -20,7 +20,7 @@ Match a task to its provider choice and its allowed final statuses.
 
 ## How it connects
 
-The [registered records](../../../main/src/bridge-events.ts) use these checks.
+The [registered records](../../bridge/src/bridge-events.ts) use these checks.
 They combine [delegation fields](../../main/src/delegation.ts) with the
 [provider choice](../../../models/providers/src/turn-binding.ts).
 

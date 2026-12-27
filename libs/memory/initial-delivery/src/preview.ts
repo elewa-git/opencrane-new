@@ -7,7 +7,7 @@ import { authorityFence } from '@opencrane/authz-checks/authority';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
-import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { readFacts } from '@opencrane/events-grants/changes';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantGrantResource, AssistantKind } from '@opencrane/events-agents/kinds';

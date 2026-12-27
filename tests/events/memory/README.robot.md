@@ -13,7 +13,7 @@ Load examples with `getEventDefinition` from `@opencrane/events/event-lookup`.
 Use the [context reader](../../../libs/events/memory/context/README.md) to
 check the writer, conversation and saved thread. The
 [nightly review](test/nightly-cap.test.ts) requires exactly 100 cents and an
-integer in the published schema. The [allowance validator](../../../libs/events/main/test/memory-maintenance.test.ts)
+integer in the published schema. The [allowance validator](../../../libs/events/memory/records/test/memory-maintenance.test.ts)
 also runs independently of the registry.
 
 ## Verification

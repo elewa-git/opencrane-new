@@ -11,6 +11,7 @@
   "devDependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "zod": "4.6.6"
   }
 }

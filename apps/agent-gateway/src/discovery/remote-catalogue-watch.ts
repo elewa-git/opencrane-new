@@ -6,8 +6,8 @@ import {
   isMemoryPolicyInstallation,
   memoryPolicyLocator,
   personalMemoryCatalogue,
-} from '@opencrane/events/memory-recall';
-import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-catalogue';
+import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';

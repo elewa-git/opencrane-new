@@ -2,7 +2,7 @@
 
 import { assert, it } from 'vitest';
 
-import { memoryWrittenExample } from '@opencrane/events/memory';
+import { memoryWrittenExample } from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 
 const corrected = 'memory.corrected';

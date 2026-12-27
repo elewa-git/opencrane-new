@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, type MockInstance, vi } from
 import { encodeSession } from '@opencrane/auth-sessions';
 import {
   memoryCorrectedEventSchema, memoryWrittenEventSchema, type MemoryIdentity,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/recovery';

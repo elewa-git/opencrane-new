@@ -12,6 +12,9 @@ function _checksRestrictedOperations(rule)
     rule.name === 'handler-attempt-only-in-queue-and-test' ||
     rule.name === 'handler-job-key-only-in-queue-and-test' ||
     rule.name === 'handler-scan-only-in-upgrade-and-tests' ||
+    rule.name === 'audit-events-only-in-registry' ||
+    rule.name === 'bridge-events-only-in-registry' ||
+    rule.name === 'mcp-events-only-in-registry' ||
     rule.name === 'image-part-client-only-in-walk' ||
     rule.name === 'image-walk-only-in-worker-and-proof' ||
     rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||

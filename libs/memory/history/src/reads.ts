@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
+import { memoryRevisionIdentitySchema } from '@opencrane/events-memory-records';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemoryRefused } from '@opencrane/memory';

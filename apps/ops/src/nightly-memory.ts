@@ -11,7 +11,7 @@ import {
   memoryMaintenanceRecordedDataSchema,
   memoryValueEventSchema,
   memoryForgottenDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { SessionProcess } from '@opencrane/events/session-configuration/types';
+import { SessionProcess } from '@opencrane/events-conversations-session/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { modelForTask } from '@opencrane/models-routing';
 import { computerSessionConfiguration, type computerSessionInstructions } from '../../codex/codex-config.ts';

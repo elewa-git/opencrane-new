@@ -12,7 +12,7 @@ passes the token, configured issuer and public keys, and the parsed request.
 Import the trusted `MemoryIssuer` settings from
 [`@opencrane/memory-tools/issuer.types`](src/issuer.types.ts).
 Use the local key set, ES256 and audience `memory-mcp`. Require both issue
-and expiry times. Apply the [operation lifetime](../../events/main/src/memory-recall.ts)
+and expiry times. Apply the [operation lifetime](../../events/memory/catalogue/src/memory-recall.ts)
 and check the expiry again in milliseconds.
 
 Compare the body digest, method or operation, scope, thread and call id before

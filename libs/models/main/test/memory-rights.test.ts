@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
+import { personalMemoryCatalogue } from '@opencrane/events-memory-catalogue';
 
 async function authorityModule() {
   const actual = await vi.importActual<typeof import('@opencrane/authz-checks/authority')>('@opencrane/authz-checks/authority');

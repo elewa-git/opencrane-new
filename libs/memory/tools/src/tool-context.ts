@@ -4,10 +4,10 @@ import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
-import { MemoryTool } from '@opencrane/events/memory-server-id';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import type { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
-import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events/memory-recall';
+import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events-memory-catalogue';
 
 import type { MemoryIssuer } from './issuer.types.ts';
 import { MemoryToolRefusal } from './tool-reply.types.ts';

@@ -17,7 +17,7 @@ application runs the actual processes.
 ## Where it fits
 
 Within [Computer events](../README.md), the [event registry](../../main/src/registry.ts) and
-[Computer event definitions](../../main/src/bridge-events.ts) use these checks
+[Computer event definitions](../bridge/src/bridge-events.ts) use these checks
 when the silo saves and replays a change. The checks run in memory. The
 [Computer application](../../../../apps/computer/README.md) owns its running
 processes. This package starts no Pod and has no access to the desktop.

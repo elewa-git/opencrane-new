@@ -1,4 +1,4 @@
-import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
+import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';

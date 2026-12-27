@@ -22,6 +22,7 @@
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",

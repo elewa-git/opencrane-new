@@ -8,7 +8,7 @@ import { maxCatalogueLifetimeMs } from '@opencrane/events-tools-catalogue';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
-import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from './memory-server-id.ts';
+import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 
 /** Identify the event stream where the installer saves the built-in policy. */
 export const memoryPolicySubject = `mcp-${memoryPolicyServerId}`;

@@ -6,7 +6,7 @@ import {
   memoryContextRecordedEventSchema,
 } from '@opencrane/events-memory-context';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
-import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';

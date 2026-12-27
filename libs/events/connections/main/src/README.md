@@ -27,7 +27,7 @@ Describe accepted records for personal and company accounts. The caller checks a
 
 ## How it connects
 
-The [event registry](../../../main/src/mcp-events.ts) uses these checks when saving and
+The [event registry](../../../tools/records/src/mcp-events.ts) uses these checks when saving and
 replaying changes. [Providers](../../../models/providers/README.md) can check a key
 name on its own. The [package guide](../README.md) gives an example.
 

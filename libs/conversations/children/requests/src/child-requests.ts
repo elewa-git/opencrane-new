@@ -20,7 +20,7 @@ import type { ChildRequest } from '@opencrane/events-conversations-children/requ
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { chatHistory, ChatConflict } from '@opencrane/conversations-writes';
 import { chatAccess, conversationParticipation } from '@opencrane/conversations-participation/access';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';

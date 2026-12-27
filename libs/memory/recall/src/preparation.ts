@@ -3,8 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
-import { rememberPreparationMs } from '@opencrane/events/memory-recall';
-import { MemoryTool } from '@opencrane/events/memory-server-id';
+import { rememberPreparationMs } from '@opencrane/events-memory-catalogue';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { limits, listFacts } from '@opencrane/memory-history';

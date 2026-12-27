@@ -1,7 +1,7 @@
 /** @file Verify that a proposed fact cites the requester or a chat message they can still open. */
 import type { z } from 'zod';
 
-import type { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import type { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import { isChatRefused } from '@opencrane/conversations-participation/access';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';

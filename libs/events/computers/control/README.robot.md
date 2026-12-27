@@ -22,6 +22,6 @@ A renewal keeps the original expiry. A confirmed end needs the closure
 receipt. A record of uncertain closure has only the requested end reason
 in addition to the fields that identify the session.
 
-The [registry](../../main/src/bridge-events.ts) accepts earlier start and
+The [registry](../bridge/src/bridge-events.ts) accepts earlier start and
 end records from `@opencrane/events-computers/takeover` for replay.
 Those records do not satisfy the current lease checks.

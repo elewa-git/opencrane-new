@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
 type SignedTurn = {

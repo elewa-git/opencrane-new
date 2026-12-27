@@ -3,7 +3,7 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 
-import { memoryMaintenanceBoundDataSchema } from '@opencrane/events/memory';
+import { memoryMaintenanceBoundDataSchema } from '@opencrane/events-memory-records';
 
 const personalMemory = 'person';
 const integerField = 'integer';

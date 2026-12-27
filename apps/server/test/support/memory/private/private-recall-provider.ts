@@ -3,7 +3,7 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
 
-import { memoryRecallTool } from '@opencrane/events/memory-recall';
+import { memoryRecallTool } from '@opencrane/events-memory-catalogue';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 

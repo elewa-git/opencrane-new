@@ -3,8 +3,8 @@ import type { Binding } from '@opencrane/authz/client';
 import { MemoryAccessWindow } from '@opencrane/authz-checks/authority';
 import type { Clock } from '@opencrane/event-store-nats-connection/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import { MemoryTool } from '@opencrane/events/memory-server-id';
+import { memoryContextLifetimeMs } from '@opencrane/events-memory-catalogue';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 

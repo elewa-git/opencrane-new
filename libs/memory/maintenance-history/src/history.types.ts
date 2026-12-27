@@ -7,7 +7,7 @@ import {
   MaintenanceReason,
   type memoryMaintenanceBoundDataSchema,
   type memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 
 import type { maintenanceDispatch } from '@opencrane/protocol-memory-receipts/values';
 

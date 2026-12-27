@@ -13,8 +13,8 @@ import { PrincipalKind as Principal } from '@opencrane/events-envelope';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
-import { MaintenanceEventType, memoryWrittenEventSchema } from '@opencrane/events/memory';
-import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
+import { MaintenanceEventType, memoryWrittenEventSchema } from '@opencrane/events-memory-records';
+import { rememberLockWaitMs } from '@opencrane/events-memory-catalogue';
 import {
   memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused,
 } from '@opencrane/memory';

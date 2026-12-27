@@ -1,6 +1,6 @@
 /** @file Share the reasons that Memory may report without revealing private facts. */
 
-import { memoryContextUnavailable } from '@opencrane/events/memory-server-id';
+import { memoryContextUnavailable } from '@opencrane/events-memory-recall/server';
 
 /** Only these fixed reasons can appear in a Memory refusal log. */
 export const RefusalReason = {

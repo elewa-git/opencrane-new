@@ -1,11 +1,11 @@
 /** @file Sign and verify short-lived passes for computers, turns and service requests. */
 import { algorithm, signatureUse } from '@opencrane/auth-workloads/public-keys';
-import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
+import { memoryContextLifetimeMs } from '@opencrane/events-memory-catalogue';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';

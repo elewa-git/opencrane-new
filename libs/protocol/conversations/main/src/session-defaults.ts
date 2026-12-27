@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { turnExecutionModeSchema } from '@opencrane/events-conversations-turns/fields';
 
 /** Expose only the mode the browser can offer before the server checks the actual turn. */

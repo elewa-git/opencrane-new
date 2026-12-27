@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { encodeSession } from '@opencrane/auth-sessions';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { memoryWrittenEventSchema } from '@opencrane/events/memory';
+import { memoryWrittenEventSchema } from '@opencrane/events-memory-records';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { testAuthConfig } from '@opencrane/auth-fixture';

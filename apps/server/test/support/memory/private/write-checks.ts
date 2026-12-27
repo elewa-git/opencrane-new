@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { memoryAdmission } from '@opencrane/conversations-sessions-context/memory-admission';
 import { mayOfferTurnTools } from '@opencrane/conversations-tools';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import { memoryRecallTool } from '@opencrane/events/memory-recall';
+import { memoryRecallTool } from '@opencrane/events-memory-catalogue';
 import type { savedEventFields } from '@opencrane/events-envelope/testing';
 import { losslessJson } from '@opencrane/events-json';
 import * as reads from '@opencrane/memory-history';

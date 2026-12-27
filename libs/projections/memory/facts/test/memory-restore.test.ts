@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readMemoryFactIds } from '../src/memory.ts';
 import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';

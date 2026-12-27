@@ -18,7 +18,7 @@ These [Events](../../README.md) checks run in memory. [Tools](../../../tools/cat
 reads an installation request and [Projections](../../../projections/tools/policy/src/tool-policy.ts)
 rebuilds the saved policy. [Models](../../../models/main/src/credential-release.ts)
 checks the account, permission and lease before a call. A lease limits how
-long the caller may use a credential. The [event registry](../../main/src/audit-events.ts)
+long the caller may use a credential. The [event registry](../../audit/src/audit-events.ts)
 keeps older audit records readable. The [shared request check](../../fields/README.md)
 links each release to one call. Reading a record grants no access.
 

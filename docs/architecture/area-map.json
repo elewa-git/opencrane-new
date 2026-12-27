@@ -27,7 +27,8 @@
           "name": "Grants",
           "paths": [
             "libs/people/main/src/grants/",
-            "libs/authz/grants/src/decision-grants.ts"
+            "libs/authz/grants/src/decision-grants.ts",
+            "libs/models/access/src/grants.ts"
           ]
         }
       ],
@@ -624,6 +625,13 @@
             "libs/event-store/reads/positions/src/",
             "libs/event-store/reads/summary/src/",
             "libs/event-store/receipts/src/",
+            "libs/events/audit/src/",
+            "libs/events/computers/bridge/src/",
+            "libs/events/memory/records/src/",
+            "libs/events/tools/records/src/",
+            "libs/events/conversations/session/src/",
+            "libs/events/memory/catalogue/src/",
+            "libs/events/memory/recall/src/",
             "libs/events/main/src/"
           ]
         },

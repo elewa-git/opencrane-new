@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { Data } from 'ws';
 
-import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
+import { memoryRecallTool as recallTool } from '@opencrane/events-memory-catalogue';
 import { losslessJson } from '@opencrane/events-json';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { grantStream } from '@opencrane/authz/members';

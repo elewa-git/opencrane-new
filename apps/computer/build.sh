@@ -94,9 +94,10 @@ run docker run --rm -i \
   -v "$PWD/../../libs/events/tools/calls/src/tool-call.ts:/expected/events-tools-calls/tool-call.ts:ro" \
   -v "$PWD/../../libs/events/memory/text/src/memory-text.ts:/expected/events-memory-text/memory-text.ts:ro" \
   -v "$PWD/../../libs/events/files/src/file-delivery.ts:/expected/events-files/file-delivery.ts:ro" \
-  -v "$PWD/../../libs/events/main/src/recall-receipt.ts:/expected/recall-receipt.ts:ro" \
-  -v "$PWD/../../libs/events/main/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
-  -v "$PWD/../../libs/events/main/src/session-configuration.types.ts:/expected/session-configuration.types.ts:ro" \
+  -v "$PWD/../../libs/events/memory/recall/src/recall-receipt.ts:/expected/recall-receipt.ts:ro" \
+  -v "$PWD/../../libs/events/memory/recall/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/session/src/session-configuration.ts:/expected/events-conversations-session/session-configuration.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/session/src/session-configuration.types.ts:/expected/session-configuration.types.ts:ro" \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py
 run .state/syft scan docker:ocn-computer-runtime -o syft-json=.state/sbom.syft.json -o spdx-json=.state/sbom.spdx.json
 run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime - notices < collect-licences.py > .state/licence-evidence.json

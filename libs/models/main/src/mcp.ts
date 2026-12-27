@@ -14,7 +14,7 @@ import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
@@ -23,7 +23,7 @@ import { losslessJson } from '@opencrane/events-json';
 import { JsonKind } from '@opencrane/events-json/types';
 import {
   MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId,
-} from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-recall/server';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

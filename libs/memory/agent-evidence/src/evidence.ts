@@ -1,6 +1,6 @@
 /** @file Match every loaded revision and the signed request to the original assistant turn. */
 import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
-import { correctTool } from '@opencrane/events/memory-recall';
+import { correctTool } from '@opencrane/events-memory-catalogue';
 import { MemoryRefused } from '@opencrane/memory';
 import type { Reference } from './admission.types.ts';
 import type { RequestedTurn, SavedTurn, TurnEvidence } from './evidence.types.ts';

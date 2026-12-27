@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { unavailableMemberCheck } from '@opencrane/people-access/member-permissions';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import {
   AuthorityApplying, groupMembership,
 } from '@opencrane/people-access/paying-group';

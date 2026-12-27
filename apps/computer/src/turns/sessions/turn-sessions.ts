@@ -1,6 +1,6 @@
 /** @file Choose the Codex process that may prepare a thread and receive later requests. */
 
-import { SessionProcess } from '@opencrane/events/session-configuration/types';
+import { SessionProcess } from '@opencrane/events-conversations-session/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { modelForTask } from '@opencrane/models-routing';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';

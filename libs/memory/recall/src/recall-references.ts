@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
+import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import type { Scope } from '@opencrane/memory/access/types';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { checkMemoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';

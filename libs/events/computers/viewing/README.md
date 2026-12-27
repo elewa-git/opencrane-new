@@ -18,7 +18,7 @@ leaves the connection and pictures to other parts.
 Within [Computer events](../README.md), the [Server](../../../../apps/server/src/computers/view.ts)
 chooses whether to open a desktop view. It uses these reasons to record a
 refusal or a stop.
-The [registry](../../main/src/bridge-events.ts) checks
+The [registry](../bridge/src/bridge-events.ts) checks
 the fields when the event store saves or replays the record. This library
 works in memory. It neither connects to the Computer nor handles pictures.
 

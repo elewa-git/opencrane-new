@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { privateCallers } from '@opencrane/computers-private-callers';
-import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
+import { RecallMessage, recallReceipt } from '@opencrane/events-memory-recall/receipt';
 import { preparePersonalRecallLoad } from './personal-memory-tools.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { TurnDelivery } from '@opencrane/conversations-tools';

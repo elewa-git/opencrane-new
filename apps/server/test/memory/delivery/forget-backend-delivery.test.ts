@@ -13,7 +13,7 @@ import { Client } from 'pg';
 import { losslessJson } from '@opencrane/events-json';
 import {
   memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
@@ -26,7 +26,7 @@ import { groups } from '@opencrane/projections-people-groups';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { forgetTool } from '@opencrane/events/memory-recall';
+import { forgetTool } from '@opencrane/events-memory-catalogue';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';

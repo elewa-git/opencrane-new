@@ -5,7 +5,7 @@ import {
   memoryMaintenanceRecordedDataSchema,
   needsNightlyPreparation,
   nightlySource,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { registerHandler } from '@opencrane/handlers/registration';
 
 import { preparationPath } from './request.ts';

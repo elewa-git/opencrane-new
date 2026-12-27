@@ -2,8 +2,8 @@
 
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { RecallMessage } from '@opencrane/events/recall-receipt';
-import { SessionContext, SessionProcess } from '@opencrane/events/session-configuration/types';
+import { RecallMessage } from '@opencrane/events-memory-recall/receipt';
+import { SessionContext, SessionProcess } from '@opencrane/events-conversations-session/types';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { chatTask } from '@opencrane/models-routing';
 import type { GateIdentity } from '../bridge/socket/gate-authority.types.ts';

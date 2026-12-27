@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import type { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 /** Keep the exact event format when a reader asks about a fact's sources. */

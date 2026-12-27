@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-memory-catalogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Describe the built-in Memory tools and check the installed catalogue against their policy.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-recall.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -32,7 +32,7 @@ when replaying an existing installation.
 
 ## How it connects
 
-The [event registry](../../main/src/mcp-events.ts) and access readers use
+The [event registry](../../tools/records/src/mcp-events.ts) and access readers use
 the same schemas. Their identifiers follow the [shared field rules](../../fields/README.md).
 
 ### Business logic

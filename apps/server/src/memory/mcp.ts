@@ -5,8 +5,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } f
 import type { AuthConfig } from '@opencrane/auth/config';
 import {
   memoryRecallTool as recallTool, memoryServerInfo as serverInfo,
-} from '@opencrane/events/memory-recall';
-import { MemoryTool } from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-catalogue';
+import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';

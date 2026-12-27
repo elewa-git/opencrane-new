@@ -1,7 +1,7 @@
 /** @file Bind a private Recall receipt to the caller who may authorise its tools. */
 
 import type { z } from 'zod';
-import type { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
+import type { RecallMessage, recallReceipt } from '@opencrane/events-memory-recall/receipt';
 
 type Receipt = z.output<typeof recallReceipt>;
 

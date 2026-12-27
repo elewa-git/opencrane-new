@@ -26,7 +26,7 @@ The tool policy supplies the saved event, and the shared event definitions suppl
 used for comparison.
 
 [Tool policy](../../../tools/policy/src/tool-policy.ts) supplies the event.
-[Events](../../../../events/main/src/memory-recall.ts) supplies the definitions.
+[Events](../../../../events/memory/catalogue/src/memory-recall.ts) supplies the definitions.
 
 ### Business logic
 

@@ -4,7 +4,7 @@ import { rename } from 'node:fs/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { memoryWrittenEventSchema } from '@opencrane/events/memory';
+import { memoryWrittenEventSchema } from '@opencrane/events-memory-records';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 import {

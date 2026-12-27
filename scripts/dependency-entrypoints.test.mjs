@@ -432,6 +432,67 @@ function memoryContextEntrypoints(rule)
   return rule.name === 'public-entry-only-libs-events-memory-context';
 }
 
+/** Find the schemas for saved Memory revisions and maintenance. */
+function memoryRecordEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-records';
+}
+
+const registryEntries = [
+  ['audit-events-only-in-registry', 'libs/events/audit/src/audit-events.ts'],
+  ['bridge-events-only-in-registry', 'libs/events/computers/bridge/src/bridge-events.ts'],
+  ['mcp-events-only-in-registry', 'libs/events/tools/records/src/mcp-events.ts'],
+];
+
+/** Keep event registration private to the registry even though its imports cross packages. */
+function restrictRegistration(name, target)
+{
+  function matches(rule)
+  {
+    return rule.name === name;
+  }
+  const rule = configuration.forbidden.find(matches);
+  const appRule = applicationTests.forbidden.find(matches);
+  expect(appRule).toEqual(rule);
+  expect(rule?.severity).toBe('error');
+  const allowed = new RegExp(rule.from.pathNot);
+  const blocked = new RegExp(rule.to.path);
+  expect(blocked.test(target)).toBe(true);
+  expect(allowed.test(eventsSource + 'registry.ts')).toBe(true);
+  expect(allowed.test(eventsSource + 'parse.ts')).toBe(false);
+  expect(allowed.test('apps/server/src/' + eventsSource + 'registry.ts')).toBe(false);
+}
+
+it.each(registryEntries)('keeps %s private to the registry', restrictRegistration);
+
+/** Find the built-in tool definitions used to review the Memory catalogue. */
+function memoryCatalogueEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-catalogue';
+}
+
+/** Find only the names and private receipts that a Computer needs for Recall. */
+function memoryRecallEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-memory-recall';
+}
+
+/** Find the session rules shared by admission and the Computer. */
+function sessionEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-conversations-session';
+}
+
+/** Require readers of the session rules and their types to import their owner directly. */
+function sessionContracts()
+{
+  const rule = configuration.forbidden.find(sessionEntrypoints);
+  const files = ['session-configuration.ts', 'session-configuration.types.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/session/src/', files);
+}
+
+it('publishes session rules and types from the same conversation package', sessionContracts);
+
 /** Protect private modules and require each Memory check to come from its current owner. */
 function allowsTheSharedMemoryContract()
 {
@@ -446,12 +507,13 @@ function allowsTheSharedMemoryContract()
   checkFieldOwner(contextRule, 'libs/events/memory/context/src/', records);
   const nestedContext = expect(publicEntrypoints.test(eventsSource + 'internal/memory-context.ts'));
   nestedContext.toBe(false);
-  const modules = ['memory.ts', 'memory-recall.ts'];
-  for (const name of modules)
-  {
-    expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
-    expect(publicEntrypoints.test(eventsSource + 'internal/' + name)).toBe(false);
-  }
+  const revisions = configuration.forbidden.find(memoryRecordEntrypoints);
+  checkFieldOwner(revisions, 'libs/events/memory/records/src/', ['memory.ts']);
+  const catalogue = configuration.forbidden.find(memoryCatalogueEntrypoints);
+  checkFieldOwner(catalogue, 'libs/events/memory/catalogue/src/', ['memory-recall.ts']);
+  const recall = configuration.forbidden.find(memoryRecallEntrypoints);
+  const receipts = ['memory-server-id.ts', 'recall-receipt.ts'];
+  checkFieldOwner(recall, 'libs/events/memory/recall/src/', receipts);
   checkEventVisibility(publicEntrypoints);
 }
 

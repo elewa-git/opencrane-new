@@ -3,7 +3,7 @@ import { strictEqual } from 'node:assert/strict';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { memoryWrittenEventSchema } from '@opencrane/events/memory';
+import { memoryWrittenEventSchema } from '@opencrane/events-memory-records';
 import * as memoryAdmission from '@opencrane/memory-write-admission/admission';
 import { computers } from '@opencrane/projections-computers';
 import { groups } from '@opencrane/projections-people-groups';

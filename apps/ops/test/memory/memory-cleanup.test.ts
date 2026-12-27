@@ -10,7 +10,7 @@ import {
   memoryForgottenDataSchema,
   memoryCleanupRecordedEventSchema,
   type MemoryIdentity,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '@opencrane/projections-database/testing';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';

@@ -21,7 +21,7 @@ and [assistant kinds](../../../events/agents/main/src/kinds.ts).
 Import `sessionDefaults` and `sessionDefaultsSchema` from
 `@opencrane/protocol-conversations/session-defaults`.
 The [helper](src/session-defaults.ts) uses
-[session configuration](../../../events/main/src/session-configuration.ts)
+[session configuration](../../../events/conversations/session/src/session-configuration.ts)
 with Memory disabled. It returns only `executionMode`. A personal assistant
 starts with `memory_free` and a shared assistant with `restricted`.
 [Turn fields](../../../events/conversations/turns/src/fields.ts) define those values.

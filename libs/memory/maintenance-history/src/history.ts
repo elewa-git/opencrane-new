@@ -8,7 +8,7 @@ import {
   MaintenanceReason,
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';

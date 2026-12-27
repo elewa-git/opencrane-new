@@ -25,7 +25,7 @@ Check saved lifecycle changes, tool profiles, delegated turns and earlier change
 
 ## How it connects
 
-The [registry](../../../main/src/registry.ts) and [Computer events](../../../main/src/bridge-events.ts)
+The [registry](../../../main/src/registry.ts) and [Computer events](../../bridge/src/bridge-events.ts)
 use these checks. Identifiers and digests come from [Fields](../../../fields/README.md).
 
 ## How to run or test it

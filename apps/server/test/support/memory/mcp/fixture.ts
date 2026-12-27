@@ -8,7 +8,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { fixture, reviewCatalogue } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/tools-review/choices';

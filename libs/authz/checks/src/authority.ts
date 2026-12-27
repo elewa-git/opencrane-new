@@ -3,7 +3,7 @@
 import { changesTeamMembership, teamCreated } from '@opencrane/events-people-membership';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
-import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
+import { rememberWriteCheckMs } from '@opencrane/events-memory-catalogue';
 import { FileEventType } from '@opencrane/events-files/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

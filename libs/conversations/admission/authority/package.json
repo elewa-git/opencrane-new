@@ -18,6 +18,6 @@
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0"
+    "@opencrane/events-conversations-session": "0.1.0"
   }
 }

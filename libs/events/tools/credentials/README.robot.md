@@ -29,7 +29,7 @@ connection, selected account, tool, computer, turn, policy and lease.
 occurrence, paying group, approval, revisions and destination.
 `credentialReleaseSchema` accepts either current shape.
 
-The [audit registry](../../main/src/audit-events.ts) also accepts
+The [audit registry](../../audit/src/audit-events.ts) also accepts
 `legacyCredentialReleaseSchema` for replay. The six earlier fields cannot
 authorise a call. The [broker](../../../models/main/src/credential-broker.ts)
 still checks current access. Only references, revisions and digests belong

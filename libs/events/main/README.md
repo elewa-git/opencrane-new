@@ -24,6 +24,8 @@ flowchart LR
   events -.-> computers["Computer records<br/>lifecycle, views and reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
+  events -.-> audit["libs/events/audit<br/>audit records"]
+  events -.-> memory["libs/events/memory<br/>memory records"]
 ```
 
 ### Business logic
@@ -72,6 +74,14 @@ The [reservation checks](../budgets/records/src/budget-reservations.ts) use the
 [saved provider choice](../models/providers/src/turn-binding.ts) from the turn. Earlier turns
 can lack that choice. A provider ID alone cannot identify the saved selection.
 
+The registry imports [audit records](../audit/README.md), [tool records](../tools/records/README.md)
+and [Computer bridge records](../computers/bridge/README.md) from their own packages.
+Use [Recall](../memory/recall/README.md) to check a recall receipt or recognise the built-in Memory server.
+Use [Session configuration](../conversations/session/README.md) to derive session settings and
+tool choices from saved facts.
+Computer can import both without the full [Memory catalogue](../memory/catalogue/README.md), which
+holds the built-in Memory tool definitions used by installation and the server.
+
 Use [the envelope](../envelope/src/envelope.ts) to read shared metadata without loading every event.
 Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
 to inspect one type. The [module guide](README.robot.md#choose-the-event-reader) lists the
@@ -100,7 +110,7 @@ uses the same records to build tables for readers.
 - Check [recorded decisions](../decisions/src/decision-recorded.ts) before reading the outcome of a request.
 - Check [tool dispatch evidence](../tools/calls/src/tool-dispatch.ts) before reporting how a call ended.
 - Record which [connection](../connections/main/src/profiles.ts) a member selected for a tool server.
-- Check [memory revisions](src/memory.ts) and the [references](../memory/context/README.md)
+- Check [memory revisions](../memory/records/src/memory.ts) and the [references](../memory/context/README.md)
   sent to an assistant for a private turn.
 - Register [requests for tools](../tools/requests/README.md) and
   [server runs](../tools/instances/README.md) with their checks.
@@ -114,10 +124,8 @@ uses the same records to build tables for readers.
 - Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
-- Share the built-in Memory tool definitions used by installation and the server.
 - Name and check [routine events](src/routines.ts), rebuild definitions and preview
   scheduled dates without starting work.
-- Derive session settings and tool choices from saved facts.
 - Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
 
 ## Processes it handles

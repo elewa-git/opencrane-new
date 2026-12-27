@@ -32,7 +32,7 @@ owns the decision to accept a change to a catalogue.
 
 ## How it connects
 
-The [event registry](../main/src/mcp-events.ts) and
+The [event registry](records/src/mcp-events.ts) and
 [website contract](../../protocol/tools/policy/src/integrations.ts) read the same fields.
 The [approval card](../../protocol/tools/approvals/src/approvals.ts) uses the same cancellation reasons as the
 [event registry](../main/src/registry.ts). [Models](../../models/main/README.md) checks a release against the approved request and account.

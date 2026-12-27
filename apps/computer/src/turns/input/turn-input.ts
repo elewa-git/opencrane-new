@@ -1,10 +1,10 @@
 /** @file Assemble Codex input from an admitted message, allowed context and workspace files. */
 
 import { AttachmentMime } from '@opencrane/events-files/delivery';
-import { memoryContextUnavailable } from '@opencrane/events/memory-server-id';
+import { memoryContextUnavailable } from '@opencrane/events-memory-recall/server';
 import {
   SessionContext, SessionMemory, SessionProcess,
-} from '@opencrane/events/session-configuration/types';
+} from '@opencrane/events-conversations-session/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';

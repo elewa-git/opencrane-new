@@ -14,7 +14,7 @@ identifies the exact address or image.
 
 ## Where it fits
 
-The [Events registry](../../main/src/mcp-events.ts) checks the saved source
+The [Events registry](../records/src/mcp-events.ts) checks the saved source
 before accepting a registration. The [event parser](../../main/src/parse.ts)
 uses the same package to check that each server change belongs to the right stream.
 The [catalogue projection](../../../projections/tools/register/src/mcp-catalogue.ts)

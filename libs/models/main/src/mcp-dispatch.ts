@@ -19,7 +19,7 @@ import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
+import { memoryContextLifetimeMs } from '@opencrane/events-memory-catalogue';
 import { createLogger } from '@opencrane/observability';
 import { personalUnavailable } from '@opencrane/tools-credentials-selection/personal';
 import { isBuiltInMemory } from '@opencrane/tools-dispatch/memory';

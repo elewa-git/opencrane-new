@@ -10,7 +10,7 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import {
   memoryPolicyLocator, memoryRecallCatalogue, personalMemoryCatalogue,
-} from '@opencrane/events/memory-recall';
+} from '@opencrane/events-memory-catalogue';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';

@@ -2,7 +2,7 @@
 
 import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { memoryValueEventSchema } from '@opencrane/events/memory';
+import type { memoryValueEventSchema } from '@opencrane/events-memory-records';
 import type { Scope } from '@opencrane/memory/access/types';
 import type {
   AgentChange, WriteAuthority,

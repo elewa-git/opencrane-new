@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events-json';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
-} from '@opencrane/events/memory-recall';
+} from '@opencrane/events-memory-catalogue';
 import { memoryContextClaims } from '@opencrane/memory-tools/tool-context';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';

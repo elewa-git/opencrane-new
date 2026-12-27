@@ -16,7 +16,7 @@ scope and checks access before it reads the command body.
 `commandId`, `expectedRevision`, `text`, `kind`, `pinned` and `expiresAt`.
 A correction uses the same [text limits](../save/README.robot.md) as a
 new fact. Both corrections and removal use the
-[revision field](../../../events/main/src/memory.ts) from the saved
+[revision field](../../../events/memory/records/src/memory.ts) from the saved
 identity. Its value must be a positive safe integer.
 
 Use `memoryAgentCorrectionCommandSchema` only for an assistant. It requires

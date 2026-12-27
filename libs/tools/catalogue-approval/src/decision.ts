@@ -1,6 +1,6 @@
 /** @file Decide whether Gateway may ask for one more page of a saved remote catalogue. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import {
   mcpServerRegisteredDataSchema, ToolRegistrationEventType,

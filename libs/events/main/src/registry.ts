@@ -38,7 +38,7 @@ import {
   memoryMaintenanceBoundDataSchema,
   memoryCleanupRecordedDataSchema,
   memoryMaintenanceRecordedDataSchema,
-} from './memory.ts';
+} from '@opencrane/events-memory-records';
 import {
   DelegationEventType,
   DelegationOutcome,
@@ -48,8 +48,8 @@ import {
 } from '@opencrane/events-computers/delegation';
 import { ownershipEvents } from '@opencrane/events-people-ownership';
 import { providerEvents } from '@opencrane/events-models-providers';
-import { auditEvents } from './audit-events.ts';
-import { mcpEvents } from './mcp-events.ts';
+import { auditEvents } from '@opencrane/events-audit';
+import { mcpEvents } from '@opencrane/events-tools-records';
 import { mcpInstanceEvents } from '@opencrane/events-tools-instances';
 import { decisionEvents } from '@opencrane/events-decisions/definitions';
 import { fileEvents } from '@opencrane/events-files';
@@ -69,7 +69,7 @@ import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 import { event } from '@opencrane/events-definitions';
 import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
-import { bridgeEvents, computerEvents } from './bridge-events.ts';
+import { bridgeEvents, computerEvents } from '@opencrane/events-computers-bridge';
 import { identityEvents } from '@opencrane/events-people-membership/records';
 import {
   ApprovalEventType,

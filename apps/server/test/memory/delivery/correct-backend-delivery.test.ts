@@ -8,7 +8,7 @@ import { Client } from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { losslessJson } from '@opencrane/events-json';
-import { memoryCorrectedEventSchema } from '@opencrane/events/memory';
+import { memoryCorrectedEventSchema } from '@opencrane/events-memory-records';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
@@ -18,7 +18,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
-import { correctTool } from '@opencrane/events/memory-recall';
+import { correctTool } from '@opencrane/events-memory-catalogue';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 

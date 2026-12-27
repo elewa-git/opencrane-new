@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import type { SessionAssistant } from '@opencrane/events-agents/types';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import { turnBudgetStop } from '@opencrane/budgets-stops/turn';

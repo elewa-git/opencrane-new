@@ -16,7 +16,7 @@ each check found. These records hold the scan claims, retries and four results.
 
 These [Tool events](../README.md) run in memory. The
 [image worker](../../../../infra/clamav/image-worker.mjs) checks the evidence it produces.
-The [catalogue](../../main/src/mcp-events.ts) uses the same checks to register saved
+The [catalogue](../records/src/mcp-events.ts) uses the same checks to register saved
 records. The [projection](../../../projections/tools/register/src/mcp-catalogue.ts) reads them back.
 
 ```mermaid

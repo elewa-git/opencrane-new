@@ -16,7 +16,7 @@ import { getEventDefinition } from "@opencrane/events/event-lookup";
 import { conversationEventId } from "@opencrane/events-conversations/identity";
 import { chatIdSchema } from "@opencrane/events-conversations/ids";
 import { groupConversationCommandSchema } from "@opencrane/events-conversations-membership/groups";
-import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events/memory";
+import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events-memory-records";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 

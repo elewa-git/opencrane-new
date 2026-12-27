@@ -3,8 +3,8 @@
 import type { ChatFacts } from '@opencrane/conversations-history-summary/types';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { SessionMemory } from '@opencrane/events/session-configuration/types';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
+import { SessionMemory } from '@opencrane/events-conversations-session/types';
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';

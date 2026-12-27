@@ -11,7 +11,7 @@ import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import {
   memoryCleanupRecordedDataSchema, memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import {
   memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
 } from '@opencrane/memory';

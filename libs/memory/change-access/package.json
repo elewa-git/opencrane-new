@@ -17,7 +17,7 @@
     "@opencrane/authz-checks": "0.1.0",
     "@opencrane/conversations-participation": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/people-access": "0.1.0",

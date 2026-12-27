@@ -2,7 +2,7 @@
 
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import type { ComputerSessionFacts } from '../turns/input/turn-frame.types.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 

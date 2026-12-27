@@ -40,7 +40,7 @@ a profile and an administrator can disable it. `ProfileControlResult` names the
 corresponding reply after the server has confirmed the saved change.
 
 Clearing a choice carries no profile. An administrator can disable a profile
-without deleting a credential. The [saved changes](../../main/src/mcp-events.ts)
+without deleting a credential. The [saved changes](../../tools/records/src/mcp-events.ts)
 use separate records for an owner revoking a profile and an administrator
 disabling one.
 

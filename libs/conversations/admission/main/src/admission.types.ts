@@ -5,7 +5,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
+import type { SessionConfiguration } from '@opencrane/events-conversations-session/types';
 import type { providerTurnAdmission } from '@opencrane/models-providers-turns';
 
 import type { ParticipationOptions } from '@opencrane/people-groups/options';

@@ -4,8 +4,8 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
+import type { SessionConfiguration } from '@opencrane/events-conversations-session/types';
 import { z } from 'zod';
 import type { ExecutionMode } from '@opencrane/conversations-admission/types';
 import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';

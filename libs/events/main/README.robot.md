@@ -20,12 +20,12 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [File changes](../files/src/file-changes.ts) checks a path reported by a turn.
   [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
-  The [tool registry](src/mcp-events.ts) uses the same checks on replay.
+  The [tool registry](../tools/records/src/mcp-events.ts) uses the same checks on replay.
 - [Hosted images](../tools/images/README.robot.md) cover scan requests, claims and receipts.
   Import `HostedImageEventType` and `HostedImageVerdict` from that module for
   the saved event names and the outcomes of the four checks.
 - [Tool instances](../tools/instances/README.robot.md) cover starting, observing and stopping a tool server.
-- [`/recall-receipt`](src/recall-receipt.ts) checks the private thread and owner in a
+- [`/recall-receipt`](../memory/recall/src/recall-receipt.ts) checks the private thread and owner in a
   Computer receipt. Server verifies that it matches the pending request before loading tools.
 - [`/routines`](src/routines.ts) checks saved definitions and controls.
   [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
@@ -142,7 +142,7 @@ registry, parser, event checks and cleanup subscription. Keep the
 
 ## Nightly Memory review
 
-[Memory](src/memory.ts) supplies the example for a review that found no changes.
+[Memory](../memory/records/src/memory.ts) supplies the example for a review that found no changes.
 The registry pairs it with `memoryMaintenanceRecordedDataSchema` in catalogue order.
 The example uses a sample digest and makes no request to a model.
 
@@ -158,9 +158,9 @@ The registry includes its example and the event parser checks its envelope.
 The installation policy and Memory server reuse them. The public discovery response
 still lists only Recall. The installer and catalogue watcher identify the server by
 `memoryPolicyServerId` and check its internal address against `memoryPolicyLocator`.
-Computer, Gateway and the installer import the id from `@opencrane/events/memory-server-id`.
+Computer, Gateway and the installer import the id from `@opencrane/events-memory-recall/server`.
 Only the catalogue and the services that check it need the address.
-`@opencrane/events/memory-recall` defines the address and allows ten seconds for preparation, five seconds for the original write check and up to
+`@opencrane/events-memory-catalogue` defines the address and allows ten seconds for preparation, five seconds for the original write check and up to
 one second for database lock acquisition. Signing and access checks import these
 constants, so their limits agree. No event type or field changes.
 
@@ -442,7 +442,7 @@ qualification.
 It never reads a stream, checks access, writes an event or accepts a remote policy.
 Callers with partial saved facts use only fields independent of the missing facts;
 for example, sharing class depends only on conversation creation or the signed turn class.
-Use `@opencrane/events/session-configuration` for the function and both types.
+Use `@opencrane/events-conversations-session` for the function and both types.
 The Computer and turn admission code import that module directly so they can
 agree on settings without loading the event registry.
 The browser works out its default mode through the `sessionDefaults` helper in
@@ -544,7 +544,7 @@ by the caller; the turn token does not sign it.
 ## Memory revisions
 
 Read the revision identity and the write, correction and removal schemas from
-`@opencrane/events/memory`. The same module checks cleanup and maintenance records.
+`@opencrane/events-memory-records`. The same module checks cleanup and maintenance records.
 
 `memory.written` now uses a strict version-1 registry schema. `parseEventByType`
 also reads the exact old unversioned shape. `memoryWrittenIdentity` returns null for
@@ -873,7 +873,7 @@ It carries no plaintext or dispatch permission. A prepared result names the root
 model and provider. The root event binds its scope, date claim, input revision,
 task, model, provider, tariff and binding position to the 100-cent allowance.
 Import `MaintenanceEventType`, `MaintenanceAction`, `MaintenanceReason` and
-`nightlySource` from `@opencrane/events/memory`. The dispatcher checks the source
+`nightlySource` from `@opencrane/events-memory-records`. The dispatcher checks the source
 before using `needsNightlyPreparation` on the validated record.
 `dream-memory` reacts only to scheduler intents. `due` represents
 unresolved work; this scheduler emits refused, missed or no_changes records.

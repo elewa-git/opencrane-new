@@ -13,7 +13,7 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { type BudgetActor } from './budgets/actor.ts';

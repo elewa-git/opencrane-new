@@ -12,7 +12,7 @@ import {
   memoryCleanupRecordedEventSchema,
   memoryCleanupRecordedDataSchema,
   type MemoryIdentity,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource as EventOrigin, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

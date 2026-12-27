@@ -1388,7 +1388,7 @@ function moveMemoryAccess(change = {}) {
   return runCheck(base);
 }
 
-const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
+const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people-groups/options';
 import type { Db } from '@opencrane/projections/db';
 import type { JSONWebKeySet } from 'jose';
@@ -1497,7 +1497,7 @@ const priorMemoryOptions = priorParticipationImport +
   memoryOptions.replace('GroupOptions, ParticipationOptions', 'GroupOptions');
 
 // These five original imports were still public when Memory left Server.
-const originalEvents = priorMemoryOptions.replace('@opencrane/events/memory', '@opencrane/events');
+const originalEvents = priorMemoryOptions.replace('@opencrane/events-memory-records', '@opencrane/events');
 const originalPeople = originalEvents.replace('@opencrane/people-groups/options', '@opencrane/people');
 const historicalOptions = originalPeople.replace('@opencrane/projections/db', '@opencrane/projections');
 const revisedTypes = memoryOptions + '\nexport type MemberScope = Scope;';
@@ -1557,8 +1557,8 @@ const rejectedMemoryMoves = [
   ['changed type import', { options: memoryOptions.replace('@opencrane/people-groups/options', 'unrelated/group-options') }],
   ['old People import', { options: memoryOptions.replace('people-groups/options', 'people') }],
   ['old database import', { options: memoryOptions.replace('projections/db', 'projections') }],
-  ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
-  ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],
+  ['old Memory barrel', { options: memoryOptions.replace('events-memory-records', 'events') }],
+  ['another Memory module', { options: memoryOptions.replace('events-memory-records', 'events/other') }],
   ['runtime Memory import', { options: memoryOptions.replace('import type', 'import') }],
   ['executable type module', { options: memoryOptions + '\nstart();' }],
   ['invalid type module', { options: memoryOptions + '\n}' }],

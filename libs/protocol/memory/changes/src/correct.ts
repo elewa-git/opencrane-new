@@ -1,6 +1,6 @@
 /** @file Check corrections before Memory decides whether to replace a revision. */
 
-import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
+import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 

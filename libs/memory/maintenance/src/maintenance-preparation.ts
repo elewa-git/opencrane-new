@@ -14,7 +14,7 @@ import {
   memoryWrittenEventSchema,
   needsNightlyPreparation,
   nightlySource,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';

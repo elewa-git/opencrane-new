@@ -13,7 +13,7 @@ and contain 1 to 4,096 bytes. Tab and line feed are accepted. Other characters
 below U+0020 are refused. The browser can check `commandInput.shape.text` alone.
 
 A complete request needs `commandId`, `text`, `kind`, `pinned`, `expiresAt`,
-`sources` and `dependsOn`. [Memory events](../../../events/main/src/memory.ts)
+`sources` and `dependsOn`. [Memory events](../../../events/memory/records/src/memory.ts)
 define the kind, optional expiry represented by null, up to eight sources
 and up to 32 earlier fact revisions. A new fact cannot include `expectedRevision`.
 

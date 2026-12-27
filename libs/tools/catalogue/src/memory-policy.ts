@@ -11,8 +11,8 @@ import {
   memoryPolicySubject,
   memoryRecallCatalogue,
   personalMemoryCatalogue,
-} from '@opencrane/events/memory-recall';
-import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-catalogue';
+import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';

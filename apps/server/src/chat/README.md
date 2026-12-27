@@ -214,7 +214,7 @@ checks the size of the initial message and the reply that gives the computer its
 The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
 Renewal checks access and loaded facts again without resending initial input. Correct,
 Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
-checks its [discovery receipt](../../../../libs/events/main/src/recall-receipt.ts)
+checks its [discovery receipt](../../../../libs/events/memory/recall/src/recall-receipt.ts)
 and deployment settings. Ordinary personal threads do not use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.

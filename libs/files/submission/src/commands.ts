@@ -15,7 +15,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 import {
   participation,

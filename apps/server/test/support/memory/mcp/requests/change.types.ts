@@ -1,6 +1,6 @@
 /** @file Describe the requests and deliberately incorrect claims sent by Memory tests. */
 
-import type { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import type { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import type { remember } from '@opencrane/memory-changes/commands';
 import type { MemoryContext, ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import type { MemoryTool } from '../../../../memory/mcp/examples.ts';

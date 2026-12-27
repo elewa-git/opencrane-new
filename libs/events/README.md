@@ -56,6 +56,8 @@ and [model reservations and registration](budgets/records/README.md).
 [lifecycle records, profiles and delegated work](computers/main/README.md),
 [desktop views](computers/viewing/README.md) and
 [control leases and stop receipts](computers/control/README.md).
+[Computer bridge records](computers/bridge/README.md) define the lifecycle, desktop view and
+control events that the registry collects.
 Use [Connection events](connections/README.md) for saved tool accounts, profile choices and the
 [secret reference check](connections/main/README.md) shared by accounts and providers.
 Use [Conversation membership](conversations/membership/README.md) for the initial audience and
@@ -64,6 +66,9 @@ Use [Conversation events](conversations/README.md) to follow an assistant's repl
 [Private turn records](memory/context/README.md) identify the revisions an assistant received.
 [Memory changes](memory/changes/README.md) names saved facts, replacements, removals and cleanup receipts.
 [Memory text](memory/text/README.md) checks personal answers, approved personas and saved facts.
+[Memory records](memory/records/README.md) checks saved revisions, removals and maintenance runs.
+[Recall](memory/recall/README.md) checks recall receipts and names the built-in Memory server.
+[Memory catalogue](memory/catalogue/README.md) holds the definitions of the built-in Memory tools.
 The [conversation checks](conversations/main/README.md) cover identifiers, subjects and
 each member’s read position and archive setting.
 [Child work](conversations/children/README.md) connects a request to its child and any reviewed update.
@@ -73,6 +78,8 @@ and Server the same report names, failure reasons and command labels.
 [Conversation activity](conversations/activity/README.md) checks command records
 and describes lost replies and private processes exiting.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
+[Session configuration](conversations/session/README.md) derives the settings and tools for a turn
+from saved facts.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Egress](egress/README.md) to check an outbound connection and its saved destination.
 Use [Grants](grants/README.md) for records that give or withdraw access to a resource.
@@ -96,11 +103,13 @@ Use [Hosted images](tools/images/README.md) for scan claims and receipts.
 Use [Tool instances](tools/instances/README.md) for a server run and the worker's observations.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
+Use [Tool records](tools/records/README.md) for the tool event definitions that the registry collects.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
 Use [File events](files/README.md) for uploads, file reports and Computer receipts.
 Use [Digests](digest/README.md) to identify file bytes or a signed command in Node.
 Use [Lossless JSON](json/README.md) to compare tool arguments without rounding their numbers.
+Use [Audit records](audit/README.md) for the audit event definitions that the registry collects.
 Use [Envelope](envelope/README.md) to check the fields shared by every record.
 The [main package](main/README.md) combines them with each event's own checks in
 memory. Each business domain decides when a change is allowed.

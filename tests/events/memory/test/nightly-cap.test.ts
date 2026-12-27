@@ -2,7 +2,7 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events-memory-records';
 
 function integerCap()
 {

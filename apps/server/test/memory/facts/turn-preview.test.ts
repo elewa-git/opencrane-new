@@ -6,7 +6,7 @@ import { afterAll, assert, beforeAll, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz/members';
 import { losslessJson } from '@opencrane/events-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { type MemoryIdentity } from '@opencrane/events/memory';
+import { type MemoryIdentity } from '@opencrane/events-memory-records';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { computers } from '@opencrane/projections-computers';

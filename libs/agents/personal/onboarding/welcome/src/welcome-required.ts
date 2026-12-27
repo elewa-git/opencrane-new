@@ -3,7 +3,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';

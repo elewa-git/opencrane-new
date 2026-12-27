@@ -12,7 +12,7 @@ import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
+import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events-memory-records';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { sha256HexOfJson } from '@opencrane/events-digest';

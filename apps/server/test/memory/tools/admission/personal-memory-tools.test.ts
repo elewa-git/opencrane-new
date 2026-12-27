@@ -24,7 +24,7 @@ import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import {
   correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
-} from '@opencrane/events/memory-recall';
+} from '@opencrane/events-memory-catalogue';
 
 import {
   memoryJourney,

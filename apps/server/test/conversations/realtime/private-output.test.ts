@@ -13,7 +13,7 @@ import { encodeSession } from '@opencrane/auth-sessions';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { fixture } from '@opencrane/models/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';

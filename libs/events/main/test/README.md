@@ -33,10 +33,12 @@ that saved conversation data keeps private text out of records that must omit it
 
 - [Memory registry tests](../../../../tests/events/memory/README.md) check corrections,
   forgotten facts, cleanup, saved context and the review cap. The
-  [maintenance checks](memory-maintenance.test.ts) test the allowance validator directly.
+  [maintenance checks](../../memory/records/test/memory-maintenance.test.ts) test the allowance validator directly.
 
 - [Envelope tests](../../envelope/test/README.md) check common fields and payload readers.
 - [Conversation tests](../../conversations/main/test/README.md) check the author and subject.
+- [Session configuration tests](../../conversations/session/test/session-configuration.test.ts) check
+  the settings and tools derived from saved facts.
 - [`generated-examples.test.ts`](../../../../tests/events/registry/test/generated-examples.test.ts) checks examples of registered events.
 - [Computers](../../../../tests/events/computers/README.md) checks delegated turns,
   control refusals and the administrator who changed the permitted websites.

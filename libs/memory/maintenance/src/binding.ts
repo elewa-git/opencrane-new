@@ -12,7 +12,7 @@ import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
   MaintenanceEventType,
   memoryMaintenanceBoundDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { parseEventByType } from '@opencrane/events/parse';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { sha256HexOfJson } from '@opencrane/events-digest';

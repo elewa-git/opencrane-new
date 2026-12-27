@@ -16,8 +16,8 @@ import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
-import type { MemoryIdentity } from '@opencrane/events/memory';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart, MemoryAccessWindow,
   type RememberWriteStart } from '@opencrane/authz-checks/authority';

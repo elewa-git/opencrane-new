@@ -15,9 +15,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/models-decision-request": "0.1.0",
     "@opencrane/observability": "0.1.0",

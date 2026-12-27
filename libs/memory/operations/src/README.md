@@ -18,7 +18,7 @@ Measure existing operations. Keep private errors, input and credentials out of l
 
 - [operations.ts](operations.ts) recognises safe reasons and measures requests.
 - [operations.types.ts](operations.types.ts) lists refusal codes.
-  It uses the [Memory context refusal](../../../events/main/src/memory-server-id.ts) sent to callers.
+  It uses the [Memory context refusal](../../../events/memory/recall/src/memory-server-id.ts) sent to callers.
 - [measurements.types.ts](measurements.types.ts) defines the stages and outcomes in these logs.
 - [memory-timing.ts](memory-timing.ts) measures the checks before a model or tool call.
 

@@ -1,5 +1,5 @@
 /** @file Describe the saved metadata needed to follow a fact through its revisions. */
-import type { MemoryIdentity, memoryValueEventSchema } from '@opencrane/events/memory';
+import type { MemoryIdentity, memoryValueEventSchema } from '@opencrane/events-memory-records';
 import type { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import type { Reference } from './memory-context-fold.types.ts';
 

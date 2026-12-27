@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId,
-} from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-recall/server';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { jsonObject } from '../../json/message.ts';
 import type { ToolServer } from '../../turns/input/turn-frame.types.ts';

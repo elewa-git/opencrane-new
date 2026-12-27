@@ -13,7 +13,7 @@ import {
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
-} from '@opencrane/events/memory-recall';
+} from '@opencrane/events-memory-catalogue';
 
 /** Choose one reviewed Memory operation or the full offer used in a private turn test. */
 export const MemoryExample = {

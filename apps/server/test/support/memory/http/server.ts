@@ -10,7 +10,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { createLogger } from '@opencrane/observability';
 import { computers } from '@opencrane/projections-computers';

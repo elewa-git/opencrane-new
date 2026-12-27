@@ -1,7 +1,7 @@
 /** @file Build the saved Memory input used by the nightly scan and its dispatcher test. */
 import { createHash } from 'node:crypto';
 
-import { memoryWrittenDataSchema, memoryWrittenExample } from '@opencrane/events/memory';
+import { memoryWrittenDataSchema, memoryWrittenExample } from '@opencrane/events-memory-records';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
 /** Use the same personal scope as the facts in the saved history. */

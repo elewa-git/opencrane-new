@@ -13,7 +13,7 @@ import {
   memoryValueEventSchema,
   type MemoryIdentity,
   memoryWrittenDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import { HandlerRuntime } from '@opencrane/handlers-queue';
 import type { Handler } from '@opencrane/handlers/queue.types';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';

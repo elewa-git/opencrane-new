@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-conversations-session",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Choose the process, permissions and context available to one admitted conversation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/session-configuration.ts",
+    "./types": "./src/session-configuration.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

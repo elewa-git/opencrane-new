@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { ChatRefused } from '@opencrane/conversations-participation/access';

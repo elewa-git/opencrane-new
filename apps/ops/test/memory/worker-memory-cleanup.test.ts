@@ -1,5 +1,5 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
+import { memoryCleanupRecordedEventSchema } from '@opencrane/events-memory-records';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { event } from '@opencrane/nats-broker-fixture';
 import { until } from '@opencrane/authz-fixture';

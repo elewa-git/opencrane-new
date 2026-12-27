@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { MemoryIdentity } from '@opencrane/events/memory';
+import type { MemoryIdentity } from '@opencrane/events-memory-records';
 import { exportCurrentMemoryEvidence } from './pilot-memory-evidence.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

@@ -18,7 +18,7 @@ itself stays elsewhere.
 These [connection events](../README.md) belong to the
 [Record domain](../../../../docs/architecture/areas.md#record).
 [Tools](../../../tools/accounts/README.md) supplies the change. The
-[registry](../../main/src/mcp-events.ts) checks its fields.
+[registry](../../tools/records/src/mcp-events.ts) checks its fields.
 [Projections](../../../projections/connections/profiles/src/connection-profiles.ts)
 reads the record when rebuilding the list of available accounts.
 [Provider records](../../models/providers/src/providers.ts) use just

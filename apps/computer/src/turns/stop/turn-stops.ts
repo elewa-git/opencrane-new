@@ -1,7 +1,7 @@
 /** @file Stop only the requested turn and withdraw its access before confirming cleanup. */
 
 import { TurnStopReason, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import { SessionContext, SessionProcess } from '@opencrane/events/session-configuration/types';
+import { SessionContext, SessionProcess } from '@opencrane/events-conversations-session/types';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { CodexRequest } from '../../codex/notifications/requests.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';

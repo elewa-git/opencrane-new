@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
-import { memoryValueEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryValueEventSchema, type MemoryIdentity } from '@opencrane/events-memory-records';
 import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
 import { memoryIdentity, memoryKeys } from '@opencrane/projections-memory-key-custody';
 import { z } from 'zod';

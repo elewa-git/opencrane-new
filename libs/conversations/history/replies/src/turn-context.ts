@@ -1,5 +1,5 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { z } from 'zod';
 import { privateContext } from '@opencrane/conversations-context/private';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';

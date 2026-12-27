@@ -9,14 +9,14 @@ import { losslessJson } from '@opencrane/events-json';
 import type { privateCallers } from '@opencrane/computers-private-callers';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
-  memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
+  memoryServerInfo, personalMemoryTools } from '@opencrane/events-memory-catalogue';
 import { ResourceSubject } from '@opencrane/authz/members';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { EventSource } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
-import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { memoryRevisionIdentitySchema } from '@opencrane/events-memory-records';
+import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { chatTask } from '@opencrane/models-routing';
 import { PersonalConnectionReason } from '@opencrane/protocol-tools-personal';

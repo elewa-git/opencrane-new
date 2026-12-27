@@ -1,4 +1,4 @@
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import type { ExecutionMode, RequestedMode } from './admission.types.ts';
 import type { ChildTurnContext, ChildTurnData, ChildTurnInput } from './child-turn.types.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';

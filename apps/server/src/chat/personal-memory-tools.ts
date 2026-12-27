@@ -1,4 +1,4 @@
-import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
+import { RecallMessage, recallReceipt } from '@opencrane/events-memory-recall/receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readDeploymentQualification } from '../qualification/reader.ts';

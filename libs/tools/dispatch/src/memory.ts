@@ -1,10 +1,10 @@
 /** @file Bind a signed Memory preparation to the local destination selected by Agent Gateway. */
 import { z } from 'zod';
 
-import { rememberPreparationMs } from '@opencrane/events/memory-recall';
+import { rememberPreparationMs } from '@opencrane/events-memory-catalogue';
 import {
   MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId,
-} from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-recall/server';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 

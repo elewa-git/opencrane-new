@@ -5,7 +5,7 @@ import {
   rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { memoryWrittenIdentity, memoryRevisionIdentitySchema, type MemoryIdentity }
-  from '@opencrane/events/memory';
+  from '@opencrane/events-memory-records';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryTextSchema } from '@opencrane/events-memory-text';

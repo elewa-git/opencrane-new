@@ -2,7 +2,7 @@
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { PrincipalKind as EventPrincipal } from '@opencrane/events-envelope';
-import { rememberPreparationMs } from '@opencrane/events/memory-recall';
+import { rememberPreparationMs } from '@opencrane/events-memory-catalogue';
 
 import type { CommandLookup, CommandSource, PrincipalKind } from './command-history.types.ts';
 

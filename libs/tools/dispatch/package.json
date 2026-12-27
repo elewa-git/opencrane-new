@@ -14,8 +14,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/protocol-tools-requests": "0.1.0",
     "zod": "4.6.6"

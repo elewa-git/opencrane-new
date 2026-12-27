@@ -4,11 +4,11 @@ import { z } from 'zod';
 import { maximumPersonalSelections, type PersonalTurnSelection } from '@opencrane/auth-tokens';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { SessionMemory } from '@opencrane/events/session-configuration/types';
+import { SessionMemory } from '@opencrane/events-conversations-session/types';
 import type { OAuthConfigurationLoader, PreparePersonalOAuth }
   from '@opencrane/tools-credentials-selection/types';
 import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
-import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { recallBridge } from '../recall-bridge.ts';
 import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';

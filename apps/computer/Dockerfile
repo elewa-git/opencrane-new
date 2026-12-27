@@ -141,8 +141,10 @@ COPY --from=project libs/events/conversations/reports/src/bridge-failure-reason.
 COPY --from=project libs/events/conversations/reports/src/command-activity-label.ts /app/libs/events-conversations-reports/src/command-activity-label.ts
 COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-json/src/message-json.ts
 # Share the event checks used by the computer through their separate entry points.
-COPY --from=project libs/events/main/package.json /app/libs/events/package.json
-COPY --from=project LICENSE /app/libs/events/LICENSE
+COPY --from=project libs/events/conversations/session/package.json /app/libs/events-conversations-session/package.json
+COPY --from=project LICENSE /app/libs/events-conversations-session/LICENSE
+COPY --from=project libs/events/memory/recall/package.json /app/libs/events-memory-recall/package.json
+COPY --from=project LICENSE /app/libs/events-memory-recall/LICENSE
 COPY --from=project libs/events/digest/package.json /app/libs/events-digest/package.json
 COPY --from=project LICENSE /app/libs/events-digest/LICENSE
 COPY --from=project libs/events/digest/src/digest.ts /app/libs/events-digest/src/digest.ts
@@ -152,13 +154,13 @@ COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/id
 COPY --from=project libs/events/memory/text/package.json /app/libs/events-memory-text/package.json
 COPY --from=project LICENSE /app/libs/events-memory-text/LICENSE
 COPY --from=project libs/events/memory/text/src/memory-text.ts /app/libs/events-memory-text/src/memory-text.ts
-COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
+COPY --from=project libs/events/conversations/session/src/session-configuration.ts /app/libs/events-conversations-session/src/session-configuration.ts
 COPY --from=project libs/events/files/package.json /app/libs/events-files/package.json
 COPY --from=project LICENSE /app/libs/events-files/LICENSE
 COPY --from=project libs/events/files/src/file-delivery.ts /app/libs/events-files/src/file-delivery.ts
-COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
-COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
-COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
+COPY --from=project libs/events/memory/recall/src/recall-receipt.ts /app/libs/events-memory-recall/src/recall-receipt.ts
+COPY --from=project libs/events/memory/recall/src/memory-server-id.ts /app/libs/events-memory-recall/src/memory-server-id.ts
+COPY --from=project libs/events/conversations/session/src/session-configuration.types.ts /app/libs/events-conversations-session/src/session-configuration.types.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && \
     ln -s ../../libs/models-routing /app/node_modules/@opencrane/models-routing && \
@@ -177,7 +179,8 @@ RUN mkdir -p /app/node_modules/@opencrane && \
     ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
     ln -s ../../libs/events-memory-text /app/node_modules/@opencrane/events-memory-text && \
     ln -s ../../libs/events-files /app/node_modules/@opencrane/events-files && \
-    ln -s ../../libs/events /app/node_modules/@opencrane/events
+    ln -s ../../libs/events-conversations-session /app/node_modules/@opencrane/events-conversations-session && \
+    ln -s ../../libs/events-memory-recall /app/node_modules/@opencrane/events-memory-recall
 # Codex starts a pipe connector; only the root supervisor starts the native host.
 RUN mkdir -p /usr/local/libexec && \
     mv /spike/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host /usr/local/libexec/codex-code-mode-host && \

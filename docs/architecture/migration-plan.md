@@ -594,7 +594,7 @@ also checks the turn identity before adding an initial block to its input.
 
 1. Limit the verifier's request type to the body digest, operation, scope,
    method and the two ids it compares. Keep the parser in Models for now.
-   Derive the tool names from the [Memory catalogue](../../libs/events/main/src/memory-recall.ts).
+   Derive the tool names from the [Memory catalogue](../../libs/events/memory/catalogue/src/memory-recall.ts).
 2. Keep the verifier and its declarations in [signed requests](../../libs/memory/tools/README.md).
    Preserve its key selection, issuer, audience, lifetime and request checks.
    Use the existing clock tests against the new entry point. Models still

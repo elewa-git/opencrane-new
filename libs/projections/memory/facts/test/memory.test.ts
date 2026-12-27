@@ -8,7 +8,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { memoryWrittenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryWrittenEventSchema, type MemoryIdentity } from '@opencrane/events-memory-records';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';

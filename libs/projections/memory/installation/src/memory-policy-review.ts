@@ -4,8 +4,8 @@ import {
   memoryPolicyInstaller,
   memoryRecallCatalogue,
   personalMemoryCatalogue,
-} from '@opencrane/events/memory-recall';
-import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-catalogue';
+import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';

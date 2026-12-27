@@ -21,7 +21,7 @@ Check the saved fields of each desktop view and name the allowed reasons.
 
 ## How it connects
 
-The [registry](../../../main/src/bridge-events.ts) uses the same records as
+The [registry](../../bridge/src/bridge-events.ts) uses the same records as
 [Server](../../../../../apps/server/src/computers/view.ts). Identifiers come
 from [Fields](../../../fields/README.md).
 

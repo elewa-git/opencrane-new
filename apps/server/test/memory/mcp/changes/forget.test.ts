@@ -19,7 +19,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryCleanupRecordedEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { memoryCleanupRecordedEventSchema, type MemoryIdentity } from '@opencrane/events-memory-records';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId, WorkStatus } from '../../../conversations/examples.ts';

@@ -11,7 +11,7 @@ import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { conversationPreferenceStream, validPreferenceIdentity }
   from '@opencrane/events-conversations/identity';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
-  memoryCleanupRecordedEventSchema } from './memory.ts';
+  memoryCleanupRecordedEventSchema } from '@opencrane/events-memory-records';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
 import { validMcpInstanceEvent } from '@opencrane/events-tools-instances';

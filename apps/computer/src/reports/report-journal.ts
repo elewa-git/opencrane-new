@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } f
 import { z } from 'zod';
 import { isBridgeFailureReason } from '@opencrane/events-conversations-reports/failure-reasons';
 import { isCommandActivityLabel } from '@opencrane/events-conversations-reports/command-labels';
-import { SessionMemory } from '@opencrane/events/session-configuration/types';
+import { SessionMemory } from '@opencrane/events-conversations-session/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import {
   NativeRequestKind, NativeRequestOutcome,

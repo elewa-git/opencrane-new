@@ -7,7 +7,7 @@ import { ProfileEventType } from '../libs/events/connections/main/src/profiles.t
 import { OnboardingEventType } from '../libs/events/agents/onboarding/src/onboarding.ts';
 import { ConversationEventType } from '../libs/events/conversations/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/tools/images/src/hosted-image.ts';
-import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
+import { MaintenanceEventType } from '../libs/events/memory/records/src/memory.ts';
 import { MemoryChangeEventType } from '../libs/events/memory/changes/src/memory-changes.ts';
 import { MemoryContextEventType } from '../libs/events/memory/context/src/values.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
@@ -88,7 +88,7 @@ const eventOwners = new Map([
     symbol: 'McpInstanceEventType',
     names: McpInstanceEventType,
   }],
-  ['@opencrane/events/memory', { symbol: 'MaintenanceEventType', names: MaintenanceEventType }],
+  ['@opencrane/events-memory-records', { symbol: 'MaintenanceEventType', names: MaintenanceEventType }],
   ['@opencrane/events-memory-context/values', {
     symbol: 'MemoryContextEventType',
     names: MemoryContextEventType,

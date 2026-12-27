@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { MemoryIdentity, memoryWrittenDataSchema } from '@opencrane/events/memory';
+import type { MemoryIdentity, memoryWrittenDataSchema } from '@opencrane/events-memory-records';
 import type { ScopeSample } from './examples.ts';
 
 /** Identify the audience of a shared fact when the caller asks to forget it. */

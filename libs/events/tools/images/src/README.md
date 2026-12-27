@@ -21,7 +21,7 @@ Check saved claims, retry requests and receipts. The worker decides which files 
 ## How it connects
 
 The [registration contract](../../registration/src/installation.ts) supplies the platform.
-The [registry](../../../main/src/mcp-events.ts) and
+The [registry](../../records/src/mcp-events.ts) and
 [scanner contracts](../../../../tools/images/contracts/README.md) share the record checks.
 
 ### Business logic

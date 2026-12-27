@@ -13,8 +13,8 @@ import {
   MaintenanceReason,
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events/memory';
-import { memoryPolicyServerId, MemoryTool } from '@opencrane/events/memory-server-id';
+} from '@opencrane/events-memory-records';
+import { memoryPolicyServerId, MemoryTool } from '@opencrane/events-memory-recall/server';
 import { AssistantKind, AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { maintenanceBudgetTask } from '@opencrane/events-budgets/roots';
 import { computerReady } from '@opencrane/events-computers/lifecycle';

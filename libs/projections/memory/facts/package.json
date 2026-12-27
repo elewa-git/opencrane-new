@@ -16,6 +16,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-memory-text": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-memory-key-custody": "0.1.0"

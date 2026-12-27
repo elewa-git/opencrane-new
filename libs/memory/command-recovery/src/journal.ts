@@ -3,7 +3,7 @@ import { closeSync, existsSync, fsyncSync, openSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 
-import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
+import { memoryRevisionIdentitySchema } from '@opencrane/events-memory-records';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemoryChangeOperation } from '@opencrane/protocol-memory-receipts/values';
 

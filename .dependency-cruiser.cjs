@@ -162,6 +162,15 @@ const handlerUpgradeScan = _restrictedEntry('handler-scan-only-in-upgrade-and-te
     'tests/integration/handlers/dispatch/test/upgrade.test.ts',
   ]);
 
+// Only the event registry may combine these lists of event definitions.
+const registry = 'libs/events/main/src/registry.ts';
+const auditEvents = _restrictedEntry('audit-events-only-in-registry',
+  'libs/events/audit/src/audit-events.ts', [registry]);
+const bridgeEvents = _restrictedEntry('bridge-events-only-in-registry',
+  'libs/events/computers/bridge/src/bridge-events.ts', [registry]);
+const mcpEvents = _restrictedEntry('mcp-events-only-in-registry',
+  'libs/events/tools/records/src/mcp-events.ts', [registry]);
+
 // Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
 const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
   'libs/files/storage/src/storage-lease.ts', [
@@ -493,6 +502,9 @@ module.exports = {
     handlerAttempt,
     handlerJobKey,
     handlerUpgradeScan,
+    auditEvents,
+    bridgeEvents,
+    mcpEvents,
     storageLease,
     accountOperations,
     consentStart,

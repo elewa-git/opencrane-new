@@ -914,7 +914,7 @@ Its Windows-only Visual C++ paragraph does not describe this Linux bundle.
 ## Processes and storage
 
 The bridge derives session settings in `src/codex/codex-config.ts` with
-`sessionConfiguration` from `@opencrane/events/session-configuration`. It uses
+`sessionConfiguration` from `@opencrane/events-conversations-session`. It uses
 the same shared settings as server admission and the browser defaults.
 
 ### Assistant instructions
@@ -1097,7 +1097,7 @@ independent of assistant ownership and payer facts that it does not hold.
 `turn-input.ts` reads context and attachment settings for granted input, while
 `private-recall.ts` keeps shared context out of personal recall. Both Codex launch
 configurations read local tool settings. The image copies the independent
-`@opencrane/events/session-configuration` entry point; it needs no server code.
+`@opencrane/events-conversations-session` entry point; it needs no server code.
 Each private turn opens the pinned Codex binary and an ephemeral thread as UID 1003.
 It never resumes a thread. At most two private turns prepare or run together.
 Its home is `/home/private/turn-<n>`, with config, temporary files and working

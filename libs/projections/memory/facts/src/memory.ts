@@ -6,7 +6,7 @@ import {
   memoryForgottenEventSchema,
   memoryForgottenDataSchema,
   memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events/memory';
+} from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 import type { Query } from '@opencrane/projections/db';

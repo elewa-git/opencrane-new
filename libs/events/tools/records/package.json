@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/events-tools-records",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Register the records for tool discovery, permissions and calls.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-events.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0"
+  }
+}

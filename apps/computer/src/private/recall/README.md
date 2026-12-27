@@ -29,7 +29,7 @@ Private Recall sends the request, and Server checks the same receipt fields befo
 responds.
 
 [Private Recall](../private-recall.ts) sends the request. Server checks the same
-[receipt fields](../../../../../libs/events/main/src/recall-receipt.ts) before it responds.
+[receipt fields](../../../../../libs/events/memory/recall/src/recall-receipt.ts) before it responds.
 
 ### Business logic
 

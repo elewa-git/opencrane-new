@@ -21,6 +21,7 @@
     "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/handlers-dispatcher": "0.1.0",
     "@opencrane/handlers-queue": "0.1.0",

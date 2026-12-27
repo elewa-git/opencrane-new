@@ -10,7 +10,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { PrincipalKind as Principal } from '@opencrane/events-envelope';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemoryChangeEventType, MemoryCorrectionReason } from '@opencrane/events-memory-changes';
-import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
+import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events-memory-records';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange } from '@opencrane/memory-change-access/change-authority.types';

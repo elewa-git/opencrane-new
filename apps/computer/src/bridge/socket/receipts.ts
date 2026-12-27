@@ -1,7 +1,7 @@
 /** @file Return private preparation, approval and file results to the requesting Server socket. */
 
 import type { WebSocket } from 'ws';
-import { RecallMessage } from '@opencrane/events/recall-receipt';
+import { RecallMessage } from '@opencrane/events-memory-recall/receipt';
 import { BridgeStopFrame } from '@opencrane/events-computers-control/stop-proof';
 import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
