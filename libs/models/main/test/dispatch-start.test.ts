@@ -71,7 +71,7 @@ async function duplicateStart(remote: boolean, reply: Reply)
     if (reply === 'unpublished')
     {
       assert.strictEqual(starts[1]?.status, 'unavailable');
-      const failure = { kind: 'transport_failure', possiblyPublished: false };
+      const failure = { kind: 'transport_failure', possiblyPublished: false } as const;
       assert.deepEqual(starts[1]?.outcome, failure);
     }
     else
