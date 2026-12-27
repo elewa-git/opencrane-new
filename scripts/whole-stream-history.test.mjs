@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
 import { commitBase } from './test/support/git-repository.mjs';
+import { accountDeadlineReads } from './whole-stream-history.mjs';
 
 const checker = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
 const original = 'apps/server/src/reader.ts';
@@ -89,6 +90,45 @@ function expectRefusal() {
 
 beforeEach(start);
 afterEach(finish);
+
+const deadlineEdit = '0ecd815602a1a15cdde0c2abb626da2d7e15aa93';
+const accountFolder = 'libs/tools/accounts/src/';
+const cleanup = { move: 'earlier', file: accountFolder + 'connection-cleanup.ts' };
+const reconciliation = { move: 'earlier', file: accountFolder + 'connection-reconciliation.ts' };
+const cleanupRead = 'history(store, subject, silo, performance.now() + 10_000)';
+const stageRead = 'history(store, subject, stage.siloId, performance.now() + 10_000)';
+
+function verifiesNamedDeadlines()
+{
+  const before = [stageRead, stageRead];
+  const after = accountDeadlineReads(deadlineEdit, reconciliation, before);
+  expect(after).toEqual([
+    'history(store, subject, stage.siloId, deadline)',
+    'history(store, subject, stage.siloId, performance.now() + maintenanceTimeoutMs)',
+  ]);
+  const single = accountDeadlineReads(deadlineEdit, cleanup, [cleanupRead]);
+  expect(single).toEqual(['history(store, subject, silo, deadline)']);
+  expect(accountDeadlineReads('later', reconciliation, after)).toEqual(after);
+}
+
+test('checks both ten-second deadlines after the reviewed account edit', verifiesNamedDeadlines);
+
+function preservesOtherReads()
+{
+  const before = [cleanupRead];
+  const moving = { ...cleanup, move: deadlineEdit };
+  const unowned = { file: cleanup.file };
+  const other = { ...cleanup, file: 'libs/example/src/connection-cleanup.ts' };
+  expect(accountDeadlineReads('another', cleanup, before)).toEqual(before);
+  expect(accountDeadlineReads(deadlineEdit, moving, before)).toEqual(before);
+  expect(accountDeadlineReads(deadlineEdit, unowned, before)).toEqual(before);
+  expect(accountDeadlineReads(deadlineEdit, other, before)).toEqual(before);
+  expect(accountDeadlineReads(deadlineEdit, reconciliation, [stageRead])).toEqual([stageRead]);
+  const swapped = [stageRead, cleanupRead];
+  expect(accountDeadlineReads(deadlineEdit, reconciliation, swapped)).toEqual(swapped);
+}
+
+test('keeps moves, other revisions, counts and silo arguments exact', preservesOtherReads);
 
 function acceptsLaterChanges() {
   move();

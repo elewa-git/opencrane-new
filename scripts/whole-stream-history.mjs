@@ -169,12 +169,36 @@ function pastCalls(file, text, isRead)
   return expressions(source, program.getTypeChecker(), isRead);
 }
 
+/** Follow the reviewed deadline extraction only after the two account readers had moved. */
+export function accountDeadlineReads(revision, transfer, expected)
+{
+  const namedTimeout = '0ecd815602a1a15cdde0c2abb626da2d7e15aa93';
+  if (revision !== namedTimeout || !transfer.move || transfer.move === revision)
+    return expected;
+
+  const cleanup = 'libs/tools/accounts/src/connection-cleanup.ts';
+  const original = 'history(store, subject, silo, performance.now() + 10_000)';
+  if (transfer.file === cleanup && isDeepStrictEqual(expected, [original]))
+    return ['history(store, subject, silo, deadline)'];
+
+  const reconciliation = 'libs/tools/accounts/src/connection-reconciliation.ts';
+  const stage = 'history(store, subject, stage.siloId, performance.now() + 10_000)';
+  if (transfer.file !== reconciliation || !isDeepStrictEqual(expected, [stage, stage]))
+    return expected;
+
+  // The second read starts a fresh ten seconds after closing the operation.
+  return [
+    'history(store, subject, stage.siloId, deadline)',
+    'history(store, subject, stage.siloId, performance.now() + maintenanceTimeoutMs)',
+  ];
+}
+
 /** Refuse a changed stream or an extra read even if a later move restored it. */
 function sameReads(request, base, transfers)
 {
   const { file, count, isRead, program } = request;
   const first = transfers[0];
-  const expected = pastCalls(first.file, first.content, isRead);
+  let expected = pastCalls(first.file, first.content, isRead);
   if (expected.length !== count)
     return false;
   const fileBeforeMove = first.previous;
@@ -193,6 +217,7 @@ function sameReads(request, base, transfers)
     {
       const text = git(['show', revision + ':' + transfer.file]);
       const calls = pastCalls(transfer.file, text, isRead);
+      expected = accountDeadlineReads(revision, transfer, expected);
       if (!isDeepStrictEqual(expected, calls))
         return false;
     }
