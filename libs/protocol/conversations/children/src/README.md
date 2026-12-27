@@ -15,7 +15,8 @@ and recognises stale reviews and queued, failed or unconfirmed starts.
 
 ## How it connects
 
-Use the [conversation IDs](../../../../events/conversations/main/src/ids.ts)
+Use the [initial audience limit](../../../../events/conversations/membership/src/groups.ts),
+the [conversation IDs](../../../../events/conversations/main/src/ids.ts)
 and the [saved request checks](../../../../events/conversations/children/src/child-request.ts).
 [Server](../../../../../apps/server/src/chat/children/child-routes.ts)
 verifies a signed review before acting on its contents.

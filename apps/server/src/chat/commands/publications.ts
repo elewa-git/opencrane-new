@@ -4,7 +4,8 @@ import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from
 import type { AuthConfig } from '@opencrane/auth/config';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
-import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
+import { staleChildReview } from '@opencrane/protocol-conversations-children';
 import { requireMember } from '../../members/guard.ts';
 import { isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from '../options.ts';
@@ -40,7 +41,7 @@ function sendStatus(reply: FastifyReply, code: number, status: string)
 function invalidBody(_error: FastifyError, _request: FastifyRequest, reply: FastifyReply)
 {
   reply.header('cache-control', 'no-store');
-  return sendStatus(reply, 400, 'refused');
+  return sendStatus(reply, 400, MemberAccessStatus.Refused);
 }
 
 /** Keep the body limit and safe request logging on both routes. */
@@ -82,15 +83,15 @@ export function registerPublicationRoutes(app: FastifyInstance, config: AuthConf
       if (error instanceof MemberRefusal)
         return sendStatus(reply, error.statusCode, error.status);
       if (isChatRefused(error))
-        return sendStatus(reply, 403, 'refused');
+        return sendStatus(reply, 403, MemberAccessStatus.Refused);
       if (error instanceof PublicationConflict)
         return sendStatus(reply, 409, error.message);
       if (isAuthorityChanged(error))
-        return sendStatus(reply, 409, 'review_stale');
+        return sendStatus(reply, 409, staleChildReview);
       if (error instanceof z.ZodError)
-        return sendStatus(reply, 400, 'refused');
+        return sendStatus(reply, 400, MemberAccessStatus.Refused);
       request.log.warn({ operation }, 'Publication unavailable');
-      return sendStatus(reply, 503, 'unavailable');
+      return sendStatus(reply, 503, MemberAccessStatus.Unavailable);
     }
   }
 }

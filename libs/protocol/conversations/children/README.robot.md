@@ -16,8 +16,8 @@ paying group, a non-empty signed review and the expiry in Unix milliseconds.
 The review text can contain up to 128,000 characters. Server verifies the
 signature, expiry and current access. A successful parse alone grants no rights.
 
-On a 409, `staleChildReviewSchema` distinguishes `review_stale` from other
-conflicts. The member must review changed access or choices again.
+On a 409, `staleChildReviewSchema` recognises `staleChildReview` (`review_stale`).
+A member must review changed access or choices again. Other conflicts can have a different cause.
 
 ## Status and retry
 

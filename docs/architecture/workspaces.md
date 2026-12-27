@@ -166,7 +166,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
 | [`libs/protocol/connection/checks`](../../libs/protocol/connection/checks/README.md) | `protocol-connection-checks` | `protocol-json` |
-| [`libs/protocol/conversations/children`](../../libs/protocol/conversations/children/README.md) | `protocol-conversations-children` | `events-conversations`, `events-conversations-children` |
+| [`libs/protocol/conversations/children`](../../libs/protocol/conversations/children/README.md) | `protocol-conversations-children` | `events-conversations`, `events-conversations-children`, `events-conversations-membership` |
 | [`libs/protocol/conversations/list`](../../libs/protocol/conversations/list/README.md) | `protocol-conversations-list` | None |
 | [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events`, `events-agents`, `events-conversations`, `events-conversations-membership`, `events-conversations-turns` |
 | [`libs/protocol/conversations/transcript`](../../libs/protocol/conversations/transcript/README.md) | `protocol-conversations-transcript` | `events-conversations`, `events-conversations-reports`, `events-decisions`, `events-files` |
