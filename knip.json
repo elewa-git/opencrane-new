@@ -79,6 +79,7 @@
       "entry": [
         "test/**/*.test.ts",
         "test/models/startup/final-usage.ts",
+        "test/models/startup/poll-lease.ts",
         "test/support/process/process-faults.ts",
         "test/support/ephemeral-ports.ts"
       ],
