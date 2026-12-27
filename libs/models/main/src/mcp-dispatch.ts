@@ -18,7 +18,7 @@ import type {
   Route, ToolDispatchServices,
 }
   from './mcp-dispatch.types.ts';
-import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
+import { requirePermit, dispatchRemoteTarget, dispatchDigest as digest,
   requireFreshDispatch, toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
 import {
@@ -239,10 +239,12 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   /** Send only the approved body to the route that still matches the permit. */
-  async function handle(req: IncomingMessage, res: ServerResponse, body: string)
+  async function handle(
+    req: IncomingMessage, res: ServerResponse, body: string, selected: Permit | undefined,
+  )
   {
     const startedAt = performance.now();
-    const permit = consumePermit(req, body, consumer);
+    const permit = requirePermit(req, body, selected, consumer.silo);
     const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
     if (req.url !== expectedPath) throw new Error('MCP dispatch route refused');
     const route = requireCurrentRoute(permit);
@@ -508,5 +510,5 @@ export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOp
   }
 
   const permits = { bindPolicy, setPermit, acknowledged };
-  return { permits, receive: toolReceiver(handle) };
+  return { permits, receive: toolReceiver(handle, consumer) };
 }

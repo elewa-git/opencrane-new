@@ -1,11 +1,14 @@
-/** @file Check which dispatch may send when the event log returns a previously saved start. */
+/** @file Check that only the first attempt with a permit can start a tool call. */
+import { request } from 'node:http';
+
 import { assert, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 
-import { catalogue, permit, publishedFixture, send } from './support/mcp-dispatch-fixture.ts';
+import { body, catalogue, permit, publishedFixture, send }
+  from './support/mcp-dispatch-fixture.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 
 const dispatchStart = z.object({
@@ -96,3 +99,92 @@ async function duplicateStart(remote: boolean, reply: Reply)
 }
 
 it.each(routes)('cannot send or close another start, remote=%s, reply=%s', duplicateStart);
+
+/** Require the same private refusal for the first bad request and any later replay. */
+async function checkRefusal(response: Response)
+{
+  assert.strictEqual(response.status, 403);
+  const marker = response.headers.get('x-opencrane-decision');
+  assert.strictEqual(marker, 'refused');
+  const reply = await response.text();
+  assert.strictEqual(reply, '{}');
+}
+
+/** A rejected upload cannot leave a working permit for the approved body. */
+async function refusesReplay(upload: string)
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const approved = { ...headers, ...constants };
+  const token = await permit(setup, approved);
+  const invalid = await send(setup, token, upload);
+  const replay = await send(setup, token);
+  await checkRefusal(invalid);
+  await checkRefusal(replay);
+  const sent = setup.received();
+  assert.strictEqual(sent, 0);
+}
+
+/** Fail parsing before a body digest can be compared with the approved request. */
+async function malformedUpload()
+{
+  await refusesReplay('{"unfinished":');
+}
+
+/** Send a valid JSON value one byte over the private request limit. */
+async function oversizedUpload()
+{
+  const maximumBytes = 1_048_576;
+  const padding = ' '.repeat(maximumBytes + 1 - Buffer.byteLength(body));
+  await refusesReplay(body + padding);
+}
+
+/** The listener must reserve the first request even while its body is still in transit. */
+async function refusesConcurrentUpload()
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const approved = { ...headers, ...constants };
+  const token = await permit(setup, approved);
+  const url = setup.options.dispatchUrl + '/dispatch/mcp/fixture/installed';
+  const firstHeaders = {
+    'x-opencrane-mcp-permit': token,
+    'content-length': Buffer.byteLength(body),
+    expect: '100-continue',
+  };
+  const options = { method: 'POST', headers: firstHeaders };
+  const first = request(url, options);
+  const ready = Promise.withResolvers<void>();
+  first.once('continue', ready.resolve);
+  first.once('error', ready.reject);
+  try
+  {
+    first.flushHeaders();
+    await ready.promise;
+    const replay = await send(setup, token);
+    await checkRefusal(replay);
+    const sent = setup.received();
+    assert.strictEqual(sent, 0);
+  }
+  finally
+  {
+    first.destroy();
+  }
+}
+
+/** An unrelated URL must not let a caller cancel an approved tool request. */
+async function unrelatedRoute()
+{
+  const { setup, headers, constants } = await publishedFixture();
+  const approved = { ...headers, ...constants };
+  const token = await permit(setup, approved);
+  const missing = await send(setup, token, body, '/unrelated');
+  assert.strictEqual(missing.status, 404);
+  const response = await send(setup, token);
+  assert.strictEqual(response.status, 200);
+  const sent = setup.received();
+  assert.strictEqual(sent, 1);
+}
+
+it('spends the permit even when the first upload is malformed JSON', malformedUpload);
+it('spends the permit even when the first upload exceeds one MiB', oversizedUpload);
+it('spends the permit even when the first upload is incomplete', refusesConcurrentUpload);
+it('leaves the permit alone outside the tool receiver', unrelatedRoute);

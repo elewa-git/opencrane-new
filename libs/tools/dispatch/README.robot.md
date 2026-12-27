@@ -6,8 +6,10 @@ Import `mcpDispatchRouteSchema`, `toolPermitHeader`, `toolRevisionHeader` and
 `toolGenerationHeader` from `@opencrane/tools-dispatch/route`.
 The approval response supplies `x-opencrane-mcp-permit` to the private
 [Gateway receiver](../../models/main/src/mcp-dispatch-request.ts) for one attempt.
-The receiver consumes the permit before validating the supplied bytes. It never
-forwards that header to the tool.
+The receiver removes the permit before waiting for the request body. An
+unfinished, oversized or malformed upload spends that permit. A request
+outside the dispatch path returns 404 without spending it. The receiver
+never forwards the permit header to the tool.
 
 The receiving service checks the reviewed
 definition in `x-opencrane-mcp-revision` and the installed instance in

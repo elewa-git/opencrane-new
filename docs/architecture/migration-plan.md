@@ -389,7 +389,7 @@ Only the checks for a public reply decide which reasons a caller may see.
 
 Today [MCP dispatch](../../libs/models/main/src/mcp-dispatch.ts) stores each permit
 and its final checks in a local map. The [consumer](../../libs/models/main/src/mcp-dispatch-request.ts)
-deletes the entry on use. A different process cannot find it. Moving the
+deletes the entry before reading the body. A different process cannot find it. Moving the
 listener or relying on requests returning to the same replica cannot provide
 independent scaling. Separate the final dispatch check from the issuing process.
 Preserve a single conditional admission for the exact call, body and destination.
@@ -397,8 +397,9 @@ An uncertain outcome must never cause a second send.
 
 The [dispatch start check](../../libs/models/main/test/dispatch-start.test.ts)
 already rejects recovered and incomplete receipts for a published tool. This
-protects the final send. A shared permit still needs a single-use check before
-accepting a caller's body, including when the body is invalid.
+protects the final send. Preserve the [upload checks](../../libs/models/main/test/dispatch-start.test.ts)
+when sharing permits. Two replicas must agree which request consumed the
+permit before either accepts the body, even when the first upload fails.
 
 Before cutover, exercise these cases on a fresh installation.
 

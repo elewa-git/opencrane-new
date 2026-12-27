@@ -14,11 +14,13 @@ import type { Permit, PermitConsumer, Route } from './mcp-dispatch.types.ts';
 /** Only a gateway request carrying an issued permit can use this private path. */
 export const toolDispatchPrefix = '/dispatch/mcp/';
 
-/** Consume the supplied permit before sending the approved bytes to the checked destination. */
-type DeliverTool = (req: IncomingMessage, res: ServerResponse, body: string) => Promise<void>;
+/** Check the uploaded body against the permit removed when the request arrived. */
+type DeliverTool = (
+  req: IncomingMessage, res: ServerResponse, body: string, selected: Permit | undefined,
+) => Promise<void>;
 
 /** Keep the receiver independent of the permit issuer and the network adapter. */
-export function toolReceiver(deliver: DeliverTool)
+export function toolReceiver(deliver: DeliverTool, consumer: PermitConsumer)
 {
   /** Refuse unrelated paths before reading the body or consuming a permit. */
   function receive(req: IncomingMessage, res: ServerResponse): void
@@ -29,7 +31,7 @@ export function toolReceiver(deliver: DeliverTool)
       res.end();
       return;
     }
-    void dispatchRequest(req, res, deliver);
+    void dispatchRequest(req, res, deliver, consumer);
   }
 
   return receive;
@@ -37,11 +39,12 @@ export function toolReceiver(deliver: DeliverTool)
 
 /** Pass the exact tool request to the dispatcher and return only a safe refusal on failure. */
 async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
-  deliver: DeliverTool)
+  deliver: DeliverTool, consumer: PermitConsumer)
 {
   try {
+    const selected = takePermit(req, consumer);
     const body = await readBody(req);
-    await deliver(req, res, body);
+    await deliver(req, res, body, selected);
   }
   catch (error)
   {
@@ -73,15 +76,22 @@ export function dispatchDigest(body: string)
   return sha256Hex(body);
 }
 
-/** Remove the permit before checking expiry, ownership, body and request headers. */
-export function consumePermit(req: IncomingMessage, body: string, state: PermitConsumer)
+/** Spend the permit before waiting for the body, even if the upload never finishes. */
+function takePermit(req: IncomingMessage, consumer: PermitConsumer)
 {
-  const { pending, silo } = state;
   const token = req.headers[toolPermitHeader];
-  const permit = typeof token === 'string' ? pending.get(token) : undefined;
-  if (typeof token === 'string')
-    pending.delete(token);
-  // Consume even refused attempts, so neither errors nor lost replies cause a resend.
+  if (typeof token !== 'string')
+    return undefined;
+  const selected = consumer.pending.get(token);
+  consumer.pending.delete(token);
+  return selected;
+}
+
+/** Recheck ownership, expiry, body and headers once the full request has arrived. */
+export function requirePermit(
+  req: IncomingMessage, body: string, permit: Permit | undefined, silo: string,
+)
+{
   if (!permit || permit.silo !== silo || permit.expiresAt <= Date.now() ||
       permit.bodyDigest !== dispatchDigest(body) || req.method !== 'POST')
   {
