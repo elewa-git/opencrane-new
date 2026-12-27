@@ -3800,6 +3800,9 @@ keep the first saved event and position, including its original generated time.
 Saved requests and identical retries return 202; changed requests return 409,
 access refusals 403, malformed bodies 400 and unavailable dependencies 503.
 All replies use no-store. No error mapping depends on message text.
+The request parser accepts up to 8,192 bytes. If a dependency rejects with a value
+other than an Error, keep the value as the internal cause. A text label or object
+that resembles a refusal still receives only the standard 503 reply.
 
 Enabled POSTs that pass authentication, validation and chat access save requester-only
 and control-conflict refusals on `view-<commandId>`.

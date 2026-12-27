@@ -17,6 +17,9 @@ Each [computer](../../../../GLOSSARY.md#computer) belongs to one assistant. A pe
 
 You can save and reopen a screenshot in your personal assistant chat. The server checks your chat access, opens a temporary connection to the computer and scans the picture. It checks access again when it saves the [file](../files/README.md). People who join a conversation later can see only files and screenshots from their latest join onwards.
 
+The desktop route checks the session, organisation, origin and request token
+before parsing the submitted JSON. It keeps failed membership lookups private.
+
 When enabled, a control request must name the current requester's message and current computer. Pending intent prevents new work and new AI passes. Authorised viewing, an explicit request to stop a reply and denying an approval remain available. Reading control status does not touch the computer or grant control.
 
 The chat connection sends a signed request to stop work, including to an idle computer. Slow history reads, uploads and replayed reports do not delay it. The immediate reply applies only to that connection; if a turn finishes during signing, the server checks again before resuming reports. It can then ask the root supervisor, the computer's process manager, to stop executors while reports wait. It records pausing after both replies are checked. It records paused only when the current bridge and supervisor both prove that work is quiet. A separate saved lease can then name one requester and one writer session.
@@ -35,7 +38,7 @@ The server checks that requester's access again after reading the computer. A cl
 | [screenshots.ts](screenshots.ts), [capture.ts](../../../../libs/computers/rfb/src/capture.ts) | Capture one desktop picture and submit it as a file. |
 | [takeover-routes.ts](takeover-routes.ts), [takeover.ts](../../../../libs/computers/control/main/src/takeover.ts), [stop-executor.ts](desktop/stop-executor.ts) | Read or request control preparation and ask the supervisor to stop work. |
 | [takeover-refusals.ts](../../../../libs/computers/control/main/src/takeover-refusals.ts) | Saves refused attempts and recovers their original result on retry. |
-| [writer-lease.ts](../../../../libs/computers/control/leases/src/writer-lease.ts) | Saves the writer lease and Return, and checks one local writer slot. |
+| [Writer commands](../../../../libs/computers/control/leases/src/writer-lease.ts) and [sessions](../../../../libs/computers/control/leases/src/session.ts) | Save the lease and return. Check which local session may send input. |
 
 ## How it connects
 
