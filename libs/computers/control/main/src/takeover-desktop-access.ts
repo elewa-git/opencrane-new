@@ -1,3 +1,6 @@
+/** @file Require a current desktop grant to this member or to a group they belong to. */
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { grantStream } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
@@ -12,18 +15,26 @@ import { hasSavedGroupMember } from '@opencrane/conversations/groups';
 import type { ViewAccessOptions } from '@opencrane/computers-viewing/options';
 import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 
+/** Identify the grant stream that permits members to control this desktop. */
+export const sharedDesktopResource = 'shared_desktop';
+
+const cachedDesktops = 64;
+const cachedGrantLimit = 8192;
+
 // Refuse a removed member even if the permissions service still has its old record.
 const activeSiloMembershipRequiredMessage = 'Active silo membership required';
 type Grant = ReturnType<typeof grantGivenDataSchema.parse>;
 type Grants = Map<Grant['granteeKind'], Map<string, string>>;
 
 /** Start with no permission until the first saved grant. */
-function emptyGrants(): Grants {
+function emptyGrants(): Grants
+{
   return new Map<Grant['granteeKind'], Map<string, string>>();
 }
 
 /** Count active grants against the summary cache limit. */
-function desktopGrantSize(grants: Grants) {
+function desktopGrantSize(grants: Grants)
+{
   let count = 0;
   for (const identities of grants.values()) {
     count += identities.size;
@@ -32,9 +43,10 @@ function desktopGrantSize(grants: Grants) {
 }
 
 /** Keep each current grant until a matching revocation arrives. */
-function addDesktopGrant(grants: Grants, row: StoredEvent) {
+function addDesktopGrant(grants: Grants, row: StoredEvent)
+{
   const { event } = row;
-  if (event.type === 'grant.given') {
+  if (event.type === GrantEventType.Given) {
     const data = grantGivenDataSchema.parse(event.data);
     requireGrantSubject(event.subject, data);
     let identities = grants.get(data.granteeKind);
@@ -43,11 +55,12 @@ function addDesktopGrant(grants: Grants, row: StoredEvent) {
       grants.set(data.granteeKind, identities);
     }
     identities.set(data.granteeId, event.id);
-  } else if (event.type === 'grant.revoked') {
+  } else if (event.type === GrantEventType.Revoked) {
     const data = grantRevokedDataSchema.parse(event.data);
     requireGrantSubject(event.subject, data);
     if (data.granteeKind) {
-      grants.get(data.granteeKind)?.delete(data.granteeId);
+      const recipients = grants.get(data.granteeKind);
+      recipients?.delete(data.granteeId);
       return;
     }
     // Old revocations did not name an identity kind. Revoke it in every kind.
@@ -58,8 +71,9 @@ function addDesktopGrant(grants: Grants, row: StoredEvent) {
 }
 
 /** Reject a grant saved against the wrong desktop. */
-function requireGrantSubject(subject: string, data: Pick<Grant, 'resourceType' | 'resourceId'>) {
-  if (data.resourceType !== 'shared_desktop' || subject !== grantStream(data.resourceType,
+function requireGrantSubject(subject: string, data: Pick<Grant, 'resourceType' | 'resourceId'>)
+{
+  if (data.resourceType !== sharedDesktopResource || subject !== grantStream(data.resourceType,
     data.resourceId)) {
     throw new ChatRefused('Desktop grant refused');
   }
@@ -67,17 +81,20 @@ function requireGrantSubject(subject: string, data: Pick<Grant, 'resourceType' |
 
 // Keep only current grants. Limit how many grants all cached computers can hold.
 const desktopGrantSummary: SummaryKind<Grants> = {
-  name: 'desktop-grants', keep: 64, empty: emptyGrants, add: addDesktopGrant,
-  budget: { limit: 8192, size: desktopGrantSize },
+  name: 'desktop-grants', keep: cachedDesktops, empty: emptyGrants, add: addDesktopGrant,
+  budget: { limit: cachedGrantLimit, size: desktopGrantSize },
 };
 
 /** Find grants that could allow this member to control the desktop. */
 function desktopGrants(store: EventStore, silo: string, resource: string, memberId: string,
-  deadline = Infinity) {
+  deadline = Infinity)
+{
   /** Include group grants so current membership can be checked separately. */
-  function relevantGrants(grants: Grants) {
-    const direct = grants.get('member')?.get(memberId);
-    const teams = new Map(grants.get('team'));
+  function relevantGrants(grants: Grants)
+  {
+    const members = grants.get(GranteeKind.Member);
+    const direct = members?.get(memberId);
+    const teams = new Map(grants.get(GranteeKind.Team));
     return { direct, teams };
   }
   return readStreamSummary(store, silo, resource, desktopGrantSummary, deadline, relevantGrants);
@@ -85,7 +102,8 @@ function desktopGrants(store: EventStore, silo: string, resource: string, member
 
 /** Distinguish a membership refusal from a delayed permissions update. */
 async function confirmTeamAuthority(options: ViewAccessOptions, memberId: string,
-  groupId: string) {
+  groupId: string)
+{
   try {
     return await payingGroupAuthority(
       options.store, options.silo, memberId, groupId, options.binding, options.deadline);
@@ -105,9 +123,10 @@ async function confirmTeamAuthority(options: ViewAccessOptions, memberId: string
 
 /** Require a direct grant or a grant through a current group. */
 export async function controlDesktopAccess(options: ViewAccessOptions, memberId: string,
-  conversationId: string, computerId: string) {
+  conversationId: string, computerId: string)
+{
   const { store, silo } = options;
-  const resource = grantStream('shared_desktop', computerId);
+  const resource = grantStream(sharedDesktopResource, computerId);
   const subjects = [`member-${memberId}`, `participation-${conversationId}`, resource];
   const fresh = await authorityFence(store, performance.now(), subjects, options.deadline);
   const { direct, teams } = await desktopGrants(store, silo, resource, memberId, options.deadline);
@@ -141,7 +160,8 @@ export async function controlDesktopAccess(options: ViewAccessOptions, memberId:
     throw new ChatRefused('Desktop access required');
   }
   /** Check the grant and group positions again before allowing control. */
-  async function checkFresh() {
+  async function checkFresh()
+  {
     await fresh();
     for (const groupFence of groupFences) {
       await groupFence();
