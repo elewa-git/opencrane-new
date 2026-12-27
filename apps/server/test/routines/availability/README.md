@@ -11,7 +11,9 @@ retirement.
 
 - [routine-admin-pause.test.ts](routine-admin-pause.test.ts)
 - [routine-pause.test.ts](routine-pause.test.ts)
-- [List checks](routine-list.test.ts) require a restart reply when the saved page changes.
+- [List checks](routine-list.test.ts) verify each page against the public metadata
+  contract. They cover membership changes and a new owner during a read. A changed
+  page must return a restart reply, even when the previous token was valid.
 - [routine-reads.test.ts](routine-reads.test.ts)
 - [routine-retire.test.ts](routine-retire.test.ts)
 
