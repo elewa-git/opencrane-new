@@ -371,7 +371,7 @@ async function consentStartFixture(identityVerification?: IdentityVerification) 
   }
   const db = { ...database, lock: waitForLock };
   const custody = store.restart();
-  function start(raw: unknown = command) {
+  function start(raw = command) {
     return startPersonalOAuth(events.store, consentBinding, session, custody,
       raw, loader.loadConfiguration, db);
   }
@@ -394,7 +394,7 @@ async function callbackFixture(identityVerification?: IdentityVerification) {
     keys: { fixture: keyring.keys.fixture.toString('base64') } };
   const filename = `${test.store.directory}/callback-config.json`;
   await writeFile(filename, JSON.stringify(config), { mode: 0o600 });
-  async function callback(raw: unknown = input, restarted = false) {
+  async function callback(raw = input, restarted = false) {
     const custody = await connectionCustodyFromFile(filename);
     if (!custody) {
       throw new Error('Fixture custody failed');
@@ -721,7 +721,7 @@ async function changeConsentAccess(test: Pick<Awaited<ReturnType<typeof consentS
 
 async function refusesConsentInput(change: string) {
   const test = await consentStartFixture();
-  let command: unknown = test.command;
+  let command: typeof test.command & { consentEndpoint?: string } = test.command;
   if (change === 'non-owner' || change === 'admin-as-owner') {
     if (change === 'admin-as-owner') {
       const role = envelope('test', `member-${test.session.userId}`, 'member.role_changed', {
@@ -3521,7 +3521,7 @@ async function refusesChangedIdentitySession() {
 it('refuses saved OAuth identity from a changed session', refusesChangedIdentitySession);
 
 async function confirmAccount(test: Awaited<ReturnType<typeof exchangeFixture>>,
-  evidence: unknown, confirmed = true) {
+  evidence: Awaited<ReturnType<typeof test.run>> | undefined, confirmed = true) {
   const { confirmPersonalOAuth } = await import('@opencrane/tools-accounts/testing/consent');
   return confirmPersonalOAuth(events.store, consentBinding, test.session, test.custody,
     test.command, evidence, confirmed, pgDb(storage.queue));
@@ -3582,11 +3582,12 @@ async function confirmsOneGeneration() {
 it('confirms one exact OAuth generation and recovers its receipt after consent expiry',
   confirmsOneGeneration);
 
+type ConfirmationIdentity = { issuer: string; subject: string } | undefined;
 async function refusesConfirmation(change: string) {
   const test = await exchangeFixture('valid', true);
   try {
     const original = await test.run();
-    let evidence: unknown = original;
+    let evidence: typeof original & { verifiedIdentity?: ConfirmationIdentity } = original;
     if (change === 'account') {
       evidence = { ...original,
         verifiedIdentity: { issuer: test.configuration.issuer, subject: 'other-account' } };
