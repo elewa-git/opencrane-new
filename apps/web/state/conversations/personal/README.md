@@ -21,6 +21,8 @@ The [session](../session/chat-session.store.ts) supplies the selected conversati
 The assignment store owns the signed-in member, personal assistant, role and Memory settings.
 Other stores read those signals without being able to change them.
 The [connection](../../connection/README.md) delivers assignment and private output changes.
+The assignment store uses the [personal subscription](../../../../../libs/protocol/connection/socket/README.md)
+without asking for budget figures.
 
 ## How to run or test it
 

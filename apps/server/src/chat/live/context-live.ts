@@ -11,6 +11,8 @@ import { personalContext } from '@opencrane/conversations/context';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { serviceLogCause } from '@opencrane/observability/sanitize';
 import type { ChatContext } from '@opencrane/protocol/chat';
+import { ContextMessage } from '@opencrane/protocol-connection-socket/context';
+import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { maximumQueuedBytes, SocketClose } from '../../realtime/socket-limits.ts';
 import { withPersonalSetup } from '../commands/personal-chat-setup.ts';
@@ -165,5 +167,10 @@ async function currentContextFrame(options: ChatOptions, memberId: string, inclu
     const state = await readBudget(options.db, options.silo);
     budget = memberBudgetSummary(state, memberId, context.assistantId, new Date());
   }
-  return { type: 'context' as const, topic: 'chat-context' as const, data: context, budget };
+  return {
+    type: ContextMessage.Update,
+    topic: ContextMessage.Topic,
+    data: context,
+    budget,
+  } satisfies ServerMessage;
 }

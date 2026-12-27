@@ -14,7 +14,8 @@ member’s browser. Run these tests without a network or database.
   and member subscriptions, including bad positions and unsupported versions.
 - [Conversation frames](conversation-frames.test.ts) check private output,
   notices that spending has stopped and member budgets. A frame is one
-  message received over the WebSocket.
+  message received over the WebSocket. The request examples reject an
+  attempt to name a different member, assistant or spending limit.
 
 ## How it connects
 

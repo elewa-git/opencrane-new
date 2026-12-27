@@ -26,6 +26,10 @@ It checks again at the next deadline or when the person returns to the tab.
 
 ## How it connects
 
+The [budget store](account-budget.store.ts) asks for spending updates on
+the [personal subscription](../../../../libs/protocol/connection/socket/README.md).
+Server uses the signed-in session to choose whose budget to send.
+
 [Account](../../src/app/features/account/README.md) closes private requests
 when its [browser session](../identity/README.md) ends. The [live connection](../connection/README.md)
 supplies budget updates. A refusal ends the subscription before another

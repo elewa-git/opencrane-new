@@ -24,8 +24,10 @@ use Zod in both applications. Validation alone grants no access.
 
 ## Personal context
 
-Import `chatContextSubscribeSchema` and `chatContextMessageSchema` from
-`@opencrane/protocol-connection-socket/context`. The strict request has
+Import `ContextMessage`, `chatContextSubscribeSchema` and `chatContextMessageSchema` from
+`@opencrane/protocol-connection-socket/context`. Both Web stores and the
+Server subscription use `ContextMessage` for the topic and direction.
+The strict request has
 `type: "subscribe"`, `topic: "chat-context"` and optionally `budget: true`.
 No member ID or assistant ID may be supplied. Server uses the authenticated
 session.

@@ -1,7 +1,7 @@
 /** @file Keep the monthly budget in step with the member’s live connection. */
 
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
-import { chatContextSubscribeSchema } from '@opencrane/protocol-connection-socket/context';
+import { ContextMessage } from '@opencrane/protocol-connection-socket/context';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { WebSocketStore } from '../connection/websocket.store';
@@ -9,13 +9,10 @@ import { ConnectionState } from '../connection/websocket.types';
 
 /** Request amounts only for a view that displays the member’s own budget. */
 const budgetSubscription = {
-  type: chatContextSubscribeSchema.shape.type.value,
-  topic: chatContextSubscribeSchema.shape.topic.value,
+  type: ContextMessage.Subscribe,
+  topic: ContextMessage.Topic,
   budget: true,
 } as const;
-
-/** Only the member’s chat context can carry their budget. */
-const budgetMessage = 'context' satisfies ServerMessage['type'];
 
 /** Keep amounts and refusal state private to the member who opened this budget card. */
 export class AccountBudgetStore
@@ -73,7 +70,7 @@ export class AccountBudgetStore
   /** Take the member’s budget only from an authorised context update. */
   private receive(message: ServerMessage): void
   {
-    if (this.accessLost() || message.type !== budgetMessage)
+    if (this.accessLost() || message.type !== ContextMessage.Update)
     {
       return;
     }

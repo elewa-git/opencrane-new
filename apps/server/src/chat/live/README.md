@@ -22,6 +22,8 @@ stack's process marker before the first page and later subscription updates.
 
 [Chat routes](../routes.ts) answer history requests.
 [WebSocket handlers](../../realtime/websocket.ts) open subscriptions.
+The [personal context contract](../../../../../libs/protocol/connection/socket/README.md)
+defines the request that adds the member’s budget to these updates.
 [Conversations](../../../../../libs/conversations/README.md) owns the
 visibility rules. See the [private reply contract](../README.robot.md#live-private-reply-clearance)
 for the conditions that end a subscription.

@@ -7,6 +7,7 @@ import {
   type MemoryAdmission,
 } from '@opencrane/protocol/chat';
 import { currentChatGptUsage } from '@opencrane/protocol/chatgpt';
+import { ContextMessage } from '@opencrane/protocol-connection-socket/context';
 import type { ServerMessage } from '@opencrane/protocol-connection-socket/types';
 import { issues as setupIssue } from '../../../src/app/core/chat/chat-setup.types';
 import { currentMemberName } from '../../presentation';
@@ -22,11 +23,6 @@ import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 
 const failedModelRequest = 'model_error';
-const contextMessages = {
-  Subscribe: 'subscribe',
-  Topic: 'chat-context',
-  Update: 'context',
-} as const;
 
 type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
 
@@ -398,14 +394,14 @@ export class PersonalAssignmentStore
     }
     if (this.socket.state() !== ConnectionState.Open)
       return;
-    const subscription = { type: contextMessages.Subscribe, topic: contextMessages.Topic };
+    const subscription = { type: ContextMessage.Subscribe, topic: ContextMessage.Topic };
     this.socket.send(subscription);
   }
 
   /** Stop waiting once a live update assigns an assistant to the current member. */
   private receive(message: ServerMessage): void
   {
-    if (!this.watching() || message.type !== contextMessages.Update) {
+    if (!this.watching() || message.type !== ContextMessage.Update) {
       return;
     }
     if (message.data.memberId !== this.memberId()) {

@@ -1,6 +1,11 @@
 /** @file Check messages in both directions on the shared browser WebSocket. */
-import { chatSubscribeSchema, chatMessageSchema, privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { z } from 'zod';
+import {
+  chatSubscribeSchema,
+  chatMessageSchema,
+  privateReplySchema,
+  privateOutputClearedSchema,
+} from '@opencrane/protocol/chat';
 import {
   helloMessageSchema,
   helloEchoSchema,
@@ -8,8 +13,8 @@ import {
   validateEventMessageSchema,
   eventValidationResultSchema,
 } from '@opencrane/protocol-connection-checks';
-import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
 import { subscribeSchema, realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import { chatContextSubscribeSchema, chatContextMessageSchema } from './chat-context.ts';
 
 /** Validate a reply before giving it to the Web store for its topic. */
 export const serverMessageSchema = z.union([
