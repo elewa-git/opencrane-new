@@ -16,7 +16,7 @@ const costField = 'io.opencrane/costCents';
 const reviewField = 'io.opencrane/review';
 
 /** Read the original definitions before ordinary parsing can round a declared cost. */
-export function _originalDefinitions(raw: string)
+export function originalDefinitions(raw: string)
 {
   const parsed = losslessJson(raw);
   const definitions = parsed.value instanceof Map ? parsed.value.get('tools')?.value : undefined;
@@ -27,7 +27,7 @@ export function _originalDefinitions(raw: string)
 }
 
 /** Keep refused definitions separate and include only names that passed validation. */
-export function _validateTool(raw: z.core.util.JSONType, original: JsonValue)
+export function validateTool(raw: z.core.util.JSONType, original: JsonValue)
 {
   const checked = checks.tool.safeParse(raw);
   if (!checked.success)

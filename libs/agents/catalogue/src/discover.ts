@@ -4,7 +4,7 @@ import { maxCatalogueLifetimeMs } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
-import { _originalDefinitions, _validateTool } from '@opencrane/tools-discovery/definitions';
+import { originalDefinitions, validateTool } from '@opencrane/tools-discovery/definitions';
 import * as inventory from '@opencrane/tools-discovery/types';
 import * as checks from '@opencrane/tools-discovery/validation';
 
@@ -33,7 +33,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
   const startedAt = Date.parse(checkedAt);
   const discoveryJson = await call(InventoryMethod.Discover);
   const discoverResult = checks.discovery.parse(JSON.parse(discoveryJson));
-  _requireSize(JSON.stringify(discoverResult), limits.discoveryBytes);
+  requireSize(JSON.stringify(discoverResult), limits.discoveryBytes);
   if (!discoverResult.supportedVersions.includes(toolProtocolVersion))
     throw new Error(inventory.InventoryFailure.Protocol);
 
@@ -48,7 +48,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
   for (let page = 0; page < limits.pages; page++)
   {
     const raw = await call(InventoryMethod.List, cursor);
-    const definitions = _originalDefinitions(raw);
+    const definitions = originalDefinitions(raw);
     const result = checks.page.parse(JSON.parse(raw));
     expiresAt = Math.min(expiresAt, startedAt + result.ttlMs);
 
@@ -60,7 +60,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
       if (bytes > limits.totalBytes || size > limits.definitionBytes)
         throw new Error(inventory.InventoryFailure.Size);
 
-      const checked = _validateTool(rawTool, json);
+      const checked = validateTool(rawTool, json);
       if (!checked.success)
       {
         const rejected = { ...checked.rejection, revision: json.digest };
@@ -101,7 +101,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
         serverInfo,
         schemaDigest: catalogueDigest(tools),
       };
-      _requireSize(JSON.stringify(snapshot), limits.snapshotBytes);
+      requireSize(JSON.stringify(snapshot), limits.snapshotBytes);
       return snapshot;
     }
 
@@ -115,7 +115,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
 }
 
 /** Size limits apply to the UTF-8 bytes sent to the event store. */
-function _requireSize(text: string, maximumBytes: number)
+function requireSize(text: string, maximumBytes: number)
 {
   if (Buffer.byteLength(text) > maximumBytes)
     throw new Error(inventory.InventoryFailure.Size);

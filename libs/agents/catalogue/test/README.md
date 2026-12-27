@@ -15,6 +15,8 @@ revisions and the lifetime of the returned list.
 ## How it connects
 
 The [agent](../src/discover.ts) requests pages from the test reader.
+The [JSON validator](../../../../protocol/json/README.md) checks each saved
+tool definition before it is compared with the original.
 [Gateway tests](../../../../apps/agent-gateway/test/discovery/README.md) cover
 the active registration and timeout rules separately.
 
