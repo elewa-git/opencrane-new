@@ -1,6 +1,14 @@
 # Assistant turns
 
-Coordinate a single reply from accepted input to the final report.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Inside an assistant computer](../README.md) › Assistant turns
+
+**Getting a reply from an assistant**
+
+Server's request is accepted → **The computer runs the turn** → A final report closes the turn
+
+A reply from an assistant needs a clear beginning and end. This code guides one reply from
+the accepted message to the final report. Along the way it applies permissions, tracks
+activity and handles a request to stop.
 
 ## What it is responsible for
 
@@ -25,8 +33,23 @@ outstanding activity on cancellation.
 
 ## How it connects
 
+The bridge supplies each request, and the turn's threads connect it to a Codex session.
+
 The [bridge](../bridge/README.md) supplies requests. [Turn input](input/README.md) describes
 admitted work and [threads](threads/README.md) connect it to a Codex session.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Has the turn been cancelled?"} -->|Yes| yesPath["Stop its outstanding activity"]
+  decision -->|No| noPath["Continue the turn"]
+```
+
+- The message, model and allowed attachments are checked as input.
+- Tool calls stay paused while an approval answer is pending.
+- Private processes stay separate from ordinary work.
+- Cancelling a turn stops outstanding activity, and access is withdrawn when a turn ends.
 
 ## How to run or test it
 

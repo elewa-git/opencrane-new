@@ -1,6 +1,15 @@
 # Approver socket tests
 
-Exercise the real listener without a running gateway or a paid provider.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Approver](../README.md) › Approver socket tests
+
+**Checking that private tool access is safe**
+
+Start a real local listener → **Change access or break connections** → Confirm unsafe requests are refused
+
+A member might lose access while their request is still being checked, or the service might
+restart halfway through. These tests recreate such moments with a real local listener and a
+free, read-only tool. A failure could mean that an old approval still works, a private key
+reaches a permission check or a lost service grants access.
 
 ## What it is responsible for
 
@@ -34,6 +43,9 @@ They verify that pending checks do not survive replacement, the event log stays
 unchanged and a lost permission service cannot grant access.
 
 ## How it connects
+
+Maintainers use the results to spot unsafe changes to the approval service, without needing
+a running gateway, PostgreSQL or a paid provider.
 
 The test runs the [application entry point](../src/main.ts) with an in-memory
 [model history](../../../libs/models/main/test/support/model-admission.ts).

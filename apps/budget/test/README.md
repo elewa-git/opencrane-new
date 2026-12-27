@@ -1,6 +1,14 @@
 # Writer startup checks
 
-Check that only a started writer reaches the private services.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Budget](../README.md) › Writer startup checks
+
+**Testing spending controls**
+
+Start a leased writer → **Interrupt and challenge it** → Confirm limits and receipts
+
+Spending limits must survive crashes, repeated requests and lost replies. These tests start
+real writers, interrupt them and send them bad requests. A failure could mean that a refused
+request changed a limit, or that a second writer could not take over correctly.
 
 ## What it is responsible for
 
@@ -39,6 +47,9 @@ replay after a lost reply and rejection of untrusted costs.
 and the final acknowledgement with the existing writer permissions.
 
 ## How it connects
+
+Developers run these checks against Budget with a real PostgreSQL lease, NATS, OpenFGA and
+an isolated Gateway, while the startup tests use a controlled database connection.
 
 The startup tests use the [event store fixture](../../../libs/event-store/main/test/testing.ts)
 and a controlled database connection. The spending tests run [Budget](../src/main.ts)

@@ -1,7 +1,15 @@
 # Recorded Codex inputs
 
-These examples let a test replay the messages Codex sends when it pauses for
-approval or reloads a conversation.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Recorded Codex inputs
+
+**Checking the assistant computer**
+
+Record a Codex message → **Replay it in a test** → Compare the expected result
+
+Some situations are hard to recreate on demand, such as Codex pausing for approval or a
+process starting during shutdown. These saved examples let tests replay them. If a replay
+fails after an upgrade, the version in the filename helps show whether the message format
+has changed.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ supervisor fixture also lets tests reproduce a process starting during shutdown.
 - [supervisor-fork-race.ts](supervisor-fork-race.ts) reproduces the process race.
 
 ## How it connects
+
+The computer tests load these examples and assert the expected result, while separate
+support code runs sessions and reads their output.
 
 The [computer tests](../README.md) assert the expected result. Reusable code
 for running a session and reading the output belongs in [support](../support/README.md).

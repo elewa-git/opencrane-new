@@ -1,7 +1,14 @@
 # Assistant computer tests
 
-These checks follow work from the computer's connection to the server through
-a Codex session, including what happens when a turn stops early.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Assistant computers](../README.md) › Assistant computer tests
+
+**Checking the assistant computer**
+
+Connect a test computer → **Exercise turns and early stops** → Inspect the running image
+
+People rely on their assistant's computer to answer messages, protect private data and stop
+when asked. These tests follow that work from the server connection through a Codex session.
+A failure could mean a lost reply, exposed information or a process with the wrong access.
 
 ## What it is responsible for
 
@@ -38,6 +45,9 @@ and file permissions inside a running container.
 - [Fixtures](fixtures/README.md) supply captured inputs and [support](support/README.md) supplies test helpers.
 
 ## How it connects
+
+Maintainers use the code tests to check individual decisions and the image tests to check
+the desktop, processes and file permissions in a running container.
 
 The [computer implementation](../src/README.md) handles real turns. These
 tests control the inputs. See the [computer guide](../README.md) for the

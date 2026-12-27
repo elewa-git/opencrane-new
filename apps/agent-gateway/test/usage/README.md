@@ -1,6 +1,15 @@
 # Gateway reports to Budget
 
-Check which provider reports may leave Agent Gateway and which writer can receive them.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Agent Gateway](../../README.md) › [Private gateway tests](../README.md) › Gateway reports to Budget
+
+**Checking where usage reports are sent**
+
+Prepare a usage report → **Try correct and incorrect receivers** → Confirm who received it
+
+A usage report should reach only the Budget service for the same installation. These tests
+offer valid and malformed reports to temporary local receivers and count the connections. A
+failure could mean that usage details reach the wrong service or that a malformed report
+leaves the gateway.
 
 ## What it is responsible for
 
@@ -14,6 +23,9 @@ They accept one report on the correct host and port. A plain HTTP listener
 receives no request, even when it could send a matching receipt.
 
 ## How it connects
+
+Maintainers use the results to check the test reporting client, while the Budget tests cover
+delivery to the active writer.
 
 [The usage client](../../src/usage/client.ts) checks the issuer and the exact
 service name. [The test resolver](../../../../infra/dev-stack/test/service-name.ts)

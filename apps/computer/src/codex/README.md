@@ -1,6 +1,15 @@
 # Codex session setup
 
-Set up the assistant instructions and process connection used for each conversation.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Inside an assistant computer](../README.md) › Codex session setup
+
+**Getting a reply from an assistant**
+
+Server admits a turn → **Codex receives instructions and settings** → The assistant starts its reply
+
+Before an assistant can answer, Codex needs to know which identity to use and what this
+session allows. This code chooses the instructions and environment from the facts already
+admitted for the turn. It then carries requests to Codex and matches every reply to its
+caller.
 
 ## What it is responsible for
 
@@ -19,9 +28,18 @@ Codex and return replies to the caller that started each one.
 
 ## How it connects
 
+The bridge owns the active connection, and the private Memory checks in the installation
+package use the same helpers.
+
 The [bridge](../bridge.ts) owns the active connection. The [prompt files](../prompts/README.md)
 supply the instructions. The private Memory checks in the installation package use the same
 five helpers.
+
+### Business logic
+
+- The assistant's brief combines the base identity with the approved persona.
+- Session instructions and process settings come from the admitted turn.
+- Each reply returns to the caller that started the request, and messages have a size limit.
 
 ## How to run or test it
 

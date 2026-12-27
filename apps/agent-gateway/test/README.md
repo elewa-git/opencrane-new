@@ -1,6 +1,15 @@
 # Private gateway tests
 
-A computer with a permit must reach the relay only while the port is open.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Agent Gateway](../README.md) › Private gateway tests
+
+**Checking an assistant's private connections**
+
+Start the gateway locally → **Try allowed and refused connections** → Confirm the ports close
+
+An assistant's private connection should open only for permitted work and close when that
+work ends. These tests start the gateway locally and try both valid and invalid use. A
+failure could mean that a port remains reachable, a tool runs without a permit or a usage
+receipt is lost.
 
 ## What it is responsible for
 
@@ -40,6 +49,9 @@ It checks which operations the launcher gives the receiver and verifies that
 a second listener cannot use the port until the first one closes.
 
 ## How it connects
+
+Maintainers use the results to check gateway startup, shutdown and recovery, while separate
+Models tests cover single use, expiry and loss of access.
 
 The [listener](../src/relay-listener.ts) uses a temporary TCP
 port on the local machine. The startup cases use a temporary directory and

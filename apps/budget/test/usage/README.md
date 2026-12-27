@@ -1,6 +1,15 @@
 # Provider report tests
 
-Check local report delivery and the private connection to the leased writer.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Budget](../../README.md) › [Writer startup checks](../README.md) › Provider report tests
+
+**Testing how AI usage is recorded**
+
+Gateway saves a usage report → **Interrupt its delivery** → Replay from the first unconfirmed line
+
+Usage reports can be interrupted by a lost reply, a dropped database session or the turn of
+a month. These tests recreate those moments and check the recorded amount afterwards. A
+failure could mean that usage was missed, a caller chose its own price or a timeout was
+recorded before the token counts arrived.
 
 ## What it is responsible for
 
@@ -31,6 +40,9 @@ after authentication, once before the period check and once during it.
 The writer must receive the counts before it can record a timeout.
 
 ## How it connects
+
+A test Gateway sends reports to the listener using temporary identities. The tests then
+check what the Budget writer records while it holds the lease.
 
 [The Gateway fixture](../../../../infra/dev-stack/test/usage.ts) calls
 [the listener](../../src/usage/listener.ts) using temporary identities.

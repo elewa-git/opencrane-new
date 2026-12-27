@@ -1,6 +1,14 @@
 # Codex messages
 
-Name the messages that pass between a Computer and its Codex process.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Inside an assistant computer](../../README.md) › [Codex session setup](../README.md) › Codex messages
+
+**Getting a reply from an assistant**
+
+The turn runner asks Codex for work → **Messages are named and checked** → The runner tracks progress and the reply
+
+While Codex works, it sends replies, progress updates and requests for approval. This folder
+gives each kind of message a clear name, so the computer can tell an answer from an update
+that follows it.
 
 ## What it is responsible for
 
@@ -17,9 +25,17 @@ still check the turn identity, permissions and message fields before using an up
 
 ## How it connects
 
+The turn runner uses these names to request work and track replies, while the terminal uses
+command updates to keep its display in step.
+
 The [turn runner](../../turns/README.md) requests work and tracks the reply.
 The [terminal](../../terminal/output/README.md) uses command updates to keep
 its display in step with the work.
+
+### Business logic
+
+- Each operation accepts only its permitted arguments.
+- Malformed replies are rejected before a turn reads them.
 
 ## How to run or test it
 

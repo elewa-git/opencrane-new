@@ -1,6 +1,15 @@
 # Starting a private Codex process
 
-Check the configuration and temporary storage the Computer gives a private session.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Private session lifecycle](../README.md) › Starting a private Codex process
+
+**Running private work on an assistant's computer**
+
+Choose the private settings → **Start Codex with those limits** → Answer requests the session cannot handle
+
+Before a private session begins, the Computer decides which tools are switched off, which
+files stay private and how much temporary storage is available. These checks inspect those
+choices and the reply Codex receives when a request cannot be handled. A failure could mean
+that a session starts with the wrong limits or that Codex receives the wrong reply.
 
 ## What it is responsible for
 
@@ -13,6 +22,9 @@ reply when the session cannot handle a request.
 storage limits and replies over a pair of streams.
 
 ## How it connects
+
+The tests call the Computer's Codex client and supply a pair of streams in place of a
+running model, so they check settings and replies without a real conversation.
 
 The [Computer's Codex client](../../../src/codex/README.md) owns the process
 settings. The tests supply the streams in place of a running model.

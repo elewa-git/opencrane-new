@@ -1,6 +1,14 @@
 # Gateway website checks
 
-Check one proposed change to the websites that assistants may visit.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Agent Gateway](../../README.md) › [Private gateway connections](../README.md) › Gateway website checks
+
+**Checking a proposed website access change**
+
+Propose a website change → **Check the change privately** → Return the matching answer
+
+An administrator may want to change the websites that assistants can visit. This check
+carries one proposed change to Approver and brings back the answer. It is currently
+connected only in the test installation.
 
 ## What it is responsible for
 
@@ -19,8 +27,19 @@ and issuing authorities to receive a request and to ask Approver for a check.
 
 ## How it connects
 
+In that test installation, Admin API sends the proposed change and uses the answer tied to
+the same member and change.
+
 Use the [website protocol](../../../../libs/protocol/computers/destinations/README.md)
 to keep the answer tied to the same member and change.
+
+### Business logic
+
+- The request must belong to the same installation before a checked copy is sent to
+  Approver.
+- A mismatched answer or cancelled check is rejected.
+- The website list, browser session and any address chosen by the caller are never
+  forwarded.
 
 ## How to run or test it
 

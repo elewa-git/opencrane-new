@@ -1,6 +1,14 @@
 # Signed service commands
 
-Server needs a private route for actions that require a signed command.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Agent Gateway](../../README.md) › [Private gateway connections](../README.md) › Signed service commands
+
+**Accepting signed commands from Server**
+
+Receive a signed command → **Send it to the right check** → Carry out the permitted action
+
+Raising a spending limit or starting a child assistant needs proof that the request is
+genuine. This private entrance accepts those signed requests from Server. Permission
+requests, tool calls and recovery traffic use separate connections.
 
 ## What it is responsible for
 
@@ -26,10 +34,28 @@ signed spending change carries a bearer header.
 
 ## How it connects
 
+Server sends the command, and Models directs it to the code that checks the signature and
+current access before acting.
+
 The [launcher](../../../../infra/dev-stack/private-services.ts) supplies these
 operations after Budget takes its lease. [Models](../../../../libs/models/main/src/admission/gateway-commands.ts)
 routes each command to the code that verifies the signed request and checks current access.
 Only the [verification agent](../../../../libs/agents/verification/README.md) sends a paid test.
+
+### Business logic
+
+- The entrance accepts budget changes, provider verification, personal plans and child
+  starts.
+- The budget client used in tests reports a failed connection as a refusal and does not make
+  the change locally.
+- Only the verification agent may send a paid test.
+
+<details>
+<summary>Technical details</summary>
+
+Server needs a private route for actions that require a signed command.
+
+</details>
 
 ## How to run or test it
 

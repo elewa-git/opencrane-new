@@ -1,6 +1,15 @@
 # Process supervision
 
-Keep the supervisor responsible for its own children during restarts and shutdown.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Process supervision
+
+**Keeping an assistant's computer running safely**
+
+Start the supervised processes → **Restart or stop them** → Confirm which processes remain
+
+The Computer has a supervisor that looks after the processes it starts. After a restart, the
+new process must own the right connection, and a stop must reach children that outlived
+their parent. A failure in these checks could mean that messages go to the wrong process or
+that work continues after it should have ended.
 
 ## What it is responsible for
 
@@ -18,6 +27,9 @@ have outlived their parent.
 Local helpers include [pause-bridge-codex.ts](pause-bridge-codex.ts).
 
 ## How it connects
+
+Developers changing the supervisor use these checks to confirm that it reports a complete
+stop differently from one it could not verify.
 
 Follow the checks into [the supervisor code](../../src/supervisor/README.md).
 See the [Computer test guide](../README.md) for shared fixtures and the

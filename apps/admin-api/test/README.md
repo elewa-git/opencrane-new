@@ -1,6 +1,15 @@
 # Admin API socket tests
 
-Check what happens when an admin retries a change on a different listener.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Admin API](../README.md) › Admin API socket tests
+
+**Managing an organisation's permissions**
+
+Save a permission change → **Retry it on another listener** → Confirm access and the saved result
+
+An administrator may lose a connection and retry a change elsewhere, or be demoted before
+the retry arrives. These tests check access, recovery and repeated requests without starting
+Web Server. A failure could mean that a demoted administrator can still read or change
+permissions, or that a service accepts an untrusted caller.
 
 ## What it is responsible for
 
@@ -31,6 +40,10 @@ The connection must still reject the new leaf until the expected peer changes.
 [settings.test.ts](settings.test.ts) rejects incomplete settings before startup.
 
 ## How it connects
+
+Developers run these tests to find faults in access checks, private connections, startup
+settings and shutdown. The tests use disposable certificates and test instances of NATS,
+OpenFGA and PostgreSQL, so a pass does not show that the service is live.
 
 The [permission setter](../src/permission-setter/README.md) uses test instances of
 NATS, OpenFGA and PostgreSQL. The listener tests supply a member lookup. The separate

@@ -1,6 +1,14 @@
 # Personal Memory
 
-Keep private facts in the correct journal and route reads and writes through the gateway.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Personal Memory
+
+**Checking personal Memory**
+
+Authorise a private turn → **Read or write a fact** → Check the journal and reply
+
+An assistant can recall or save private facts for someone during an authorised turn. These
+tests check that each fact stays in the correct journal and travels through the gateway. A
+failure could place a fact in the wrong journal or leave access open after the turn ends.
 
 ## What it is responsible for
 
@@ -17,6 +25,9 @@ cover the gateway reply.
 Local helpers include [recall-proxy-fixture.ts](recall-proxy-fixture.ts).
 
 ## How it connects
+
+Maintainers use these results to check the private Memory code, including the gateway's
+reply to each read or write.
 
 Follow the checks into [the private code](../../src/private/README.md).
 See the [Computer test guide](../README.md) for shared fixtures and the

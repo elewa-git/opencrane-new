@@ -1,6 +1,15 @@
 # Computer channels for integration tests
 
-Connect a test driver to the real Computer bridge and report journal.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer test helpers](../README.md) › Computer channels for integration tests
+
+**Testing the link between Server and a Computer**
+
+Attach the Computer's test driver → **Open the first local connection** → Replace or close the connection
+
+Server and the Computer need to stay in step when a connection is replaced or the Computer
+stops. This helper joins a test driver to the real bridge and its report journal, so tests
+can observe both sides. A failure in those tests could mean lost reports, a repeated
+delivery or access that outlived its connection.
 
 ## What it is responsible for
 
@@ -24,10 +33,18 @@ restricted turn so Server can verify it was delivered once.
 
 ## How it connects
 
+Server tests supply their own storage and permission checks, then use the connected Computer
+to see how reports and access behave.
+
 The [shared Computer fixtures](../../../../../tests/fixtures/computer/src/README.md)
 own the local HTTP server and WebSocket client. Only this Computer test helper
 imports [the Computer channel](../../../src/bridge/channel.ts). Server tests
 supply their own storage and permission checks.
+
+### Business logic
+
+- Pending reports are replayed to Server without issuing another grant.
+- The current channel closes before a test restores it.
 
 ## How to run or test it
 

@@ -1,7 +1,14 @@
 # Requests and replies shared with the shell
 
-The command runs as a different user from the bridge. A complete file in their shared
-directory carries the request or reply. The shell never needs the turn credential.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Inside an assistant computer](../../README.md) › [Web access for an assistant](../README.md) › Requests and replies shared with the shell
+
+**Looking something up on the web**
+
+Shell writes a complete request → **Check it and publish a reply** → Shell reads the reply
+
+The assistant's web command and the bridge run as different users, so they pass complete
+files through a shared directory. This step checks each request before a page is fetched and
+stores the reply for collection. The shell never needs the turn credential.
 
 ## What it is responsible for
 
@@ -17,8 +24,23 @@ requests and leave enough space to explain why a request failed.
 
 ## How it connects
 
+Web access takes the checked request, confirms the live grant and cancels the fetch if the
+turn ends, while the shell command reads the finished reply.
+
 [Web access](../web-access.ts) checks the live grant and cancels a fetch when its turn ends.
 [The shell command](../opencrane-web.py) reads the completed reply from the shared directory.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Request file valid?"} -->|Yes| yesPath["Ask for the page"]
+  decision -->|No| noPath["Return the refusal reason"]
+```
+
+- The file and its contents must pass checks before any fetch, and each refusal has a named
+  reason.
+- Simultaneous requests are limited, and enough space is kept to explain a failure.
 
 ## How to run or test it
 

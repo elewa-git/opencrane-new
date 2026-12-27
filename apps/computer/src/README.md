@@ -1,7 +1,14 @@
 # Inside an assistant computer
 
-This code runs in a person's private computer. It receives work from the
-server and reports what happened during each assistant turn.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Assistant computers](../README.md) › Inside an assistant computer
+
+**Getting a reply from an assistant**
+
+Server sends work to the computer → **The computer runs the assistant turn** → Server receives progress and results
+
+When someone asks a personal or shared assistant to do a task, the work happens inside that
+assistant's own computer. This code starts the desktop and the agent, passes the request to
+Codex and sends back progress, files and the final result.
 
 ## What it is responsible for
 
@@ -31,12 +38,21 @@ operations the running session can perform.
 
 ## How it connects
 
+Server sends work over the connection and uses the returned reports to follow each turn.
+
 The supervisor and bridge use [Isolation](../../../libs/isolation/protection/src/README.md)
 to protect their processes from memory dumps.
 The [server's computer routes](../../server/src/computers/README.md)
 manage the server side of the connection. The [computer package](../README.md)
 explains the image and the [tests](../test/README.md) exercise the processes
 inside it.
+
+### Business logic
+
+- The computer checks which operations the running session can perform.
+- A stop request can end work in progress, and the supervisor verifies that the work has
+  stopped.
+- Turn reports are kept until Server acknowledges them.
 
 ## How to run or test it
 

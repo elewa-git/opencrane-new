@@ -1,6 +1,15 @@
 # Test personal tool credentials
 
-Use disposable identities to check both ends of a Gateway connection.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Agent Gateway](../../README.md) › [Private gateway tests](../README.md) › Test personal tool credentials
+
+**Checking personal tool keys**
+
+Create disposable identities → **Try valid and refused checks** → Confirm when keys are sent
+
+A personal key must reach only the service it is meant for. These tests use disposable
+identities to try foreign clients, swapped roles, revoked access and expired checks. A
+failure could mean that a key was exposed, sent twice or made available when storage was
+missing.
 
 ## What it is responsible for
 
@@ -21,6 +30,9 @@ the tool listener to check the reader on two separate leases. Missing storage
 must leave dispatch disabled even if a caller supplies its own reader.
 
 ## How it connects
+
+Maintainers use the results to check both the private identity check and the reader supplied
+for later tool calls, using synthetic credentials and local services.
 
 The [test issuer](../../../../infra/dev-stack/key-check-certificates.ts) creates
 a new installation for each case. The [Gateway listener](../../src/credentials/README.md)

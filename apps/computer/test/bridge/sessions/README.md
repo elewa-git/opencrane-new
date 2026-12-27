@@ -1,6 +1,14 @@
 # Conversation sessions on the bridge
 
-Check that a private assistant session belongs to the right person and conversation.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Bridge connections](../README.md) › Conversation sessions on the bridge
+
+**Checking private conversations**
+
+Start two private sessions → **Try crossing between people** → Check recovery records
+
+Two people can use a shared assistant, and each needs their own private session. These tests
+check that a session belongs to the right person and conversation. A failure could let
+someone resume another person's work or leave private text in the recovery journal.
 
 ## What it is responsible for
 
@@ -16,6 +24,9 @@ information to recover the turn without putting private text in the report journ
   and confirms that one person cannot resume the other's work.
 
 ## How it connects
+
+The tests send real WebSocket messages to the Computer bridge, while test drivers supply
+replies without contacting a model provider.
 
 The [Computer bridge](../../../src/bridge/README.md) receives real WebSocket
 messages. The test drivers supply replies without contacting a model provider.

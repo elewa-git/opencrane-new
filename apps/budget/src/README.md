@@ -1,6 +1,14 @@
 # Budget startup
 
-Start a writer only while this silo holds its database lease.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Budget](../README.md) › Budget startup
+
+**Controlling AI spending**
+
+Take the database lease → **Replay events and start the writer** → Accept spending changes
+
+OpenCrane sets limits on AI spending. Two writers changing the same totals at once could
+leave the record wrong. Budget waits for a database lease, which allows one writer at a
+time. It then replays the saved events before that writer starts.
 
 ## What it is responsible for
 
@@ -32,9 +40,26 @@ session before applying each reference. Both connections drain accepted work.
 
 ## How it connects
 
+The private launcher chooses which services run while Budget holds the lease, and the Models
+area handles the money.
+
 [Models](../../../libs/models/main/src/budgets/actor.ts) handles the money.
 The [private launcher](../../../infra/dev-stack/private-services.ts) chooses
 which services run while Budget holds the lease.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Lease held?"} -->|Yes| yesPath["Start the writer"]
+  decision -->|No| noPath["Writer stays off"]
+```
+
+- The lease stays held from the first replay read until the last service has shut down.
+- Only the event writer may change spending or limits.
+- The test connection checks the dispatcher's certificate and the locked database session
+  before applying each saved event reference.
+- Work that has already been accepted finishes before shutdown.
 
 ## How to run or test it
 

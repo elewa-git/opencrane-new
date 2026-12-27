@@ -1,6 +1,15 @@
 # Installed image checks
 
-Check the installed tools, licence notices and workspace after a restart.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer image checks](../README.md) › Installed image checks
+
+**Checking a Computer image before use**
+
+Build the image through a local registry → **Inspect its tools and licence notices** → Restart it and check the workspace
+
+A newly built Computer should contain its expected tools, account for the licences of its
+packaged software and keep a person's workspace through a restart. These checks examine the
+installed image and then resume it on the local cluster. A failure could mean missing
+notices, a command with the wrong permissions or work lost after a restart.
 
 ## What it is responsible for
 
@@ -20,6 +29,9 @@ installed software and check the resumed workspace on the local cluster.
   the commands permitted inside a turn.
 
 ## How it connects
+
+The build script runs the local checks, and the image runner tests the storage volume in its
+temporary namespace.
 
 The [build script](../../../build.sh) invokes the local checks. The [image runner](../../run.mjs)
 checks the persistent volume in its temporary namespace.

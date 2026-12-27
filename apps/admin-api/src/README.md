@@ -1,6 +1,15 @@
 # Admin API entry points
 
-Find the code that accepts permission requests on behalf of an organisation.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Admin API](../README.md) › Admin API entry points
+
+**Managing an organisation's permissions**
+
+Install the organisation and sign-in settings → **Start the permission service** → View or change a permission
+
+Owners and administrators decide which models, tools and websites people and assistants may
+use. This code starts a separate service that receives requests to view or change those
+permissions, and closes it at shutdown. The service can run while Web Server is offline,
+although the live web app still uses Web Server.
 
 ## What it is responsible for
 
@@ -15,8 +24,16 @@ tools and websites.
 
 ## How it connects
 
+The Admin API process uses the installed organisation and sign-in settings, then passes each
+request to Admin, which owns the checks and commands.
+
 The process uses the installed organisation and sign-in settings.
 [Admin](../../../libs/admin/README.md) owns the checks and commands.
+
+### Business logic
+
+- Startup checks the organisation, its silo, the listening address, the port and the
+  recovery setting.
 
 ## How to run or test it
 

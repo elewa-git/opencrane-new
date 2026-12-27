@@ -1,6 +1,14 @@
 # Private provider reports
 
-Record Gateway reports before changing the month or expiring reservations.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Budget](../../README.md) › [Budget startup](../README.md) › Private provider reports
+
+**Recording AI usage**
+
+Gateway reports a call → **Budget records the usage** → Check month and overdue reservations
+
+A usage report from Gateway can arrive just as a month ends or a reservation is due to
+expire. Budget waits for saved reports to be delivered before it checks either one. This
+helps stop reported usage from being missed.
 
 ## What it is responsible for
 
@@ -27,6 +35,20 @@ own certificate. [Effects](../../../../libs/events/effects/README.md)
 checks the report. [The writer](../../../../libs/models/main/src/budgets/actor.ts)
 checks the permit and uses the price table saved on its reservation.
 The installed launcher keeps the existing local connection.
+
+### Business logic
+
+- Reports may contain token counts, an explicit error or uncertainty, and the test listener
+  refuses any supplied price or amount.
+- The test listener confirms a permit only after the writer has handled its report.
+- Losing the lease stops the installed writer.
+
+<details>
+<summary>Technical details</summary>
+
+Record Gateway reports before changing the month or expiring reservations.
+
+</details>
 
 ## How to run or test it
 

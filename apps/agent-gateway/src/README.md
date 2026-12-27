@@ -1,7 +1,14 @@
 # Private gateway connections
 
-When an assistant has permission to visit an outside site, its computer
-needs a local route to that one destination.
+[OpenCrane](../../../README.md) › [Applications](../../README.md) › [Agent Gateway](../README.md) › Private gateway connections
+
+**Letting an assistant visit an outside site**
+
+Approve one destination → **Open a private local connection** → Check the destination address
+
+An assistant with permission to visit an outside site needs a way to reach it without
+opening a general route to the internet. Agent Gateway gives it a temporary local connection
+to that one destination. Programs on other machines cannot use the connection.
 
 ## What it is responsible for
 
@@ -43,11 +50,28 @@ Admin API tests. They do not share a listener with other approval requests.
 
 ## How it connects
 
+Models checks the permit, then passes the connection to Isolation, which checks the
+destination before traffic continues.
+
 [The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to
 [Models](../../../libs/models/main/src/admission/egress-relay.ts).
 Models checks the permit and passes the incoming connection to
 [Isolation](../../../libs/isolation/README.md) for destination checks.
 The public HTTP server never opens a connection on an assistant's behalf here.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the permit allow this connection?"} -->|Yes| yesPath["Pass it on for destination checks"]
+  decision -->|No| noPath["Refuse the connection"]
+```
+
+- Each port carries one permitted connection and stays reserved until its permit expires.
+- A separate check of tool descriptions waits for Approver's matching decision before
+  looking up the tool server's address.
+- Shutdown releases the ports and waits briefly for the last receipts, while saved receipts
+  are recovered at the next start.
 
 ## How to run or test it
 

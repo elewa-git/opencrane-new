@@ -1,6 +1,15 @@
 # Computer installation
 
-Check installed packages, the package download deadline and native tools.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Computer installation
+
+**Checking a Computer installation**
+
+Take the installed Computer image → **Check packages and document tools** → Start without fetching dependencies
+
+A Computer should start with everything it needs already installed. These tests check its
+packages, the time limit on package downloads and the document tools used from the desktop.
+A failure could mean a missing dependency, a download that overruns its deadline or a
+document tool that the desktop user cannot run.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ also exercise the document tools as the desktop user.
 - [Record id runtime](record-id-runtime.test.ts)
 
 ## How it connects
+
+Maintainers use these results to check the installed image and the supervisor code that
+depends on it.
 
 Follow the checks into [the supervisor code](../../src/supervisor/README.md).
 See the [Computer test guide](../README.md) for shared fixtures and the

@@ -1,6 +1,15 @@
 # Installation tests
 
-Check that registration works while the public web server is offline.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Agent Gateway](../../README.md) › [Private gateway tests](../README.md) › Installation tests
+
+**Checking new tool servers**
+
+Register a test server → **Run checks without the public web server** → Confirm the saved result
+
+A new tool server should still be checked when the public web server is offline. These tests
+register a sample server and interrupt its checks with refusals, delays and policy changes.
+A failure could mean that discovery contacts a server without approval or closes before
+saving a refusal.
 
 ## What it is responsible for
 
@@ -23,6 +32,9 @@ between pages, cancel a listing and
 refuse a remote service that borrows the Memory name.
 
 ## How it connects
+
+Maintainers run the real installation worker against local services, with a supplied address
+that keeps the traffic on the same machine.
 
 The test uses a local NATS server and the [real installation worker](../../src/discovery/README.md).
 The supplied resolver returns loopback so the test needs no external service.

@@ -1,6 +1,15 @@
 # Permission setter
 
-Follow a request to view or change an organisation's permissions.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Admin API](../../README.md) › [Admin API entry points](../README.md) › Permission setter
+
+**Managing an organisation's permissions**
+
+Start the permission service → **Receive a permission request** → Check the request and its sender
+
+An administrator may want to see which tools an assistant can use, or change the websites it
+may visit. The permission service receives that request and directs it to the right checks.
+Requests to approve something while an assistant is running are handled elsewhere, so they
+stay separate from these settings.
 
 ## What it is responsible for
 
@@ -18,8 +27,25 @@ the installation is read-only. Keep runtime approval requests off this listener.
 
 ## How it connects
 
+The Admin API process opens this listener, and Permissions connects each operation to its
+request checks.
+
 [Permissions](../../../../libs/admin/permissions/README.md) connects each operation
 to the [request checks](../../../../libs/admin/requests/README.md).
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this a change during read-only mode?"} -->|Yes| yesPath["Reject the change"]
+  decision -->|No| noPath["Continue to request checks"]
+```
+
+- The organisation and silo must pass their checks before the listener opens on one IP
+  address.
+- Changes are rejected while the installation is read-only.
+- The checked listener requires a Gateway permission operation for website changes, and only
+  tests currently start it.
 
 ## How to run or test it
 

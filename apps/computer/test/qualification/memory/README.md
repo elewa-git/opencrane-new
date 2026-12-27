@@ -1,6 +1,15 @@
 # Private Memory calls
 
-Check actual Codex requests for a recall or a change to Memory.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer image checks](../README.md) › Private Memory calls
+
+**Using Memory in a private turn**
+
+Offer Memory to one private turn → **Attempt a recall or a change** → Confirm who was allowed through
+
+An assistant may need to recall a saved item or update it during a private turn. These
+checks make real Codex requests against a scripted provider and confirm that permission
+applies to the right caller, thread and turn. A failure could mean that another session
+reached Memory, or that a cancelled turn carried on using it.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ right caller, thread and turn, and that a cancelled turn cannot continue.
   and tool list for a write.
 
 ## How it connects
+
+The read and write tests prepare reviewed tools for one caller and thread, then use the
+production proxy to check what is delivered.
 
 The [read test](../../memory/private-recall-call.test.ts) and [write test](../../memory/private-write-call.test.ts)
 mount the repository in the Computer image. Both prepare the

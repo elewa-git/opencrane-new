@@ -1,6 +1,15 @@
 # Desktop and document checks
 
-Test the desktop, terminal and installed document tools.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer image checks](../README.md) › Desktop and document checks
+
+**Checking a Computer image before use**
+
+Start the built Computer → **Try its desktop and document tools** → Check that credentials stay unreadable
+
+An assistant needs a working browser, terminal and set of document tools, while private
+credentials must stay out of the tool user's reach. These checks open the desktop, create
+and convert documents, and try to replace the display connection. A failure could mean that
+a tool is broken, a read-only display accepts control or a credential can be read.
 
 ## What it is responsible for
 
@@ -19,6 +28,9 @@ cannot read a credential by replacing the display socket.
   read-only controls.
 
 ## How it connects
+
+The image runner sends the browser and document checks to a running Computer, while the
+display and terminal tests use the local image.
 
 The [image runner](../../run.mjs) sends the browser and document checks to the running Pod.
 The display and terminal tests use the local Computer image.

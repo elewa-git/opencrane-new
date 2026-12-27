@@ -1,6 +1,14 @@
 # Files in the workspace
 
-Move attachments into the workspace and report files the assistant produced.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Inside an assistant computer](../README.md) › Files in the workspace
+
+**Sharing files with an assistant**
+
+Someone sends an attachment → **Files enter and leave the workspace** → Results return to the conversation
+
+People often give an assistant a document and expect a finished file in return. This code
+places the attachment in the workspace and later finds the files the assistant produced. It
+compares the workspace with a snapshot taken before work began.
 
 ## What it is responsible for
 
@@ -18,9 +26,24 @@ of a requested file.
 
 ## How it connects
 
+The bridge accepts input and sends results to Server, while the executor carries out the
+work inside the workspace.
+
 [Executor requests](../executor/README.md) describe each command the file client sends.
 The [bridge](../bridge.ts) accepts input and sends results to Server. The [workspace
 probes](../../test/support/probes/README.md) use the same executor as file operations.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are the requested bytes approved?"} -->|Yes| yesPath["Return them"]
+  decision -->|No| noPath["Withhold them"]
+```
+
+- File names and sizes are checked.
+- Received attachments are written as the workspace user.
+- A requested file returns only its approved bytes.
 
 ## How to run or test it
 

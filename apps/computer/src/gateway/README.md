@@ -1,6 +1,14 @@
 # Model and tool requests
 
-Route the assistant's requests to the agent gateway while a turn is authorised.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Inside an assistant computer](../README.md) › Model and tool requests
+
+**Getting a reply from an assistant**
+
+A turn receives its grant → **Model and tool requests are routed** → The gateway decides where each may go
+
+An assistant may need a model to write an answer or a tool to look something up. While the
+turn is authorised, this code passes those requests to the agent gateway. It keeps
+permissions, model refusals and waiting tool calls with the turn they belong to.
 
 ## What it is responsible for
 
@@ -19,8 +27,22 @@ gateway decides where a request may go.
 
 ## How it connects
 
+The bridge supplies the active grant, and the Web client uses the same permission checks
+when a session requests a page.
+
 The [bridge](../bridge.ts) supplies the active turn grant. The [Web client](../web/README.md)
 uses the same permission checks when a session requests a page.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the turn authorised?"} -->|Yes| yesPath["Ask the gateway to decide"]
+  decision -->|No| noPath["Refuse the request"]
+```
+
+- A model refusal is recorded only after its Gateway marker is checked.
+- A disconnected turn can have its outstanding requests cancelled.
 
 ## How to run or test it
 

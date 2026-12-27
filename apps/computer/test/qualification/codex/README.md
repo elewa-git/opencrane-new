@@ -1,6 +1,15 @@
 # Codex protocol checks
 
-Capture how the installed client loads tools and asks for permission.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer image checks](../README.md) › Codex protocol checks
+
+**Checking a Computer image before use**
+
+Start the installed Codex client → **Record its tool and approval requests** → Check that the record is complete
+
+The Computer depends on how its installed Codex client loads tools and asks for permission.
+These checks use a local provider to observe that behaviour, including what happens when a
+thread is reloaded. A failure could mean that the client behaves differently from what the
+Computer expects, or that the saved evidence is incomplete.
 
 ## What it is responsible for
 
@@ -22,8 +31,15 @@ Keep the observed messages separate from the checks on a saved capture.
 
 ## How it connects
 
+The build script makes these programs available inside the image, while the fixtures keep
+the observed exchanges for separate checks on a saved capture.
+
 The [build script](../../../build.sh) mounts the test directory in the Computer image.
 The [fixtures](../../fixtures/README.md) hold the observed exchanges.
+
+### Business logic
+
+- An incomplete record of approval requests is refused.
 
 ## How to run or test it
 

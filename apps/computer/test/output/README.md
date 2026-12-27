@@ -1,6 +1,15 @@
 # Workspace output
 
-Bound process output, parse its JSON and check how it reaches the terminal.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Workspace output
+
+**Checking command results**
+
+Receive output in pieces → **Check its size and format** → Show it in the terminal
+
+A command's result can arrive in several pieces and may be very large. These tests check
+that the pieces are read correctly and kept within size limits before reaching the workspace
+or desktop. A failure could mean garbled results, missing text or output that exceeds its
+limit.
 
 ## What it is responsible for
 
@@ -16,6 +25,9 @@ output reaches the workspace or desktop.
 - [Terminal native](terminal-native.test.ts)
 
 ## How it connects
+
+Maintainers use these results to check the executor code that passes command output to the
+workspace and terminal.
 
 Follow the checks into [the executor code](../../src/executor/README.md).
 See the [Computer test guide](../README.md) for shared fixtures and the

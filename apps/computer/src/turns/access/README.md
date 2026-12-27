@@ -1,6 +1,14 @@
 # Model access during a turn
 
-Keep the model and its permission with the turn that Server admitted.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Inside an assistant computer](../../README.md) › [Assistant turns](../README.md) › Model access during a turn
+
+**Getting a reply from an assistant**
+
+Server admits a turn → **The turn receives timed model access** → Access is renewed or withdrawn
+
+An assistant needs permission to use a model, and that permission lasts only until a
+deadline. This code ties it to one turn and one model. If a long reply needs more time, the
+renewal must refer to the same pair.
 
 ## What it is responsible for
 
@@ -18,9 +26,26 @@ can check ownership and withdraw a grant.
 
 ## How it connects
 
+The runner coordinates the turn, and the driver installs its access on the local gateway
+proxy.
+
 The [runner](../turn-runner.ts) coordinates the turn.
 [Grant requests](../active/grant-requests.ts) match Server replies to start reports.
 The [driver](../driver/README.md) installs access on the local gateway proxy.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the renewal match the turn and model?"} -->|Yes| yesPath["Continue with the renewal"]
+  decision -->|No| noPath["Refuse the renewal"]
+```
+
+- Pending renewals on a thread are shared.
+- A grant that arrives after a stop is revoked.
+- If a turn ends while access is being installed, that access is removed before the next
+  turn can reuse the thread.
+- Access errors keep private details out of their messages.
 
 ## How to run or test it
 

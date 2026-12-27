@@ -1,6 +1,15 @@
 # Computer image checks
 
-Exercise the installed bridge with a temporary Computer identity on the local test cluster.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Computer image checks
+
+**Checking a Computer image before use**
+
+Build the Computer image → **Exercise it with a temporary identity** → Review access and clean-up results
+
+A Computer image can build successfully and still fail once its installed parts work
+together. These checks run it on a local test cluster with a temporary identity, then try
+real connections, commands and private sessions. A failure could mean that a closed thread
+kept its access, a permission reached the wrong place or an installed tool did not work.
 
 ## What it is responsible for
 
@@ -31,6 +40,9 @@ in a separate child with its own short-lived permission.
 - [Private turn checks](private/README.md) run an isolated conversation on the local test cluster.
 
 ## How it connects
+
+The image runner pairs a real gateway with a test provider that asks the Computer to run a
+command, then checks the user's permissions inside that command.
 
 [Auth](../../../../libs/auth/main/README.md) issues the pass. The
 [private turn check](private/private-turns.mjs) sends it to the installed bridge.

@@ -1,11 +1,21 @@
 # Assistant instructions
 
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Inside an assistant computer](../README.md) › Assistant instructions
+
+**Giving an assistant its identity**
+
+Server loads any approved persona → **The computer combines identity and instructions** → Codex receives the finished brief
+
 ## What this is
 
-The editable words that tell an assistant who it is, how its computer works and
-what this session expects. The approved onboarding persona supplies its identity.
+An assistant needs to know who it is, how its computer works and what the current session
+expects. This folder holds the editable words that explain those things. When someone has an
+approved persona from onboarding, it replaces the default identity.
 
 ## Where it fits
+
+Server loads the approved persona, and the computer adds it to these instructions when it
+prepares the Codex session.
 
 This folder belongs to [assistant computers](../../README.md). The server loads
 the approved persona. The computer adds these words to its Codex session settings.
@@ -17,6 +27,24 @@ flowchart LR
   computer -->|soul and session instructions| codex[Codex]
   computer -->|current tools| codex
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is there an approved persona?"} -->|Yes| yesPath["Use the approved identity"]
+  decision -->|No| noPath["Use the default identity"]
+```
+
+- The computer chooses the role and environment from the admitted turn, with separate
+  wording for personal and shared assistants.
+- Wording also exists for unattended routines, but this does not mean scheduled routines are
+  generally available.
+- When an approved persona is used, the generated file is saved outside the workspace the
+  assistant can write to.
+- Ordinary and restricted sessions have their own descriptions of tools and limits, while
+  the current external tools are supplied to Codex separately.
+- Edited wording takes effect in the next built package and needs no TypeScript change.
 
 ## What it is responsible for
 

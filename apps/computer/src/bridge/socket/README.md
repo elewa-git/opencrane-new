@@ -1,6 +1,15 @@
 # Computer socket
 
-Handle the commands Server sends over the authenticated WebSocket connection.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Inside an assistant computer](../../README.md) › [Server connection](../README.md) › Computer socket
+
+**Getting a reply from an assistant**
+
+The connection is authenticated → **Server's commands are routed** → Running turns act and replies return
+
+Once Server has a trusted connection to a computer, its commands still need to reach the
+right piece of work. This code passes each request along and returns the answer on the
+correct connection. For example, an approval result goes back to the connection waiting for
+it.
 
 ## What it is responsible for
 
@@ -17,8 +26,16 @@ covered by a verified transfer of control.
 
 ## How it connects
 
+The bridge socket authenticates the connection, then the channel links these commands to
+running turns and saved reports.
+
 The [bridge socket](../bridge-socket.ts) authenticates the connection.
 The [channel](../channel.ts) connects it to the running turns and saved reports.
+
+### Business logic
+
+- A resumed connection stays tied to one computer.
+- Pending reports are limited, and those needing another attempt are sent again.
 
 ## How to run or test it
 

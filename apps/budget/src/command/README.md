@@ -1,6 +1,14 @@
 # Standalone writer settings and lease
 
-Allow a private spending listener to run in a disposable local installation.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Budget](../../README.md) › [Budget startup](../README.md) › Standalone writer settings and lease
+
+**Testing spending controls locally**
+
+Check the local settings → **Take and watch the lease** → Accept private spending requests
+
+Developers need to try spending changes safely in a disposable local installation. These
+checks confirm the service addresses and writer credentials before startup, then keep
+watching the database connection that holds the lease.
 
 ## What it is responsible for
 
@@ -20,9 +28,20 @@ connection and releasing the lease.
 
 ## How it connects
 
+The command process checks its settings before asking PostgreSQL for the lease, then shares
+that same session with the private listener.
+
 [The command process](../command-main.ts) checks the settings before asking
 PostgreSQL for the lease. The process and [the listener](../commands.ts)
 check the same session. A new pool connection cannot replace it.
+
+### Business logic
+
+- Startup requires local services, a dedicated certificate, public signature verification
+  keys and the writer's own NATS identity.
+- A new pool connection cannot replace the session that holds the lease.
+- During shutdown, accepted requests finish before the connection closes and the lease is
+  released.
 
 ## How to run or test it
 

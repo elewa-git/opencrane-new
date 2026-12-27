@@ -1,6 +1,15 @@
 # Session fixtures
 
-Exercise a private session or check how a Computer reports a turn when output arrives in batches.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer test helpers](../README.md) › Session fixtures
+
+**Testing an assistant's turn**
+
+Prepare a controlled turn → **Deliver its output in batches** → Check the reports and final result
+
+Command output often reaches the Computer in several pieces, and a turn must still end with
+the right report. These helpers create a controlled turn, simulate the output and collect
+what was reported. When a test using them fails, output may have gone missing or a turn may
+have been given the wrong outcome.
 
 ## What it is responsible for
 
@@ -17,8 +26,15 @@ delivers output over several reads. The real runner decides when the turn ends.
 
 ## How it connects
 
+Session outcome tests use the helpers to exercise the runner, and workspace output tests use
+them to check which bytes reach the caller.
+
 [Session outcomes](../../threads/session-runner-outcomes.test.ts) exercise the runner.
 [Workspace output](../../output/workspace-output.test.ts) checks which bytes reach the caller.
+
+### Business logic
+
+- Output is simulated, while the real runner decides when the turn ends.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Private process failures
 
-Inspect files left after a test process stops unexpectedly.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Assistant computers](../../../README.md) › [Assistant computer tests](../../README.md) › [Computer image checks](../README.md) › Private process failures
+
+**Checking that private work leaves nothing behind**
+
+Crash a small test process → **Search for files it left** → Report leftovers or unreadable folders
+
+A process that stops unexpectedly can leave a dump file containing private information.
+These checks cause a controlled crash in the test environment, compare the files found
+before and afterwards, and search for known sample values. A failure could mean that private
+data survived the crash, or that part of the system could not be inspected.
 
 ## What it is responsible for
 
@@ -21,8 +30,15 @@ a failed check so it cannot conceal a file left by a private session.
 
 ## How it connects
 
+The fault tests build the small crashing program in a temporary folder, and the full image
+check runs it again inside a temporary Computer.
+
 The [fault tests](../../isolation/private-fault.test.ts) compile the fixture in a temporary folder.
 The full image check also runs the fixture inside the temporary Computer.
+
+### Business logic
+
+- An unreadable directory counts as a failed check because it could conceal a leftover file.
 
 ## How to run or test it
 

@@ -1,6 +1,15 @@
 # Command privacy
 
-Keep credentials out of command labels and check the licence of the redaction library.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Assistant computers](../../README.md) › [Assistant computer tests](../README.md) › Command privacy
+
+**Checking what chat reveals**
+
+Run a command with secrets → **Build its safe label** → Inspect the reported text
+
+When an assistant runs a command, the chat may show a short label describing it. These tests
+check that credentials and original arguments stay out of that label. A failure could expose
+a password to someone reading the chat. A separate check covers the licence of the library
+that removes secrets.
 
 ## What it is responsible for
 
@@ -14,6 +23,8 @@ the label.
 - [Command redaction licences](command-redaction-licences.test.ts)
 
 ## How it connects
+
+Maintainers use these results to check the reporting code that prepares command labels.
 
 Follow the checks into [the reports code](../../src/reports/README.md).
 See the [Computer test guide](../README.md) for shared fixtures and the
