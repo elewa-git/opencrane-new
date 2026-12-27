@@ -11,8 +11,10 @@ belongs to the request and can be shown without exposing a private credential.
 
 - [Request](../../../protocol/tools/requests/src/request.ts) defines the JSON-RPC version and supported request identifiers.
 - [Exchange](exchange.ts) selects the approved request fields and attaches any
-  released key to one HTTPS request.
-- [Exchange types](exchange.types.ts) name the approved tool, checked address and outcome callback.
+  released key to one HTTPS request. For personal delivery, it combines the
+  caller's time limits and cancels the pending send on disconnect.
+- [Exchange types](exchange.types.ts) name the approved tool, checked address,
+  personal delivery limits and outcome callback.
 - [Revision](revision.ts) checks the server's declared capability.
 - [Reply](reply.ts) compares the identifiers and checks the response.
 

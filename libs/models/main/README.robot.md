@@ -156,8 +156,10 @@ before confirming the selected account. Earlier audit records cannot authorise a
 Issuing a personal release, checking its duration and limiting the permit all use
 [the same 30-second limit](../../events/tools/credentials/README.robot.md#stored-values).
 An earlier account expiry shortens the release. The broker checks the remaining
-time before handing the credential to the tool. The [personal sender](src/personal-mcp-dispatch.ts)
-carries the remaining access time from the event store clock to the local HTTPS clock.
+time and transfers the remaining duration from the event store clock to the HTTPS clock.
+[Personal delivery](src/personal-mcp-dispatch.ts) binds the outcome recorder at admission.
+Only the final broker callback gives the credential to the
+[remote adapter](../../tools/remote/src/exchange.ts).
 The adapter holds the headers and body until TLS authenticates the peer. Both the access
 deadline and the earliest permit, account or release expiry still apply at that point.
 An earlier transport limit remains in force. If the Gateway caller disconnects while

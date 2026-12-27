@@ -12,12 +12,14 @@ Within [Tools](../README.md), [Agent Gateway](../../../apps/agent-gateway/README
 tool call from the agent's computer. Its [dispatcher](../../models/main/src/mcp-dispatch.ts)
 uses this library to check the saved tool description, send the allowed request and check the reply.
 [Isolation](../../isolation/main/README.md) handles the network exchange.
-The caller controls the permit and releases the key. This library never reads the secret store.
+The [personal dispatcher](../../models/main/src/personal-mcp-dispatch.ts) keeps the
+permit and asks the broker for a key once. The adapter receives the key only
+at the final send. It never reads the secret store.
 
 ```mermaid
 flowchart LR
   gateway["Agent Gateway<br/>authorised call"] -->|permitted request| dispatch["Models<br/>tool dispatch"]
-  dispatch -->|one approved call| checks["Remote MCP adapter"]
+  dispatch -->|one approved call and its time limits| checks["Remote MCP adapter"]
   checks -->|attach the released key| network["Isolation<br/>HTTPS exchange"]
   checks -.-> events["Events<br/>JSON fields"]
   checks -.-> secrets["Secrets<br/>credential checks"]
@@ -27,6 +29,8 @@ flowchart LR
 
 - Send the approved bytes with the reviewed revision and any released account key.
   Refuse a key if the dispatcher omitted the deadline for starting the request.
+- For a personal call, apply the earliest deadline and stop a pending connection
+  if the caller leaves. Once sent, the request keeps its usual reply timeout.
 - Wait for the caller to record the outcome before replying to the agent.
 - Check the server declared support for the reviewed revision before a send.
 - Match the reply to the same request, including the type of its identifier.

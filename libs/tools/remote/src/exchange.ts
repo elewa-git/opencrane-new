@@ -4,13 +4,17 @@ import { constants as status } from 'node:http2';
 
 import { ToolDispatchOutcome } from '@opencrane/events-tools-calls/dispatch';
 import { exchangeRemote } from '@opencrane/isolation/network/remote-https';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type {
+  RemoteNetwork, RemoteSendDeadline,
+} from '@opencrane/isolation/network/remote-https.types';
 import { createLogger } from '@opencrane/observability';
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
-import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget } from './exchange.types.ts';
+import type {
+  ApprovedTool, PersonalDelivery, RemoteExchange, RemoteObserver, RemoteTarget,
+} from './exchange.types.ts';
 import { requireRemoteReply } from './reply.ts';
 
 const logger = createLogger('remote-tool');
@@ -117,4 +121,42 @@ export function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: 
 {
   const { toolName, schemaDigest } = permit;
   return { target, raw, network, toolName, schemaDigest };
+}
+
+/** Apply every send limit and cancel an unsent personal request if the caller leaves. */
+export async function forwardPersonal(
+  delivery: PersonalDelivery, material: string, limit: RemoteSendDeadline,
+): Promise<void>
+{
+  const { call, response: res, observer, deadline, expiresAt } = delivery;
+  const { network } = call;
+  const disconnected = new AbortController();
+
+  /** Stop a pending TLS handshake when the caller leaves. */
+  function cancel()
+  {
+    disconnected.abort();
+  }
+
+  const existing = network.sendDeadline;
+  const signals = [disconnected.signal];
+  if (existing?.signal)
+    signals.push(existing.signal);
+  if (limit.signal)
+    signals.push(limit.signal);
+  const sendDeadline = {
+    signal: AbortSignal.any(signals),
+    deadline: Math.min(limit.deadline, deadline, existing?.deadline ?? Infinity),
+    expiresAt: Math.min(limit.expiresAt, expiresAt, existing?.expiresAt ?? Infinity),
+  };
+  const approved = { ...call, network: { ...network, sendDeadline } };
+  res.once('close', cancel);
+  try
+  {
+    await forwardRemote(approved, res, observer, material);
+  }
+  finally
+  {
+    res.off('close', cancel);
+  }
 }
