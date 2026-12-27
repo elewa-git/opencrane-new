@@ -14,6 +14,23 @@ import { priorTree, regressions, reportFindings, workingTree } from './quality-f
 
 // Match ESLint's production limit in tests and shared fixtures as well.
 const parameterLimit = 5;
+// Keep the exception to Vitest matchers. A method beginning with “to” is not necessarily a test.
+const vitestMatchers = new Set([
+  'toBe', 'toBeCalled', 'toBeCalledTimes', 'toBeCalledWith', 'toBeCloseTo', 'toBeDefined',
+  'toBeFalsy', 'toBeGreaterThan', 'toBeGreaterThanOrEqual', 'toBeInstanceOf', 'toBeLessThan',
+  'toBeLessThanOrEqual', 'toBeNaN', 'toBeNull', 'toBeNullable', 'toBeOneOf', 'toBeTruthy',
+  'toBeTypeOf', 'toBeUndefined', 'toContain', 'toContainEqual', 'toEqual', 'toHaveBeenCalled',
+  'toHaveBeenCalledAfter', 'toHaveBeenCalledBefore', 'toHaveBeenCalledExactlyOnceWith',
+  'toHaveBeenCalledOnce', 'toHaveBeenCalledTimes', 'toHaveBeenCalledWith',
+  'toHaveBeenLastCalledWith', 'toHaveBeenNthCalledWith', 'toHaveLastResolvedWith',
+  'toHaveLastReturnedWith', 'toHaveLength', 'toHaveNthResolvedWith', 'toHaveNthReturnedWith',
+  'toHaveProperty', 'toHaveResolved', 'toHaveResolvedTimes', 'toHaveResolvedWith',
+  'toHaveReturned', 'toHaveReturnedTimes', 'toHaveReturnedWith', 'toMatch', 'toMatchFileSnapshot',
+  'toMatchInlineSnapshot', 'toMatchObject', 'toMatchSnapshot', 'toReturn', 'toReturnTimes',
+  'toReturnWith', 'toSatisfy', 'toStrictEqual', 'toThrow', 'toThrowError',
+  'toThrowErrorMatchingInlineSnapshot', 'toThrowErrorMatchingSnapshot',
+]);
+
 const syntaxScope = { distinguishExports: true };
 const decisionKinds = new Set([
   ts.SyntaxKind.IfStatement, ts.SyntaxKind.SwitchStatement, ts.SyntaxKind.CaseClause,
@@ -156,8 +173,7 @@ function directAssertion(context, target)
 {
   if (!context.program || !ts.isPropertyAccessExpression(target))
     return false;
-  const method = target.name.text;
-  if (!/^to[A-Z]/u.test(method) || Object.hasOwn(Object.prototype, method))
+  if (!vitestMatchers.has(target.name.text) || ts.isOptionalChain(target.parent))
     return false;
   let receiver = target.expression;
   if (ts.isPropertyAccessExpression(receiver) && receiver.name.text === 'not')
