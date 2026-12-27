@@ -18,6 +18,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 - [Relay startup](egress-startup.test.ts) checks that cancellation stops new permits
   while shutdown records each interrupted connection once.
+- [Provider retries](provider-change.test.ts) check saved fields and key references without
+  connecting to a provider.
 - [Settlement](reconcile.test.ts) checks the last report after a graceful stop, replay and a lost file.
   If a write fails, the reader retries that line before processing later reports.
 - [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.

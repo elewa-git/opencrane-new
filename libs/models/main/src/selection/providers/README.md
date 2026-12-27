@@ -21,10 +21,15 @@ The [provider routes](../../../../../../apps/server/src/providers/routes.ts) rec
 the admin's request. Models checks the saved settings in the
 [event store](../../../../../event-store/README.md), then confirms access before
 saving a change. A competing update can invalidate an earlier review.
+The [secret store](../../../../../secrets/files/README.md) defines the key reference
+that Models accepts. The event contains that reference and never the key.
 
 See the [detailed guide](README.robot.md) for the effect of retiring a provider.
 
 ## How to run or test it
+
+Run the [retry checks](../../../test/provider-change.test.ts) without a database or model
+account using `nice -n 10 npx vitest run libs/models/main/test/provider-change.test.ts`.
 
 Start the [Models test services](../../../README.robot.md#run-and-test) and run
 `nice -n 10 npx vitest run apps/server/test/models/providers/provider-binding-guards.test.ts`

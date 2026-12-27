@@ -5,6 +5,15 @@ See the [Models contracts](../../../README.robot.md) for related topics and [tes
 
 ## Reading a saved provider change
 
+Check the original issuer, command, silo, event type and subject before returning
+an append receipt. Compare the checked fields independently of their order in
+the stored object. A missing reservation on a free check can appear as an
+omitted field. Keep the order of selected models and reject different values.
+
+Use the [file reference](../../../../../secrets/files/src/reference.ts) when
+validating a key command. The digest still covers the silo, provider and command
+in that order. Server creates the reference after checking the member.
+
 [The provider reader](provider-change.ts) looks up the provider history and
 a saved switch to managed calls using the same deadline. Prefer that switch
 if a later edit reused the command id. Check management permission before

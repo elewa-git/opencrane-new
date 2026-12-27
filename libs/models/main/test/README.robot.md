@@ -60,6 +60,9 @@ an empty 500 response when it can still reply, then reports the failure on close
 Close waits for all pending commands, including work that continues after a reply.
 [Provider checks](provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
+The [provider retry checks](provider-change.test.ts) compare a stored reference with
+an independent digest. They reorder fields and omit the absent reservation for a free
+check. The receipt must still identify the original command, actor and revision.
 
 ## Connection maintenance
 
