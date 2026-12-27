@@ -10,7 +10,9 @@ This folder contains the clients that check assistant computers and personal too
 
 - [kubernetes.ts](kubernetes.ts) contains the computer client and its ownership checks. It is the package root.
 - [mcp-kubernetes.ts](mcp-kubernetes.ts) stops a personal tool server and waits until its workload and Pod have gone. It is the `/mcp` entry.
-- [kubernetes-field.ts](kubernetes-field.ts) reads nested fields, owner references and readiness conditions from cluster replies. It is private to this package.
+- [kubernetes.types.ts](kubernetes.types.ts) holds the public type-only definitions (`OperatingMode`, `QueryResult`, `InputProcess`, `RunKubectl`, `SandboxState`, `KubernetesValue` and `KubernetesResource`) for computer state, `kubectl` command runners and retained Kubernetes JSON values. It is the `@opencrane/isolation-workloads-kubernetes/types` entry, where type-only public imports now live.
+- [kubernetes-field.ts](kubernetes-field.ts) parses checked JSON from cluster replies, rejects non-object single-resource replies, keeps list entries in order even when malformed, retains all original fields when writing a resource back and reads nested fields, owner references and readiness conditions. It is private to this package.
+- [kubernetes-values.ts](kubernetes-values.ts) holds shared polling (`pollIntervalMs`), resource kind names (`ResourceKind`), Sandbox modes (`SandboxMode`) and namespace pattern (`namespacePattern`) constants. It is private to this package.
 
 ## Boundaries
 

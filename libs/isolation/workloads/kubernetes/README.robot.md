@@ -8,14 +8,15 @@ This guide lists the public entries, identity rules and limits of the package. S
 | --- | --- | --- |
 | `@opencrane/isolation-workloads-kubernetes` | [src/kubernetes.ts](src/kubernetes.ts) | Public |
 | `@opencrane/isolation-workloads-kubernetes/mcp` | [src/mcp-kubernetes.ts](src/mcp-kubernetes.ts) | Public |
+| `@opencrane/isolation-workloads-kubernetes/types` | [src/kubernetes.types.ts](src/kubernetes.types.ts) | Public (type-only) |
 | None | [src/kubernetes-field.ts](src/kubernetes-field.ts) | Private |
+| None | [src/kubernetes-values.ts](src/kubernetes-values.ts) | Private |
 
 ## Computer contract
 
 | Export | Contract |
 | --- | --- |
 | `SandboxClient` | Abstract client that reads computer identity and delivers short-lived grants through authenticated Pod exec |
-| `SandboxState` | Describes the current Sandbox and any running Pod that belongs to it |
 | `assertComputerLabels(sandbox, name, assistantId)` | Checks the assistant and computer together before a retained Sandbox is reused |
 | `isFullySuspended(sandbox)` | Returns a boolean that shows whether termination has been observed |
 | `assertHomeOwnership(pvc, sandbox, name)` | Refuses a home volume controlled by any other resource |
@@ -25,6 +26,7 @@ This guide lists the public entries, identity rules and limits of the package. S
 - A terminating Pod keeps its identity for the old Pod check and is never marked ready.
 - Bindings are found by kind because missing resources change the order of results.
 - A new Pod template carries the identity labels and the existing home volume.
+- Writing a retained resource back to Kubernetes preserves every original JSON field, including opaque keys the client does not inspect.
 - A stalled write is stopped, cancellation is forwarded and private data stays off stdout.
 
 ## Tool server contract
@@ -38,12 +40,41 @@ This guide lists the public entries, identity rules and limits of the package. S
 - A workload without the identity or version needed for a safe stop is refused.
 - The stop waits until the workload and its Pod have gone.
 
+## Public types
+
+Type-only public imports have moved under `@opencrane/isolation-workloads-kubernetes/types` ([src/kubernetes.types.ts](src/kubernetes.types.ts)).
+
+| Export | Contract |
+| --- | --- |
+| `OperatingMode` | Restricts mode changes to the settings accepted by the Sandbox controller |
+| `QueryResult` | Returns only the command output the client needs to read after a successful run |
+| `InputProcess` | Sends private data through standard input while retaining only diagnostic output |
+| `RunKubectl` | Runs one personal tool server command with optional JSON on standard input |
+| `SandboxState` | Describes the current Sandbox and any running Pod that belongs to it |
+| `KubernetesValue` | Represents any checked JSON value so every field is preserved when writing a retained resource back |
+| `KubernetesResource` | Represents a checked JSON resource object that keeps all original keys when writing back to Kubernetes |
+
 ## Reply parsing
 
+Cluster replies are parsed as checked JSON in [src/kubernetes-field.ts](src/kubernetes-field.ts) before fields are read or resources are written back.
+
+- `readResource(output)` expects one JSON resource object and rejects malformed JSON, primitives or lists where `kubectl` was expected to return a single resource.
+- `resourceItems(output)` parses a checked list reply and keeps each entry in order, including malformed identities that must prevent an unsafe match or stop, returning `undefined` when no list is present.
+- `isResource(value)` checks that a value from a validated reply is an object before reading fields or updating a template.
+- Checked resource objects keep all original keys, including opaque fields, so writing a retained resource back to Kubernetes preserves fields the client does not inspect.
 - `kubernetesField` returns `undefined` when an optional path is absent.
 - Malformed owner entries stay in place with no matching fields.
-- A missing owner list is read as empty and cannot prove ownership.
-- A missing condition list is read as empty and cannot prove readiness.
+- A missing or malformed owner list is read as empty and cannot prove ownership.
+- A missing or malformed condition list is read as empty and cannot prove readiness.
+
+## Private values
+
+Shared private constants live in [src/kubernetes-values.ts](src/kubernetes-values.ts):
+
+- `ResourceKind`: resource kind names matched against cluster replies before using their contents.
+- `SandboxMode`: Sandbox operating modes used when requesting a mode change or comparing with the observed setting.
+- `namespacePattern`: namespace format check applied consistently to command arguments and deletion paths.
+- `pollIntervalMs`: wait time (`100` ms) between successive checks while a claim starts or a tool server stops.
 
 ## Limitations
 

@@ -49,6 +49,7 @@ const files = [
   'libs/isolation/workloads/kubernetes/src/kubernetes.ts',
   'libs/isolation/workloads/kubernetes/src/kubernetes.types.ts',
   'libs/isolation/workloads/kubernetes/src/kubernetes-field.ts',
+  'libs/isolation/workloads/kubernetes/src/kubernetes-values.ts',
   'infra/package/backup-bytes.ts',
   'infra/package/event-backup.ts',
   'infra/package/event-restore.ts',

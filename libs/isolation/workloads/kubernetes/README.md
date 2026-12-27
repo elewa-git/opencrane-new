@@ -12,15 +12,19 @@ This package checks identity and ownership first. When the server connects to an
 
 ## Where it fits
 
-The [server](../../../../apps/server/src/computers/sandbox.ts) and [Ops](../../../../apps/ops/src/worker/sandbox.ts) import the computer client and run `kubectl` for each request. Ops also runs [each tool server command](../../../../apps/ops/src/worker/mcp-kubectl.ts). The [backup tools](../../../../infra/package/README.md) use the same ownership checks.
+The [server](../../../../apps/server/src/computers/sandbox.ts) and [Ops](../../../../apps/ops/src/worker/sandbox.ts) import the computer client and type-only definitions from `@opencrane/isolation-workloads-kubernetes/types`, and run `kubectl` for each request. Ops also runs [each tool server command](../../../../apps/ops/src/worker/mcp-kubectl.ts). The [backup tools](../../../../infra/package/README.md) use the same ownership checks.
 
 ```mermaid
 flowchart LR
   Server -.->|imports| Computer[Computer client]
+  Server -.->|imports| Types[Public types]
   Ops -.->|imports| Computer
   Ops -.->|imports| MCP[Tool server client]
-  Computer -.->|imports| Fields[Private field readers]
+  Ops -.->|imports| Types
+  Computer -.->|imports| Fields[Private JSON and field readers]
+  Computer -.->|imports| Values[Private values]
   MCP -.->|imports| Fields
+  MCP -.->|imports| Values
   Server -->|runs kubectl| Cluster[Kubernetes]
   Ops -->|runs kubectl| Cluster
 ```
@@ -53,7 +57,8 @@ flowchart TD
 ## What it is responsible for
 
 - Preparing command arguments, deadlines and cancellation signals for a named namespace.
-- Checking the replies that come back from the cluster.
+- Checking the JSON replies that come back from the cluster, refusing malformed resource replies and keeping malformed list entries in place so they cannot be skipped.
+- Retaining all original fields (including fields the client does not inspect) when writing a resource back to the cluster.
 - Proving who owns a Pod or home volume.
 
 Ops decides when a computer should run and when a tool server should stop.

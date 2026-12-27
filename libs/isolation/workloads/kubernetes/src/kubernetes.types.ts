@@ -2,6 +2,11 @@
 import type { ChildProcessByStdio } from 'node:child_process';
 import type { Readable, Writable } from 'node:stream';
 
+import type { SandboxMode } from './kubernetes-values.ts';
+
+/** Restrict mode changes to the settings the Sandbox controller accepts. */
+export type OperatingMode = typeof SandboxMode[keyof typeof SandboxMode];
+
 /** Return only the output that the client must read after a successful command. */
 export type QueryResult = {
   /** Read the resource or inventory that kubectl returned as text. */
