@@ -17,7 +17,7 @@ optional fields appear.
   internal details in a reply.
 - [File receipts](../../record/receipts/test/file-upload-receipt.test.ts) check the saved position and
   file id before the browser can confirm a save.
-- [Child review](child-review.test.ts) checks that the reply includes the
+- [Child review](../../conversations/children/test/child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes, grant states
   and the recipient choices shared with the model editor.

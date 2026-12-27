@@ -10,6 +10,7 @@ Identify saved changes in the transcript and command receipts.
 
 ## Main files
 
+[Side conversations](children/README.md) checks the review, start and retry of a request.
 [List requests](list/README.md) name recent and archived conversations and check search filters.
 [Chat list checks](main/README.md) describe each kind of conversation row.
 [Transcript names](transcript/README.md) identify changes the browser can display or use as receipts.
@@ -23,4 +24,6 @@ identifier and participant checks shared with replay.
 
 ## How to run or test it
 
-Run `nice -n 10 npm run typecheck -w @opencrane/protocol-conversations` from the root.
+Run `nice -n 10 npm run typecheck -w @opencrane/protocol-conversations` at the root
+and `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/conversations/children/test`
+for review and retry examples.

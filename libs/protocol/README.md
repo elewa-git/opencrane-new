@@ -15,8 +15,8 @@ The same rules on both sides give each reply a clear meaning.
 [chat list checks](conversations/main/README.md) and
 [composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
 [List sections](conversations/list/README.md) distinguish archived and recent conversations.
-[Transcript names](conversations/transcript/README.md) identify the saved changes
-Web uses to confirm commands or display a reply.
+[Transcript names](conversations/transcript/README.md) identify saved changes.
+[Side conversations](conversations/children/README.md) checks requests and reviewed choices.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 [Connection checks](connection/checks/README.md) cover socket greetings,
 error replies and requests to validate an event. The

@@ -17,6 +17,8 @@ and any request that still needs checking.
 ## How it connects
 
 The [page](../page.store.ts) supplies the selected conversation.
+[Protocol](../../../../../../libs/protocol/conversations/children/README.md) checks
+the reviewed audience, payer and allowance.
 [Chat requests](../requests/README.md) check what the server accepted.
 The [review dialog](../../../../src/app/features/conversations/direct/README.md)
 asks the member to confirm the audience.

@@ -15,6 +15,7 @@ Server has no address for the service that checks a new start.
 [Origin](origin.ts) checks access to both conversations before showing a link
 to the exact message that started the side chat.
 
+[Protocol](../../../../../protocol/conversations/children/README.md) checks incoming fields.
 [The request handler](child-requests.ts) checks that the requester wrote the message,
 that the selected people could see it and that the paying group matches the assistant.
 [Request types](child-requests.types.ts) connect each step to the event data it saves.

@@ -18,7 +18,7 @@ import {
   childStartInputSchema,
   childRequestStatusSchema,
   staleChildReviewSchema,
-} from '@opencrane/protocol/child-requests';
+} from '@opencrane/protocol-conversations-children';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';

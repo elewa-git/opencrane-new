@@ -17,7 +17,7 @@ import { createLogger } from '@opencrane/observability';
 import { childRequests } from '@opencrane/projections/child-requests';
 import { listConversations } from '@opencrane/projections/conversations';
 import { conversations } from '@opencrane/projections/conversations';
-import { childReviewResponseSchema } from '@opencrane/protocol/child-requests';
+import { childReviewResponseSchema } from '@opencrane/protocol-conversations-children';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { processConversation, assistantSnapshot } from '../../../../src/chat/turns/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';

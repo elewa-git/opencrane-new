@@ -1,5 +1,5 @@
 import { chatSubscribeSchema } from '@opencrane/protocol/chat';
-import { childReviewInputSchema } from '@opencrane/protocol/child-requests';
+import { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
 import { z } from 'zod';
 import { messageCommand } from '../workspace-message';
 

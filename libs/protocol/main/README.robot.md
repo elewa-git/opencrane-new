@@ -172,7 +172,6 @@ Choose a path under `@opencrane/protocol` from the message being checked.
   chat history and live changes. [`/chat-context`](src/chat-context.ts) checks subscriptions.
 - [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
   [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
-- [`/child-requests`](src/child-requests.ts) checks requests to start or review work.
 - [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
   Import profile and connection types from
   [`/personal-connections/types`](src/personal-connections.types.ts).
@@ -504,18 +503,8 @@ published entry fields before decrypting text for HTTP and sockets.
 
 ## Reviewed child requests
 
-`childReviewInputSchema`, `childStartInputSchema`, `childRetryInputSchema` and
-`childRequestStatusSchema` check
-the [child request API](../../../docs/api/group-chats.md#reviewed-child-requests).
-`ChildRequestState.Unconfirmed` sends only `{ "state": "unknown" }` if the
-requester cannot see a matching request. This gives no assurance that a lost
-request failed. Only a queued or failed reply identifies the request.
-The input defaults a missing allowance to 1,000 cents. The reply must include
-the reviewed amount. `childReviewResponseSchema` checks that amount, the
-source and assistant, audience, payer, signed review and expiry in milliseconds.
-On a 409, `staleChildReviewSchema` distinguishes changed access from other
-conflicts. Status and retry inputs are strict. Retry accepts only retryId and
-failureEventId.
+[Side conversation messages](../conversations/children/README.robot.md)
+check the audience, reviewed allowance, saved status and retry references.
 
 ## Child origin replies
 

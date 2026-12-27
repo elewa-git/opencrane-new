@@ -12,7 +12,7 @@ import {
   childRequestStatusSchema,
   childReviewResponseSchema,
   staleChildReviewSchema,
-} from '@opencrane/protocol/child-requests';
+} from '@opencrane/protocol-conversations-children';
 import { sessionAssistantListSchema } from '@opencrane/protocol-agents-shared';
 import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { currentMemberName } from '../../../presentation';

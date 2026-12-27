@@ -22,7 +22,7 @@ import type { Db } from '@opencrane/projections/db';
 import {
   childRequestStatusSchema,
   childReviewResponseSchema,
-} from '@opencrane/protocol/child-requests';
+} from '@opencrane/protocol-conversations-children';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

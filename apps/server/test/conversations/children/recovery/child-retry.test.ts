@@ -19,7 +19,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import {
   childRetryRequestedDataSchema,
 } from '@opencrane/events-conversations-children/request';
-import { childRequestStatusSchema } from '@opencrane/protocol/child-requests';
+import { childRequestStatusSchema } from '@opencrane/protocol-conversations-children';
 
 import {
   shortDuplicateWindowFixture, waitForDuplicateWindow,
