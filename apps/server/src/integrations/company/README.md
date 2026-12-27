@@ -29,7 +29,7 @@ The integration routes identify the administrator and organisation, then Tools c
 registration and saves the choice for later reads.
 
 The [integration routes](../routes.ts) provide the member and silo.
-[Tools](../../../../../libs/tools/accounts/src/company/README.md) checks the
+[Tools](../../../../../libs/tools/accounts/company/README.md) checks the
 registration and saves an event. Server uses the same history on the next
 read. These routes never send a credential to a tool.
 

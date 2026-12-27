@@ -247,7 +247,20 @@
         {
           "name": "Account selection",
           "paths": [
-            "libs/tools/accounts/src/"
+            "libs/tools/accounts/company/src/",
+            "libs/tools/accounts/main/src/",
+            "libs/tools/accounts/maintenance/src/",
+            "libs/tools/accounts/oauth/consent/src/",
+            "libs/tools/accounts/oauth/context/src/",
+            "libs/tools/accounts/oauth/identity/src/",
+            "libs/tools/accounts/oauth/provider/src/",
+            "libs/tools/accounts/oauth/renewal/src/",
+            "libs/tools/accounts/oauth/revocation/src/",
+            "libs/tools/accounts/oauth/settings/src/",
+            "libs/tools/accounts/oauth/start/src/",
+            "libs/tools/accounts/personal/src/",
+            "libs/tools/accounts/profiles/admin/src/",
+            "libs/tools/accounts/profiles/personal/src/"
           ]
         },
         {
@@ -646,7 +659,9 @@
         {
           "name": "Credential release",
           "paths": [
-            "libs/tools/accounts/src/release/"
+            "libs/tools/accounts/oauth/retention/src/",
+            "libs/tools/accounts/oauth/revocation/src/oauth-revoke-material.ts",
+            "libs/tools/accounts/oauth/settings/src/oauth-configuration-file.ts"
           ]
         }
       ],

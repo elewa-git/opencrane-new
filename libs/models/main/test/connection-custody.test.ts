@@ -2,8 +2,8 @@
 /* eslint max-lines: ["error", { max: 4658, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
-import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
+import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts-company/testing/preparation';
+import { changeCompanyOptIn } from '@opencrane/tools-accounts-company/opt-in';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import * as memberAuthority from '@opencrane/people/member-authority';
@@ -20,7 +20,7 @@ import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
+import { connectionCleanupHandler } from '@opencrane/tools-accounts-maintenance/cleanup';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
@@ -33,11 +33,11 @@ import type { Db, Query } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection } from '../src/bearer-connections.ts';
-import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
+import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts-maintenance/testing/reconciliation';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { z } from 'zod';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
-import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
+import { prepareOAuthAttempt } from '@opencrane/tools-accounts-oauth-consent/testing';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { runningScan } from '../../../../tests/fixtures/credentials/src/maintenance/scan.ts';
 import {
@@ -71,7 +71,7 @@ import {
   claimRefresh,
   sendRefresh,
   saveRefresh,
-} from '@opencrane/tools-accounts/testing/renewal';
+} from '@opencrane/tools-accounts-oauth-renewal/testing';
 
 const stage: ConnectionStage = {
   siloId: 'silo-a', userId: 'member-a', serverId: 'server-a', connectionId: 'install-a',
@@ -3146,7 +3146,7 @@ it.each([false, true])('refuses retired private reads while deletion waits, atte
 async function revokeOAuth(test: Awaited<ReturnType<typeof refreshFixture>>,
   input: typeof test.input = { ...test.input, changeRef: 'revoke-first' },
   actorId = test.session.userId, db = pgDb(storage.queue)) {
-  const { revokePersonalOAuth } = await import('@opencrane/tools-accounts/oauth/revoke');
+  const { revokePersonalOAuth } = await import('@opencrane/tools-accounts-oauth-revocation');
   return revokePersonalOAuth(events.store, consentBinding, actorId, input, db);
 }
 
@@ -3201,7 +3201,7 @@ async function cancelsClaimedOAuthRefresh() {
     }
     vi.spyOn(events.store, 'append').mockImplementation(race);
     expect(await revokeOAuth(test)).toMatchObject({ status: 'revoked' });
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     const input = { ...test.input, changeRef: 'revoke-first' };
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
@@ -3471,7 +3471,7 @@ it.each(['saved', 'verified'])(
 
 
 async function finishesProviderRevoke(removed: boolean) {
-  const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+  const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
   const test = await refreshFixture();
   try {
     await revokeOAuth(test);
@@ -3511,7 +3511,7 @@ async function revokesAccessOnlyAccount() {
   const test = await refreshFixture('no-refresh');
   try {
     await revokeOAuth(test);
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.custody, test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'completed' });
@@ -3529,7 +3529,7 @@ it('revokes an access-only OAuth account at the provider and retires its copies'
 async function recoversProviderRevoke(failure: string) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     await revokeOAuth(test);
     const lostProviderReply = failure.startsWith('provider reply');
     if (lostProviderReply) {
@@ -3599,7 +3599,7 @@ async function retiresAllOAuthGenerations(progress: string) {
     expect(test.tokenIsValid('result-canary')).toBe(true);
     test.input.changeRef = 'revoke-after-refresh';
     await revokeOAuth(test, test.input);
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'completed' });
@@ -3625,7 +3625,7 @@ it.each(['saved', 'verified'])(
 async function requiresSavedRevoke(change: string) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     if (change !== 'missing revoke') {
       await revokeOAuth(test);
     }
@@ -3652,7 +3652,7 @@ it.each(['missing revoke', 'wrong generation', 'wrong member', 'configuration'])
 async function scopesRevokeRetirement(damaged: boolean) {
   const test = await refreshFixture();
   try {
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     const copy = { ...stage, siloId: 'test', userId: test.session.userId,
       serverId: test.input.serverId, profileId: test.input.profileId };
     for (let index = 0; index < 26; index++) {
@@ -3693,7 +3693,7 @@ async function refusesUnresolvedRefreshRevoke() {
     expect(await sendRefresh(test, claim)).toEqual({ status: 'unknown' });
     test.input.changeRef = 'revoke-after-lost-refresh';
     await revokeOAuth(test, test.input);
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     async function finish() {
       return finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
         test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network);
@@ -3726,7 +3726,7 @@ async function refusesMissingUnexpiredAccess() {
     test.input.expectedGeneration = 2;
     test.input.changeRef = 'revoke-missing-old-access';
     await revokeOAuth(test);
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, pgDb(storage.queue), test.providerFixture.network))
       .toEqual({ status: 'unknown' });
@@ -3778,7 +3778,7 @@ async function expiresRetainedAccess(removed: boolean) {
       .toMatchObject({ status: 'scanned', deleted: 0 });
     expect(test.revocations).toHaveLength(0);
     expect(await history(events.store, test.subject, 'test')).toEqual(savedRows);
-    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts/testing/revoke');
+    const { finishPersonalOAuthRevoke } = await import('@opencrane/tools-accounts-oauth-revocation/testing/worker');
     expect(await finishPersonalOAuthRevoke(events.store, 'test', test.store.restart(), test.input,
       test.loader.loadConfiguration, db, test.providerFixture.network))
       .toEqual({ status: 'completed' });

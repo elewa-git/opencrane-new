@@ -4,10 +4,10 @@ import type { Binding } from '@opencrane/authz/client';
 import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 import type { Db } from '@opencrane/projections/db';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
-import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
-import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
 import type { PersonalOAuthRefreshOptions } from '@opencrane/tools-accounts/options';
-import { profileLock } from '@opencrane/tools-accounts/personal/setup';
+import { profileLock } from '@opencrane/tools-accounts-personal/setup';
 
 /** Keep personal credential refreshes on a separate database pool. */
 export async function personalDispatchOptions(database: Pick<Db, 'lock'>,

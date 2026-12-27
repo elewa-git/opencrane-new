@@ -9,10 +9,10 @@ import { connectionProfiles } from '@opencrane/projections-connections-profiles'
 import type { Db } from '@opencrane/projections/db';
 import { myToolsSchema } from '@opencrane/protocol-tools-personal';
 import * as stages from '@opencrane/secrets/connection-stage-lock';
-import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
-import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
-import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
-import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts-profiles-personal/profile';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
+import { renewalStore } from '@opencrane/tools-accounts-personal/setup';
+import { revokePersonalOAuth } from '@opencrane/tools-accounts-oauth-revocation';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   readConnectionSelection,

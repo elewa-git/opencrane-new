@@ -16,7 +16,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { companySelectionFacts } from '@opencrane/models/company-selection';
-import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 
 import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { holdFixtureClock } from '../../../../ops/test/support/routine-clock.ts';

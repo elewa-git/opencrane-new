@@ -8,7 +8,7 @@ import * as nats from '@opencrane/event-store/nats-connection';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { gatewayConfigurationEvent, gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import * as handlers from '@opencrane/handlers/queue';
-import * as models from '@opencrane/tools-accounts/scan';
+import * as models from '@opencrane/tools-accounts-maintenance/scan';
 
 import { WorkerFault, WorkerSignal } from './worker-controls.ts';
 
@@ -40,7 +40,7 @@ async function failedScan(): Promise<void>
 
 if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Scan) {
   const modelExports = { ...models, scanConnections: failedScan };
-  mock.module('@opencrane/tools-accounts/scan', { namedExports: modelExports });
+  mock.module('@opencrane/tools-accounts-maintenance/scan', { namedExports: modelExports });
 }
 
 /** Report handler shutdown after the real runtime has stopped. */

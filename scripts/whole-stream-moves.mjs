@@ -231,7 +231,7 @@ const oldOptIn = 'libs/models/src/company-opt-in.ts';
 const mainOptIn = 'libs/models/main/src/company-opt-in.ts';
 const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
 const optInManifest = 'libs/models/main/package.json';
-const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
+const optInCommand = 'libs/tools/accounts/company/src/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

@@ -1,0 +1,35 @@
+{
+  "name": "@opencrane/tools-accounts-profiles-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check saved account records for profile lists, administrator review and disable receipts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/admin-profile.ts",
+    "./disable": "./src/connection-admin-disable-change-read.ts",
+    "./list": "./src/profile-list.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-connections-profiles": "0.1.0",
+    "@opencrane/projections-pagination": "0.1.0",
+    "@opencrane/protocol-tools-personal": "0.1.0",
+    "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-profiles": "0.1.0",
+    "@opencrane/tools-credentials-registration": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -12,7 +12,7 @@ access and reading the current revision. Never log the secret or token.
 
 The [conversation reader](../../../apps/server/src/chat/lists/conversation-list.ts)
 binds the member's search, section and page size to the authorised list and
-welcome revision. [Profiles](../../tools/accounts/src/profile-list.ts) bind
+welcome revision. [Profiles](../../tools/accounts/profiles/admin/src/profile-list.ts) bind
 the service, status, page size and latest position to that member's list.
 [Routine lists](../../../apps/server/src/routines/reads/routine-list.ts)
 bind the view, page size and latest position to the member.

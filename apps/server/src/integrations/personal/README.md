@@ -40,7 +40,7 @@ member's saved list without granting access to a newly connected account.
 The [verification agent](../../../../../libs/agents/personal/verification/README.md)
 can request only the approved identity check through Agent Gateway.
 A failed check leaves the existing key active. The event contains a reference to the key.
-The [key route’s interface](../../../../../libs/tools/accounts/src/options.types.ts)
+The [key route’s interface](../../../../../libs/tools/accounts/main/src/options.types.ts)
 lets it stage the submitted key. It has no operation to retrieve a saved key.
 [Tool accounts](../../../../../libs/tools/accounts/README.md) handle OAuth consent
 and completion. [Profile routes](../profiles/README.md) handle disconnection.

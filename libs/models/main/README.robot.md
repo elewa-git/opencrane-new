@@ -1217,9 +1217,9 @@ checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
 The shared checks cannot start a session or read a saved token.
 
-[Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
+[Tools](../../tools/accounts/oauth/retention/src/oauth-access-expiry.ts)
 uses the saved generation and expiry to identify a private access copy.
-[Connection maintenance](../../tools/accounts/src/connection-reconciliation.ts)
+[Connection maintenance](../../tools/accounts/maintenance/src/connection-reconciliation.ts)
 checks and removes expired copies.
 
 ### Account commands

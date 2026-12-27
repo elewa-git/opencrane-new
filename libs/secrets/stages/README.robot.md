@@ -41,5 +41,5 @@ grants no permission by itself.
 
 Run the [connection tests](../../models/main/test/connection-custody.test.ts)
 for retries, damaged metadata, version changes and removal. The
-[refresh tests](../../tools/accounts/test/renewal/refresh.test.ts) exercise
+[refresh tests](../../tools/accounts/oauth/renewal/test/refresh.test.ts) exercise
 rotation after an interrupted exchange. Both use disposable services.

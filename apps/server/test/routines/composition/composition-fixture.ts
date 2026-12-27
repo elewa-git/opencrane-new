@@ -22,10 +22,10 @@ import { openfga } from '@opencrane/authz/testing';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 import {
   startOAuthConfigurationChange, finishOAuthConfigurationChange,
-} from '@opencrane/tools-accounts/oauth/configuration';
+} from '@opencrane/tools-accounts-oauth-settings/change';
 
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';

@@ -80,7 +80,7 @@ profile at once. The caller records business changes in NATS JetStream.
    checks the member's access and asks Secrets to store a private copy.
    [The connection command](../../models/main/src/bearer-connections.ts) records which
    version is active. A stored copy alone grants no access.
-2. **The member disconnects.** A [cleanup job](../../tools/accounts/src/connection-cleanup.ts)
+2. **The member disconnects.** A [cleanup job](../../tools/accounts/maintenance/src/connection-cleanup.ts)
    checks the saved revocation and requests removal of the old copy. If Kubernetes
    still returns that object, removal remains unconfirmed.
 

@@ -3,16 +3,16 @@
 import assert from 'node:assert/strict';
 import { it, onTestFinished, vi } from 'vitest';
 
-import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
-import { scanConnections } from '@opencrane/tools-accounts/scan';
+import { connectionCleanupHandler } from '@opencrane/tools-accounts-maintenance/cleanup';
+import { scanConnections } from '@opencrane/tools-accounts-maintenance/scan';
 
 import { reactionWorker } from './reaction-worker.ts';
 
 /** Restore production imports when the dispatcher has finished. */
 function restoreModules()
 {
-  vi.doUnmock('@opencrane/tools-accounts/cleanup');
-  vi.doUnmock('@opencrane/tools-accounts/scan');
+  vi.doUnmock('@opencrane/tools-accounts-maintenance/cleanup');
+  vi.doUnmock('@opencrane/tools-accounts-maintenance/scan');
 }
 
 /** Keep account material out of both jobs. Only the scheduled scan can list private copies. */
@@ -30,8 +30,8 @@ async function limitedMaintenance()
   {
     return { scanConnections: scan };
   }
-  vi.doMock('@opencrane/tools-accounts/cleanup', cleanupModule);
-  vi.doMock('@opencrane/tools-accounts/scan', scanModule);
+  vi.doMock('@opencrane/tools-accounts-maintenance/cleanup', cleanupModule);
+  vi.doMock('@opencrane/tools-accounts-maintenance/scan', scanModule);
   onTestFinished(restoreModules);
 
   const setup = await reactionWorker();

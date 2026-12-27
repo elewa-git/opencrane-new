@@ -32,7 +32,7 @@ the recorded behaviour to judge sign-in, renewal, revocation and cleanup.
 
 The [event store fixture](../../../../libs/event-store/main/test/testing.ts) sets a
 short duplicate window only on a new, empty test broker.
-The [account tests](../../../../libs/tools/accounts/test/renewal/README.md) and
+The [account tests](../../../../libs/tools/accounts/oauth/renewal/test/README.md) and
 [credential tests](../../../../libs/models/main/test/connection-custody.test.ts)
 each register their own setup and cleanup hooks. They use the same local
 [HTTPS fixture](../../../../libs/models/main/test/support/remote-mcp.ts).

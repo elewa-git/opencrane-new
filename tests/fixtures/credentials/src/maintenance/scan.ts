@@ -1,7 +1,7 @@
 /** @file Observe account maintenance across page boundaries, interruptions and restarts. */
 import { expect } from 'vitest';
 
-import { scanConnections } from '@opencrane/tools-accounts/scan';
+import { scanConnections } from '@opencrane/tools-accounts-maintenance/scan';
 
 import { events } from '../runtime.ts';
 import type { ScanInput, ScanRecord } from './scan.types.ts';

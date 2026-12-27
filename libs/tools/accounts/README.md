@@ -9,13 +9,13 @@ Member connects a service → **Check and renew the saved account** → Check pe
 ## What this is
 
 A member might connect a calendar and a document service to the same assistant. If the
-calendar sign-in expires, the documents can still be available for that turn. This package
-saves accounts, shows their status and renews sign-ins when they are due.
+calendar sign-in expires, the documents can still be available for that turn. These packages
+save accounts, show their status and renew sign-ins when they are due.
 
 ## Where it fits
 
-Server asks this package to prepare accounts before a chat turn, then checks permission
-separately for each tool that remains.
+Server asks the [main package](main/README.md) to prepare accounts before a chat turn, then
+checks permission separately for each tool that remains.
 
 ```mermaid
 flowchart LR
@@ -52,14 +52,14 @@ flowchart TD
 <summary>Technical details</summary>
 
 The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
-asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
+asks the [account helper](main/src/prepare-oauth-tool-servers.ts) to prepare a turn.
 [Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
-[Account setup](../account-setup/README.md) prepares [renewal](src/oauth/oauth-refresh-runtime.ts) for chat.
+[Account setup](../account-setup/README.md) prepares [renewal](personal/src/oauth-refresh-runtime.ts) for chat.
 [Agent Gateway](../../../apps/agent-gateway/src/credentials/personal-dispatch.ts) prepares it for tool calls.
 The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
-checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
-[records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
+checks the browser session. Tools defines the [saved consent fields](oauth/context/src/personal-oauth-handoff.validator.ts),
+[records the request](oauth/consent/src/personal-oauth-actions.ts), checks the service’s
 reply and verifies the identity. Registration checks identify the [endpoint](../credentials/registration/src/server.ts)
 while [Tool credentials](../credentials/oauth/src/oauth-refresh-fold.ts) checks token renewal.
 [Isolation](../../isolation/network/https/src/remote-https.ts) sends the HTTPS request to
@@ -86,21 +86,21 @@ confirms the saved company credential.
 
 ## What it is responsible for
 
-- Record the sign-in request before returning a link to the member.
-- Confirm the identity returned by the service before saving a connected account.
-- Record when a tool’s sign-in settings are changing and when the new settings are ready.
-- Show members their own profiles, including the selected account.
-- Tell a member when an eligible tool needs sign-in, setup or consent.
-- Check current admin access before returning another member’s profile status.
-- Recover an original save, selection or admin block without repeating the change.
+- [Record the sign-in request](oauth/consent/README.md) before returning a link to the member.
+- [Confirm the identity](oauth/identity/README.md) returned by the service before saving a connected account.
+- Record when a tool’s [sign-in settings](oauth/settings/README.md) are changing and when the new settings are ready.
+- Show members [their own profiles](profiles/personal/README.md), including the selected account.
+- Tell a member when an eligible tool [needs sign-in, setup or consent](personal/README.md).
+- Check [current admin access](profiles/admin/README.md) before returning another member’s profile status.
+- Recover an original [save or selection](profiles/personal/README.md) or an [admin block](profiles/admin/README.md) without repeating the change.
 - Check whether a service supports sign-in with an account or a key.
-- Read the current sign-in settings for each service.
-- Record an admin’s decision to allow or stop company accounts for a service.
-- Verify a saved company profile before a routine uses it.
-- Renew a personal account when due and record a member’s request to disconnect it.
-- Keep the current key safe when removing an earlier one.
-- Preserve the order of the services that remain available.
-- Report a failed renewal and leave that service out of the result.
+- Read the [current sign-in settings](oauth/settings/README.md) for each service.
+- Record an admin’s decision to [allow or stop company accounts](company/README.md) for a service.
+- [Verify a saved company profile](company/README.md) before a routine uses it.
+- [Renew a personal account](oauth/renewal/README.md) when due and record a member’s request to [disconnect it](oauth/revocation/README.md).
+- Keep the current key safe when [removing an earlier one](maintenance/README.md).
+- [Preserve the order](main/README.md) of the services that remain available.
+- Report a failed renewal and [leave that service out](main/README.md) of the result.
 
 ## Processes it handles
 
@@ -146,18 +146,19 @@ admin before saving it. Reinstalling the service requires a fresh choice.
 **A company credential is missing.** The routine check refuses the saved profile
 when it no longer matches the credential. It makes no request to the provider.
 
-**A member replaces a key.** The [cleanup job](src/connection-cleanup.ts)
+**A member replaces a key.** The [cleanup job](maintenance/src/connection-cleanup.ts)
 checks the saved change under the profile lock. It keeps any key that could
 still be in use. Only the scheduled scan can list private copies.
 
 ## How to run or test it
 
 Run from the repository root with the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
+The first command checks the main package. Use another package’s workspace name to check that package.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
 nice -n 10 npx vitest run --maxWorkers=1 bridge-turn-tools.test.ts connection-profile-read.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 connection-custody.test.ts libs/tools/accounts/test/renewal
+nice -n 10 npx vitest run --maxWorkers=1 connection-custody.test.ts libs/tools/accounts
 ```
 
 The bridge supplies a renewal function and checks which services remain available.
@@ -179,6 +180,8 @@ export function prepareForChat(memberId: string, renew: RenewAccount)
 - [Tools and accounts](../README.md) explains how the packages fit together.
 - [Key tests](../../../apps/server/test/connections/credentials/personal-key-turn.test.ts) cover a revoked grant during a save.
 - [Personal profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts) cover paging and removal.
-- [Source guide](src/README.md) links the bridge and renewal operation.
-- [Renewal rules](README.robot.md) explain ordering and errors.
+- [Main package](main/README.md) covers startup options and preparing tool servers.
+- [Sign-in packages](oauth/README.md) include [starting sign-in](oauth/start/README.md), [provider requests](oauth/provider/README.md), [sign-in context](oauth/context/README.md) and [retained access](oauth/retention/README.md).
+- [Profile packages](profiles/README.md) cover member and admin access to profiles.
+- [Technical guide](README.robot.md) gives the detailed contracts for every package, including renewal ordering and errors.
 - [Secrets](../../secrets/README.md) explains who holds credentials.

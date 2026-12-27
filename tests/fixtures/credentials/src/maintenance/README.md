@@ -27,7 +27,7 @@ Credential tests run the account scan through these controls and read the page c
 order they were completed.
 
 The [credential tests](../../../../../libs/models/main/test/connection-custody.test.ts)
-start the [account scan](../../../../../libs/tools/accounts/src/connection-scan.ts).
+start the [account scan](../../../../../libs/tools/accounts/maintenance/src/connection-scan.ts).
 They can reopen [storage](../custody.ts) without losing the private journal.
 
 ## How to run or test it

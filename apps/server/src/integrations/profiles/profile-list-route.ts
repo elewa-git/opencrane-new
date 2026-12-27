@@ -7,7 +7,7 @@ import { ListChanged } from '@opencrane/projections-pagination';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
+import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts-profiles-admin/list';
 
 import { sendIntegrationFailure } from '../integration-failure.ts';
 import { hasGetBody, profileSession } from './profile-request.ts';

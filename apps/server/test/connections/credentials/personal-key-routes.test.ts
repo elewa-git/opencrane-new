@@ -9,7 +9,7 @@ import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol-tools-personal';
-import * as connectionMethods from '@opencrane/tools-accounts/personal/setup';
+import * as connectionMethods from '@opencrane/tools-accounts-personal/setup';
 
 import * as keyRoutes from '../../../src/integrations/personal/personal-key-routes.ts';
 import * as needsRoutes from '../../../src/integrations/access/personal-needs-route.ts';

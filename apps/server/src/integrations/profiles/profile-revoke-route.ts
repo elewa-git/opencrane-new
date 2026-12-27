@@ -7,9 +7,9 @@ import { ProfileControl } from '@opencrane/events-connections/profiles';
 import { changePersonalConnection } from '@opencrane/models/bearer-connections';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
+import { revokePersonalOAuth } from '@opencrane/tools-accounts-oauth-revocation';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts-profiles-personal/profile';
 
 import { integrationFailureSchema, sendIntegrationFailure }
   from '../integration-failure.ts';

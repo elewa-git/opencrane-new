@@ -1,7 +1,7 @@
 /** @file Start one Ops worker and drain its active jobs before disconnecting from storage. */
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
-import { scanConnections } from '@opencrane/tools-accounts/scan';
-import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
+import { scanConnections } from '@opencrane/tools-accounts-maintenance/scan';
+import { connectionCleanupHandler } from '@opencrane/tools-accounts-maintenance/cleanup';
 import { budgets } from '@opencrane/budgets-accounting';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';

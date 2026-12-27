@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { ProfileControl } from '@opencrane/events-connections/profiles';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz/members';
-import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts-profiles-personal/selection';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections-database/postgres';

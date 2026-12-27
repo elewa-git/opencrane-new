@@ -5,7 +5,7 @@ import type {
   AccountRouteOptions, GroupOptions, PersonalKeyOptions, PersonalOAuthDependencies,
   PersonalOAuthOptions,
 } from '@opencrane/tools-accounts/options';
-import { connectionServices, profileLock } from '@opencrane/tools-accounts/personal/setup';
+import { connectionServices, profileLock } from '@opencrane/tools-accounts-personal/setup';
 import type { PersonalKeyDependencies } from '@opencrane/tools-credentials-personal/save.types';
 
 /** Keep the store as the receiver of stage without giving the key form a read operation. */

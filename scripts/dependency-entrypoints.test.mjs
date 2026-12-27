@@ -473,32 +473,32 @@ it.each([
   ['web-only-uses-browser-contracts', 'apps/web/src/main.ts', 'libs/protocol/src/index.ts'],
 ])('%s also rejects model and future backend imports', checksLibraryBoundary);
 
-const accountSource = 'libs/tools/accounts/src/';
+const accountSource = 'libs/tools/accounts/';
 const accountCases = [
   {
     rule: 'account-hint-only-in-needs-and-proof',
-    target: accountSource + 'personal-connection-hint.ts',
+    target: accountSource + 'personal/src/personal-connection-hint.ts',
     allowed: [
-      accountSource + 'personal-connection-needs.ts',
+      accountSource + 'personal/src/personal-connection-needs.ts',
       'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
     ],
   },
   {
     rule: 'company-oauth-only-in-custody-tests',
-    target: accountSource + 'company/company-oauth.ts',
+    target: accountSource + 'company/src/company-oauth.ts',
     allowed: ['libs/models/main/test/connection-custody.test.ts'],
   },
   {
     rule: 'provider-revocation-only-in-custody-tests',
-    target: accountSource + 'oauth/oauth-revoke-worker.ts',
+    target: accountSource + 'oauth/revocation/src/oauth-revoke-worker.ts',
     allowed: ['libs/models/main/test/connection-custody.test.ts'],
   },
   {
     rule: 'account-maintenance-only-in-cleanup-and-proof',
-    target: accountSource + 'connection-reconciliation.ts',
+    target: accountSource + 'maintenance/src/connection-reconciliation.ts',
     allowed: [
-      accountSource + 'connection-cleanup.ts',
-      accountSource + 'connection-scan.ts',
+      accountSource + 'maintenance/src/connection-cleanup.ts',
+      accountSource + 'maintenance/src/connection-scan.ts',
       'libs/models/main/test/connection-custody.test.ts',
       'libs/models/main/test/bearer-connections.test.ts',
     ],
@@ -535,8 +535,32 @@ function restrictAccountImports(example)
   expect(worker).toBe(false);
   const otherTest = allowed.test('apps/server/test/another.test.ts');
   expect(otherTest).toBe(false);
-  const account = allowed.test(accountSource + 'profile-list.ts');
+  const account = allowed.test(accountSource + 'profiles/admin/src/profile-list.ts');
   expect(account).toBe(false);
 }
 
 it.each(accountCases)('limits direct imports of $target', restrictAccountImports);
+
+/** Confirm that a public package path still cannot expose a private provider request. */
+function checkAccountSteps()
+{
+  function findsRule(candidate)
+  {
+    return candidate.name === 'oauth-steps-only-in-tool-accounts';
+  }
+  const rule = configuration.forbidden.find(findsRule);
+  const testRule = applicationTests.forbidden.find(findsRule);
+  expect(rule?.severity).toBe('error');
+  expect(testRule).toEqual(rule);
+  const target = new RegExp(rule.to.path);
+  const caller = new RegExp(rule.from.pathNot);
+  expect(target.test(accountSource + 'oauth/provider/src/oauth-exchange.ts')).toBe(true);
+  expect(target.test(accountSource + 'oauth/retention/src/oauth-retained-access.ts')).toBe(true);
+  expect(target.test(accountSource + 'oauth/consent/src/personal-oauth-actions.ts')).toBe(false);
+  expect(caller.test(accountSource + 'oauth/renewal/src/oauth-refresh-worker.ts')).toBe(true);
+  expect(caller.test('apps/server/src/main.ts')).toBe(false);
+  expect(caller.test('libs/tools/account-setup/src/open.ts')).toBe(false);
+  expect(caller.test('apps/server/test/oauth.test.ts')).toBe(false);
+}
+
+it('keeps provider requests and retained credentials inside tool accounts', checkAccountSteps);

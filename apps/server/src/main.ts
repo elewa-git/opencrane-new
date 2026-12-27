@@ -5,9 +5,9 @@ import {
 } from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 import { openAccountSetup } from '@opencrane/tools-account-setup/open';
 import type { RenewalSettings } from '@opencrane/tools-account-setup/open.types';
-import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';
 import type { AccountRouteOptions } from '@opencrane/tools-accounts/options';
-import { renewalStore } from '@opencrane/tools-accounts/personal/setup';
+import { renewalStore } from '@opencrane/tools-accounts-personal/setup';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';

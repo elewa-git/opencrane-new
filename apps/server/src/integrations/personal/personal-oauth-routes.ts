@@ -12,10 +12,10 @@ import {
   personalOAuthConsentCommandSchema as startSchema, PersonalOAuthOutcome,
 } from '@opencrane/protocol-tools-personal';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
-  from '@opencrane/tools-accounts/oauth/actions';
-import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
+  from '@opencrane/tools-accounts-oauth-consent';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts-oauth-settings/callback';
 import type { PersonalOAuthContext, PersonalOAuthCallback }
-  from '@opencrane/tools-accounts/oauth/context';
+  from '@opencrane/tools-accounts-oauth-context/types';
 import type { GroupOptions, PersonalOAuthOptions } from '@opencrane/tools-accounts/options';
 
 import { accountReaders } from '../../runtime/account-settings.ts';

@@ -22,8 +22,8 @@ import {
 import type { MyTool } from '@opencrane/protocol-tools-personal/types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
-  from '@opencrane/tools-accounts/personal/setup';
-import { readOwnConnectionServers } from '@opencrane/tools-accounts/profile-list';
+  from '@opencrane/tools-accounts-personal/setup';
+import { readOwnConnectionServers } from '@opencrane/tools-accounts-profiles-admin/list';
 
 import { integrationFailureSchema } from '../integration-failure.ts';
 import {

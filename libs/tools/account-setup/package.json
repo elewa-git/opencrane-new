@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@opencrane/secrets": "0.1.0",
-    "@opencrane/tools-accounts": "0.1.0"
+    "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-accounts-personal": "0.1.0"
   },
   "devDependencies": {
     "@opencrane/event-store": "0.1.0"

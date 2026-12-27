@@ -178,7 +178,7 @@ function toolPackages()
   library('tools/credentials/profiles', '@opencrane/tools-credentials-profiles', profiles);
   write('libs/tools/credentials/profiles/src/account.ts', 'export type Value = string;');
   write('libs/tools/credentials/profiles/src/append.ts', "import '@opencrane/people';");
-  library('tools/accounts', '@opencrane/tools-accounts');
+  library('tools/accounts/main', '@opencrane/tools-accounts');
   library('tools/credentials/oauth', '@opencrane/tools-credentials-oauth');
   const history = { './personal': './src/personal.ts' };
   library('tools/credentials/history', '@opencrane/tools-credentials-history', history);
@@ -215,14 +215,14 @@ function allowsToolChecks()
   toolPackages();
   write('libs/models/main/src/release.ts', "import '@opencrane/tools-credentials-consent';");
   write('libs/models/main/src/save.ts', "import '@opencrane/tools-credentials-profiles/append';");
-  write('libs/tools/accounts/src/read.ts', "import '@opencrane/tools-credentials-profiles/account';");
+  write('libs/tools/accounts/main/src/read.ts', "import '@opencrane/tools-credentials-profiles/account';");
   write('libs/models/main/src/oauth.ts', "import '@opencrane/tools-credentials-oauth';");
   const historyChecks = "import '@opencrane/tools-credentials-profiles/account';\n" +
     "import '@opencrane/tools-credentials-oauth';";
   write('libs/tools/credentials/history/src/personal.ts', historyChecks);
   const readHistory = "import '@opencrane/tools-credentials-history/personal';";
   write('libs/models/main/src/fold.ts', readHistory);
-  write('libs/tools/accounts/src/fold.ts', readHistory);
+  write('libs/tools/accounts/main/src/fold.ts', readHistory);
   const reviewChoices = "import '@opencrane/tools-review/choices';";
   write('libs/tools/credentials/registration/src/server.ts', reviewChoices);
   write('libs/tools/credentials/registration/src/identity.ts', reviewChoices);
@@ -230,7 +230,7 @@ function allowsToolChecks()
   write('libs/tools/credentials/selection/src/oauth.ts', historyChecks + reviewChoices);
   const personal = "import '@opencrane/tools-credentials-selection/personal';";
   write('libs/models/main/src/select.ts', personal);
-  write('libs/tools/accounts/src/select.ts', personal);
+  write('libs/tools/accounts/main/src/select.ts', personal);
   const profileServer = "import '@opencrane/tools-credentials-registration/server';";
   const identity = "import '@opencrane/tools-credentials-registration/identity';";
   write('libs/models/main/src/server.ts', profileServer);
@@ -238,7 +238,7 @@ function allowsToolChecks()
   write('libs/tools/credentials/release/src/decision.ts', profileServer + readHistory);
   const checkRelease = "import '@opencrane/tools-credentials-release/decision';";
   write('libs/models/main/src/credentials.ts', checkRelease);
-  write('libs/tools/accounts/src/server.ts', profileServer);
+  write('libs/tools/accounts/main/src/server.ts', profileServer);
   write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
   write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");

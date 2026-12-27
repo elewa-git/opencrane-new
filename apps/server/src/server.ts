@@ -1,7 +1,7 @@
 /** @file Assemble the public Fastify routes and manage the lifetime of their services. */
 
 import { refuseRestoredWrite } from '@opencrane/admin-requests/restore';
-import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts-oauth-settings/callback';
 import type { OnboardingOptions } from './onboarding/options.types.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routines/reads/routine-routes.ts';

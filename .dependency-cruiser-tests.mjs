@@ -12,6 +12,7 @@ function _checksRestrictedOperations(rule)
     rule.name === 'image-walk-only-in-worker-and-proof' ||
     rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||
     rule.name === 'hosted-image-writer-only-in-scanner' ||
+    rule.name === 'oauth-steps-only-in-tool-accounts' ||
     rule.name === 'account-hint-only-in-needs-and-proof' ||
     rule.name === 'company-oauth-only-in-custody-tests' ||
     rule.name === 'provider-revocation-only-in-custody-tests' ||

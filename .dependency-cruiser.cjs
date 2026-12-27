@@ -144,27 +144,50 @@ const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-an
     'infra/package/pilot-storage.ts',
   ]);
 
+// Splitting account work across packages must keep private OAuth steps inside Tools accounts.
+const accountSteps = [
+  'identity/src/oauth-identity.ts',
+  'provider/src/oauth-exchange.ts',
+  'provider/src/oauth-redirect.ts',
+  'renewal/src/oauth-refresh-save.ts',
+  'renewal/src/oauth-refresh-worker.ts',
+  'renewal/src/oauth-refresh.ts',
+  'retention/src/oauth-access-expiry.ts',
+  'retention/src/oauth-retained-access.ts',
+  'start/src/oauth-attempt.ts',
+  'start/src/oauth-callback.ts',
+  'start/src/oauth-failure.ts',
+  'start/src/oauth-start.ts',
+];
+const accountTargets = accountSteps.map(literal);
+const accountOperations = {
+  name: 'oauth-steps-only-in-tool-accounts',
+  severity: 'error',
+  from: { pathNot: '^libs/tools/accounts/' },
+  to: { path: '^libs/tools/accounts/oauth/(' + accountTargets.join('|') + ')$' },
+};
+
 // Keep private test operations with their existing callers when using direct package paths.
 const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
-  'libs/tools/accounts/src/personal-connection-hint.ts', [
-    'libs/tools/accounts/src/personal-connection-needs.ts',
+  'libs/tools/accounts/personal/src/personal-connection-hint.ts', [
+    'libs/tools/accounts/personal/src/personal-connection-needs.ts',
     'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
   ]);
 
 const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
-  'libs/tools/accounts/src/company/company-oauth.ts', [
+  'libs/tools/accounts/company/src/company-oauth.ts', [
     'libs/models/main/test/connection-custody.test.ts',
   ]);
 
 const providerRevocation = _restrictedEntry('provider-revocation-only-in-custody-tests',
-  'libs/tools/accounts/src/oauth/oauth-revoke-worker.ts', [
+  'libs/tools/accounts/oauth/revocation/src/oauth-revoke-worker.ts', [
     'libs/models/main/test/connection-custody.test.ts',
   ]);
 
 const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
-  'libs/tools/accounts/src/connection-reconciliation.ts', [
-    'libs/tools/accounts/src/connection-cleanup.ts',
-    'libs/tools/accounts/src/connection-scan.ts',
+  'libs/tools/accounts/maintenance/src/connection-reconciliation.ts', [
+    'libs/tools/accounts/maintenance/src/connection-cleanup.ts',
+    'libs/tools/accounts/maintenance/src/connection-scan.ts',
     'libs/models/main/test/connection-custody.test.ts',
     'libs/models/main/test/bearer-connections.test.ts',
   ]);
@@ -423,6 +446,7 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 module.exports = {
   forbidden: [
     storageLease,
+    accountOperations,
     accountHint,
     companyPreparation,
     providerRevocation,

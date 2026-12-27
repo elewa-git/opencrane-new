@@ -7,8 +7,8 @@ import { cookieValues, serializeCookie } from '@opencrane/auth-cookies';
 import { readSessionCookie } from '@opencrane/auth/session';
 import { sha256Hex } from '@opencrane/events-digest';
 import { personalOAuthHandoffSeconds } from '@opencrane/protocol-tools-personal';
-import type { PersonalOAuthHandoff } from '@opencrane/tools-accounts/oauth/context';
-import { handoffSchema } from '@opencrane/tools-accounts/oauth/handoff';
+import type { PersonalOAuthHandoff } from '@opencrane/tools-accounts-oauth-context/types';
+import { handoffSchema } from '@opencrane/tools-accounts-oauth-context/handoff';
 
 const secureProtocol = 'https:';
 const cookiePath = '/api/my/tools';

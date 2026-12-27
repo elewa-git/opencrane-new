@@ -18,7 +18,7 @@ import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody
 import {
   startPersonalOAuth,
   claimPersonalOAuthCallback,
-} from '@opencrane/tools-accounts/testing/consent';
+} from '@opencrane/tools-accounts-oauth-consent/testing';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { fixture, keyring } from './custody.ts';
 import { nextCandidate, events, consentBinding, storage } from './runtime.ts';

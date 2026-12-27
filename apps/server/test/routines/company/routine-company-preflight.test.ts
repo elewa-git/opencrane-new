@@ -17,9 +17,9 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
-  from '@opencrane/tools-accounts/oauth/configuration';
+  from '@opencrane/tools-accounts-oauth-settings/change';
 import * as toolPolicy from '@opencrane/tools-review/choices';
 
 import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';

@@ -6786,7 +6786,7 @@ Server and Models use `providerSecrets` from `@opencrane/secrets-files` for prov
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
 [Server startup](src/main.ts) [binds the store methods](src/runtime/account-settings.ts)
 to their original receivers before building the HTTP service. `memberReads` carries the
-[availability checks](../../libs/tools/accounts/src/personal-connection-setup.ts) for
+[availability checks](../../libs/tools/accounts/personal/src/personal-connection-setup.ts) for
 each form without either credential store. `personalKeySettings` supplies verification,
 `stage` and the profile lock. `personalOAuthSettings` supplies the private attempt methods
 for sign-in. When a form is unavailable, its route still checks membership if installed.
@@ -6804,15 +6804,15 @@ with only the original clock, `head`, `readStream` and `append` from the
 event store. The budget writer stays with the lease owner. When configured, dispatch gets a bound
 `readAccessMaterial` operation and the profile lock.
 It passes the settings reader and the
-[renewal callback](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)
+[renewal callback](../../libs/tools/accounts/personal/src/oauth-refresh-runtime.ts)
 separately. Dispatch cannot stage, replace or retire credentials through that reader.
 [Server](src/integrations/personal/personal-oauth-context.ts) reads the consent cookie
-with the [Tools validator](../../libs/tools/accounts/src/oauth/personal-oauth-handoff.validator.ts)
+with the [Tools validator](../../libs/tools/accounts/oauth/context/src/personal-oauth-handoff.validator.ts)
 and checks the current session before accepting the saved attempt.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
 and completion routes. [Server](src/integrations/personal/personal-oauth-routes.ts)
 checks the session and request, sets the redirect and asks
-[Tools](../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts)
+[Tools](../../libs/tools/accounts/oauth/consent/src/personal-oauth-actions.ts)
 to record the request, validate the reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those
 routes when configured. A missing account service or incomplete OAuth setup
 prevents a new connection. My tools marks the row `unavailable` with
@@ -6820,7 +6820,7 @@ prevents a new connection. My tools marks the row `unavailable` with
 profiles remain accessible for revocation. When setup is available, My tools
 returns `connected: true` for their current verified choice. An unavailable previous
 OAuth choice returns `reconnect: true`. The server and models process call
-[personalOAuthRefresh](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts)
+[personalOAuthRefresh](../../libs/tools/accounts/personal/src/oauth-refresh-runtime.ts)
 before turn preparation and tool authorisation, outside the
 short access check. Status reads never refresh. Consent records whether the provider
 supplied a refresh token. An account without one offers Reconnect after expiry.
@@ -6905,7 +6905,7 @@ load failures separately from these checks. Fresh-install qualification is NOT R
 ## Company opt-in write (Part of #49; P3-8 PR 4c)
 
 `integrations/company/company-opt-in-write.ts` validates the exact Origin, path, empty query
-and strict body, then calls [changeCompanyOptIn](../../libs/tools/accounts/src/company/company-opt-in.ts).
+and strict body, then calls [changeCompanyOptIn](../../libs/tools/accounts/company/src/company-opt-in.ts).
 The shared route
 supplies the signed session member and configured silo. Its 4096-byte body limit,
 no-store hook and fixed parser errors cover both methods. The command loads history

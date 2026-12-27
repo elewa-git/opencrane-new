@@ -15,7 +15,7 @@ import type { Db } from '@opencrane/projections/db';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
 import type { PersonalOAuthRefreshOptions, RenewalEvents } from '@opencrane/tools-accounts/options';
-import { profileLock, renewalStore } from '@opencrane/tools-accounts/personal/setup';
+import { profileLock, renewalStore } from '@opencrane/tools-accounts-personal/setup';
 
 import * as server from '../../../src/models-main.ts';
 import type { ApproverServices, StartListeners } from '../../../src/models/launch/models-main.types.ts';

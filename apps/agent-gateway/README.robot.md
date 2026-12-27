@@ -257,7 +257,7 @@ to those settings. Keep this operation separate from the key verification listen
 If `CONNECTION_CUSTODY_FILE` is absent or yields no store, return no credential
 operations. Otherwise bind `readAccessMaterial` to its store for dispatch and
 use `MCP_OAUTH_CONFIGURATION_FILE` for the sign-in settings reader.
-[Renewal](../../libs/tools/accounts/src/oauth/oauth-refresh-runtime.ts) gets
+[Renewal](../../libs/tools/accounts/personal/src/oauth-refresh-runtime.ts) gets
 its own operations to update a saved account. Only the final MCP adapter
 attaches a credential to a request.
 

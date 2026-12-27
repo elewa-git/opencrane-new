@@ -19,9 +19,9 @@ the [endpoint digest](../../../tools/credentials/registration/src/server.ts). To
 and [renewal checks](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts). Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
-[expiry check](../../../tools/accounts/src/release/oauth-access-expiry.ts) calculates the same private reference
-for [account maintenance](../../../tools/accounts/src/connection-reconciliation.ts) and
-[temporary storage](../../../tools/accounts/src/release/oauth-retained-access.ts).
+[expiry check](../../../tools/accounts/oauth/retention/src/oauth-access-expiry.ts) calculates the same private reference
+for [account maintenance](../../../tools/accounts/maintenance/src/connection-reconciliation.ts) and
+[temporary storage](../../../tools/accounts/oauth/retention/src/oauth-retained-access.ts).
 Only Tools reads that stored token for revocation.
 
 ## Verified OAuth selection (Part of #50)
@@ -468,7 +468,7 @@ The following readers are shared with account lookups.
   decision and account to the [release checks](../../../tools/credentials/release/README.robot.md).
   Keep the live access check and the conditional append in Models.
 - [connectionServer](../../../tools/credentials/registration/src/server.ts) checks the reviewed server and endpoint.
-  [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
+  [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/oauth/renewal/src/oauth-refresh.ts) use it too.
 - [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
 - [validSelectionIdentity](../../../tools/credentials/history/src/selection.ts) checks who made a choice and

@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-provider",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check redirect addresses and send one private sign-in request to an approved provider.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./exchange": "./src/oauth-exchange.ts",
+    "./redirect": "./src/oauth-redirect.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0",
+    "@opencrane/isolation-network-https": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/models": "0.1.0"
+  }
+}

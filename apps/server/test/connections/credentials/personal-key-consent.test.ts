@@ -14,7 +14,7 @@ import { changeConnectionSelection } from '@opencrane/models/connection-selectio
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
-import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts-personal/needs';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 

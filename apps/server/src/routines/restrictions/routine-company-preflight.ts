@@ -22,7 +22,7 @@ import {
   mcpOAuthConfigurationDataSchema, OAuthConfigurationStatus, OAuthEventType,
 } from '@opencrane/events-connections/oauth';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';

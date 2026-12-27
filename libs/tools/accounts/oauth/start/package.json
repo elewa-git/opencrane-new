@@ -1,0 +1,38 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-start",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare a sign-in attempt and verify the callback before exchanging its code.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./attempt": "./src/oauth-attempt.ts",
+    ".": "./src/oauth-start.ts",
+    "./failure": "./src/oauth-failure.ts",
+    "./callback": "./src/oauth-callback.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-tools-personal": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
+    "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-accounts-oauth-provider": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-registration": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

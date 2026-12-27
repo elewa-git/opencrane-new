@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/tools-accounts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provide shared account settings and omit tool servers whose sign-in could not be renewed.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./options": "./src/options.types.ts",
+    "./prepare-oauth-tool-servers": "./src/prepare-oauth-tool-servers.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/isolation-network-https": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/tools-credentials-personal": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "@opencrane/tools-offers": "0.1.0"
+  }
+}

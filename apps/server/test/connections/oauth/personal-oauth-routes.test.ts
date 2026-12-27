@@ -1,5 +1,5 @@
 import { registerConnectionProfileRevoke } from '../../../src/integrations/profiles/profile-revoke-route.ts';
-import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts-profiles-personal/profile';
 import { envelope } from '@opencrane/event-store/model-event';
 import { z } from "zod";
 import Fastify from 'fastify';

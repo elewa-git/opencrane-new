@@ -5,12 +5,12 @@ import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
-import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
+import { readAdminDisableChange } from '@opencrane/tools-accounts-profiles-admin/disable';
+import { readAdminConnectionProfile } from '@opencrane/tools-accounts-profiles-admin';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
-import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
-import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { readOwnConnectionChange } from '@opencrane/tools-accounts-profiles-personal/change';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts-profiles-personal/profile';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts-profiles-personal/selection';
 
 import { registerMyTools } from '../access/my-tools.ts';
 import { registerPersonalConnectionNeeds } from '../access/personal-needs-route.ts';

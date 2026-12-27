@@ -2,52 +2,53 @@
 
 ## Account services
 
-[GroupOptions](src/options.types.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
+[GroupOptions](main/src/options.types.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
 with optional key handling, OAuth services and a reader for the current configuration.
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.
 
-Import each operation from its own `@opencrane/tools-accounts` path in the
-[package exports](package.json). The source modules for loading a profile
-and preparing a revocation remain private. Use `/admin-profile` for the
-administrator check and `/oauth/revoke` for the signed-in member's request.
+Import each operation directly from the package that owns it. The source modules
+for loading a profile and preparing a revocation remain private. Use
+`@opencrane/tools-accounts-profiles-admin` for the [administrator check](profiles/admin/README.md)
+and `@opencrane/tools-accounts-oauth-revocation` for the signed-in member's
+[disconnect request](oauth/revocation/README.md).
 
-| Caller | Paths |
-| --- | --- |
-| Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable` |
-| Company account checks | `/company/profile`, `/company/opt-in` |
-| Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff` |
-| [Account setup](../account-setup/README.md) | `/oauth/refresh`, `/options` |
-| Agent Gateway dispatch | `/configuration`, `/oauth/refresh`, `/options`, `/personal/setup` |
-| Account setup and chat notices | `/personal/setup`, `/personal/needs` |
-| Chat bridge | `/prepare-oauth-tool-servers` |
-| Ops worker | `/cleanup`, `/scan` |
+| Caller | Imports | Package guides |
+| --- | --- | --- |
+| Server routes | `@opencrane/tools-accounts/options`, `@opencrane/tools-accounts-profiles-admin/list`, `@opencrane/tools-accounts-profiles-admin/disable`, `@opencrane/tools-accounts-profiles-personal/profile`, `@opencrane/tools-accounts-profiles-personal/change`, `@opencrane/tools-accounts-profiles-personal/selection` | [Main](main/README.md), [admin profiles](profiles/admin/README.md), [personal profiles](profiles/personal/README.md) |
+| Company account checks | `@opencrane/tools-accounts-company/profile`, `@opencrane/tools-accounts-company/opt-in` | [Company](company/README.md) |
+| Server startup and sign-in | `@opencrane/tools-accounts-oauth-settings/file`, `@opencrane/tools-accounts-oauth-settings/callback`, `@opencrane/tools-accounts-oauth-settings/change`, `@opencrane/tools-accounts-oauth-consent`, `@opencrane/tools-accounts-oauth-context/types`, `@opencrane/tools-accounts-oauth-context/handoff` | [Settings](oauth/settings/README.md), [consent](oauth/consent/README.md), [context](oauth/context/README.md) |
+| [Account setup](../account-setup/README.md) | `@opencrane/tools-accounts-personal/refresh`, `@opencrane/tools-accounts/options` | [Personal](personal/README.md), [main](main/README.md) |
+| Agent Gateway dispatch | `@opencrane/tools-accounts-oauth-settings/file`, `@opencrane/tools-accounts-personal/refresh`, `@opencrane/tools-accounts-personal/setup`, `@opencrane/tools-accounts/options` | [Settings](oauth/settings/README.md), [personal](personal/README.md), [main](main/README.md) |
+| Account setup and chat notices | `@opencrane/tools-accounts-personal/setup`, `@opencrane/tools-accounts-personal/needs` | [Personal](personal/README.md) |
+| Chat bridge | `@opencrane/tools-accounts/prepare-oauth-tool-servers` | [Main](main/README.md) |
+| Ops worker | `@opencrane/tools-accounts-maintenance/cleanup`, `@opencrane/tools-accounts-maintenance/scan` | [Maintenance](maintenance/README.md) |
 
 ## Saving a personal key
 
 Server calls [Personal keys](../credentials/personal/README.robot.md) directly.
-[AccountRouteOptions](src/options.types.ts) combines the two sign-in methods
+[AccountRouteOptions](main/src/options.types.ts) combines the two sign-in methods
 when Server registers the routes. The key route takes `PersonalKeyOptions`.
 It can verify a submission and call `stage` on the store. It cannot read a saved
 key through that interface. Only `PersonalOAuthOptions` supplies sign-in operations
 to the OAuth routes. The `GroupOptions` and `ConnectionSetup` types let readers
 check whether each service has a profile lock without exposing either store.
 [Server](../../../apps/server/src/runtime/account-settings.ts) selects the methods
-when registering each route. [Setup](src/personal-connection-setup.ts) also selects
+when registering each route. [Setup](personal/src/personal-connection-setup.ts) also selects
 the lock and configuration checks explicitly.
 These restrictions do not isolate processes or change storage.
 
 ## Failed provider sign-in
 
 The start, callback, exchange and confirmation handlers use
-[the private failure schema](src/oauth/oauth-failure.ts). The public status stays
+[the private failure schema](oauth/start/src/oauth-failure.ts). The public status stays
 `unknown`. Only the handler can inspect the non-enumerable cause. If a provider
 rejects with a value other than an error, the handler keeps that value as the cause
 of a private error with a fixed message. Do not log the raw value.
 
 ## Personal profiles
 
-[readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.
+[readOwnConnectionList](profiles/admin/src/profile-list.ts) returns at most 50 profiles per page.
 The [profile index](../../projections/connections/profiles/README.robot.md)
 supplies identifiers in creation order. The reader checks its position and
 rebuild generation with the worker's
@@ -66,17 +67,17 @@ returns 403 on refusal, 409 when the member needs to restart paging, and 503 on
 dependency failure. The [profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts)
 use local NATS, PostgreSQL and OpenFGA.
 
-[personalConnectionMethod](src/personal-connection-setup.ts) checks settings for
+[personalConnectionMethod](personal/src/personal-connection-setup.ts) checks settings for
 that server and connection without contacting the provider. Missing OAuth
 settings can allow a key when key storage is available. Broken settings, a
 different callback or an unavailable OAuth service cannot trigger a key prompt.
 [Server](../../../apps/server/src/integrations/access/my-tools.ts) uses the same check as
-the [chat hints](src/personal-connection-needs.ts).
+the [chat hints](personal/src/personal-connection-needs.ts).
 
 ## Missing accounts in chat
 
 [Server](../../../apps/server/src/integrations/access/personal-needs-route.ts) resolves the
-requester from the current session. [personalConnectionNeeds](src/personal-connection-needs.ts)
+requester from the current session. [personalConnectionNeeds](personal/src/personal-connection-needs.ts)
 reads up to 32 server ids from PostgreSQL with a ten-second deadline.
 The [turn readers](../offers/src/turn-tool-readers.ts) include expired
 OAuth selections. The [turn builder](../offers/src/turn-tools.ts) reports
@@ -86,9 +87,9 @@ An unavailable selection configuration marks that service as `setup_required`.
 An assistant without consent can receive a separate notice only when sign-in
 is available. Always check active membership before returning, even on failure.
 Only the chat reader and its [setup tests](../../../apps/server/test/connections/profiles/personal-connection-setup.test.ts)
-can import the [individual check](src/personal-connection-hint.ts). The tests use
-`@opencrane/tools-accounts/testing/needs`. Other callers must use
-`@opencrane/tools-accounts/personal/needs` for the membership check.
+can import the [individual check](personal/src/personal-connection-hint.ts). The tests use
+`@opencrane/tools-accounts-personal/testing/hint`. Other callers must use
+`@opencrane/tools-accounts-personal/needs` for the membership check.
 The [notice tests](../../../apps/server/test/connections/credentials/personal-key-notice.test.ts) and
 [consent tests](../../../apps/server/test/connections/credentials/personal-key-consent.test.ts)
 exercise the shared reader.
@@ -154,9 +155,9 @@ The selection POST calls the exported checked command separately.
 
 ## Admin personal profile metadata
 
-[Read the profile](src/admin-profile.ts) through `@opencrane/tools-accounts/admin-profile`.
-Use `@opencrane/tools-accounts/oauth/revoke` for the [authorised command](src/oauth/revoke-account.ts).
-The [history reader](src/connection-profile-admin-read.ts) is internal because
+[Read the profile](profiles/admin/src/admin-profile.ts) through `@opencrane/tools-accounts-profiles-admin`.
+Use `@opencrane/tools-accounts-oauth-revocation` for the [authorised command](oauth/revocation/src/revoke-account.ts).
+The [history reader](profiles/admin/src/connection-profile-admin-read.ts) is internal because
 it runs before the caller checks the current administrator.
 
 `readAdminConnectionProfile` accepts the authenticated actor separately from strict
@@ -188,7 +189,7 @@ It neither appends nor reads credential material.
 
 ## Personal renewal
 
-[prepareOAuthToolServers](src/prepare-oauth-tool-servers.ts) accepts
+[prepareOAuthToolServers](main/src/prepare-oauth-tool-servers.ts) accepts
 the servers, requester id and an optional renewal operation supplied by the caller.
 It keeps the original order, logs failures and omits only the affected servers.
 The remaining entries still require the normal access checks. Renewal takes
@@ -199,7 +200,7 @@ See the [bridge tests](../../../apps/server/test/conversations/turns/tools/bridg
 
 The [Server route](../../../apps/server/src/integrations/company/company-opt-in-write.ts)
 checks the origin, path, query and body before calling the
-[command](src/company/company-opt-in.ts). [Models](../../models/main/src/company-opt-in-fold.ts)
+[command](company/src/company-opt-in.ts). [Models](../../models/main/src/company-opt-in-fold.ts)
 supplies the same identity and subject checks used when replaying saved choices.
 
 `changeCompanyOptIn(store, binding, memberId, input)` takes the member from authenticated
@@ -224,20 +225,20 @@ Use the [Models test services](../../models/main/README.robot.md#run-and-test).
 
 ## Company profiles
 
-[readCurrentCompanyProfile](src/company/company-profile-reader.ts) uses the
+[readCurrentCompanyProfile](company/src/company-profile-reader.ts) uses the
 [company account history](../../models/main/src/company-bearer.ts) and the
 credential reader supplied by [Secrets](../../secrets/main/README.md).
 An absent credential or a different account fails with the same message.
 
 ## Sign-in settings
 
-[oauthConfigurationFromFile](src/release/oauth-configuration-file.ts) reads the
+[oauthConfigurationFromFile](oauth/settings/src/oauth-configuration-file.ts) reads the
 operator's file for each check. An absent server entry returns `undefined`.
 A missing file, unreadable file or invalid configuration reports unavailable.
 
 ## Recording OAuth settings edits
 
-[Settings commands](src/oauth/oauth-configuration-change.ts) use the digest from Models.
+[Settings commands](oauth/settings/src/oauth-configuration-change.ts) use the digest from Models.
 `startOAuthConfigurationChange` saves `mcp.oauth_configuration_recorded` with
 `changing` on the tool server stream before the trusted settings writer edits
 anything. After that edit, `finishOAuthConfigurationChange` loads the current
@@ -252,18 +253,18 @@ client edit before they install a company sender.
 
 [Server](../../../apps/server/src/integrations/personal/personal-oauth-context.ts)
 encrypts and reads the consent cookie with `personalOAuthHandoffSchema`.
-The [validator](src/oauth/personal-oauth-handoff.validator.ts) accepts the session,
+The [validator](oauth/context/src/personal-oauth-handoff.validator.ts) accepts the session,
 account input, selection revision and optional cancellation flag.
 Server compares the current silo, member and session digest with that saved session.
 It checks the server and profile separately when the member submits a change.
-The [types](src/oauth/personal-oauth-context.types.ts) keep the request separate
+The [types](oauth/context/src/personal-oauth-context.types.ts) keep the request separate
 from the trusted configuration loader and custody service.
 
-[personalOAuthCallbackPath](src/oauth/callback-path.ts) is the path shared by
+[personalOAuthCallbackPath](oauth/settings/src/callback-path.ts) is the path shared by
 [Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 and the check for an available sign-in method. The path alone cannot validate a callback.
 Server still reads the session and the saved handoff. The
-[sign-in code](src/oauth/personal-oauth-actions.ts) checks
+[sign-in code](oauth/consent/src/personal-oauth-actions.ts) checks
 for an earlier receipt before attempting the exchange. A recovered reply still needs
 its original verified account. Run `nice -n 10 npx vitest run apps/server/test/connections/oauth/personal-oauth-recovery.test.ts`
 to check refusals and recovery.
@@ -272,8 +273,8 @@ to check refusals and recovery.
 
 [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 supplies the current session, configuration loader and custody service.
-[Tools](src/oauth/personal-oauth-actions.ts) uses
-[claimPersonalOAuthCallback](src/oauth/oauth-callback.ts) to check the reply. The input names the
+[Tools](oauth/consent/src/personal-oauth-actions.ts) uses
+[claimPersonalOAuthCallback](oauth/start/src/oauth-callback.ts) to check the reply. The input names the
 original consent change and profile, exact redirect URI and unflattened URLSearchParams.
 All duplicate names refuse before parsing. Only state, code and issuer (`iss`) are accepted;
 providers without issuer identification are not supported by this closed internal step.
@@ -303,8 +304,8 @@ Live provider and fresh-install qualification: NOT RUN.
 
 ## One private provider send
 
-[exchangePersonalOAuth](src/oauth/oauth-worker.ts) runs inside
-[finishPersonalOAuth](src/oauth/personal-oauth-actions.ts).
+[exchangePersonalOAuth](oauth/consent/src/oauth-worker.ts) runs inside
+[finishPersonalOAuth](oauth/consent/src/personal-oauth-actions.ts).
 It has no replay reaction. It accepts trusted
 session context, original start input, current settings, custody and the database lock.
 Only the original frozen callback result grants one send; copies and readback grant none.
@@ -320,11 +321,11 @@ The exact reply is immutable private custody. `unconfirmed` returns changeRef, s
 reference and optional verified identity as described above. Neither status nor custody grants identity confirmation or tool access.
 Changed objects, failed flushes and lost replies are covered with real fixture services.
 Valid JSON passes at 8,192 bytes and fails above it. Production guards stay unchanged.
-Server calls the [confirmation](src/oauth/oauth-confirmation.ts) separately from the exchange.
+Server calls the [confirmation](oauth/consent/src/oauth-confirmation.ts) separately from the exchange.
 
 ## First OAuth account confirmation
 
-[confirmPersonalOAuth](src/oauth/oauth-confirmation.ts) checks for an existing
+[confirmPersonalOAuth](oauth/consent/src/oauth-confirmation.ts) checks for an existing
 activation first. A new activation needs a privately verified identity.
 It has no replay reaction.
 The original frozen verified worker result plus explicit `true` confirmation is required
@@ -355,9 +356,9 @@ account selection and local revoke.
 
 ## Private company OAuth preparation
 
-[prepareCompanyOAuthAttempt](src/company/company-oauth.ts) has no application caller.
+[prepareCompanyOAuthAttempt](company/src/company-oauth.ts) has no application caller.
 Only the [custody test](../../models/main/test/connection-custody.test.ts) imports it through
-`@opencrane/tools-accounts/testing/company`. The dependency checks block
+`@opencrane/tools-accounts-company/testing/preparation`. The dependency checks block
 product imports, including through the published test path.
 Trusted context supplies the silo and admin custodian; strict input names a new profile,
 installation, registration and opt-in revisions. The session supplies its digest and
@@ -386,7 +387,7 @@ Fresh-install and live provider qualification: NOT RUN.
 ## Local OAuth revocation
 
 The authenticated [profile route](../../../apps/server/src/integrations/profiles/profile-revoke-route.ts)
-asks [revokePersonalOAuth](src/oauth/revoke-account.ts) to disconnect an account locally.
+asks [revokePersonalOAuth](oauth/revocation/src/revoke-account.ts) to disconnect an account locally.
 It records the change under the profile lock. A member can disconnect their own
 profile. Admin access does not let anyone revoke a different member’s account.
 
@@ -416,8 +417,8 @@ There is no automatic provider revocation after this command.
 ## Provider revocation and token retirement
 
 Only the [custody test](../../models/main/test/connection-custody.test.ts)
-calls [finishPersonalOAuthRevoke](src/oauth/oauth-revoke-worker.ts) through
-`@opencrane/tools-accounts/testing/revoke`. Both [dependency checks](../../../.dependency-cruiser.cjs)
+calls [finishPersonalOAuthRevoke](oauth/revocation/src/oauth-revoke-worker.ts) through
+`@opencrane/tools-accounts-oauth-revocation/testing/worker`. Both [dependency checks](../../../.dependency-cruiser.cjs)
 limit the worker to this test. No HTTP route, background process or
 event replay calls it. Tests supply the silo and original request after local revocation.
 It revalidates that saved revoke under the shared profile lock. The saved event alone
@@ -453,25 +454,25 @@ has started, so its still-valid access token can also be revoked.
 Retries finish deletion after member removal. Missing identity evidence, damaged copies
 or incomplete pages keep the outcome unknown; they never count as completed retirement.
 `completed` means provider confirmation and local deletion; `unknown` grants no access.
-Neither result is a member-facing receipt. [Token lookup](src/release/oauth-revoke-material.ts)
+Neither result is a member-facing receipt. [Token lookup](oauth/revocation/src/oauth-revoke-material.ts)
 is private to the worker. Neither the runtime nor test entry point exports it.
 
 ## Saving an OAuth refresh
 
-The [renewal command](src/oauth/oauth-refresh-save.ts) calls the
+The [renewal command](oauth/renewal/src/oauth-refresh-save.ts) calls the
 existing one-send worker and uses only its private, verified evidence. The profile lock
 covers duplicate receipt recovery, staging and one conditional `connection.refreshed`
 append. Publication checks current membership, profile, configuration, server policy,
 admin block, claim deadline and reply expiry. Private reads precede short access checks.
 
 Pass `PersonalOAuthRefreshOptions` from `@opencrane/tools-accounts/options`
-to `personalOAuthRefresh` from `@opencrane/tools-accounts/oauth/refresh`.
+to `personalOAuthRefresh` from `@opencrane/tools-accounts-personal/refresh`.
 Supply the event operations, permission binding, profile lock, custody and
 provider settings reader. Only the remote network client is optional.
 
 At startup, [Server](../../../apps/server/src/main.ts) and
 [the private launcher](../../../apps/server/src/models-main.ts) select
-`renewalStore` from [account setup](src/personal-connection-setup.ts).
+`renewalStore` from [account setup](personal/src/personal-connection-setup.ts).
 Keep one object for the worker so account reads share the same cache.
 Use the existing store clock and bind `readStream`, `head` and `append` to
 the original store. These methods read saved account and membership changes,
@@ -484,7 +485,7 @@ can read the exact refresh token. When saving a replacement, it can read the
 old generation through `readRevocationMaterial` to retain the previous access
 token until expiry. Neither interface supplies the broker's `readAccessMaterial`.
 
-[Renewal setup](src/oauth/oauth-refresh-runtime.ts) binds the following credential
+[Renewal setup](personal/src/oauth-refresh-runtime.ts) binds the following credential
 methods once when Server or Gateway creates the worker. It checks availability
 with `hasRefreshMaterial`, reads with `readRefreshMaterial` and claims the send
 with `claimSend`. It uses `stage`, `recover` and `readAttempt` for the reply.
@@ -545,7 +546,7 @@ Revoke scheduling remains outside this process.
 
 ## One private OAuth refresh send
 
-The [exchange worker](src/oauth/oauth-refresh-worker.ts) has no HTTP route or replay
+The [exchange worker](oauth/renewal/src/oauth-refresh-worker.ts) has no HTTP route or replay
 reaction. It consumes the original live refresh claim once, takes the profile lock,
 reads the exact generation UID/version and checks current owner access and settings.
 The existing durable send marker permits one fixed refresh grant. The worker releases
@@ -570,7 +571,7 @@ The worker appends no event. Saving a replacement account is a separate step.
 
 ## Internal OAuth refresh claim
 
-[claimPersonalOAuthRefresh](src/oauth/oauth-refresh.ts) claims an existing attempt once.
+[claimPersonalOAuthRefresh](oauth/renewal/src/oauth-refresh.ts) claims an existing attempt once.
 The profile lock covers history, exact private generation checks,
 one conditional append and exact readback. The event names the original attempt,
 current generation reference and UID/version, and one freshly generated worker id.
@@ -609,14 +610,14 @@ profile position and admin block are checked again at publication. No conversati
 Replay retains account, generation and attempt; OAuth stays unavailable to bearer paths.
 
 [Server](../../../apps/server/src/main.ts) constructs
-[personalOAuthRefresh](src/oauth/oauth-refresh-runtime.ts) for the chat bridge.
+[personalOAuthRefresh](personal/src/oauth-refresh-runtime.ts) for the chat bridge.
 [Agent Gateway](../../../apps/agent-gateway/src/credentials/personal-dispatch.ts)
 constructs the same operation for personal tool calls. Both receive the original
 event clock and only the operations needed to read a stream, check its current
 position and append conditionally.
-[Renewal tests](test/renewal/README.md) check each operation using the shared
+[Renewal tests](oauth/renewal/test/README.md) check each operation using the shared
 [credential fixtures](../../../tests/fixtures/credentials/README.md). Revocation
-tests import only their synthetic setup via `@opencrane/tools-accounts/testing/renewal`.
+tests import only their synthetic setup via `@opencrane/tools-accounts-oauth-renewal/testing`.
 This entry excludes raw token readers and production code cannot import it.
 
 The package exceeds five files. The renewal worker stays beside revocation because
@@ -628,7 +629,7 @@ checks both the renewal cases and their fixtures. Check the
 
 ## Signed identity from private custody
 
-[Identity verification](src/oauth/oauth-identity.ts) checks the identity in the exact saved response using installed
+[Identity verification](oauth/identity/src/oauth-identity.ts) checks the identity in the exact saved response using installed
 MIT-licensed `jose`. The shared credential filter rejects account subjects and scopes
 that copy access, refresh or ID tokens, including encoded text and copied fragments.
 These public fields are checked before account confirmation can save an event.
@@ -655,14 +656,14 @@ expiry are checked again after verification. Identity expiry is checked once mor
 after those waits, before returning evidence. Restart verifies the same saved response
 without another provider send. Uncertain custody stays unknown.
 
-[The identity tests](test/oauth-identity.test.ts) cover signatures, claims, algorithms, authorised party, legacy
+[The identity tests](oauth/identity/test/oauth-identity.test.ts) cover signatures, claims, algorithms, authorised party, legacy
 attempts and safe errors. `connection-custody.test.ts` uses the real callback/exchange
 with a signed local provider, exact recovery, nonce privacy and final-read faults.
 Each consent test uses a separate server record so its history does not include earlier cases.
 
 ## Private provider transport
 
-The [transport](src/oauth/oauth-exchange.ts) has no package export or HTTP route.
+The [transport](oauth/provider/src/oauth-exchange.ts) has no package export or HTTP route.
 The consent, renewal and revocation workers supply each request’s private fields.
 Replay cannot invoke the transport through an event registration.
 
@@ -691,19 +692,19 @@ Provider extensions stay in the private bytes. This Buffer must never reach an A
 or event. A successful revocation returns an empty Buffer. This adapter records no
 profile and grants no permission. The worker prevents repeated sends.
 
-[The exchange test](test/oauth-exchange.test.ts) uses a recording local TLS provider to check the form, PKCE/client/
+[The exchange test](oauth/provider/test/oauth-exchange.test.ts) uses a recording local TLS provider to check the form, PKCE/client/
 redirect refusals, exact private bytes, fixed configuration, TLS, address pinning, mixed
 public/private DNS, rebinding, redirects, invalid and oversized responses, unfinished
 replies, deadlines and cancellation.
 
 ## Preparing a private sign-in request
 
-[prepareOAuthAttempt](src/oauth/oauth-attempt.ts) prepares one request.
+[prepareOAuthAttempt](oauth/start/src/oauth-attempt.ts) prepares one request.
 The caller supplies trusted session details and previously loaded server history. Preparation checks the
 personal remote server, exact endpoint digest and accepted published tool rules against operator
 configuration. Personal consent survives an unchanged recovery; real policy edits require new
 settings. It accepts exact HTTPS issuer and consent URLs. Callback URLs also allow HTTP
-on exact `127.0.0.1` with an explicit port for local browser tests. [Address checks](src/oauth/oauth-redirect.ts) refuse credentials,
+on exact `127.0.0.1` with an explicit port for local browser tests. [Address checks](oauth/provider/src/oauth-redirect.ts) refuse credentials,
 queries, fragments or URL normalisation. No provider request or DNS lookup runs here.
 Required scopes come from the configured map for enabled reviewed tools, plus disclosed
 protocol scopes. Blocked tools contribute nothing. Missing enabled-tool mappings refuse.
@@ -729,7 +730,7 @@ no state or verifier.
 [Tool credentials](../credentials/oauth/src/oauth-configuration.ts) checks the configured
 scope format. Registration checks supply the same [endpoint digest](../credentials/registration/src/server.ts)
 used for a saved selection. Only Tools checks which permissions to request.
-The [consent test entry](test/consent.ts) lets the
+The [consent test entry](oauth/consent/test/consent.ts) lets the
 [custody tests](../../models/main/test/connection-custody.test.ts) call preparation
 directly. Production code cannot import that entry.
 Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
@@ -737,16 +738,16 @@ with the [Models test services](../../models/main/README.robot.md#run-and-test).
 
 ## Personal sign-in request
 
-[Sign-in preparation](src/oauth/oauth-start.ts) supplies `startPersonalOAuth` for new personal profiles only.
+[Sign-in preparation](oauth/start/src/oauth-start.ts) supplies `startPersonalOAuth` for new personal profiles only.
 The [personal OAuth API](../../../docs/api/personal-oauth.md) calls
-[beginPersonalOAuth](src/oauth/personal-oauth-actions.ts) to check the return address
+[beginPersonalOAuth](oauth/consent/src/personal-oauth-actions.ts) to check the return address
 and start consent. `finishPersonalOAuth` checks the caller and any callback,
 then recovers a saved activation before exchanging a code.
 Only after confirmation does it save the account choice.
 `personalOAuthStatus` requires a current grant and the same selected profile.
 `cancelPersonalOAuth` checks the provider’s cancellation against the original attempt.
 The [custody tests](../../models/main/test/connection-custody.test.ts) use
-`@opencrane/tools-accounts/testing/consent` to exercise the individual steps.
+`@opencrane/tools-accounts-oauth-consent/testing` to exercise the individual steps.
 Trusted server code supplies the signed-in silo, member, session digest and member stream
 revision, plus a loader for current operator configuration. Input cannot choose another owner
 or add provider parameters. An admin has no override. Removal or rejoining invalidates the
@@ -778,12 +779,12 @@ and admin disable during configuration loading still refuse; unrelated activity 
 
 ## Checking a private credential
 
-[reconcileConnectionStage](src/connection-reconciliation.ts) checks a private copy
+[reconcileConnectionStage](maintenance/src/connection-reconciliation.ts) checks a private copy
 supplied by a live scan or cleanup job. Never accept this input from a browser.
 The result is `retained`, `deleted` or `absent`. No provider call is required.
 Company credentials stay in storage. The worker also keeps OAuth credentials for
 [provider revocation](#provider-revocation-and-token-retirement). Only an
-[expired access copy](src/release/oauth-access-expiry.ts) matching a saved
+[expired access copy](oauth/retention/src/oauth-access-expiry.ts) matching a saved
 generation and its expiry can be retired here.
 
 Saving and cleanup both use `withConnectionStage` with the same silo/member/server/profile
@@ -844,7 +845,7 @@ to the existing individual reconciler. This change does not migrate those Secret
 ## Automatic connection cleanup
 
 [Ops](../../../apps/ops/src/worker.ts) registers the
-[cleanup job](src/connection-cleanup.ts) through Handlers.
+[cleanup job](maintenance/src/connection-cleanup.ts) through Handlers.
 `connectionCleanupHandler` registers
 [`HandlerQueue.CleanupConnection`](../../events/main/src/handlers.ts) for saved
 owner revocations and bearer rotations. [Credential status](../../secrets/stages/src/connection-custody-values.ts)
@@ -864,9 +865,9 @@ private details. The scan can remove the copy later without clearing the failed 
 ## Scheduled connection scans
 
 [Ops](../../../apps/ops/README.robot.md#scheduled-private-connection-maintenance)
-starts the [scan](src/connection-scan.ts) only when private storage is configured.
+starts the [scan](maintenance/src/connection-scan.ts) only when private storage is configured.
 `scanConnections` receives the silo, stop signal and logger together in
-[`ConnectionScanOptions`](src/options.types.ts). Every page uses the same silo.
+[`ConnectionScanOptions`](main/src/options.types.ts). Every page uses the same silo.
 It runs one pass at startup, then on a fixed 15-minute timer. Tests pass
 shorter intervals. Pages run sequentially to the end; ticks during work are skipped.
 An unknown page waits for the next tick with the same private continuation. A second
@@ -881,7 +882,7 @@ subscription checks. Replay never starts the loop.
 
 The [custody tests](../../models/main/test/connection-custody.test.ts)
 and [key tests](../../models/main/test/bearer-connections.test.ts)
-use the test entry point `@opencrane/tools-accounts/testing/maintenance`
+use the test entry point `@opencrane/tools-accounts-maintenance/testing/reconciliation`
 for individual stages and pages. The dependency checks limit the source to
 these tests, the cleanup handler and the scanner.
 Use the [Models test services](../../models/main/README.robot.md#run-and-test).

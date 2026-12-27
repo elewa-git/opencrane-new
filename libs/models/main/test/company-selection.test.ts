@@ -15,7 +15,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { changeConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts-profiles-personal/selection';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 

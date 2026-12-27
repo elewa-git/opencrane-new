@@ -14,9 +14,9 @@ import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 import type { GroupOptions, PersonalKeyOptions } from '@opencrane/tools-accounts/options';
-import { readSelectionHistory } from '@opencrane/tools-accounts/profile-list';
+import { readSelectionHistory } from '@opencrane/tools-accounts-profiles-admin/list';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
-import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
+import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts-personal/setup';
 
 import { accountReaders } from '../../runtime/account-settings.ts';
 import { sameOrigin } from '../../members/guard.ts';

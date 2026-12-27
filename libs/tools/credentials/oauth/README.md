@@ -98,4 +98,4 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/oauth-selection.t
 ## Where to read more
 
 See [Tool credentials](../README.md), the [source guide](src/README.md),
-the [contracts](README.robot.md) and the [account worker](../../accounts/src/oauth/README.md).
+the [contracts](README.robot.md) and the [account worker](../../accounts/oauth/README.md).

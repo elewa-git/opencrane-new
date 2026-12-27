@@ -17,7 +17,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
+import { reconcileConnectionStage } from '@opencrane/tools-accounts-maintenance/testing/reconciliation';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 

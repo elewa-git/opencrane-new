@@ -230,7 +230,7 @@
       "count": 3
     }
   },
-  "libs/tools/accounts/src/company/company-oauth.ts": {
+  "libs/tools/accounts/company/src/company-oauth.ts": {
     "max-params": {
       "count": 1
     }
@@ -303,37 +303,37 @@
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-callback.ts": {
+  "libs/tools/accounts/oauth/start/src/oauth-callback.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-confirmation.ts": {
+  "libs/tools/accounts/oauth/consent/src/oauth-confirmation.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-refresh-save.ts": {
+  "libs/tools/accounts/oauth/renewal/src/oauth-refresh-save.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-refresh-worker.ts": {
+  "libs/tools/accounts/oauth/renewal/src/oauth-refresh-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-refresh.ts": {
+  "libs/tools/accounts/oauth/renewal/src/oauth-refresh.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-revoke-worker.ts": {
+  "libs/tools/accounts/oauth/revocation/src/oauth-revoke-worker.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-start.ts": {
+  "libs/tools/accounts/oauth/start/src/oauth-start.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -341,7 +341,7 @@
       "count": 3
     }
   },
-  "libs/tools/accounts/src/oauth/oauth-worker.ts": {
+  "libs/tools/accounts/oauth/consent/src/oauth-worker.ts": {
     "max-params": {
       "count": 1
     }

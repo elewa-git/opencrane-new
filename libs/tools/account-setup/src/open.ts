@@ -1,7 +1,7 @@
 /** @file Keep the mounted credential store private while Server prepares personal account settings. */
 
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
-import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
 
 import { consentOperations } from './consent.ts';
 import type { AccountSetup, RenewalSettings } from './open.types.ts';

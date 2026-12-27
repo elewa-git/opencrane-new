@@ -1,6 +1,6 @@
 /** @file Describe the limited account operations passed to the public Server at startup. */
 
-import type { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import type { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
 import type {
   PersonalOAuthDependencies, PersonalOAuthRefreshOptions,
 } from '@opencrane/tools-accounts/options';

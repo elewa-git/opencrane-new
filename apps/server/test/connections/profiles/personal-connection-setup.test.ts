@@ -16,10 +16,10 @@ import {
   personalConnectionNeedsSchema,
 } from '@opencrane/protocol-tools-personal';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
-import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
-import type { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
-import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
-import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';
+import type { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
+import { personalConnectionMethod } from '@opencrane/tools-accounts-personal/setup';
+import { personalConnectionHint } from '@opencrane/tools-accounts-personal/testing/hint';
 
 import type { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import { AccountHint, AccountReview } from '../account-examples.ts';

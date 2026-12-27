@@ -27,12 +27,12 @@ The account tests choose which changes to make during a request.
 Accounts tests use these services for renewal, while Models tests use them for revocation,
 cleanup and checking the identity of a saved copy.
 
-[Accounts](../../../libs/tools/accounts/test/renewal/README.md) tests renewal.
+[Accounts](../../../libs/tools/accounts/oauth/renewal/test/README.md) tests renewal.
 [Models](../../../libs/models/main/test/connection-custody.test.ts) checks
 revocation, cleanup and the identity of a saved private copy. Both use
 temporary directories, real permissions and a local test event store.
 
 ## How to run or test it
 
-Follow the [renewal test instructions](../../../libs/tools/accounts/test/renewal/README.md#how-to-run-or-test-it).
+Follow the [renewal test instructions](../../../libs/tools/accounts/oauth/renewal/README.robot.md#verification).
 Run the Models custody suite separately to exercise the same fixtures during removal.

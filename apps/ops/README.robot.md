@@ -996,8 +996,8 @@ uses a throwaway namespace and an on-node image with imagePullPolicy Never.
 
 The dispatcher registers `prepareGatewayConfigurationHandler` from
 `@opencrane/tools-catalogue/gateway/prepare`. It loads account cleanup
-from `@opencrane/tools-accounts/cleanup` and starts the scheduled scan
-from `@opencrane/tools-accounts/scan`.
+from `@opencrane/tools-accounts-maintenance/cleanup` and starts the scheduled scan
+from `@opencrane/tools-accounts-maintenance/scan`.
 Its `prepare-gateway-configuration` job handles `mcp.server_published`, verifies the saved
 trigger and calls `prepareGatewayConfiguration` under the PostgreSQL advisory lock
 `gateway-configuration:<silo>`. The dispatcher requires `CONTENT_DATABASE_URL`,

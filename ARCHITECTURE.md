@@ -557,7 +557,7 @@ passed to Server. The storage mount still belongs to the same process.
 When Server
 [prepares a turn](apps/server/src/chat/credentials/turn-credentials.ts),
 the [account reader](libs/tools/offers/src/turn-tool-readers.ts) can ask
-the [OAuth worker](libs/tools/accounts/src/oauth/oauth-refresh-worker.ts)
+the [OAuth worker](libs/tools/accounts/oauth/renewal/src/oauth-refresh-worker.ts)
 to renew an expired account with the identity provider. The signed selection
 contains the server ID, profile ID and selection revision. It carries no key.
 

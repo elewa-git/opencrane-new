@@ -291,7 +291,7 @@ function checkMovedWriter() {
   const base = recordException();
   const original = readFileSync(join(repo, toolsFile), 'utf8');
   rmSync(join(repo, toolsFile));
-  const moved = 'libs/tools/accounts/src/moved.ts';
+  const moved = 'libs/tools/accounts/main/src/moved.ts';
   const site = moved + '#save grant.given';
   write(moved, '/** Record the grant. */\n' + original);
   write(exceptions, JSON.stringify({ [site]: 1 }));
