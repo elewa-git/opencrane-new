@@ -4,7 +4,8 @@ This folder handles signing in and out of OpenCrane. It sends the browser to the
 
 ## What it is responsible for
 
-- Starts sign-in and returns the person to a safe page afterwards.
+- Starts sign-in and returns the person to a safe page afterwards. If the request
+  gives more than one destination or the welcome check fails, send them home.
 - Checks the reply from [Zitadel](../../../../GLOSSARY.md#zitadel-sign-in-service), the sign-in service.
 - Reports whether the browser has a valid session, with safe profile details.
 - Handles a recent sign-in when a particular tool approval requires it.

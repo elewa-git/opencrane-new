@@ -1592,7 +1592,10 @@ an explicit exception; `/healthz` is public and outside `/api`.
 
 `GET /auth/login` redirects to the provider. For an invitation with an old
 session, `fresh=1` asks the provider to authenticate again before returning
-to the same local invitation. A successful callback writes the current session at `/`
+to the same local invitation. Repeating `fresh` or `approval` returns 400
+without starting a sign-in. Repeating `returnTo` selects `/`. A welcome
+lookup failure also sends the browser home. Only the structured log receives
+the checked cause. A successful callback writes the current session at `/`
 and expires the previous cookie name at `/`. The server checks only the current name,
 including when older cookies remain on other paths. HTTP and WebSocket requests use
 the same cookie selection and keep their own organisation and access checks.

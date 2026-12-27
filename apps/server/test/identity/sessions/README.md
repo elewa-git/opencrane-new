@@ -15,14 +15,18 @@ stays out of both the sign-out reply and the server logs, even when the local se
   the [report handler](../../../src/models/spending/report.ts). They require the
   organisation refusal before the first lookup and reject a local replacement
   for an imported check.
+- [Sign-in requests](login-contract.test.ts) check repeated query fields and
+  the return home when Server cannot read welcome progress.
 - [Sign-out replies](logout-contract.test.ts) check redirects, session cookies and
   the warning for a refused address.
 
 ## How it connects
 
 The tests read the [Server source](../../../src/README.md) and call its
-[authentication routes](../../../src/auth/README.md). Only the provider's sign-out address
-is replaced. The server still verifies a real session cookie.
+[authentication routes](../../../src/auth/README.md). Sign-in uses a loopback provider
+and the [welcome fixture](../../support/onboarding/README.md). The failure check
+replaces the welcome lookup after Server verifies membership. Sign-out uses a
+test provider address and still verifies a real session cookie.
 
 ## How to run or test it
 

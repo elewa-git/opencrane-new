@@ -23,11 +23,12 @@ import {
 } from '@opencrane/auth-cookies';
 import type { CookieAttributes } from '@opencrane/auth-cookies/types';
 import {
-  decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData,
+  decodeFlow, encodeFlow, FlowInvalidError, FLOW_MAX_AGE_SECONDS, type FlowData, flowSchema,
 } from '@opencrane/auth/flow';
 import { encodeSession, readSessionCookie, type SessionData } from '@opencrane/auth/session';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sanitizeReturnTo } from '@opencrane/auth-oidc/return-to';
+import { serviceLogCause } from '@opencrane/observability-sanitisation';
 import { z } from 'zod';
 
 /** Keep sign-out available when a restored installation refuses other changes. */
@@ -60,13 +61,20 @@ function rejectLogin(request: FastifyRequest, reply: FastifyReply, config: AuthC
   return reply.code(400).send({ error: reason });
 }
 
+const freshSignIn = '1';
+const stepUpDetails = flowSchema.shape.stepUp.unwrap();
+const returnPath = z.optional(z.string());
 const loginQuery = z.object({
-  approval: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-  fresh: z.literal('1').optional(),
+  approval: stepUpDetails.shape.approvalId.optional(),
+  fresh: z.optional(z.literal(freshSignIn)),
+  // Ignore repeated destinations without relaxing the checks on approval or freshness.
+  returnTo: returnPath.catch(undefined),
 });
 
+/** Route a member to their saved welcome step, falling back to home if the lookup fails. */
 async function workspaceEntry(options: OnboardingOptions, config: AuthConfig,
-  session: SessionData, returnTo: string, logger: FastifyRequest['log']) {
+  session: SessionData, returnTo: string, logger: FastifyRequest['log'])
+{
   try {
     const member = await requireMemberSession(session, config, options, { write: false });
     const next = await onboardingDestination(member.options, member.memberId);
@@ -78,7 +86,9 @@ async function workspaceEntry(options: OnboardingOptions, config: AuthConfig,
     }
     return `/welcome/${next}`;
   } catch (error) {
-    logger.warn({ err: error }, 'Could not check welcome progress after sign-in');
+    const err = serviceLogCause.parse(error);
+    const details = { err };
+    logger.warn(details, 'Could not check welcome progress after sign-in');
     // Let the sign-in page show a refusal or wait while permissions catch up.
     return '/';
   }
@@ -94,19 +104,14 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
   /** Bind the browser's destination and any request for recent sign-in to the flow cookie. */
   async function beginSignIn(request: FastifyRequest, reply: FastifyReply)
   {
-    const query = request.query;
-    const returnTo = sanitizeReturnTo(
-      query !== null && typeof query === 'object' && 'returnTo' in query && typeof query.returnTo === 'string'
-        ? query.returnTo : undefined,
-    );
-
-    const login = loginQuery.safeParse(query);
+    const login = loginQuery.safeParse(request.query);
     if (!login.success) {
       const refusal = { error: 'Invalid sign-in request' };
       reply.code(400);
       return reply.send(refusal);
     }
     const { approval, fresh } = login.data;
+    const returnTo = sanitizeReturnTo(login.data.returnTo);
     let stepUp: FlowData['stepUp'];
     if (approval) {
       const selected = readSessionCookie(config, request.headers.cookie);
@@ -118,7 +123,7 @@ export function registerAuthRoutes(app: FastifyInstance, config: AuthConfig,
       const { session, cookie } = selected;
       stepUp = { approvalId: approval, sub: session.sub, sessionDigest: sha256Hex(cookie) };
     }
-    const requireFreshAuthentication = stepUp !== undefined || fresh === '1';
+    const requireFreshAuthentication = stepUp !== undefined || fresh === freshSignIn;
     let redirect: LoginRedirect;
     try {
       redirect = await buildLoginRedirect(config, requireFreshAuthentication);
