@@ -10,7 +10,7 @@ import { tokenIssuer } from '@opencrane/auth-tokens';
 import type { Binding } from '@opencrane/authz/client';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import type { DecisionIssuer } from '@opencrane/models/decision-operations.types';
+import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 import { commandRoutes } from '@opencrane/models/gateway-commands';
 import type { Db } from '@opencrane/projections/db';
 

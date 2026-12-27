@@ -1,7 +1,7 @@
 /** @file Describe the private services needed to check a provider command and its saved access. */
 import type { Binding } from '@opencrane/authz/client';
 import type { ProviderSecrets } from '@opencrane/secrets-files/provider-secrets.types';
-import type { DecisionIssuer } from '../decision-operations.types.ts';
+import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 
 /** Keep provider credentials separate from the gateway address used to verify a connection. */
 export interface ProviderVerificationOptions

@@ -13,7 +13,7 @@ import { RequiredMemberPermission } from '@opencrane/people-access/member-permis
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 
-import type { BudgetCommandAuthority } from '../admission/decision-operations.types.ts';
+import type { BudgetCommandAuthority } from '@opencrane/models-decisions-commands/types';
 import { BudgetActor } from './actor.ts';
 
 /** Bound membership history separately from the final access check. */

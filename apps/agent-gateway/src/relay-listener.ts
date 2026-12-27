@@ -4,8 +4,8 @@ import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { startEgress } from '@opencrane/models/egress';
-import type { RelayListener } from '@opencrane/models/egress-types';
+import { startEgress } from '@opencrane/isolation-network-relay/recovery';
+import type { RelayListener } from '@opencrane/isolation-network-relay/types';
 
 const loopback = '127.0.0.1';
 const chooseFreePort = 0;

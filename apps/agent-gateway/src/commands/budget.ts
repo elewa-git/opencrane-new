@@ -9,7 +9,7 @@ import {
 } from '@opencrane/budgets-commands/transport';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
-import type { SignedCommandHandler } from '@opencrane/models/decision-operations.types';
+import type { SignedCommandHandler } from '@opencrane/models-decisions-commands/types';
 import { createLogger } from '@opencrane/observability';
 import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 

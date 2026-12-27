@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 
-import type { DecisionConversationReader } from './admission/decision-conversation.ts';
+import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import type { ToolPermitIssuer } from './admission/decision-listener.types.ts';
 import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 

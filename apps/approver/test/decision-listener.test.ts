@@ -4,7 +4,7 @@ import { request, Server } from 'node:http';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import type { DecisionServiceIdentity } from '@opencrane/models/decision-types';
-import type { DecisionConversationReader } from '@opencrane/models/decision-conversation';
+import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
 import { startDecision } from '../src/main.ts';

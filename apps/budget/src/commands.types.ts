@@ -2,7 +2,7 @@
 
 import type { Binding } from '@opencrane/authz/client';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import type { DecisionIssuer } from '@opencrane/models/decision-operations.types';
+import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 import type { Db } from '@opencrane/projections/db';
 
 /** Supply these dependencies from inside the existing runBudget callback. */

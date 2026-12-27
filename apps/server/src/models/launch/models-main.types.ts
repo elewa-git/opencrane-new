@@ -10,7 +10,7 @@ import type {
 } from '@opencrane/models/decision-types';
 import type { ProviderVerificationOptions } from '@opencrane/models/provider-routes.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
-import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
+import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import type { GatewayUsageReporter, StartGateway } from '@opencrane/models/gateway-types';
 import type { Db, Query } from '@opencrane/projections/db';
 import type { PersonalOAuthRefreshOptions } from '@opencrane/tools-accounts/options';

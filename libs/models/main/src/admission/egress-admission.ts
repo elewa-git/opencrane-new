@@ -33,7 +33,7 @@ import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { turnRootBinding } from '../budgets/root-budget.ts';
-import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
+import { EgressRecheckFailure, type EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 
 const conversationAssistant = z.object({ assistantId: z.string() });
 const computerBinding = conversationAssistant.extend({ computerId: z.string() });

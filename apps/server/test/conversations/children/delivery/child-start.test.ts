@@ -9,7 +9,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/budgets-accounting';
 import { rootTotals } from '@opencrane/models/root-budget';
-import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
+import type { ChildStartRequest } from '@opencrane/models-decisions-commands/types';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections-conversations-feed';

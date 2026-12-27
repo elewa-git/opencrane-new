@@ -1,6 +1,6 @@
 /** @file Describe which sign-in and grant operations the personal plan route may use. */
 import type { ChatGptGrants, ChatGptLink } from '@opencrane/models-chatgpt-link/types';
-import type { DecisionIssuer } from '../admission/decision-operations.types.ts';
+import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 
 /** Use one store for all account actions. A link alone cannot authorise a reply. */
 export type PersonalPlanOptions =

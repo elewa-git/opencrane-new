@@ -27,7 +27,7 @@ import {
   readApproval,
   readStoredApprovalReview,
 } from '@opencrane/models/approvals';
-import { decisionConversationReader } from '@opencrane/models/decision-conversation';
+import { decisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { approvalDecisionSchema, approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import { readOriginalCallStatus } from '@opencrane/tools-approvals';

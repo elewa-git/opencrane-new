@@ -3,7 +3,7 @@
  * Leave each application in charge of its own sockets.
  */
 
-import type { GatewayCommandRoutes } from '@opencrane/models/decision-operations.types';
+import type { GatewayCommandRoutes } from '@opencrane/models-decisions-commands/types';
 import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 

@@ -54,7 +54,7 @@ Models checks the permit, then passes the connection to Isolation, which checks 
 destination before traffic continues.
 
 [The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to
-[Models](../../../libs/models/main/src/admission/egress-relay.ts).
+[Models](../../../libs/isolation/network/relay/src/egress-relay.ts).
 Models checks the permit and passes the incoming connection to
 [Isolation](../../../libs/isolation/README.md) for destination checks.
 The public HTTP server never opens a connection on an assistant's behalf here.

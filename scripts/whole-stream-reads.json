@@ -74,7 +74,7 @@
     "libs/event-store/main/src/event-history.ts": 2,
     "libs/event-store/main/src/jetstream.ts": 2,
     "libs/models/main/src/budgets/actor.ts": 9,
-    "libs/models/main/src/admission/egress-receipt.ts": 1,
+    "libs/isolation/network/relay/src/egress-receipt.ts": 1,
     "libs/models/main/src/admission/gateway.ts": 1,
     "libs/models/providers/turns/src/provider-drain.ts": 1,
     "libs/models/main/src/admission/providers/provider-verification.ts": 4,

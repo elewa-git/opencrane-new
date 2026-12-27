@@ -3,7 +3,7 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { changesDecisionActivity, queuedMessage, queuedPosition } from '../src/decision-activity.ts';
-import { decisionChatSummary } from '../src/admission/decision-summary.ts';
+import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 
 const message = event('7', 'conversation-chat', 'message.posted');
 const start = event('start', 'conversation-chat', 'agent.turn_started');

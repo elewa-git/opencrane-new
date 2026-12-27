@@ -1,5 +1,5 @@
 import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
-import type { DecisionConversationReader } from './admission/decision-conversation.ts';
+import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';

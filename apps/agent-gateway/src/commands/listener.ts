@@ -1,5 +1,5 @@
 /** @file Bind signed service commands on the installation's private Agent Gateway port. */
-import type { GatewayCommandRoutes } from '@opencrane/models/decision-operations.types';
+import type { GatewayCommandRoutes } from '@opencrane/models-decisions-commands/types';
 import { gatewayCommands } from '@opencrane/models/gateway-commands';
 
 import { startPrivateHttp } from '../private-http.ts';

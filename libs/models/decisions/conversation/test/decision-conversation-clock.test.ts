@@ -5,7 +5,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
-import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
+import { decisionConversationReader } from '../src/decision-conversation.ts';
 
 async function readsWithDifferentClockOrigins() {
   const clock = manualClock(performance.now() - 10_000);

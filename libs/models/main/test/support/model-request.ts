@@ -10,7 +10,7 @@ import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 import { decisionHandler } from '../../src/decision.ts';
-import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
+import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 

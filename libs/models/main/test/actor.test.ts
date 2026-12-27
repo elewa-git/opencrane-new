@@ -1,7 +1,7 @@
 /** @file Exercise spending and recovery against the saved budget and evidence streams. */
 import { testRelayHost } from './egress-fixture.ts';
-import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
-import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
+import { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
+import type { EgressCloseRecord } from '@opencrane/isolation-network-relay/types';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';

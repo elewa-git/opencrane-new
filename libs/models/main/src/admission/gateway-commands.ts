@@ -15,11 +15,11 @@ import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { personalPlanRoute } from '../chatgpt/route.ts';
 import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';
-import { childStartRoute } from './decision-child-start.ts';
+import { childStartRoute } from '@opencrane/models-decisions-commands/child-start';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type {
   BudgetCommandAuthority, CommandHandlers, GatewayCommandRoutes,
-} from './decision-operations.types.ts';
+} from '@opencrane/models-decisions-commands/types';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 

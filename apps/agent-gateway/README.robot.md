@@ -31,7 +31,7 @@ and personal key service have no route for this check.
 The [launcher](../../infra/dev-stack/private-gateway.ts) supplies
 [startRelays](src/relay-listener.ts) to the [models process](../server/src/models-main.ts).
 Call it once while [Budget](../budget/src/main.ts) holds the silo lease.
-Gateway pairs `createRelayListener` with [receipt recovery](../../libs/models/main/src/admission/egress-startup.ts)
+Gateway pairs `createRelayListener` with [receipt recovery](../../libs/isolation/network/relay/src/egress-startup.ts)
 and gives the private listeners the same registry for the life of that lease.
 Cancellation closes the ports immediately. If the process stops before or
 during recovery, finish checking the saved receipts and return a registry
@@ -318,7 +318,7 @@ Shutdown interrupts incomplete requests and releases the port.
 returns the assigned address as `host:port`. It releases the reference that
 would keep Node alive. The caller owns shutdown even when binding fails.
 
-The [registry](../../libs/models/main/src/admission/egress-relay.ts) checks
+The [registry](../../libs/isolation/network/relay/src/egress-relay.ts) checks
 the permit, owns the accepted sockets and calls `close()` when the reservation
 ends. A refused bind consumes the permit. Never reuse its address for a retry.
 

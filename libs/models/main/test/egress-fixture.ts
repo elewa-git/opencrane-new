@@ -1,10 +1,10 @@
 /** @file Build the event history used to exercise Computer network access. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
-import { startEgress } from '../src/admission/egress-startup.ts';
-import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
-import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
-import type { EgressCloseRecord, RelayListener } from '../src/admission/egress-relay.types.ts';
+import { startEgress } from '@opencrane/isolation-network-relay/recovery';
+import { createEgressReceipt } from '@opencrane/isolation-network-relay/receipt';
+import { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
+import type { EgressCloseRecord, RelayListener } from '@opencrane/isolation-network-relay/types';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, request, type ServerResponse, IncomingMessage } from 'node:http';

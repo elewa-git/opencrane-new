@@ -6,7 +6,7 @@ import type { Binding } from '@opencrane/authz/client';
 
 import type {
   BudgetCommandAuthority, DecisionIssuer, SignedCommandHandler,
-} from '../../src/admission/decision-operations.types.ts';
+} from '@opencrane/models-decisions-commands/types';
 import { changeBudget } from '../../src/admission/gateway-commands.ts';
 import type { BudgetActor } from '../../src/budgets/actor.ts';
 

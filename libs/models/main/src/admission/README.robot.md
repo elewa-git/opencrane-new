@@ -217,7 +217,7 @@ The refused request consumes no approval and dispatches no call. Later confirmat
 Sparse snapshots keep their checked position even when they omit output reports,
 so approval confirmation cannot replay those reports inside the short write check.
 
-The [decision summary](decision-summary.ts) keeps only the conversation id and
+The [decision summary](../../../decisions/conversation/src/decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
 [The payer check](../decision-context.ts) compares the message and turn
@@ -320,7 +320,7 @@ The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
 The [app listener](../../../../../apps/agent-gateway/src/relay-listener.ts)
-binds a private port per permit. The [registry](egress-relay.ts) checks access
+binds a private port per permit. The [registry](../../../../isolation/network/relay/src/egress-relay.ts) checks access
 before calling `open()` and owns both connected sockets. On a failed bind it
 closes the listener, records `failed` once and refuses reuse of the permit.
 Registration validates the destination and accepts expiry only within the next 60 seconds.
@@ -1196,7 +1196,7 @@ and closes active relays as unavailable. `close` also stops the retry timer and 
 up to two seconds for receipt saves. Calling both records each closure once. Restart
 checks retained receipts without registering a relay.
 
-The [relay types](egress-relay.types.ts) take the close record and its six possible
+The [relay types](../../../../isolation/network/relay/src/egress-relay.types.ts) take the close record and its six possible
 reasons from the [event contract](../../../../events/egress/src/egress-observation.ts).
 The receipt writer still checks the address, byte counts and times before saving.
 
@@ -1471,11 +1471,11 @@ so the worker can stop retrying that night.
 
 ## Saved child start admission
 
-The internal [child start route](decision-child-start.ts) accepts a signed computer pass
+The internal [child start route](../../../decisions/commands/src/decision-child-start.ts) accepts a signed computer pass
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
 It takes the assistant, computer and generation from the pass.
-Use `ChildStartRequest` from `@opencrane/models/decision-operations.types` for the callback in Server.
-The [private route settings](decision-operations.types.ts) pair the silo from the
+Use `ChildStartRequest` from `@opencrane/models-decisions-commands/types` for the callback in Server.
+The [private route settings](../../../decisions/commands/src/decision-operations.types.ts) pair the silo from the
 budget actor with the configured issuer. The request cannot override either.
 The models process runs `startRecordedChild` with its single budget actor. That
 command verifies the saved computer report and original child intent before allocating or

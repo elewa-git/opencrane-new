@@ -33,8 +33,8 @@ Check permission again before making the connection and while it stays open.
   use the same member and signature checks for spending limits.
 - [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
 - [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
-- [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
-  [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
+- [Child starts](../../../decisions/commands/src/decision-child-start.ts) take the computer identity from a signed pass.
+  [The request and reply](../../../decisions/commands/src/decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Delegated work](descendant-admission.ts) checks the original turn, access and
   spending allowance. Pass the [caller’s deadline](../native-call.types.ts)
   and the original start time if the access check has begun. A saved start alone cannot authorise a call.
@@ -52,9 +52,9 @@ Check permission again before making the connection and while it stays open.
 - [Turn admission](../../../providers/turns/README.md) checks provider pauses and the payer for each turn.
 - [Plan offers](../../../chatgpt/plan/README.md) check the account and offer for a personal ChatGPT plan.
   [Personal plan replies](../../../chatgpt/link/README.md) read the provider's reply.
-- [decision-conversation.ts](decision-conversation.ts) checks indexed positions against the log.
-- [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
-- [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
+- [decision-conversation.ts](../../../decisions/conversation/src/decision-conversation.ts) checks indexed positions against the log.
+- [decision-conversation-catchup.ts](../../../decisions/conversation/src/decision-conversation-catchup.ts) shares a pending read.
+- [decision-summary.ts](../../../decisions/conversation/src/decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
 - [Gateway settings](../../../../tools/gateway/publication/src/gateway-generation.ts) keep the reviewed routes together.
 - [Gateway checks](../../../../tools/gateway/publication/src/gateway-admission.ts) reject a call when the live routes have changed.
@@ -72,11 +72,11 @@ Check permission again before making the connection and while it stays open.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
 - [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
 - [egress-history.ts](egress-history.ts) reads changes since the previous access check.
-- [egress-relay.ts](egress-relay.ts) closes the connection when permission ends.
+- [egress-relay.ts](../../../../isolation/network/relay/src/egress-relay.ts) closes the connection when permission ends.
   The [app listener](../../../../../apps/agent-gateway/src/README.md) reserves
   the local port until the permit expires.
-- [egress-receipt.ts](egress-receipt.ts) records the outcome for one connection.
-- [egress-startup.ts](egress-startup.ts) recovers unfinished receipts and stops active relays at shutdown.
+- [egress-receipt.ts](../../../../isolation/network/relay/src/egress-receipt.ts) records the outcome for one connection.
+- [egress-startup.ts](../../../../isolation/network/relay/src/egress-startup.ts) recovers unfinished receipts and stops active relays at shutdown.
 
 ## How it connects
 
@@ -108,6 +108,6 @@ flowchart TD
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/models/main/test/decision-conversation-catchup.test.ts`
+Run `nice -n 10 npx vitest run libs/models/decisions/conversation/test/decision-conversation-catchup.test.ts`
 from the repository root. For web access, use the [Models test services](../../README.robot.md#run-and-test)
 and run `nice -n 10 npx vitest run libs/models/main/test/egress-admission.test.ts`.

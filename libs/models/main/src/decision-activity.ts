@@ -13,8 +13,8 @@ import { invalidatesApproval } from './approval-invalidation.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';
-import type { DecisionConversationReader } from './admission/decision-conversation.ts';
-import { decisionChatSummary } from './admission/decision-summary.ts';
+import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
+import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 
 export type ActivityReadOptions = { deadline: number; personalReply?: boolean;
   conversationHistory?: DecisionConversationReader | undefined };

@@ -3,8 +3,8 @@ export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts
 import assert from 'node:assert/strict';
 import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
-import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
-import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
+import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
+import { decisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';

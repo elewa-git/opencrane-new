@@ -111,7 +111,7 @@ can consume it. The receiver removes it on the first attempt, even if the body
 or destination has changed. The permit still lives in the same process.
 For an approved connection to an outside site, the process supplies
 a [local TCP listener](apps/agent-gateway/src/README.md) to the
-[relay registry](libs/models/main/src/admission/egress-relay.ts).
+[relay registry](libs/isolation/network/relay/src/egress-relay.ts).
 If shutdown starts before or during [receipt recovery](apps/agent-gateway/src/relay-listener.ts),
 Gateway finishes checking the saved receipts and refuses all new relay permits.
 The [general Approver listener](apps/approver/src/main.ts) opens a loopback port

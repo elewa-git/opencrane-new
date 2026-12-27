@@ -18,9 +18,9 @@ import { commandRoutes, gatewayCommands } from '../../src/admission/gateway-comm
 import { personalPlanPath } from '@opencrane/models-chatgpt-client/path';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
-import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
+import type { DecisionConversationRead } from '@opencrane/models-decisions-conversation';
 import { legacyTurnSchema } from '../../src/admission/decision-turn-token.ts';
-import { decisionChatSummary } from '../../src/admission/decision-summary.ts';
+import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
 import { gatewayConfig } from '../../src/admission/gateway.ts';
 import { modelForTask, modelGatewayRequest } from '@opencrane/models-routing';
 import { registration, rotatedReply, session, testIssuer } from './chatgpt-issuer.ts';

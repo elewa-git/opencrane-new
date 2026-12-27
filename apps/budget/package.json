@@ -18,6 +18,7 @@
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-database": "0.1.0",

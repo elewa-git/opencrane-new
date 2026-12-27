@@ -349,6 +349,8 @@
         {
           "name": "Call admission",
           "paths": [
+            "libs/models/decisions/commands/src/",
+            "libs/models/decisions/conversation/src/",
             "libs/models/chatgpt/client/src/",
             "libs/models/chatgpt/link/src/",
             "libs/models/chatgpt/plan/src/",
@@ -611,6 +613,7 @@
         {
           "name": "Network enforcement",
           "paths": [
+            "libs/isolation/network/relay/src/",
             "libs/isolation/network/addresses/src/",
             "libs/isolation/network/egress/src/",
             "libs/isolation/network/https/src/"

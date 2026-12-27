@@ -1,6 +1,6 @@
 /** @file Return a safe decision response and keep the underlying failure in the private log. */
 
-import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
+import { ConversationHistoryApplying } from '@opencrane/models-decisions-conversation/catchup';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { z, ZodError } from 'zod';

@@ -11,7 +11,7 @@ import {
   egressObservationId, egressObservationSchema,
 } from '@opencrane/events-egress/observations';
 import { parseEventByType } from '@opencrane/events/parse';
-import { startEgress } from '../src/admission/egress-startup.ts';
+import { startEgress } from '@opencrane/isolation-network-relay/recovery';
 import { history } from '@opencrane/event-store/event-history';
 
 async function setup(fakeTimeouts = false) {

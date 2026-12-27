@@ -87,7 +87,7 @@ budget writer. It remembers where to resume if a report fails and checks
 the final line when the child stops.
 
 For an outside connection, open a temporary port and hand the socket to
-[Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
+[Models](../../libs/isolation/network/relay/src/egress-relay.ts). Models checks
 that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
 to check the destination. Knowing a port number alone grants no access.
 

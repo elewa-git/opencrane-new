@@ -19,7 +19,7 @@ Keep permission requests, tool calls and recovery traffic on separate sockets.
 
 [The listener](listener.ts) opens the port using the shared
 [shutdown logic](../private-http.ts). It accepts
-[four operations](../../../../libs/models/main/src/admission/decision-operations.types.ts).
+[four operations](../../../../libs/models/decisions/commands/src/decision-operations.types.ts).
 The launcher supplies a spending operation bound to the active writer.
 The listener never chooses a writer or receives its database session.
 Tests supply the

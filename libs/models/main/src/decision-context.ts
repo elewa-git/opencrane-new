@@ -34,7 +34,7 @@ import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
-import { messageEvidence } from './admission/decision-summary.ts';
+import { messageEvidence } from '@opencrane/models-decisions-conversation/summary';
 import type { CheckedDecisionCredentials } from './decision-context.types.ts';
 
 const id = legacyTurnSchema.shape.assistant;

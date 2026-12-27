@@ -9,10 +9,10 @@ import type { ReadPersonalPreparation } from '../credential-release.types.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';
-import type { DecisionConversationReader } from './decision-conversation.ts';
-import type { ChildStartHandler } from './decision-operations.types.ts';
+import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
+import type { ChildStartHandler } from '@opencrane/models-decisions-commands/types';
 import type { EgressServiceIdentity } from './egress-capability.ts';
-import type { EgressRelayRegistry } from './egress-relay.ts';
+import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Describe the private endpoint available after the operating system accepts the port. */

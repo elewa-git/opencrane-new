@@ -6,7 +6,7 @@ import { CheckAction } from '@opencrane/protocol-models-verification/command.typ
 
 import type { BudgetActor } from '../../budgets/actor.ts';
 import { ProviderRefused } from '@opencrane/models-providers-registry';
-import type { DecisionIssuer } from '../decision-operations.types.ts';
+import type { DecisionIssuer } from '@opencrane/models-decisions-commands/types';
 import type { Verification } from './provider-verification.types.ts';
 
 /** Keep invalid command passes on the same refusal path as other provider access failures. */

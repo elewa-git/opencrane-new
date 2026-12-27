@@ -258,7 +258,7 @@
       "count": 2
     }
   },
-  "libs/models/main/src/admission/egress-startup.ts": {
+  "libs/isolation/network/relay/src/egress-startup.ts": {
     "max-lines-per-function": {
       "count": 1
     }

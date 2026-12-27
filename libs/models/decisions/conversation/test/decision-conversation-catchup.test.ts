@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { manualClock, natsFixture } from '@opencrane/nats-broker-fixture';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { caughtUpConversation } from '../src/admission/decision-conversation-catchup.ts';
-import { decisionChatSummary } from '../src/admission/decision-summary.ts';
+import { caughtUpConversation } from '../src/decision-conversation-catchup.ts';
+import { decisionChatSummary } from '../src/decision-summary.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 
 function copy(rows: StoredEvent[]) {
