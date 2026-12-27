@@ -65,6 +65,11 @@ removed. Never send the intermediate value to a client or write it elsewhere.
 Redaction is not permission to log secrets.
 An invalid log line is replaced with a fixed error record instead of being emitted raw.
 
+Use `serviceLogCause.parse(cause)` when passing a rejection directly to the
+service logger's `err` field. Keep Pino's original output for non-JSON values.
+Pino omits a function or symbol and writes a big integer as a number, which can
+lose precision. As with `logCauseSchema`, only the final line is redacted.
+
 ## Verification and dependencies
 
 ```sh

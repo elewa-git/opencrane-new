@@ -27,6 +27,14 @@ const field = z.union([
  */
 export const logCauseSchema = field.catch(REDACTED_VALUE);
 
+const serviceLogValue = z.union([field, z.bigint()]);
+
+/**
+ * Keep direct service logs compatible with Pino. It writes big integers as
+ * numbers and omits functions and symbols. Only the finished line is redacted.
+ */
+export const serviceLogCause = serviceLogValue.catch(undefined);
+
 const entries = z.array(z.tuple([z.string(), field]));
 const optionalText = z.string().optional().catch(undefined);
 

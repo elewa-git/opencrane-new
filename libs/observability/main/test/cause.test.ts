@@ -1,6 +1,6 @@
 /** @file Check the diagnostics that survive redaction of a rejected value. */
-import { expect, it } from 'vitest';
-import { logCauseSchema } from '../src/sanitize.ts';
+import { assert, expect, it } from 'vitest';
+import { logCauseSchema, serviceLogCause } from '../src/sanitize.ts';
 import { REDACTED_VALUE } from '../src/redact.ts';
 import { recordingLogger } from './recording-logger.ts';
 
@@ -56,3 +56,39 @@ function masksUnsupportedCauses()
 }
 
 it('uses the shared redaction marker for unsupported causes', masksUnsupportedCauses);
+
+/** Check the exact err field Pino writes before and after parsing a direct service failure. */
+function keepsPinoOutput()
+{
+  const { logger, lines, text } = recordingLogger();
+  const details = { cookie: 'PRIVATE_COOKIE', url: '/failed?token=PRIVATE_KEY' };
+  const failure = Object.assign(new Error('Save failed'), details);
+
+  /** A logger must never call a rejected function when preparing a record. */
+  function rejected(): never
+  {
+    throw new Error('PRIVATE_FUNCTION');
+  }
+
+  const failures = [failure, details, 'failed', [details], 13, true, null,
+    undefined, Number.NaN, Number.POSITIVE_INFINITY, 31n, Symbol('PRIVATE_SYMBOL'), rejected];
+  for (const err of failures)
+  {
+    const direct = { err };
+    const checked = { err: serviceLogCause.parse(err) };
+    logger.error(direct, 'Service stopped');
+    logger.error(checked, 'Service stopped');
+    const records = lines();
+    const before = records[records.length - 2];
+    const after = records[records.length - 1];
+    assert.isDefined(before);
+    assert.isDefined(after);
+    assert.deepEqual(after['err'], before['err']);
+    assert.strictEqual('err' in after, 'err' in before);
+    assert.strictEqual(after['msg'], before['msg']);
+  }
+  assert.strictEqual(serviceLogCause.parse(failure), failure);
+  assert.notInclude(text(), 'PRIVATE_');
+}
+
+it('keeps direct service errors intact through Pino redaction', keepsPinoOutput);
