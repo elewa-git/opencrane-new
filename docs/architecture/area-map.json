@@ -209,6 +209,7 @@
           "name": "Tool catalogue",
           "paths": [
             "libs/tools/catalogue/src/",
+            "libs/tools/catalogue-approval/src/",
             "libs/tools/review/src/",
             "libs/tools/instances/main/src/commands.ts",
             "libs/tools/instances/main/src/mcp-instance-observation.ts",

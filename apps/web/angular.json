@@ -292,6 +292,7 @@
                 "@opencrane/tools-addons",
                 "@opencrane/tools-approvals",
                 "@opencrane/tools-catalogue",
+                "@opencrane/tools-catalogue-approval",
                 "@opencrane/tools-credentials-approval",
                 "@opencrane/tools-credentials-consent",
                 "@opencrane/tools-credentials-history",

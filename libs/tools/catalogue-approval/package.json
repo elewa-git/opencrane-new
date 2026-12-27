@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/tools-catalogue-approval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check one read of a registered remote tool catalogue before Gateway requests a page.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./reference": "./src/reference.ts",
+    "./reference.types": "./src/reference.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

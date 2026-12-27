@@ -25,6 +25,7 @@ access before showing an account notice or offering a tool.
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
 | [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
 | [Tool review](review/README.md) | Record administrator choices and prepare the reviewed list for Agent Gateway. |
+| [Catalogue approval](catalogue-approval/README.md) | Check the permission request and reply for one page of a registered catalogue. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and check publication. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
 | [OAuth checks](credentials/oauth/README.md) | Check account settings, review revisions and saved renewals. |

@@ -60,6 +60,9 @@ hosted scan request may use the conditional writer.
 
 ## Catalogue
 
+Use [catalogue approval](catalogue-approval/README.robot.md) for the reference and
+reply to a single page request. The operation has no personal account fields.
+
 Import [each operation](catalogue/README.robot.md#direct-imports) from its
 own subpath. The Tools account package no longer loads the catalogue.
 
