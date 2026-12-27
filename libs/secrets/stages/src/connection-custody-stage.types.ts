@@ -8,7 +8,13 @@ import type { custodyStageSchema } from './connection-custody-stage.ts';
 export type CustodyStage = z.infer<typeof custodyStageSchema>;
 
 /** Describe a member’s sign-in attempt, key check or active credential. */
-export type ConnectionStage = Extract<CustodyStage, { userId: string }>;
+export type ConnectionStage = Extract<CustodyStage, {
+  /** The member whose personal connection owns this credential. */
+  userId: string;
+}>;
 
 /** Bind an organisation credential to the custodian and policy revisions. */
-export type CompanyConnectionStage = Extract<CustodyStage, { custodianId: string }>;
+export type CompanyConnectionStage = Extract<CustodyStage, {
+  /** The member responsible for this organisation connection. */
+  custodianId: string;
+}>;

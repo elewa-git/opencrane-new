@@ -10,6 +10,7 @@ Identify a pending connection change and check the credential supplied by storag
 
 - [Pending operations](connection-custody-stage.types.ts) describe the fields each owner needs.
 - [Stage schema](connection-custody-stage.ts) checks who owns the operation.
+- [Credential formats](connection-custody-values.ts) distinguish a supplied key from an OAuth token.
 - [Object identity](connection-custody-identity.ts) derives its name and labels.
 - [Credential check](connection-custody-digest.ts) checks the private copy against the operation.
 

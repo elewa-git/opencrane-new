@@ -15,6 +15,7 @@ import {
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
+import { CredentialFormat, personalStage } from '@opencrane/secrets-stages/values';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
 
@@ -27,19 +28,8 @@ import type {
   CredentialSendRequest, PrepareCredentialAccess, PreparedCredentialRelease,
 } from './credential-release.types.ts';
 
-/** Read the token format established when this personal account was verified. */
-const CredentialFormat = {
-  /** Read the access token saved by the OAuth sign-in. */
-  OAuth: 'oauth',
-  /** Read the key supplied directly by the account owner. */
-  Bearer: 'bearer',
-} as const;
-
 /** Remove the saved reference prefix before matching the account to its custody record. */
 const referencePrefix = 'secret:';
-
-/** Require a personal account even if a company profile has the same name. */
-const personalStage = 'personal';
 
 /** Require the authenticated request fields only, without accepting a supplied account choice. */
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,
