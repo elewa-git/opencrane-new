@@ -22,6 +22,7 @@
     "@opencrane/events-memory-changes": "0.1.0",
     "@opencrane/handlers-jobs": "0.1.0",
     "@opencrane/handlers-recovery": "0.1.0",
+    "@opencrane/handlers-subscriptions": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/observability-handlers": "0.1.0",

@@ -14,7 +14,9 @@ It runs inside the Ops worker.
 [Setup](../../../apps/ops/src/provisioning/provision.ts) creates the NATS
 consumer that tracks event deliveries. [Ops](../../../apps/ops/src/worker.ts)
 uses [worker selection](../selection/README.md) to decide which jobs to run,
-then starts the [dispatcher](src/dispatcher.ts). Both import
+then starts the [dispatcher](src/dispatcher.ts).
+[Subscription checks](../subscriptions/README.md) compare the proposed jobs with the saved ones.
+Setup and Ops both import
 `@opencrane/handlers/dispatcher` directly.
 
 When a member joins, [Events](../../events/main/src/handlers.ts) lists the jobs
@@ -37,7 +39,7 @@ flowchart LR
   nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
   handlers -->|confirms queued work| nats
   handlers -.-> events["Events and Event Store<br/>subscriptions and decoding"]
-  handlers -.-> attempts["Observability<br/>Handler attempts"]
+  handlers -.->|compare saved jobs| subscriptions["Subscription checks"]
   handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
   handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
   handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]

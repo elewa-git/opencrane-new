@@ -13,7 +13,8 @@ Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record)
 [Ops](../../apps/ops/src/worker.ts) starts the dispatcher, which reads events
 from NATS JetStream. [Worker selection](selection/README.md) gives Ops the list
 of enabled jobs. The [main package](main/README.md) stores them in PostgreSQL
-and runs them in the worker process.
+and runs them in the worker process. [Subscription checks](subscriptions/README.md)
+identify which jobs need to start or stop receiving an event.
 
 [Events](../events/README.md) names the jobs that follow each kind of change.
 The library that owns a job decides what to do. For instance,
@@ -24,6 +25,7 @@ The library that owns a job decides what to do. For instance,
 flowchart LR
   ops["apps/ops<br/>worker process"] -.-> jobs["libs/handlers<br/>dispatch and retries"]
   ops -.->|chooses enabled jobs| selection["Worker selection"]
+  jobs -.->|compare saved subscriptions| changes["Subscription checks"]
   selection -.-> events
   jobs -.-> events["libs/events<br/>job subscriptions"]
   nats["NATS JetStream<br/>event log"] -->|delivers saved changes| jobs

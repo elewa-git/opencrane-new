@@ -2,67 +2,16 @@ import { failedJobSummaries } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, Query } from "@opencrane/projections/db";
 import type { EventSource } from "@opencrane/projections/runner";
-import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
+import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
+import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
+import { scanUpgrade, requireOnlySession, type UpgradeProgress } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { checkHandlers } from "./registration.ts";
 
-interface Subscription {
-  name: string;
-  eventTypes: string[];
-}
 export interface DispatcherState extends Record<string, unknown> {
   silo: string;
   manifest: string;
   sequence: string;
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === "string";
-}
-function isSubscription(value: unknown): value is Subscription {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const name: unknown = Reflect.get(value, "name");
-  const eventTypes: unknown = Reflect.get(value, "eventTypes");
-  return isString(name) && Array.isArray(eventTypes) && eventTypes.every(isString);
-}
-function subscriptions(manifest: string): Subscription[] {
-  const parsed: unknown = JSON.parse(manifest);
-  if (!Array.isArray(parsed) || !parsed.every(isSubscription)) {
-    throw new Error("Invalid dispatcher manifest");
-  }
-  return parsed;
-}
-export function subscriptionChanges(stored: string, current: string): SubscriptionChange[] {
-  const oldSubscriptions = subscriptions(stored);
-  const newSubscriptions = subscriptions(current);
-  const oldByName = new Map<string, string[]>();
-  const newByName = new Map<string, string[]>();
-  for (const subscription of oldSubscriptions) {
-    oldByName.set(subscription.name, subscription.eventTypes);
-  }
-  for (const subscription of newSubscriptions) {
-    newByName.set(subscription.name, subscription.eventTypes);
-  }
-  const names = new Set([...oldByName.keys(), ...newByName.keys()]);
-  const changes: SubscriptionChange[] = [];
-  for (const handler of names) {
-    const previous = oldByName.get(handler) ?? [];
-    const next = newByName.get(handler) ?? [];
-    function added(type: string) {
-      return !previous.includes(type);
-    }
-    function removed(type: string) {
-      return !next.includes(type);
-    }
-    const addedTypes = next.filter(added);
-    const removedTypes = previous.filter(removed);
-    if (addedTypes.length || removedTypes.length) {
-      changes.push({ handler, addedTypes, removedTypes, eventCount: 0 });
-    }
-  }
-  return changes;
 }
 
 async function checkedSequence(source: EventSource, row: DispatcherState): Promise<number> {

@@ -2,14 +2,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';
 import type { HandlerRuntime } from './queue.ts';
-export interface SubscriptionChange {
-  handler: string;
-  addedTypes: string[];
-  removedTypes: string[];
-  eventCount: number;
-}
-
 const safeMaintenanceBackends = new Set([
   // Start vacuum workers without applying application changes.
   'autovacuum launcher',

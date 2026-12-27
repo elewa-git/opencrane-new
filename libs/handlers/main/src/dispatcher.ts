@@ -14,7 +14,8 @@ import { isEventStoreUnavailable } from "@opencrane/event-store/nats-connection"
 import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
 import { checkHandlers } from "./registration.ts";
 import { HandlerRuntime } from "./queue.ts";
-import { subscriptionChanges, type DispatcherState } from "./upgrade.ts";
+import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
+import type { DispatcherState } from "./upgrade.ts";
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type {
   JetStreamRecoveryOptions, JetStreamRecoveryReporter,

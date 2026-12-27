@@ -59,6 +59,9 @@ starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's
 [timeout contract](../../event-store/main/README.robot.md) for bounds and failure behaviour.
 
+[Subscription checks](../subscriptions/README.robot.md) compare the saved and proposed
+manifest for startup and upgrades. The dispatcher owns the lock, scan and checkpoint.
+
 [Worker selection](../selection/README.robot.md) supplies the job names for
 startup, pool sizing and upgrades. Register the corresponding handlers in that order.
 
