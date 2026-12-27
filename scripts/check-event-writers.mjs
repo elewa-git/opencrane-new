@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/main/src/registry.ts';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
-import { sameMovedModule, movedDeparture } from './whole-stream-moves.mjs';
+import { sameMovedModule } from './whole-stream-moves.mjs';
+import { movedDeparture } from './whole-stream-departure.mjs';
 import { eventWriters } from './event-writers.mjs';
 import { permissionWriters } from './permission-moves.mjs';
 

@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { sameImplementation } from './ci/module-moves.mjs';
 import {
-  sameMovedModule, sameAfterListMove, movedDeparture,
+  sameMovedModule, sameAfterListMove,
   budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
+import { movedDeparture } from './whole-stream-departure.mjs';
 import { committedModelBuilder, consumesCommittedMove } from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { permissionReads } from './permission-moves.mjs';
