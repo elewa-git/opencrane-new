@@ -16,8 +16,8 @@ import {
 import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
 import { registerHosted, hostedRegistrationChange }
   from '@opencrane/tools-catalogue/hosted-registration';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
-import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
+import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people-access/member-authority';
 import { searchRegistry } from './registry-search.ts';
 import { registerRemote, discoveryStatus, remoteReference }
   from '@opencrane/tools-catalogue/registration';

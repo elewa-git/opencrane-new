@@ -1,10 +1,10 @@
 import { memberAuthorisation } from '@opencrane/authz/members';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations-sessions-access/private';
 import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { GroupRefused } from '@opencrane/people/member-authority';
-import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';
+import { GroupRefused } from '@opencrane/people-access/member-authority';
+import { PayingGroupRefused, groupMembership } from '@opencrane/people-access/paying-group';
 import { mapComputerRows } from '@opencrane/projections-computers';
 import { z } from 'zod';
 

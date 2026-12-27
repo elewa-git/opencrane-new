@@ -11,7 +11,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz-fixture';
 import { appendEvent, event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
-import { seedOwnership } from '@opencrane/people/ownership/state';
+import { seedOwnership } from '@opencrane/people-ownership/state';
 import { members } from '@opencrane/projections-people-members';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { pgDb } from '@opencrane/projections-database/postgres';

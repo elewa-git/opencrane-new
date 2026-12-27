@@ -7,7 +7,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import {
   personalOAuthConsentCommandSchema as startSchema, PersonalOAuthOutcome,
 } from '@opencrane/protocol-tools-personal';

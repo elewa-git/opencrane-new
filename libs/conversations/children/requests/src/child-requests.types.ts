@@ -12,7 +12,7 @@ import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
 
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
 /** Load only the services needed to verify the parent and the proposed audience. */
 export type ChildRequestOptions = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;

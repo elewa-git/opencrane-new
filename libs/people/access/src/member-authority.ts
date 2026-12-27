@@ -5,8 +5,8 @@ import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 
-import { AuthorityApplying } from '../membership/paying-group.ts';
-import { currentMembership } from '../membership/ownership/ownership.ts';
+import { AuthorityApplying } from './paying-group.ts';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { RequiredMemberPermission, unavailableMemberCheck } from './member-authority.types.ts';
 import type { ActiveMemberOptions, AppliedMembershipFact, RecordedMembership } from './member-authority.types.ts';
 

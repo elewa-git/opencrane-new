@@ -1,7 +1,7 @@
 /** @file Link a member's ChatGPT plan and keep callbacks tied to the initiating session. */
 
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {
   chatGptCommandSchema, type ChatGptCommand, type ChatGptResult,
 } from '@opencrane/protocol-models-chatgpt';

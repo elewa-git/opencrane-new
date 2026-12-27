@@ -193,11 +193,11 @@ to create the same assistant. Putting it in Agents as originally listed in the
 [source inventory](backend-moves.csv) would make Models depend on a later
 library that already uses Models. The ID alone grants no access.
 
-People also identifies the [original participants](../../libs/people/main/src/effective-access/initial-joins.ts)
+People also identifies the [original participants](../../libs/people/access/src/initial-joins.ts)
 in a chat. Both Models and Conversations need those joins. Conversations
 chooses [where visible history begins](../../libs/conversations/participation/src/participation.ts)
 and checks current access. Models passes the saved side chat to
-[People](../../libs/people/main/src/effective-access/shared-admission-access.ts)
+[People](../../libs/people/access/src/shared-admission-access.ts)
 to recheck participation before admitting delegated work.
 
 [Server](../../apps/server/src/members/guard.ts) reads the cookie, checks Origin and

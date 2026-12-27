@@ -9,7 +9,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   activeSiloMembershipRequiredMessage, payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
-} from '@opencrane/people/paying-group';
+} from '@opencrane/people-access/paying-group';
 import { ChatRefused } from '@opencrane/conversations-participation/access';
 import { hasSavedGroupMember } from '@opencrane/conversations-groups';
 import type { ViewAccessOptions } from '@opencrane/computers-viewing/options';

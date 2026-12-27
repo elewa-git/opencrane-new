@@ -10,7 +10,7 @@ function accessMocks()
 }
 const access = vi.hoisted(accessMocks);
 
-async function membershipModule(importOriginal: () => Promise<typeof import('@opencrane/people/ownership/state')>)
+async function membershipModule(importOriginal: () => Promise<typeof import('@opencrane/people-ownership/state')>)
 {
   const membership = await importOriginal();
   return { ...membership, currentMembership: access.currentMembership };
@@ -29,11 +29,11 @@ async function timersModule(importOriginal: () => Promise<typeof import('node:ti
   const timers = await importOriginal();
   return { ...timers, setTimeout: access.delay };
 }
-vi.mock('@opencrane/people/ownership/state', membershipModule);
+vi.mock('@opencrane/people-ownership/state', membershipModule);
 vi.mock('@opencrane/authz/members', authzModule);
 vi.mock('node:timers/promises', timersModule);
 
-import { invitationActor } from '@opencrane/people/invitation-access';
+import { invitationActor } from '@opencrane/people-invitations/access';
 
 import { claimTime, claimIdentity, ownerClaim, ownershipSeed, invitationOptions }
   from '../../support/people/first-owner.ts';

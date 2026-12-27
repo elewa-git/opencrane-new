@@ -6,7 +6,7 @@ import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-sele
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { Db } from '@opencrane/projections/db';
-import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people-groups/options';
 
 import type { PersonalKeyDependencies } from '@opencrane/tools-credentials-personal/save.types';
 

@@ -16,7 +16,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz-checks/authority';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import * as storage from '@opencrane/secrets-files/provider-secrets';
 import { CallRetryRefused } from '../src/budgets/root-budget.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';

@@ -13,7 +13,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner } from '@opencrane/events-tools-credentials/values';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { assistantMayUsePersonalKey } from '@opencrane/tools-credentials-consent';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';

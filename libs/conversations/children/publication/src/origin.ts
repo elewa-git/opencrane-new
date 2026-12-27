@@ -8,7 +8,7 @@ import {
   conversationParticipation,
 } from '@opencrane/conversations-participation/access';
 import { ParticipationApplying as ChatAccessApplying } from '@opencrane/conversations-participation';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { summary } from '@opencrane/conversations-history-public/list-summary';
 
 const sourceIdentity = z.object({ conversationId: z.string() });

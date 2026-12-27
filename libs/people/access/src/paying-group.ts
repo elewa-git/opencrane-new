@@ -17,7 +17,7 @@ import {
   unavailableMemberCheck,
   type GroupMembershipOptions,
   type PayingGroupAuthorityOptions,
-} from '../effective-access/member-authority.types.ts';
+} from './member-authority.types.ts';
 
 const payingGroupRefusalMessage = 'Paying group unavailable or spending permission refused';
 const membershipCheckMs = 2_000;

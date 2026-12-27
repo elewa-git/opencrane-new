@@ -5,7 +5,7 @@ export const assistantRoute = 'apps/server/src/assistants/routes.ts';
 export const assistantReads = 'libs/agents/shared/src/assistant-reads.ts';
 const routeImports = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
 const groupImport =
-  "import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';";
+  "import { PayingGroupRefused, groupMembership } from '@opencrane/people-access/paying-group';";
 const groupCheck =
   'await groupMembership(options.store, options.silo, memberId, groupId, options.binding);';
 const groupOptions = '{ binding: options.binding }';
@@ -17,7 +17,7 @@ const readImports = "import { history } from '@opencrane/event-store';";
 export const formerOptions = "import type { ChatOptions } from '../chat/routes.ts';";
 const routeOptions = "import type { ChatOptions } from '../chat/options.ts';";
 const readerOptions =
-  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';";
+  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';";
 /** Keep the calls made by the route after the reader moves. */
 export const assistantHandler = 'function readAssistants() { return [visibleAssistant(), change()]; }';
 /** Move the turn lookup beside the operations that read it. */
@@ -40,7 +40,7 @@ export const movedHandler = [routeOptions, routeImports, assistantHandler].join(
 
 /** Reject a changed binding, declaration, read expression, count or destination. */
 export const incompleteSplits = [
-  [movedReads.replace('/paying-group', '/wrong-owner')],
+  [movedReads.replace('people-access/paying-group', 'people/wrong-owner')],
   [movedReads.replace('PayingGroupRefused, groupMembership', 'PayingGroupRefused, other as groupMembership')],
   [movedReads.replace(groupOptions, '{ binding: other.binding }')],
   [movedReads.replace(groupOptions, '{ binding: options.binding, deadline: Infinity }')],
@@ -54,8 +54,8 @@ export const incompleteSplits = [
   [movedReads.replace('return assistantRow();', "return history(store, 'extra');")],
   [movedReads.replace(readerOptions, '')],
   [movedReads.replace(readerOptions, formerOptions)],
-  [movedReads.replace('/group-options', '/other')],
-  [movedReads.replace('people/group-options', 'conversations')],
+  [movedReads.replace('people-groups/options', 'people/other')],
+  [movedReads.replace('people-groups/options', 'conversations')],
   [movedReads.replace('ParticipationOptions', 'GroupOptions')],
   [movedReads.replace('as ChatOptions', 'as OtherOptions')],
   [movedReads.replace('import type', 'import')],

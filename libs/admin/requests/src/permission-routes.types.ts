@@ -1,7 +1,7 @@
 /** @file Describe the permission checks and actions supplied by the host application. */
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 
 /** Check the identified member's privileges for this operation before sending a reply. */
 export type PermissionOperation = (

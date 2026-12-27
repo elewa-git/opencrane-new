@@ -16,7 +16,7 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
-import { deriveAdmission } from '@opencrane/people/admission';
+import { deriveAdmission } from '@opencrane/people-invitations/admission';
 import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';
@@ -359,7 +359,7 @@ it('fails closed when IAM is unavailable and when the same group id belongs to a
 const usesExistingPayingGroupCeiling = async () =>
 {
   const { BudgetActor } = await import('@opencrane/models/budget-actor');
-  const { payingGroupAuthority } = await import('@opencrane/people/paying-group');
+  const { payingGroupAuthority } = await import('@opencrane/people-access/paying-group');
   const created = expect((await request('POST', '/api/groups', { commandId: 'create-finance', groupId: 'finance', name: 'Finance' })).statusCode);
   created.toBe(200);
   const added = expect((await request('POST', '/api/groups/finance', { action: GroupAction.Add, commandId: 'join-finance', memberId: 'owner' })).statusCode);

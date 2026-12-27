@@ -7,14 +7,14 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import {
   MemberEvent, MemberOperation, MemberRefusal,
 } from '@opencrane/events-people-membership/records';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { recordMemberRefusal } from '@opencrane/people/refusals';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { recordMemberRefusal } from '@opencrane/people-invitations/refusals';
 import {
   invitationActor, InvitationAccessUnavailable, type InvitationAccount, type InvitationEmailOptions,
-} from '@opencrane/people/invitation-access';
+} from '@opencrane/people-invitations/access';
 import {
   invitationCommand, invitationStatus, invitationChange, InvitationConflict,
-} from '@opencrane/people/invitations';
+} from '@opencrane/people-invitations';
 import {
   invitationCommandSchema, invitationStatusParamsSchema, MemberChangeResult,
 } from '@opencrane/protocol-people-members';

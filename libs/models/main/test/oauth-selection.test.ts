@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts-profiles-personal/selection';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthSelectionFixture, refreshPersonalFixture as refresh } from './support/oauth-selection.ts';
 

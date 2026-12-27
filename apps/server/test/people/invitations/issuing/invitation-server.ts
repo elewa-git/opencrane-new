@@ -13,7 +13,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
-import type { joinInputSchema } from '@opencrane/people/join';
+import type { joinInputSchema } from '@opencrane/people-invitations/join';
 import type { Query } from '@opencrane/projections/db';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';

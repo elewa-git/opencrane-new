@@ -2,7 +2,7 @@
 
 import type { memberAuthorisation } from '@opencrane/authz/members';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
+import type { InvitationEmailOptions } from '@opencrane/people-invitations/access';
 
 /** Supply the claim history and the signed-in account for the first invitation. */
 export interface InvitationFixtureOptions {

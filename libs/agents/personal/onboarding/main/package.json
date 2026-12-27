@@ -25,7 +25,7 @@
     "@opencrane/events-agents-onboarding": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/observability-sanitisation": "0.1.0",
-    "@opencrane/people": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
     "@opencrane/projections-conversations-key-custody": "0.1.0",
     "@opencrane/projections-people-settings": "0.1.0",
     "@opencrane/protocol-agents-survey": "0.1.0"

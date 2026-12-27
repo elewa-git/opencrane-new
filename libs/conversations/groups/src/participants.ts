@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { isAuthorityChanged, conversationAccessFence } from '@opencrane/authz-checks/authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { activeChatMember, conversationParticipation, ChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';
 import { conversationClosed } from '@opencrane/conversations-participation';
 import { ChatConflict } from '@opencrane/conversations-writes';

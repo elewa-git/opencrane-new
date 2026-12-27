@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { wrongSilo } from '@opencrane/event-store/event-history';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

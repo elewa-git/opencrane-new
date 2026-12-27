@@ -1,5 +1,5 @@
 /** @file Name the checked target and the membership inventory used to explain tool access. */
-import type { memberInventory } from '@opencrane/people/inventory';
+import type { memberInventory } from '@opencrane/people-inventory';
 import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 
 /** Keep the person, assistant and tool together when checking what the viewer may see. */

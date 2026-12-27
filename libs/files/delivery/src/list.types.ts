@@ -1,6 +1,6 @@
 /** @file Describe file list access and the rows needed to verify uploaded files. */
 import type { fileUploadedDataSchema } from '@opencrane/events-files';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
 /** Read saved uploads and projection progress for the silo after Server checks membership. */
 export type FileListOptions = Pick<ParticipationOptions, 'store' | 'db' | 'silo'>;

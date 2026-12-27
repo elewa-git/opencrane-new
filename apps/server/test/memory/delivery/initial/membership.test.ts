@@ -9,7 +9,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { initialMemoryAccess } from '@opencrane/memory-initial-delivery/access';
 

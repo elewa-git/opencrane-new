@@ -50,7 +50,7 @@ for one customer’s private OpenCrane installation, called a
 This package saves and reads events through NATS JetStream.
 [Server](../../../apps/server/src/main.ts) opens a connection for requests with the
 [NATS connection library](../nats/connection/README.md).
-When someone accepts an invitation, [People](../../people/main/src/membership/invitations/join.ts)
+When someone accepts an invitation, [People](../../people/invitations/src/join.ts)
 checks the invitation and asks Event Store to save `member.joined`.
 [Events](../../events/main/README.md) checks the record. The
 [JetStream adapter](src/jetstream.ts) saves it only if the history still

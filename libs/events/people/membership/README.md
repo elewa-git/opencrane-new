@@ -48,7 +48,7 @@ flowchart LR
 ## Processes it handles
 
 **Invite a member.** A member sends an invitation. The record links the invitation
-to the reserved member ID. The [acceptance code](../../../people/main/src/membership/invitations/join.ts)
+to the reserved member ID. The [acceptance code](../../../people/invitations/src/join.ts)
 checks whether the person who responds may use it.
 
 **Rebuild a member list.** A worker reads saved role changes in order.

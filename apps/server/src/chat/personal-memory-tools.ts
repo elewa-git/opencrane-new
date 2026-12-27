@@ -12,8 +12,8 @@ import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/re
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { currentMembership } from '@opencrane/people/ownership/state';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,

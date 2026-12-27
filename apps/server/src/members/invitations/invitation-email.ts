@@ -4,10 +4,10 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {
   invitationActor, InvitationAccessUnavailable, type InvitationEmailOptions,
-} from '@opencrane/people/invitation-access';
+} from '@opencrane/people-invitations/access';
 import {
   invitationEmailInputSchema, invitationEmailSchema,
 } from '@opencrane/protocol-people-members';

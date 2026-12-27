@@ -27,7 +27,7 @@ import {
   memberAccessSchema, memberDepartureSchema, toolAccessExplanationSchema,
 } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
-import { memberInventory } from '@opencrane/people/inventory';
+import { memberInventory } from '@opencrane/people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberReply } from '../wire/membership.ts';
 import type { ExplanationRequest } from './explanation.types.ts';

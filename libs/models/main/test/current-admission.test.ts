@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
-import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people/ownership/state';
+import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people-ownership/state';
 
 const member = 'member-bob';
 const ownership = ownershipSubject('test');

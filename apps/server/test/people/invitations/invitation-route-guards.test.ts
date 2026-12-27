@@ -21,14 +21,14 @@ function routeMockFunctions()
 const routeMocks = vi.hoisted(routeMockFunctions);
 
 async function accessModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people/invitation-access')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people-invitations/access')>,
 )
 {
   const access = await importOriginal();
   return { ...access, invitationActor: routeMocks.invitationActor };
 }
 async function invitationsModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people/invitations')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people-invitations')>,
 )
 {
   const invitations = await importOriginal();
@@ -47,16 +47,16 @@ async function routesModule(
   return { ...routes, sessionFor };
 }
 async function modelsModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people/member-authority')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people-access/member-authority')>,
 )
 {
   const models = await importOriginal();
   return { ...models, readActiveMember: routeMocks.readActiveMember };
 }
-vi.mock('@opencrane/people/invitation-access', accessModule);
-vi.mock('@opencrane/people/invitations', invitationsModule);
+vi.mock('@opencrane/people-invitations/access', accessModule);
+vi.mock('@opencrane/people-invitations', invitationsModule);
 vi.mock('@opencrane/auth/request-session', routesModule);
-vi.mock('@opencrane/people/member-authority', modelsModule);
+vi.mock('@opencrane/people-access/member-authority', modelsModule);
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let app: FastifyInstance | undefined;

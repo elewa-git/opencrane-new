@@ -6,7 +6,7 @@ import { readPublication } from '@opencrane/projections-tools-register/publicati
 import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { loadToolAccess } from './policy/access-reads.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });

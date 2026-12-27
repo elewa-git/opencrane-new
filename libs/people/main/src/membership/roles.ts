@@ -6,10 +6,10 @@ import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { activeMember, readActiveMember, MemberAccessRefused } from '../effective-access/member-authority.ts';
-import { currentMembership, currentOwnershipMembership, ownershipState } from './ownership/ownership.ts';
+import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { currentMembership, currentOwnershipMembership, ownershipState } from '@opencrane/people-ownership/state';
 import { history } from '@opencrane/event-store/event-history';
-import type { GroupOptions } from './groups/options.ts';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 
 const identifier = recordIdSchema;
 export const roleParams = z.object({ memberId: identifier, commandId: identifier.optional() });

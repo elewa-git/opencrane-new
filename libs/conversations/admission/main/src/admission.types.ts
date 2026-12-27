@@ -8,7 +8,7 @@ import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import type { providerTurnAdmission } from '@opencrane/models/provider-turns';
 
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import type { binding } from './admission.schema.ts';
 import type { ChildStartAdmission } from './child-turn.types.ts';
 

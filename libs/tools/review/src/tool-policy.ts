@@ -21,7 +21,7 @@ import {
   mcpToolModeSetDataSchema,
   ToolReviewEventType,
 } from '@opencrane/events-tools-catalogue/review';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import {
   isToolPolicyAvailable,
   isToolReviewCurrent,

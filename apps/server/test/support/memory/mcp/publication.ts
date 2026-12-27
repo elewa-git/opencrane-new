@@ -7,7 +7,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { AccessCase, ActorId, WorkStatus } from '../../../conversations/examples.ts';

@@ -12,9 +12,9 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { currentMembership } from '@opencrane/people/ownership/state';
-import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
-import { ownershipCommand } from '@opencrane/people/ownership';
+import { currentMembership } from '@opencrane/people-ownership/state';
+import { ownershipConfirmationHandler } from '@opencrane/people-ownership/confirmation';
+import { ownershipCommand } from '@opencrane/people-ownership';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 

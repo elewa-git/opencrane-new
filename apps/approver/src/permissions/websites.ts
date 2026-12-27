@@ -2,9 +2,9 @@
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
-import { currentMembership } from '@opencrane/people/ownership/state';
+import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { checkedWebsiteRequest } from '@opencrane/protocol-computers-destinations/approval';
 import type {
   CheckWebsitePermission, WebsitePermissionReply, WebsitePermissionRequest,

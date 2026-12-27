@@ -4,11 +4,11 @@ import { legacyParticipation, participation, ParticipationRefused, Participation
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversationAccessFence } from '@opencrane/authz-checks/authority';
 import { PayingGroupRefused }
-  from '@opencrane/people/paying-group';
+  from '@opencrane/people-access/paying-group';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from '@opencrane/conversations-sessions-access/private';
-import { GroupRefused } from '@opencrane/people/member-authority';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import { GroupRefused } from '@opencrane/people-access/member-authority';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
 export class ChatRefused extends Error {}
 type Fence = Awaited<ReturnType<typeof conversationAccessFence>>;

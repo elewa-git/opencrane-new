@@ -4,12 +4,12 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { z } from 'zod';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
-import { GroupConflict } from '@opencrane/people/groups';
+import { readActiveMember, GroupRefused } from '@opencrane/people-access/member-authority';
+import { GroupConflict } from '@opencrane/people-groups';
 import { change, visibleAssistant } from '@opencrane/agents-shared/reads';
 import { createSharedAssistant } from '@opencrane/agents-shared';
 

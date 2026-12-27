@@ -36,7 +36,7 @@ Their validators are `memberRoleSchema`, `membershipSourceSchema` and
 The record fixes the role to `owner` and rejects invitation IDs and assistant choices.
 `member.invited` carries the invitation ID, member ID, email, role and inviter.
 Older invitations may omit the external identity and expiry time.
-[People](../../../people/main/src/membership/invitations/join.ts) checks both before acceptance.
+[People](../../../people/invitations/src/join.ts) checks both before acceptance.
 `member.joined` stores the display name and role. Records saved before the current
 acceptance flow may omit the invitation ID and the identity.
 Use `MemberJoinedData` from `@opencrane/events-people-membership/types` for checked data.

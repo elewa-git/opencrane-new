@@ -20,7 +20,7 @@
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/models": "0.1.0",
-    "@opencrane/people": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-connections-profiles": "0.1.0",
     "@opencrane/projections-pagination": "0.1.0",

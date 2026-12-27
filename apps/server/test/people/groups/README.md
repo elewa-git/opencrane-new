@@ -30,7 +30,7 @@ The member routes call the group operations, and the tests compare saved events 
 membership records and permission checks.
 
 The [member routes](../../../src/members/README.md) call the
-[group operations](../../../../../libs/people/main/src/membership/groups/README.md).
+[group operations](../../../../../libs/people/groups/README.md).
 The tests compare saved events in NATS with the membership records in
 PostgreSQL and permission checks in OpenFGA.
 

@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { ChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
 
 const assistantFields = { kind: true, payingGroupId: true } as const;

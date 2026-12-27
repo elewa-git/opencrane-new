@@ -1,14 +1,14 @@
 # Membership contracts
 
 Import `MemberAccount` and the checks for a signed-in identity from
-[`@opencrane/people/admission`](src/membership/admission.ts). Read the current role
-and permission receipts through [`@opencrane/people/member-authority`](src/effective-access/member-authority.ts).
+[`@opencrane/people-invitations/admission`](../invitations/src/admission.ts). Read the current role
+and permission receipts through [`@opencrane/people-access/member-authority`](../access/src/member-authority.ts).
 Server selects the signed-in account and handles HTTP responses. The command
 checks access again before saving a change.
 
 ## Ownership
 
-Use [`@opencrane/people/ownership`](src/membership/ownership/commands.ts)
+Use [`@opencrane/people-ownership`](../ownership/src/commands.ts)
 for appointments, stepping down and access to saved outcomes. A transfer
 requires an active successor and confirmation. Stepping down requires another
 active owner. Check current membership and permissions before returning an
@@ -20,19 +20,19 @@ Status reads skip receipts for `ownership.stepped_down`. Appointments still
 require their permission receipts. Server keeps the HTTP response and the
 check for when an appointment has been confirmed.
 
-Import `currentMembership` from `@opencrane/people/ownership/state` for the saved role
+Import `currentMembership` from `@opencrane/people-ownership/state` for the saved role
 and its positions. Keep the check
 that a confirmed owner is an active member. `currentAdmission` reuses the
 member summary. `currentOwnershipMembership` also reads the complete owner set.
-The worker imports `ownershipConfirmationHandler` from `@opencrane/people/ownership/confirmation`.
+The worker imports `ownershipConfirmationHandler` from `@opencrane/people-ownership/confirmation`.
 It confirms a saved request once and checks the
 member is still active. The seed handler checks the global position before appending the initial list.
 
 ## Paying groups
 
-Import both checks from `@opencrane/people/paying-group`.
+Import both checks from `@opencrane/people-access/paying-group`.
 `groupMembership` checks the requester and group creation. Pass the silo binding
-in [GroupMembershipOptions](src/effective-access/member-authority.types.ts) with
+in [GroupMembershipOptions](../access/src/member-authority.types.ts) with
 the existing deadline and applied-event check when available.
 `payingGroupAuthority` also checks all changes to the group. Its binding remains
 optional for callers that only check saved records. Its final check uses the earlier caller
@@ -45,11 +45,11 @@ honour it even when OpenFGA still grants the team permission.
 
 `activeMember` preserves an existing write deadline and rechecks membership positions.
 `readActiveMember` checks the role and applied permissions once for a read.
-Use the [permission names](src/effective-access/member-authority.types.ts) unchanged
+Use the [permission names](../access/src/member-authority.types.ts) unchanged
 when calling Authz. Reads default to `member`. For `admin`, require a saved
 `admin` or `owner` role before checking the `admin` relation in OpenFGA.
 Keep the original `MemberAccessRefused` class when a role or permission is missing.
-Group commands import the same class as `GroupRefused` from `@opencrane/people/member-authority`.
+Group commands import the same class as `GroupRefused` from `@opencrane/people-access/member-authority`.
 If the permission is present, check that every saved change has been applied.
 A missing receipt raises `AuthorityApplying`. A service outage remains an error.
 
@@ -74,7 +74,7 @@ assistant access to personal Memory.
 ## Initial chat participants
 
 Use `conversationParticipation(creation)` from
-[`@opencrane/people/initial-joins`](src/effective-access/initial-joins.ts) to
+[`@opencrane/people-access/initial-joins`](../access/src/initial-joins.ts) to
 parse the creation record and map each original participant to that event.
 Each call creates a separate map. Removing a join affects only that map.
 This function reads no streams and makes no decision about present access.
@@ -87,7 +87,7 @@ exports a function named `conversationParticipation` through
 
 [Models](../../models/main/src/admission/descendant-admission.ts) passes the loaded side
 chat, silo, requester and deadline to `sharedAdmissionAccess` from
-[`@opencrane/people/shared-admission`](src/effective-access/shared-admission-access.ts).
+[`@opencrane/people-access/shared-admission`](../access/src/shared-admission-access.ts).
 People reads the parent chat once. It saves the position of the last event on
 that chat's own stream, excluding a close from its separate participation stream.
 It uses the last supplied event for the side chat. The first check also reads
@@ -112,15 +112,15 @@ and permission binding. Conversations and Memory use these four fields to check
 access to a source message. `GroupOptions` adds the member lookup.
 [Server](../../../apps/server/src/members/group-routes.ts)
 uses these settings for group, ownership and role requests.
-The group route imports `GroupOptions` from `@opencrane/people/group-options`,
-`readActiveMember` from `@opencrane/people/member-authority` and
-`RequiredMemberPermission` from `@opencrane/people/member-permissions`.
+The group route imports `GroupOptions` from `@opencrane/people-groups/options`,
+`readActiveMember` from `@opencrane/people-access/member-authority` and
+`RequiredMemberPermission` from `@opencrane/people-access/member-permissions`.
 It checks the admin permission after loading the requested details.
 [Member reads](../../../apps/server/src/members/directory/read-routes.ts) pass the wider
 [Tools settings](../../tools/accounts/main/src/options.types.ts) to
 [Inventory](../../../apps/server/src/members/directory/inventory-routes.ts) to check tool access.
 
-Import `groupCommand` directly from `@opencrane/people/groups` for creation, addition
+Import `groupCommand` directly from `@opencrane/people-groups` for creation, addition
 or removal. [The shared command](../../protocol/people/groups/src/group-command.ts)
 requires the action, command identifier and target. Keep the command identifier
 when retrying. `GroupConflict` distinguishes a conflicting request from an access
@@ -128,7 +128,7 @@ refusal. `GroupRefused` is the same class as `MemberAccessRefused`.
 
 ## Identity and invitations
 
-Use [`@opencrane/people/invitation-access`](src/membership/invitations/invitation-access.ts)
+Use [`@opencrane/people-invitations/access`](../invitations/src/invitation-access.ts)
 to look up the inviter. The invitation routes use `InvitationEmailOptions`,
 which keeps the member lookup and accepts an optional query interface and clock.
 Reading full progress for a saved invitation requires the query interface.
@@ -136,7 +136,7 @@ For the same account within 30 seconds of its first
 owner claim, wait up to five seconds for the member lookup, ownership worker
 and OpenFGA receipts. Check every 100 ms. Server supplies the request logger.
 
-[`@opencrane/people/invitations`](src/membership/invitations/invitations.ts)
+[`@opencrane/people-invitations`](../invitations/src/invitations.ts)
 checks the administrator before loading the target history. Check up to 100
 matching accounts and 10,000 events per history under the ten-second read
 deadline. Then check the actor, ownership, target and matching member streams
@@ -144,7 +144,7 @@ within two seconds. An invitation expires after seven days. Keep the actor,
 input and expected position when retrying. When checking a saved change,
 prefer the invitation over a refusal. It needs no permission update.
 
-[`@opencrane/people/join`](src/membership/invitations/join.ts)
+[`@opencrane/people-invitations/join`](../invitations/src/join.ts)
 checks the account and any prior removal before recovering a retry.
 Require the same verified email address and a sign-in at most an hour old.
 Check the inviter, invitee and ownership streams within two seconds, then
@@ -185,7 +185,7 @@ the expected position for the next append.
 
 ## Access reviews and directory totals
 
-[`@opencrane/people/inventory`](src/membership/inventory/inventory.ts)
+[`@opencrane/people-inventory`](../inventory/src/inventory.ts)
 reads indexed references and verifies up to 10,000 saved events. Retain
 group removals and revoked grants until the permission service has confirmed
 them. Missing receipts or unsupported records can prevent a complete review.
@@ -196,13 +196,13 @@ The review version includes the recorded positions, index generation,
 routine version and retained content. Keep the member and ownership positions
 in `reviewedRevision`.
 
-[`retainedContent`](src/membership/inventory/retained-content.ts) checks both
+[`retainedContent`](../inventory/src/retained-content.ts) checks both
 the computer and conversation projections. It returns totals and dates
 without message text. Outside the short write check it can inspect a single
 new conversation to see if it concerns this member. During removal, pass
 `false` to `checkCurrent` so pending chat history cannot be loaded.
 
-[`@opencrane/people/read-counts`](src/membership/inventory/read-counts.ts)
+[`@opencrane/people-inventory/counts`](../inventory/src/read-counts.ts)
 allows five seconds for event reads. Assess the members and groups checkpoints
 separately. Over 500 member events, leave the member and invitation totals
 unavailable. A missing checkpoint means the corresponding counts are still
@@ -258,7 +258,7 @@ the operation throws and the server withholds the result.
 ## Checks
 
 The [server tests](../../../apps/server/test/README.md) exercise these operations
-through the public package. The real service fixtures need the NATS test binary,
+through the public packages. The real service fixtures need the NATS test binary,
 PostgreSQL and OpenFGA.
 
 ```sh

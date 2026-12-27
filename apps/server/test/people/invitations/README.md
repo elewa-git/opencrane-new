@@ -38,7 +38,7 @@ The member routes apply the invitation rules, and the tests compare the reply wi
 events, member records and access checks.
 
 The [member routes](../../../src/members/README.md) use the
-[invitation rules](../../../../../libs/people/main/src/membership/invitations/README.md).
+[invitation rules](../../../../../libs/people/invitations/README.md).
 The request tests use NATS for events, PostgreSQL for member records and
 OpenFGA for access checks.
 

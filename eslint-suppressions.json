@@ -100,17 +100,17 @@
       "count": 1
     }
   },
-  "libs/people/main/src/membership/inventory/inventory.ts": {
+  "libs/people/inventory/src/inventory.ts": {
     "max-params": {
       "count": 3
     }
   },
-  "libs/people/main/src/membership/invitations/invitations.ts": {
+  "libs/people/invitations/src/invitations.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "libs/people/main/src/membership/invitations/join.ts": {
+  "libs/people/invitations/src/join.ts": {
     "max-params": {
       "count": 2
     }
@@ -391,7 +391,7 @@
       "count": 1
     }
   },
-  "libs/people/main/src/membership/refusals.ts": {
+  "libs/people/invitations/src/refusals.ts": {
     "max-params": {
       "count": 1
     }

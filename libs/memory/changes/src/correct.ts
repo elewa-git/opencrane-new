@@ -29,7 +29,7 @@ import {
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { ScopePurpose } from '@opencrane/memory/permissions';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import {
   memoryKeys, memoryIdentity, memoryStoragePlaceholder,
 } from '@opencrane/projections-memory-key-custody';

@@ -17,7 +17,7 @@ import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { limits, readParams } from '@opencrane/memory-history';
 import { bindMaintenance } from '@opencrane/memory-maintenance/binding';
 import { MemoryBusy } from '@opencrane/memory-write-admission/admission';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import {
   MemoryBusyReply, MemoryChangeOutcome,
 } from '@opencrane/protocol-memory-receipts/values';

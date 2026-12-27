@@ -6,7 +6,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { inventoryIndexState } from '@opencrane/projections-people-members/inventory';
 import { readToolGrantReferences } from '@opencrane/projections-models-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

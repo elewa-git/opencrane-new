@@ -15,7 +15,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events-agents-onboarding';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { groupMembership } from '@opencrane/people/paying-group';
+import { groupMembership } from '@opencrane/people-access/paying-group';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, writeChatAccess }
   from '@opencrane/conversations-participation/access';

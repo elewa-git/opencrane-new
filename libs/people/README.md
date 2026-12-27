@@ -53,11 +53,19 @@ flowchart TD
 
 [People and access](../../docs/architecture/areas.md#people-and-access) connects
 sign-in to decisions about the organisation. The [server](../../apps/server/src/members/routes.ts)
-passes in a verified account. The [main package](main/README.md) matches it to
-saved membership changes and checks roles, groups and ownership. It runs
-inside the caller. [Models](../models/README.md) checks who can pay for a
-request. When reviewing a request to delegate work in a shared side chat,
-it also asks People whether the member still has access.
+passes in a verified account. [Invitations](invitations/README.md) matches it to
+saved membership changes and handles joining. [Access](access/README.md) checks
+roles, group spending and chat participation.
+
+The [main package](main/README.md) saves role changes and removals.
+[Inventory](inventory/README.md) reviews access before someone leaves and checks
+whether a change has taken effect. [Groups](groups/README.md) checks and saves
+group changes, while [Ownership](ownership/README.md) handles owner appointments
+and stepping down. These libraries run inside the caller.
+
+[Models](../models/README.md) checks who can pay for a request. When reviewing
+a request to delegate work in a shared side chat, it also asks Access whether
+the member still has access.
 
 The member table in PostgreSQL helps find likely matches. The saved events
 in NATS JetStream settle whether a membership is still active. A permission
@@ -101,7 +109,7 @@ Two sign-in services can issue the same identifier. This comparison returns
 `false` because each service identifies a different account.
 
 ```ts
-import { sameAccount } from '@opencrane/people/admission';
+import { sameAccount } from '@opencrane/people-invitations/admission';
 
 const invited = { issuer: 'https://one.example', sub: '42' };
 const signedIn = { issuer: 'https://two.example', sub: '42' };

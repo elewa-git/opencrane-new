@@ -51,7 +51,7 @@ flowchart TD
 
 ## Processes it handles
 
-**Appoint an owner.** The [confirmation worker](../../../people/main/src/membership/ownership/ownership-confirmation.ts)
+**Appoint an owner.** The [confirmation worker](../../../people/ownership/src/ownership-confirmation.ts)
 checks that the member is still active. The confirmation on the member stream
 names the original appointment.
 

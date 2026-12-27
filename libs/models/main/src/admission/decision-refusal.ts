@@ -13,7 +13,7 @@ import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
-import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people/paying-group';
+import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
 
 /**

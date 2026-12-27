@@ -4,7 +4,7 @@ import { it } from 'vitest';
 
 import { AuthorityRefused } from '@opencrane/authz-checks/authority';
 import { MemoryRefused } from '@opencrane/memory';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 
 import { changeRefused } from '../src/change-authority.ts';
 

@@ -8,9 +8,9 @@ import { budgetScope } from '@opencrane/budgets-choices/scope';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
 import { wrongSilo } from '@opencrane/event-store/event-history';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
-import { currentMembership } from '@opencrane/people/ownership/state';
+import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 
 import type { BudgetCommandAuthority } from '../admission/decision-operations.types.ts';

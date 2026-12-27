@@ -29,7 +29,7 @@ import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { groupMembership } from '@opencrane/people/paying-group';
+import { groupMembership } from '@opencrane/people-access/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
 
 type MemoryPermission = Parameters<typeof savedMemoryPolicy>[2];

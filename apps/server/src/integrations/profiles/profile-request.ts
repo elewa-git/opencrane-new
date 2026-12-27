@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { expectedSequenceSchema } from '@opencrane/events-connections/identifiers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 import { sameOrigin } from '../../members/guard.ts';

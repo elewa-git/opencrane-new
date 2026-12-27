@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';

@@ -12,7 +12,7 @@ import type { PersonalCredentialRelease } from '@opencrane/events-tools-credenti
 import {
   CredentialOwner, maximumReleaseLifetimeMs,
 } from '@opencrane/events-tools-credentials/values';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { CredentialFormat, personalStage } from '@opencrane/secrets-stages/values';

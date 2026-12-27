@@ -2,7 +2,7 @@ import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/even
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection';
 import type { FastifyBaseLogger } from 'fastify';
-import type { GroupOptions } from '../groups/options.ts';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 
 /** Distinguish a known total of zero from a total awaiting confirmation. */
 function count(value: number | null, status: 'current' | 'applying' | 'unavailable' = 'current') {

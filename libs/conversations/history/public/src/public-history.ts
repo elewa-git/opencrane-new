@@ -1,5 +1,5 @@
 import { ChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 import { chatDisplayData } from './display.ts';
 

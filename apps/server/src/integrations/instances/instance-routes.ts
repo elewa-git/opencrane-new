@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import {
   McpInstanceAction, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,

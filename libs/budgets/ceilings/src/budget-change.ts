@@ -9,9 +9,9 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { RequiredMemberPermission, unavailableMemberCheck }
-  from '@opencrane/people/member-permissions';
+  from '@opencrane/people-access/member-permissions';
 
 import { ceilingReceiptFromHistory } from './ceiling-command.ts';
 

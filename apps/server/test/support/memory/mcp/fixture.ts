@@ -12,7 +12,7 @@ import type { MemoryIdentity } from '@opencrane/events/memory';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { fixture, reviewCatalogue } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { buildServer } from '../../../../src/server.ts';

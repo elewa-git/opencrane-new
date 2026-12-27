@@ -8,12 +8,12 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
-import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';
-import { currentMembership } from '../ownership/ownership.ts';
+import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import {
   invitationCommandSchema, invitationChangeSchema,
 } from '@opencrane/protocol-people-members';
-import { refusalDigest, refusalHistory } from '../refusals.ts';
+import { refusalDigest, refusalHistory } from './refusals.ts';
 import type { Query } from '@opencrane/projections/db';
 
 type Input = z.infer<typeof invitationCommandSchema>;

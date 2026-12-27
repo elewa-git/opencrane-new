@@ -6,7 +6,7 @@ import type { output } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { serviceLogCause } from '@opencrane/observability-sanitisation';
-import type { seedOwnership } from '@opencrane/people/ownership/state';
+import type { seedOwnership } from '@opencrane/people-ownership/state';
 import type { ReadRetainedCall } from '@opencrane/tools-approvals/types';
 
 import type { ChatOptions } from '../../../src/chat/options.ts';
@@ -32,7 +32,7 @@ function authModule()
 
 /** Retain the member ID schema used by onboarding while skipping the first ownership write. */
 async function peopleModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people/ownership/state')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people-ownership/state')>,
 )
 {
   const people = await importOriginal();
@@ -205,7 +205,7 @@ function shutdownModule()
 }
 
 vi.mock('@opencrane/auth/config', authModule);
-vi.mock('@opencrane/people/ownership/state', peopleModule);
+vi.mock('@opencrane/people-ownership/state', peopleModule);
 vi.mock('@opencrane/secrets-files/provider-secrets', secretsModule);
 vi.mock('@opencrane/secrets/connection-custody-file', custodyModule);
 vi.mock('@opencrane/tools-credentials-verification/client', verificationModule);

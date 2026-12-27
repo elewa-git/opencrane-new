@@ -1,6 +1,6 @@
 import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { memoryAdmission } from './memory-admission.ts';
 
 /** Hide an assigned assistant until the member has permission to use it. */

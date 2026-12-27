@@ -878,7 +878,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
@@ -972,7 +972,7 @@ const optInErrors = [
     command: nextCommand.replace('authz-checks/authority', 'authz'),
   }],
   ['retired membership check', {
-    command: nextCommand.replace('people/member-authority', 'people'),
+    command: nextCommand.replace('people-access/member-authority', 'people'),
   }],
   ['retired client type', { command: nextCommand.replace('authz/client', 'authz') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
@@ -1389,7 +1389,7 @@ function moveMemoryAccess(change = {}) {
 }
 
 const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
-import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people-groups/options';
 import type { Db } from '@opencrane/projections/db';
 import type { JSONWebKeySet } from 'jose';
 
@@ -1498,7 +1498,7 @@ const priorMemoryOptions = priorParticipationImport +
 
 // These five original imports were still public when Memory left Server.
 const originalEvents = priorMemoryOptions.replace('@opencrane/events/memory', '@opencrane/events');
-const originalPeople = originalEvents.replace('@opencrane/people/group-options', '@opencrane/people');
+const originalPeople = originalEvents.replace('@opencrane/people-groups/options', '@opencrane/people');
 const historicalOptions = originalPeople.replace('@opencrane/projections/db', '@opencrane/projections');
 const revisedTypes = memoryOptions + '\nexport type MemberScope = Scope;';
 const missingField = memoryOptions.replace('  keyDirectory?: string;\n', '');
@@ -1549,13 +1549,13 @@ const rejectedMemoryMoves = [
   ['the old package imports on a new move', { options: historicalOptions }],
   ['the former split between Conversations and People', { options: priorMemoryOptions }],
   ['participation from another package', {
-    options: memoryOptions.replace('@opencrane/people/group-options', '@opencrane/conversations'),
+    options: memoryOptions.replace('@opencrane/people-groups/options', '@opencrane/conversations'),
   }],
   ['runtime participation import', {
     options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
   }],
-  ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
-  ['old People import', { options: memoryOptions.replace('people/group-options', 'people') }],
+  ['changed type import', { options: memoryOptions.replace('@opencrane/people-groups/options', 'unrelated/group-options') }],
+  ['old People import', { options: memoryOptions.replace('people-groups/options', 'people') }],
   ['old database import', { options: memoryOptions.replace('projections/db', 'projections') }],
   ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
   ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],

@@ -6,8 +6,8 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
-} from '@opencrane/people/member-authority';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
+} from '@opencrane/people-access/member-authority';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { readEvents } from '@opencrane/projections/runner';

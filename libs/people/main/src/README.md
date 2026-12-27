@@ -2,28 +2,28 @@
 
 [OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [People and access](../../README.md) › [Main](../README.md) › People source
 
-**Checking who may act in an organisation**
+**Changing roles and ending membership**
 
-Sign in to an account → **Find the member and their access** → Continue the chat or request
+Administrator requests a change → **Check the role change or removal** → Save the result
 
-Before someone can chat, spend or manage colleagues, OpenCrane needs to know which member
-they are and what access they have. Keeping those decisions together means different parts
-of OpenCrane can rely on the same answer.
+Changing someone's role or removing them affects what they can do across an organisation.
+Keeping these checks together means different parts of OpenCrane can rely on the same answer.
 
 ## What it is responsible for
 
-Keep membership decisions together while the server chooses the account
+Keep role and removal decisions together while the server chooses the account
 and handles the HTTP request.
 
 ## Main files
 
-- [Effective access](effective-access/README.md) checks roles, permissions and chat participation.
-- [Membership](membership/README.md) handles invitations, access reviews, roles and departures.
+- [Membership](membership/README.md) handles roles, removals, departure checks and personal
+  assistant IDs.
 
 ## How it connects
 
-The server chooses the account and handles the web request, while Models and Conversations
-use the same checks to identify members and participants.
+The server chooses the account and handles the web request, while the Ops worker uses the
+departure checks. Models and Conversations use [Access](../../access/README.md) to check
+permissions and chat participation.
 
 Callers import the checks they use from the [named modules](../package.json).
 The [package guide](../README.md)
@@ -31,8 +31,8 @@ shows the libraries that supply events, read tables and permission receipts.
 
 ### Business logic
 
-- Access checks cover roles, permissions and chat participation.
-- Membership code covers how people join, change role and leave.
+- Role changes move someone between member and administrator.
+- A saved removal ends access while cleanup continues.
 
 ## How to run or test it
 

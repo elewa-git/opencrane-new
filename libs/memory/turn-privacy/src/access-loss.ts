@@ -11,9 +11,9 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { loadedMemoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReceipts } from '@opencrane/models/memory-preparation';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
-import { currentMembership } from '@opencrane/people/ownership/state';
-import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
+import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 
 const membershipRoleRequired = 'member';
 const permissionsPending = 'IAM projection behind';

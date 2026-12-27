@@ -27,7 +27,7 @@ import {
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events-digest';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import type { ListState } from '@opencrane/projections-conversations-preferences/types';
 import { isHiddenConversationRow } from '@opencrane/projections-conversations-feed';
 import { chatChangeSchema } from '@opencrane/protocol-chat-changes';

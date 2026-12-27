@@ -13,7 +13,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { GrantEventType, readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { GranteeKind, granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { teamCreated } from '@opencrane/events-people-membership';
-import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 

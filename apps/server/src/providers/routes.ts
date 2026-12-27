@@ -35,10 +35,10 @@ import { CheckAction } from '@opencrane/protocol-models-verification/command.typ
 import {
   providerVerificationPath, providerVerificationSchema,
 } from '@opencrane/protocol-models-verification/request';
-import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 import type { ProviderHandler, ProviderOptions, ProviderRoute } from './routes.types.ts';

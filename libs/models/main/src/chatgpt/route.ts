@@ -10,7 +10,7 @@ import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
-} from '@opencrane/people/member-authority';
+} from '@opencrane/people-access/member-authority';
 import { chatGptCommandSchema } from '@opencrane/protocol-models-chatgpt';
 
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';

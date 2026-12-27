@@ -156,11 +156,11 @@ const readImport = "import { change, visibleAssistant } from '@opencrane/agents-
 const readExport = 'export { change, visibleAssistant };';
 
 const readerSettings =
-  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';";
+  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';";
 const originalSettings = "import type { ChatOptions } from '@opencrane/conversations';";
 
 const groupImport =
-  "import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';";
+  "import { PayingGroupRefused, groupMembership } from '@opencrane/people-access/paying-group';";
 const originalGroupCall =
   'groupMembership(options.store, options.silo, memberId, groupId, options.binding)';
 const currentGroupCall = `groupMembership(options.store, options.silo, memberId, groupId,

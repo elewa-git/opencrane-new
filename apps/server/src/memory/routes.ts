@@ -19,8 +19,8 @@ import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-maintena
 import { previewParams, turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
 import {
   MemoryReadReason, MemoryReadStatus, MemoryScopeKind,

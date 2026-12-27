@@ -6,8 +6,8 @@ import {
 } from '@opencrane/events-computers-control/control';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { refusalDigest } from '@opencrane/people/refusals';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
+import { refusalDigest } from '@opencrane/people-invitations/refusals';
 
 import { RequesterOnly, ControlConflict, requesterOnlyMessage } from './takeover-errors.ts';
 import type { Attempt, ControlWriteCheck, Refusal } from './control.types.ts';

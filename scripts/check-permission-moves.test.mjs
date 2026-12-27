@@ -46,13 +46,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';`;
 const definitions = `export class ChangeUnknown extends Error {}
 type TargetReason = 'model_unavailable' | 'target_unavailable' | 'target_changed';
 export class TargetConflict extends Error {
@@ -139,8 +139,8 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
-  ['the old member check', admin, handler.replace('people/member-authority', 'people')],
-  ['the old group options', admin, handler.replace('people/group-options', 'people')],
+  ['the old member check', admin, handler.replace('people-access/member-authority', 'people')],
+  ['the old group options', admin, handler.replace('people-groups/options', 'people')],
   ['the old membership import', admin, handler.replace('authz/members', 'authz')],
   ['the old model ID barrel', admin, handler.replace('events-models-providers/ids', 'events')],
   ['the former model module', admin,
@@ -283,8 +283,8 @@ const toolEdits = [
   [toolChanges, 'a retired grant command', 'admin', 'protocol-models-access', 'protocol'],
   [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
-  [toolReads, 'a retired member check', 'admin', 'people/member-authority', 'people'],
-  [toolChanges, 'a retired group contract', 'catalogue', 'people/group-options', 'people'],
+  [toolReads, 'a retired member check', 'admin', 'people-access/member-authority', 'people'],
+  [toolChanges, 'a retired group contract', 'catalogue', 'people-groups/options', 'people'],
   [toolReads, 'a retired inventory import', 'catalogue', 'projections-people-members/inventory', 'projections'],
   [toolReads, 'a retired grant query', 'admin', 'projections-models-access', 'projections'],
   [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],

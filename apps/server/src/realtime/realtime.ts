@@ -6,7 +6,7 @@ import type { WebSocket } from 'ws';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { MemberFeed } from '@opencrane/protocol-people-updates/values';
 

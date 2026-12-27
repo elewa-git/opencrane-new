@@ -35,7 +35,9 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
-    "@opencrane/people": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-invitations": "0.1.0",
     "zod": "4.6.6"
   }
 }

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryAdmission } from '@opencrane/conversations-sessions-context/memory-admission';
 import { prepareInitialMemory } from '@opencrane/memory-initial-delivery/delivery';

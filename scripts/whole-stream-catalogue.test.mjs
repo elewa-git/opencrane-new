@@ -24,8 +24,8 @@ import type { GroupOptions } from '../members/group-routes.ts';
 import { loadToolAccess } from './access-reads.ts';`,
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -34,7 +34,7 @@ import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projectio
 import { readPublication } from '@opencrane/projections-tools-register/publication';
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
   operations: `const parameters = z.strictObject({ serverId: recordIdSchema });
@@ -138,7 +138,10 @@ const catalogueChanges = [
     readerImports: accessExample.readerImports.replace('type { GroupOptions }', '{ GroupOptions }'),
   }],
   ['different source', factsExample, {
-    routeImports: factsExample.routeImports.replace('@opencrane/people', '@opencrane/tools'),
+    routeImports: factsExample.routeImports.replace(
+      '@opencrane/people-access/member-authority',
+      '@opencrane/tools/member-authority',
+    ),
   }],
   ['extra export', accessExample, {
     readerExport: 'export { parameters, registered, progress, grantRow };',

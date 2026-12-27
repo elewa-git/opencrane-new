@@ -3,18 +3,18 @@
 import { z } from 'zod';
 
 import { AssistantKind } from '@opencrane/events-agents/kinds';
-import { unavailableMemberCheck } from '@opencrane/people/member-permissions';
+import { unavailableMemberCheck } from '@opencrane/people-access/member-permissions';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import {
   AuthorityApplying, groupMembership,
-} from '@opencrane/people/paying-group';
+} from '@opencrane/people-access/paying-group';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
+import { readActiveMember, GroupRefused } from '@opencrane/people-access/member-authority';
 
 type SessionAuthorityOptions = { silo: string; store: EventStore; binding: Binding };
 const payingGroupIdSchema = z.string();

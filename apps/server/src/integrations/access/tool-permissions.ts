@@ -6,7 +6,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { readPersonalToolPermissions } from '@opencrane/projections-tools-permissions';
 import { personalToolChoiceSchema, personalToolPermissionsSchema }

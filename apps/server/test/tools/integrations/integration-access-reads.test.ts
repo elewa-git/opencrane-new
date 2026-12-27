@@ -11,7 +11,7 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections-people-groups';
 import { members } from '@opencrane/projections-people-members';

@@ -16,8 +16,8 @@ import type { GroupCommand } from '@opencrane/protocol-people-groups/types';
 
 import {
   activeMember, MemberAccessRefused as GroupRefused,
-} from '../../effective-access/member-authority.ts';
-import { RequiredMemberPermission } from '../../effective-access/member-authority.types.ts';
+} from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 
 /** Refuse an edit that no longer matches the saved group or original command. */
 export class GroupConflict extends Error

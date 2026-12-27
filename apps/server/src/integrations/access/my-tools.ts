@@ -11,7 +11,7 @@ import {
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
 import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import {

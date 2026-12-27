@@ -25,10 +25,10 @@ import {
   ProviderCheckOutcome, ProviderEventType, ProviderService, providerServiceSchema,
 } from '@opencrane/events-models-providers/choices';
 import { models } from '@opencrane/models-pricing';
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {
   RequiredMemberPermission, unavailableMemberCheck,
-} from '@opencrane/people/member-permissions';
+} from '@opencrane/people-access/member-permissions';
 import { applyProvider, type ProviderState } from '@opencrane/projections-models-providers';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
 import {

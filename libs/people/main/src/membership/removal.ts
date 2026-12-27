@@ -4,12 +4,12 @@ import { z } from 'zod';
 import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { activeMember, readActiveMember } from '../effective-access/member-authority.ts';
-import { currentMembership } from './ownership/ownership.ts';
+import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import { history } from '@opencrane/event-store/event-history';
-import type { GroupOptions } from './groups/options.ts';
-import { memberInventory, reviewedRevision } from './inventory/inventory.ts';
+import type { GroupOptions } from '@opencrane/people-groups/options';
+import { memberInventory, reviewedRevision } from '@opencrane/people-inventory';
 import { projectionProgress } from './roles.ts';
 
 type Input = z.infer<typeof removalBody>;

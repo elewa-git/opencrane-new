@@ -32,7 +32,7 @@ requested file. Participants other than the creator can list only screenshots.
 The [file route](../../../../apps/server/src/files/README.md) checks membership
 and verifies screenshot access before sending bytes. [Projections](../../../projections/README.md)
 provides the file list. Use the silo, event store and database reader from
-[People](../../../people/main/src/membership/groups/options.ts).
+[People](../../../people/groups/src/options.ts).
 Use the [shared refusal](../../main/src/refusals.ts) if access fails.
 Server uses [Storage](../../storage/src/README.md) to retrieve the authorised bytes.
 The check uses the saved rows in PostgreSQL and the conversation stream in

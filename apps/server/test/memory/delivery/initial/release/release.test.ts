@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
 import { turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 
 import {
   canary, releaseChanges, scopeId,

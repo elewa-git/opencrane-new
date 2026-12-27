@@ -12,13 +12,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people-groups/options';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 const changeParameters = parameters.extend({ commandId: recordIdSchema });

@@ -5,8 +5,8 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GranteeKind, GrantSource } from '@opencrane/events-grants/recipients';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import type { GroupOptions } from '@opencrane/people/group-options';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/people-groups/options';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import {
   applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
 } from '@opencrane/projections-tools-policy';

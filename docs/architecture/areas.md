@@ -69,7 +69,7 @@ Invite or remove a member, update a role, grant or revoke access. Keep recorded 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
 | Membership | Which role has been recorded for this member? | `libs/people/main/src/membership/` | [`currentMembership`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/ownership.ts#L197) |
-| Effective access | May this member act now? | `libs/people/main/src/effective-access/` | [`readActiveMember`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/member-authority.ts#L38) |
+| Effective access | May this member act now? | `libs/people/access/src/` | [`readActiveMember`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/member-authority.ts#L38) |
 | Grants | Which resource grants still apply? | `libs/people/main/src/grants/` and [the saved grant reader](../../libs/authz/grants/src/decision-grants.ts) | [`readDecisionGrants`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/decision-grants.ts#L98) |
 
 ### Conversations

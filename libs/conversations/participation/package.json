@@ -26,6 +26,8 @@
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/people": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "zod": "4.6.6"
   }

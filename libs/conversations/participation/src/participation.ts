@@ -1,5 +1,5 @@
 import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store-reads-positions/first';
-import { conversationParticipation } from '@opencrane/people/initial-joins';
+import { conversationParticipation } from '@opencrane/people-access/initial-joins';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import {

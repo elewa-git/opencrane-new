@@ -28,8 +28,8 @@ import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission
 import type { decisionActivity } from './decision-activity.ts';
 import { chatTask, modelForTask } from '@opencrane/models-routing';
 import { requestSchema } from '@opencrane/models-requests';
-import { activeMember } from '@opencrane/people/member-authority';
-import { groupMembership } from '@opencrane/people/paying-group';
+import { activeMember } from '@opencrane/people-access/member-authority';
+import { groupMembership } from '@opencrane/people-access/paying-group';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';

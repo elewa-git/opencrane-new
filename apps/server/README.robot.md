@@ -1647,7 +1647,7 @@ matching the OIDC redirect origin. Example JSON:
 {"memberId":"alice","invitationId":"invite-alice","commandId":"join-alice","displayName":"Alice"}
 ```
 
-The [typed result](../../libs/people/main/src/membership/invitations/join.ts) is `joined` or `already_joined` (200, with
+The [typed result](../../libs/people/invitations/src/join.ts) is `joined` or `already_joined` (200, with
 `memberId` and global `sequence`), `refused` (with a stable `reason`), or
 `unavailable` (503). Missing/invalid/expired sessions return 401, an invalid Origin
 or other session organisation returns 403, invalid command fields return 400,
@@ -2448,7 +2448,7 @@ history and unrelated chat activity. No new event or dependency is needed.
 Flat group administration is available through the [groups HTTP interface](../../docs/api/groups.md).
 [Group request checks](../../libs/protocol/people/groups/README.robot.md)
 validate the body and the optional path identifier. The [route](src/members/group-routes.ts)
-passes the completed request to `@opencrane/people/groups`. Missing membership is
+passes the completed request to `@opencrane/people-groups`. Missing membership is
 refused. An unexpected failure logs the route and error category before replying
 with HTTP 503. Neither the group name nor the submitted body belongs in this log.
 

@@ -8,12 +8,12 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { GroupOptions } from '@opencrane/people/group-options';
-import { groupCommand, GroupConflict } from '@opencrane/people/groups';
+import type { GroupOptions } from '@opencrane/people-groups/options';
+import { groupCommand, GroupConflict } from '@opencrane/people-groups';
 import {
   readActiveMember, MemberAccessRefused as GroupRefused,
-} from '@opencrane/people/member-authority';
-import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
+} from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import { readGroups } from '@opencrane/projections-people-groups';
 import { groupChangeSchema } from '@opencrane/protocol-people-groups';
 import { groupRequestSchema } from '@opencrane/protocol-people-groups/commands';

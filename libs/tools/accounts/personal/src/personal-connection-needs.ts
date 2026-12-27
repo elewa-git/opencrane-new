@@ -7,7 +7,7 @@ import type { Candidate, GroupOptions } from '@opencrane/tools-accounts/options'
 import { connectionSetup, logConfigurationUnavailable } from './personal-connection-setup.ts';
 import { personalConnectionHint } from './personal-connection-hint.ts';
 import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { z } from 'zod';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';

@@ -34,7 +34,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
 import type { ControlWriteCheck, IntentReview, RequestValidation } from './control.types.ts';
 import { controlDesktopAccess, sharedDesktopResource } from './takeover-desktop-access.ts';

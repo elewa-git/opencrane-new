@@ -26,7 +26,7 @@
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
-    "@opencrane/people": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
     "@opencrane/protocol-chat-participants": "0.1.0",
     "@opencrane/protocol-people-members": "0.1.0",
     "zod": "4.6.6"

@@ -5,7 +5,7 @@ import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol-conversations-children';
-import { groupMembership } from '@opencrane/people/paying-group';
+import { groupMembership } from '@opencrane/people-access/paying-group';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { StoredEvent } from '@opencrane/event-store/contract';

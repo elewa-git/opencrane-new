@@ -14,9 +14,9 @@ import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import { ProviderConflict } from '@opencrane/models/providers';
 import {
   activeMember, MemberAccessRefused, readActiveMember,
-} from '@opencrane/people/member-authority';
-import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
-import { currentMembership } from '@opencrane/people/ownership/state';
+} from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import {
   egressDomainsCommandSchema,
   egressDomainsStateSchema,

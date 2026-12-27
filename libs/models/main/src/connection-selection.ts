@@ -29,7 +29,7 @@ import {
   validSelectionIdentity,
 } from '@opencrane/tools-credentials-history/selection';
 import type { Selection } from '@opencrane/tools-credentials-history/types';
-import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { data } from '@opencrane/events-envelope/fields';

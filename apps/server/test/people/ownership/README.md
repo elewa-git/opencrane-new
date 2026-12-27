@@ -33,7 +33,7 @@ permissions from saved history.
 The ownership rules use saved events, and the tests compare member records and permissions
 before and after those events are replayed.
 
-The [ownership rules](../../../../../libs/people/main/src/membership/ownership/README.md)
+The [ownership rules](../../../../../libs/people/ownership/README.md)
 use saved events in NATS. These tests compare the member records in
 PostgreSQL and permissions in OpenFGA before and after replay.
 

@@ -252,7 +252,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 ${optInLink}`;
 const optInExport = 'export { type Choice, subjectFor, validIdentity };';
@@ -324,11 +324,11 @@ const accessSplit = {
   ]),
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { readModelAccessCandidates } from '@opencrane/projections-models-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people/group-options';`,
+import type { GroupOptions } from '@opencrane/people-groups/options';`,
   link: `import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -339,7 +339,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { inventoryIndexState } from '@opencrane/projections-people-members/inventory';
 import { readToolGrantReferences } from '@opencrane/projections-models-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people/group-options';`,
+import type { GroupOptions } from '@opencrane/people-groups/options';`,
   publish: 'export { parameters, registered, progress };',
 };
 const factsSplit = {
@@ -353,8 +353,8 @@ const factsSplit = {
   ]),
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import type { GroupOptions } from '@opencrane/people/group-options';`,
+import { readActiveMember } from '@opencrane/people-access/member-authority';
+import type { GroupOptions } from '@opencrane/people-groups/options';`,
   link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -363,7 +363,7 @@ import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projectio
 import { readPublication } from '@opencrane/projections-tools-register/publication';
 import { integrationFactsSchema } from '@opencrane/protocol-tools-facts';
 import type { ToolPolicy } from '@opencrane/protocol-tools-policy/types';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   publish: 'export { parameters, loadFacts };',
 };

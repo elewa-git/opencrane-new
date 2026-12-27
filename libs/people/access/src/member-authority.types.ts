@@ -2,7 +2,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { memberAuthorisation } from '@opencrane/authz/members';
 
-import type { currentMembership } from '../membership/ownership/ownership.ts';
+import type { currentMembership } from '@opencrane/people-ownership/state';
 
 /** Keep the permission names and response status in step with Authz. */
 type MemberCheck = ReturnType<typeof memberAuthorisation>['check'];

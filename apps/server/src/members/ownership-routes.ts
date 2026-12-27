@@ -5,12 +5,12 @@ import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people/ownership/state';
+import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people-ownership/state';
 import { history } from '@opencrane/event-store/event-history';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
-  OwnershipConflict, OwnershipRefused } from '@opencrane/people/ownership';
+  OwnershipConflict, OwnershipRefused } from '@opencrane/people-ownership';
 
 export function registerOwnershipRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {

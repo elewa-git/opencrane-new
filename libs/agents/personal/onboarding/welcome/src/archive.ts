@@ -8,7 +8,7 @@ import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencran
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { chatAccess, writeChatAccess } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import type { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';

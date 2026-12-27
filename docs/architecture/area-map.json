@@ -10,13 +10,17 @@
         {
           "name": "Membership",
           "paths": [
-            "libs/people/main/src/membership/"
+            "libs/people/main/src/membership/",
+            "libs/people/groups/src/",
+            "libs/people/inventory/src/",
+            "libs/people/invitations/src/",
+            "libs/people/ownership/src/"
           ]
         },
         {
           "name": "Effective access",
           "paths": [
-            "libs/people/main/src/effective-access/"
+            "libs/people/access/src/"
           ]
         },
         {

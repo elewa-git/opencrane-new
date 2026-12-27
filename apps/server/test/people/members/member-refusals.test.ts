@@ -3,7 +3,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
-import { refusalDigest, refusalHistory, recordMemberRefusal } from '@opencrane/people/refusals';
+import { refusalDigest, refusalHistory, recordMemberRefusal } from '@opencrane/people-invitations/refusals';
 
 const memberId = 'invited-person';
 const subject = `memberaudit-${memberId}`;

@@ -17,7 +17,7 @@ import type { PersonalOAuthRefreshOptions, RenewalEvents } from '@opencrane/tool
 import type { RenewalSession } from '@opencrane/tools-accounts-oauth-context/types';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';

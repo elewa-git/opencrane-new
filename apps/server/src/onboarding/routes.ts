@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';

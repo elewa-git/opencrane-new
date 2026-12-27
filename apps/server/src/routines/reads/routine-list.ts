@@ -2,10 +2,10 @@
 import { z } from 'zod';
 
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { listCursor, ListChanged } from '@opencrane/projections-pagination';
-import { RequiredMemberPermission, unavailableMemberCheck } from '@opencrane/people/member-permissions';
+import { RequiredMemberPermission, unavailableMemberCheck } from '@opencrane/people-access/member-permissions';
 
 import { routineMetadataSchema } from './routine-read.ts';
 import { pageFields, progressSchema, progressTimeoutMs, savedPosition } from './page-fields.ts';

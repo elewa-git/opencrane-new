@@ -1,6 +1,6 @@
 /** @file Describe an invitation attempt when deciding whether to record a refusal. */
 
-import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
+import type { InvitationEmailOptions } from '@opencrane/people-invitations/access';
 import type { invitationCommandSchema } from '@opencrane/protocol-people-members';
 
 /** Keep the request and its caller together when access or a command check fails. */

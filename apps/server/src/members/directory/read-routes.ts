@@ -11,10 +11,10 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
-import { currentMembership } from '@opencrane/people/ownership/state';
-import { readActiveIdentity, type MemberAccount } from '@opencrane/people/admission';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { memberCounts } from '@opencrane/people/read-counts';
+import { currentMembership } from '@opencrane/people-ownership/state';
+import { readActiveIdentity, type MemberAccount } from '@opencrane/people-invitations/admission';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { memberCounts } from '@opencrane/people-inventory/counts';
 import {
   MemberChangeResult, MemberProgress, memberAccessApplyingSchema, memberDetailSchema,
   memberDirectoryRowSchema, memberDirectorySchema, memberGroupLimit, memberHeaderSchema,

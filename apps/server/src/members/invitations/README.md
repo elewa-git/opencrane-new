@@ -31,7 +31,7 @@ The website sends the form here, then People identifies the inviter and records 
 
 [Member replies](../shared/README.md) send refusal and availability statuses to the browser.
 
-[Server](../../server.ts) registers the routes. [People](../../../../../libs/people/main/src/membership/invitations/README.md)
+[Server](../../server.ts) registers the routes. [People](../../../../../libs/people/invitations/README.md)
 identifies the inviter and records the outcome in the event store.
 [Protocol](../../../../../libs/protocol/people/members/README.md) checks
 the form and reply fields shared with Web.

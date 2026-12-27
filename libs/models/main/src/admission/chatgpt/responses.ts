@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { sha256Hex } from '@opencrane/events-digest';
 import { maxRequestBodyBytes } from '@opencrane/models-decision-request';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol-models-chatgpt/plan/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';

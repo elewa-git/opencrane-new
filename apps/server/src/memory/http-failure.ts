@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 import { MemoryReadReason, MemoryReadStatus } from '@opencrane/protocol-memory-reads/values';
 
 // A constructed ZodError does not inherit from Error. Both forms identify invalid input.

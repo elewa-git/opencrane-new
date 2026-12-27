@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
 import { changeParams } from '@opencrane/memory-changes/commands';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 
 import { memoryHttpFailure } from '../../../src/memory/http-failure.ts';
 import { OutcomeSample, ReasonSample } from '../../support/memory/http/examples.ts';

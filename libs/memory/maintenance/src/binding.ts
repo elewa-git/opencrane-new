@@ -25,7 +25,7 @@ import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { readCommandBody } from '@opencrane/memory-write-admission/command-input';
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { MemberAccessStatus } from '@opencrane/people/member-refusal';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import {

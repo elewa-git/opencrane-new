@@ -21,7 +21,7 @@ import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import * as commandHistory from '@opencrane/memory-command-recovery/command-history';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId } from '../../../conversations/examples.ts';
 import { memoryFixtureDirectory } from '../../../support/memory/facts/memory-directory.ts';

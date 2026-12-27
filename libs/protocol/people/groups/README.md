@@ -22,7 +22,7 @@ The [People screen](../../../../apps/web/src/app/features/people/groups/README.m
 uses a [store](../../../../apps/web/state/people/groups/README.md) to ask for one
 group. The [request code](../../../../apps/web/state/people/groups/requests/README.md)
 checks the reply with this package before updating the screen. These checks run
-in Web and Server. [People](../../../people/main/src/membership/groups/README.md)
+in Web and Server. [People](../../../people/groups/README.md)
 checks the complete command before saving it. [Record receipts](../../record/receipts/README.md)
 checks whether the directory and permissions have caught up. The checks use no database
 or network.
@@ -73,7 +73,7 @@ permission checks are still catching up.
 
 When an admin adds someone, Web sends the command and member identifiers.
 The [route](../../../../apps/server/src/members/group-routes.ts) takes the group
-from the path. [People](../../../people/main/src/membership/groups/README.md)
+from the path. [People](../../../people/groups/README.md)
 checks the actor and saves the change. Web can use the original command identifier
 to check that both the directory and permissions reflect the change.
 

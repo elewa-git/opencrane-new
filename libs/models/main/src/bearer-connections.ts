@@ -30,7 +30,7 @@ import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
+import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 
 const id = recordIdSchema;

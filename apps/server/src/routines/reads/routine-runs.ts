@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { unavailableMemberCheck } from '@opencrane/people/member-permissions';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { unavailableMemberCheck } from '@opencrane/people-access/member-permissions';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { listCursor, ListChanged } from '@opencrane/projections-pagination';
 import {

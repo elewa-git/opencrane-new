@@ -5,7 +5,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole, PersonalAssistantChoice } from '@opencrane/events-people-membership';
-import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
+import type { InvitationEmailOptions } from '@opencrane/people-invitations/access';
 import { MemberRecord } from '../../people/wire/membership.ts';
 import type { InvitationFixtureOptions } from './admission.types.ts';
 

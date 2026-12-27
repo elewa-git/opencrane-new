@@ -39,7 +39,7 @@ Server returns the waiting response without sending a partial list.
 
 Import [`FileListOptions`](src/list.types.ts) from `@opencrane/files-delivery/list/types`.
 It selects `silo`, `store` and `db` from
-`ParticipationOptions` in `@opencrane/people/group-options`.
+`ParticipationOptions` in `@opencrane/people-groups/options`.
 Pass the caller's current join position and the original creator ID
 from [Server](../../../apps/server/src/files/routes.ts). `visibleFiles` uses
 the list from Projections. Return the whole list to the creator. For anyone

@@ -1,6 +1,6 @@
 /** @file Describe the permission and stream access required to view a desktop. */
 import type { Duplex } from 'node:stream';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import type { connectMemberFeed } from '@opencrane/projections-database/postgres';
 
 import type { ViewOutcome, ViewStage } from './view-timing.ts';

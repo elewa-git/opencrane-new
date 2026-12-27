@@ -1,6 +1,6 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
 /** Require a current session for this organisation and silo. */
 export function validChatSession(session: SessionData, config: AuthConfig, options: ChatOptions) {

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { readAdminDisableChange } from '@opencrane/tools-accounts-profiles-admin/disable';
 import { readAdminConnectionProfile } from '@opencrane/tools-accounts-profiles-admin';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

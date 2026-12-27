@@ -7,8 +7,8 @@ import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
 import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
-import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
-import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
+import { ownershipSeedHandler } from '@opencrane/people-ownership/state';
+import { ownershipConfirmationHandler } from '@opencrane/people-ownership/confirmation';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-completion';

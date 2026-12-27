@@ -9,7 +9,7 @@ import { childResultPublishedDataSchema }
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { chatAccess, conversationParticipation, ChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 import { inheritedChildSubjects } from '@opencrane/conversations-participation/children';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { participationClosed } from '@opencrane/conversations-participation';

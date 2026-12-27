@@ -11,7 +11,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id,

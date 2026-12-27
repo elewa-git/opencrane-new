@@ -2,13 +2,13 @@
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { currentMembership } from '@opencrane/people/ownership/state';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people-groups/options';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { CheckedGrant, ReviewStatus } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
-import { memberInventory } from '@opencrane/people/inventory';
+import { memberInventory } from '@opencrane/people-inventory';
 import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
   from './access-explanation.ts';
 import type { ExplanationTarget } from './tool-explanation.types.ts';

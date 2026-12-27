@@ -12,7 +12,7 @@ import {
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id, changeRef: id });

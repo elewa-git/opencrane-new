@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import type { IssuedToken } from '@opencrane/auth/tokens';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { chatGptResultSchema, type ChatGptCommand } from '@opencrane/protocol-models-chatgpt';
 

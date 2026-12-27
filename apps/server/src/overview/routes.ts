@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import type { Query } from '@opencrane/projections/db';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';

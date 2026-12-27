@@ -14,7 +14,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { losslessJson } from '@opencrane/events-json';
 import { privateCallers } from '@opencrane/computers-private-callers';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { readChatFacts } from '@opencrane/conversations-history-summary';

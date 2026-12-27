@@ -15,7 +15,7 @@ each identifier with the [record ID schema](../../fields/src/ids.ts).
 
 `awaitingConfirmation` must be true when present. The absence of this field
 identifies a legacy appointment. The owner requesting an appointment retains
-their role. [People](../../../people/main/src/membership/ownership/ownership.ts)
+their role. [People](../../../people/ownership/src/ownership.ts)
 checks that another active owner remains before allowing a step down.
 
 ## Member stream

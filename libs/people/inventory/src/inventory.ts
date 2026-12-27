@@ -18,7 +18,7 @@ import { providerRoutinePresence } from '@opencrane/projections/provider-routine
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 
-import type { GroupOptions } from '../groups/options.ts';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { retainedContent } from './retained-content.ts';
 
 const grantCategories = new Set(['team', 'assistant', 'grant']);

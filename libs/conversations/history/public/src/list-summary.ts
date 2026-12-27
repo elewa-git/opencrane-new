@@ -1,7 +1,7 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol-chat-directory';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { requirePublicHistory } from './public-history.ts';
 
 type SummaryRow = { type: string; data: unknown };

@@ -27,13 +27,13 @@ const readActiveMember = vi.hoisted(membershipCheck);
 
 /** Preserve real access failures and replace only the active membership read. */
 async function peopleModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people/member-authority')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people-access/member-authority')>,
 )
 {
   const people = await importOriginal();
   return { ...people, readActiveMember };
 }
-vi.mock('@opencrane/people/member-authority', peopleModule);
+vi.mock('@opencrane/people-access/member-authority', peopleModule);
 
 const config = loadAuthConfig({ ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: 'org-acme' });
 const leaseMs = 1500;

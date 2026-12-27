@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { Query } from '@opencrane/projections/db';
-import { readActiveIdentity } from '@opencrane/people/admission';
+import { readActiveIdentity } from '@opencrane/people-invitations/admission';
 
 const issuer = 'https://idp.example.test';
 const account = 'person';

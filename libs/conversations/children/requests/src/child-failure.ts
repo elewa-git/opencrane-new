@@ -4,7 +4,7 @@ import { childStartFailedEventSchema, childRetryRequestedEventSchema }
   from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { chatHistory } from '@opencrane/conversations-writes';
 
 /** Follow failures and matching retries for one saved request. */

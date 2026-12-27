@@ -8,7 +8,7 @@ import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ConnectionSelectionStatus } from '@opencrane/models/connection-selection';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import type { Query as ProjectionQuery } from '@opencrane/projections/db';
 import { connectionProfileCheckpoint } from '@opencrane/projections-connections-profiles/checkpoint';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';

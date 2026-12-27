@@ -33,7 +33,7 @@ records. A review must stay bounded even when unrelated history is long.
 People reads the member records and checks them against the event log, so the administrator
 can see whether the review is complete.
 
-[People](../../../../../libs/people/main/src/membership/inventory/README.md)
+[People](../../../../../libs/people/inventory/README.md)
 reads the member records in PostgreSQL and checks them against the event
 log in NATS. The tests also apply access checks through OpenFGA.
 

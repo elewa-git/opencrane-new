@@ -11,7 +11,7 @@ import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 import type { GroupOptions, PersonalKeyOptions } from '@opencrane/tools-accounts/options';
 import { readSelectionHistory } from '@opencrane/tools-accounts-profiles-admin/list';

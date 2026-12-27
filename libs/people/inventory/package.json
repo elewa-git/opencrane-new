@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/people-inventory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Report a member’s saved work, outstanding changes and content that must be retained.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/inventory.ts",
+    "./counts": "./src/read-counts.ts",
+    "./membership-progress": "./src/membership-progress.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-audit-outcomes": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "@opencrane/protocol-people-inventory": "0.1.0",
+    "@opencrane/protocol-record-history": "0.1.0",
+    "fastify": "5.12.6",
+    "zod": "4.6.6"
+  }
+}

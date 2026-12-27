@@ -1,4 +1,4 @@
-import { conversationParticipation } from '@opencrane/people/initial-joins';
+import { conversationParticipation } from '@opencrane/people-access/initial-joins';
 import { adminGroupCloseAccess } from './group-close-access.ts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { ChatRefused, writeChatAccess } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict, matchesHumanChatCommand } from '@opencrane/conversations-writes';
 import { readChatCommandFacts } from '@opencrane/conversations-history-summary';
 import { privateSessionCreation, requirePrivateReader } from '@opencrane/conversations-sessions-access/private';

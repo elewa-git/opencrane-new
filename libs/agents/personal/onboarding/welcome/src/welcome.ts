@@ -26,7 +26,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { currentAdmission } from '@opencrane/people/ownership/state';
+import { currentAdmission } from '@opencrane/people-ownership/state';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
 import { chatAccess, writeChatAccess }
   from '@opencrane/conversations-participation/access';
@@ -44,7 +44,7 @@ import {
   welcomeStartSchema as start,
   type welcomeAnswerSchema as answer,
 } from '@opencrane/protocol-agents-welcome/commands';
-import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
+import { sameAccount, type MemberAccount } from '@opencrane/people-invitations/admission';
 import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 import { appendOnboarding } from '@opencrane/agents-personal-onboarding/append';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';

@@ -14,7 +14,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { PersonalOAuthDependencies } from '@opencrane/tools-accounts/options';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';
 import { oauthProviderReplySchema } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';

@@ -7,7 +7,7 @@ import {
 } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import type { Query } from '@opencrane/projections/db';
-import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people/join';
+import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people-invitations/join';
 
 export interface MembershipOptions {
   silo: string;

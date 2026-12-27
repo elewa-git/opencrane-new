@@ -130,7 +130,7 @@ Show that text to them before it goes to the assistant owner.
 - **Saved history.** Personas are saved in the member's stream with the member's key.
   Save new identities in a stream and with a key that belong to the assistant. Leave
   existing personas readable where they are; never rewrite saved events.
-- **Joining.** The [invitation](../../libs/people/main/src/membership/invitations/invitations.ts),
+- **Joining.** The [invitation](../../libs/people/invitations/src/invitations.ts),
   its form and the reaction that creates the assistant all allow no assistant today. So do
   the welcome, the Account page and persona review. Remove the choice from each, along with
   its event values and catalogue entries.

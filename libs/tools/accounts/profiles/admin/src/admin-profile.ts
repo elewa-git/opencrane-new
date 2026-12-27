@@ -8,7 +8,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember } from '@opencrane/people/member-authority';
+import { readActiveMember } from '@opencrane/people-access/member-authority';
 
 import {
   type adminMetadataSchema, loadPersonalProfileMetadata, referenceSchema,

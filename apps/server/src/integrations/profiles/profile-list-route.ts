@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { ListChanged } from '@opencrane/projections-pagination';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts-profiles-admin/list';
 

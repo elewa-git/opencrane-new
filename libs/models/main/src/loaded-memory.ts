@@ -10,7 +10,7 @@ import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { loadedMemoryRights } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 

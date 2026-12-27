@@ -19,7 +19,7 @@ import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage } from '@opencrane/secrets-stages/types';
 import type { PrepareCredentialAccess } from '../src/credential-release.types.ts';
 import { credentialBroker } from '../src/credential-broker.ts';
-import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { oauthSelectionFixture, selectPersonalFixture } from './support/oauth-selection.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

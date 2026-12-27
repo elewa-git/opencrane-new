@@ -1,9 +1,9 @@
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { recordMemberRefusal, refusalDigest } from '../refusals.ts';
+import { recordMemberRefusal, refusalDigest } from './refusals.ts';
 import { randomUUID } from 'node:crypto';
-import { readActiveIdentity } from '../admission.ts';
+import { readActiveIdentity } from './admission.ts';
 import { z } from 'zod';
-import { currentMembership } from '../ownership/ownership.ts';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';

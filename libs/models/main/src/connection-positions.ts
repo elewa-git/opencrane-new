@@ -1,6 +1,6 @@
 /** @file Select which authority changes can cancel a pending personal key check. */
 
-import { ownershipSubject } from '@opencrane/people/ownership/state';
+import { ownershipSubject } from '@opencrane/people-ownership/state';
 
 import type { PersonalKeyReview } from './connection-selection.types.ts';
 

@@ -11,7 +11,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
-import type { JoinResult, JoinStore } from '@opencrane/people/join';
+import type { JoinResult, JoinStore } from '@opencrane/people-invitations/join';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';

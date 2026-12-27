@@ -1,10 +1,10 @@
 import { activeMember, readActiveMember,
   MemberAccessRefused }
-  from '@opencrane/people/member-authority';
-import { currentMembership } from '@opencrane/people/ownership/state';
+  from '@opencrane/people-access/member-authority';
+import { currentMembership } from '@opencrane/people-ownership/state';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
 import { ChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict } from '@opencrane/conversations-writes';
 import { chatMembership } from '@opencrane/conversations-participation';
 

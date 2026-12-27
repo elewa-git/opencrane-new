@@ -19,7 +19,7 @@ import {
   type SummaryKind,
 } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ParticipationOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
 import { activeChatMember, ChatRefused, isChatRefused } from '@opencrane/conversations-participation/access';
 import { ChatConflict } from '@opencrane/conversations-writes';

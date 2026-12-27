@@ -9,7 +9,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import { isToolReviewCurrent } from '@opencrane/projections-tools-policy';
 import { readAddonRequests } from '@opencrane/projections-tools-addons';
 import {

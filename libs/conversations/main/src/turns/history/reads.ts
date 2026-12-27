@@ -3,7 +3,7 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations-participation/access';
-import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { readChatCommandFacts } from '@opencrane/conversations-history-summary';
 import { savedCloseMatches } from '@opencrane/conversations-closure';
 import { matchesHumanChatCommand } from '@opencrane/conversations-writes';

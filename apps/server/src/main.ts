@@ -11,7 +11,7 @@ import { renewalStore } from '@opencrane/tools-accounts-personal/setup';
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { serviceLogCause } from '@opencrane/observability-sanitisation';
-import { seedOwnership } from '@opencrane/people/ownership/state';
+import { seedOwnership } from '@opencrane/people-ownership/state';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from './computers/desktop/desktop.ts';

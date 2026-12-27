@@ -1,6 +1,6 @@
 /** @file Add the current tool explanations to the member inventory requested by Server. */
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
-import type { GroupOptions } from '@opencrane/people/group-options';
+import type { GroupOptions } from '@opencrane/people-groups/options';
 import { maximumToolExplanations, ToolSection } from '@opencrane/protocol-people-inventory/review';
 import type { ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 

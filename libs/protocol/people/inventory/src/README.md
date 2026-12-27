@@ -27,7 +27,7 @@ when the caller cannot see the underlying grant.
 The people service supplies the records, and the website checks the reply here before
 offering any change.
 
-[People](../../../../people/main/src/membership/inventory/README.md) supplies
+[People](../../../../people/inventory/README.md) supplies
 records for the review. [Web](../../../../../apps/web/state/people/members/README.md)
 checks the reply before offering any change.
 
