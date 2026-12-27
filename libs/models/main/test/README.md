@@ -70,6 +70,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [Personal delivery](mcp-personal-deadline.test.ts) checks that an expired permission
   stops the credential and the request body before either reaches the tool.
+  A successful call or a lost reply records one result against the approved request.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.
 

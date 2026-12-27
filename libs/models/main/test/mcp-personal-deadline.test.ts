@@ -1,4 +1,4 @@
-/** @file Stop a personal tool call if permission expires before its HTTPS peer is verified. */
+/** @file Check a personal tool call from permission through TLS to the saved delivery result. */
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -7,9 +7,17 @@ import { checkServerIdentity, type PeerCertificate } from 'node:tls';
 
 import { it, onTestFinished, vi } from 'vitest';
 
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { history } from '@opencrane/event-store/event-history';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import {
+  ToolDispatchEvidence, ToolDispatchOutcome, toolDispatchRecordedDataSchema,
+} from '@opencrane/events-tools-calls/dispatch';
 import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
 
-import { body, permit, selectedPersonalFixture, send } from './support/mcp-dispatch-fixture.ts';
+import {
+  body, permit, requestFromPermit, selectedPersonalFixture, send,
+} from './support/mcp-dispatch-fixture.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 
 const permissionWindowMs = 2_000;
@@ -197,3 +205,58 @@ async function pendingReply()
 }
 
 it('removes the cancellation listener and keeps the reply timeout after send', pendingReply);
+
+/** The result must match the observer attached at admission, even if the peer loses its reply. */
+async function recordsFinalSend(lostReply: boolean)
+{
+  const material = 'local-credential-for-observer';
+  const context = await selectedPersonalFixture(undefined, material);
+  const { setup, remote, headers, accessMaterialReadCount } = context;
+  const approved = await permit(setup, headers);
+  const requestId = requestFromPermit(approved);
+  assert.equal(approved.includes(material), false);
+  assert.equal(accessMaterialReadCount(), 0);
+  if (lostReply)
+    remote.reset();
+
+  const reply = await send(setup, approved);
+  const text = await reply.text();
+  assert.equal(reply.status, lostReply ? 502 : 200);
+  assert.equal(text.includes(material), false);
+  const repeated = await send(setup, approved);
+  assert.equal(repeated.status, 403);
+  assert.equal(accessMaterialReadCount(), 1);
+  assert.equal(remote.received.length, 1);
+  const sent = remote.received[0];
+  assert.ok(sent);
+  assert.ok(sent.headers.authorization === 'Bearer ' + material);
+  assert.equal(sent.raw.includes(material), false);
+
+  const rows = await history(setup.nats.store, 'decision-' + requestId, 'test');
+  function isStart(row: StoredEvent)
+  {
+    return row.event.type === DecisionEventType.ToolDispatchStarted;
+  }
+  function isResult(row: StoredEvent)
+  {
+    return row.event.type === DecisionEventType.ToolDispatchRecorded;
+  }
+  const starts = rows.filter(isStart);
+  const results = rows.filter(isResult);
+  assert.equal(starts.length, 1);
+  assert.equal(results.length, 1);
+  const outcome = toolDispatchRecordedDataSchema.parse(results[0]?.event.data);
+  assert.equal(outcome.requestId, requestId);
+  assert.equal(outcome.adapter?.startId, starts[0]?.event.id);
+  const expected = lostReply ? ToolDispatchOutcome.OutcomeUnknown : ToolDispatchOutcome.Responded;
+  const evidence = lostReply
+    ? ToolDispatchEvidence.AdapterTransportUncertain
+    : ToolDispatchEvidence.AdapterResponseReceived;
+  assert.equal(outcome.outcome, expected);
+  assert.equal(outcome.evidence, evidence);
+  const stored = JSON.stringify(rows);
+  assert.equal(stored.includes(material), false);
+}
+
+const checkResult = it.each([false, true]);
+checkResult('binds one private send to the saved start (reply lost %s)', recordsFinalSend);
