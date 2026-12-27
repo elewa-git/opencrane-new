@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 import { onTestFinished } from 'vitest';
 
-import { freePort, tcpProxy } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
+import { tcpProxy } from '@opencrane/nats-broker-fixture';
 
 const entry = join(import.meta.dirname, '../src/command-main.ts');
 const ready = 'Budget command listener ready';

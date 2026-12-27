@@ -1,6 +1,6 @@
 /** @file Build the event history used to exercise Computer network access. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';

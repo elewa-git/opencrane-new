@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import { mock } from 'node:test';
-import { TimeoutError } from '@opencrane/nats-broker-fixture';
+import { TimeoutError } from '@nats-io/transport-node';
 import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';

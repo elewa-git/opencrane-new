@@ -9,7 +9,7 @@ import * as observability from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth/session';
 import { grantStream } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';

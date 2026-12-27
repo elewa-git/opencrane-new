@@ -2,7 +2,8 @@ import { jetstreamManager, type JetStreamManager } from '@nats-io/jetstream';
 import { expect, it, onTestFinished, vi, type TestContext } from 'vitest';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { AppendResult } from '@opencrane/event-store/contract';
-import { clusterFixture, waitForClusterStream, type Peer } from '@opencrane/nats-cluster-fixture';
+import { clusterFixture, type Peer } from '@opencrane/nats-cluster-fixture';
+import { waitForClusterStream } from '@opencrane/nats-cluster-fixture/stream';
 import { checkSurvival, type Receipt } from '../../../../../tests/fixtures/nats/src/failover-check.ts';
 import { event, lostReplyStore } from '@opencrane/nats-broker-fixture';
 

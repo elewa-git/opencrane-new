@@ -1,5 +1,4 @@
 /** @file Provide disposable event stores, connection controls and clocks for integration tests. */
-export { freePort } from "@opencrane/nats-network-fixture/ports";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { ChildProcess } from "node:child_process";
@@ -7,7 +6,6 @@ import { once } from "node:events";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { connect, createServer, type Socket } from "node:net";
 import { resolve } from "node:path";
-export { TimeoutError } from "@nats-io/transport-node";
 import { TimeoutError, type NatsConnection } from "@nats-io/transport-node";
 import { certificates, sharedCertificates } from "@opencrane/nats-network-fixture/certificates";
 import { jetstream, jetstreamManager } from "@nats-io/jetstream";
@@ -552,4 +550,3 @@ export function manualClock(started = 0): ManualClock {
   }
   return { now, advance, sleep };
 }
-export { substituteStoredContent } from './stored-content.ts';

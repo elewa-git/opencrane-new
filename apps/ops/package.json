@@ -86,6 +86,7 @@
     "@opencrane/tools-instances": "0.1.0"
   },
   "devDependencies": {
+    "@nats-io/transport-node": "3.4.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
     "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections-tools-instances": "0.1.0",

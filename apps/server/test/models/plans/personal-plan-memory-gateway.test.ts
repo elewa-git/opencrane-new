@@ -7,7 +7,7 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';

@@ -13,7 +13,8 @@ import { database } from '@opencrane/projections-database/testing';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { certificates, issueCertificate } from '@opencrane/nats-network-fixture/certificates';
-import { clusterFixture, waitForClusterStream } from '@opencrane/nats-cluster-fixture';
+import { clusterFixture } from '@opencrane/nats-cluster-fixture';
+import { waitForClusterStream } from '@opencrane/nats-cluster-fixture/stream';
 import { event } from '@opencrane/nats-broker-fixture';
 
 const routeExtensions = 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth,clientAuth\n';

@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { expect, it, vi } from 'vitest';
-import { TimeoutError, natsFixture } from '@opencrane/nats-broker-fixture';
+import { TimeoutError } from '@nats-io/transport-node';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { installWorker } from '../../../../../infra/dev-stack/test/installation.ts';
 

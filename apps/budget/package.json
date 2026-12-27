@@ -26,6 +26,7 @@
   "devDependencies": {
     "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
-    "@opencrane/nats-broker-fixture": "0.1.0"
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0"
   }
 }

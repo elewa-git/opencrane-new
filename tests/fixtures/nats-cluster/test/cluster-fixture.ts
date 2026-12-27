@@ -358,5 +358,3 @@ async function stopChild(child: ChildProcess) {
   }
   await vi.waitFor(hasStopped, { timeout: 5000, interval: 25 });
 }
-
-export { waitForClusterStream } from './cluster-stream.ts';

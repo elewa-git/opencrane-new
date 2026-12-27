@@ -238,6 +238,7 @@
     "@opencrane/tools-review": "0.1.0"
   },
   "devDependencies": {
+    "@nats-io/transport-node": "3.4.0",
     "@opencrane/agents-catalogue": "0.1.0",
     "@opencrane/agents-personal-onboarding-completion": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
@@ -250,6 +251,7 @@
     "@opencrane/memory-cleanup": "0.1.0",
     "@opencrane/memory-command-recovery": "0.1.0",
     "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
     "@opencrane/projections-connections-profiles": "0.1.0",
     "@opencrane/projections-conversations-children": "0.1.0",
     "@opencrane/projections-files": "0.1.0",

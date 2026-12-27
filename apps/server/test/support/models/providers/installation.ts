@@ -11,7 +11,7 @@ import { beforeEach, afterEach } from 'vitest';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';

@@ -11,7 +11,7 @@ import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/pol
 import { prepareGatewayConfiguration } from '../../src/admission/gateway-generation.ts';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '../fixture.ts';
-import { freePort } from '../gateway-delivery-fixture.ts';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import capture from '../fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 import { oauthSelectionFixture, selectPersonalFixture } from './oauth-selection.ts';
 import { remoteFixture } from './remote-mcp.ts';

@@ -2,7 +2,8 @@ import { readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { freePort, gatewayFixture } from './gateway-delivery-fixture.ts';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
+import { gatewayFixture } from './gateway-delivery-fixture.ts';
 
 async function atomicReload() {
   const setup = await gatewayFixture();

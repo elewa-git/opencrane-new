@@ -1,4 +1,4 @@
-import { substituteStoredContent } from '@opencrane/nats-broker-fixture';
+import { substituteStoredContent } from '@opencrane/nats-broker-fixture/stored-content';
 import { setTimeout as pause } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { request as httpRequest, type IncomingMessage } from 'node:http';

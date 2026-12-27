@@ -30,8 +30,8 @@ import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
 import { startTestGateway } from './support/test-gateway.ts';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { acquireGatewayTestLock, freePort, gatewayFixture }
-  from './gateway-delivery-fixture.ts';
+import { acquireGatewayTestLock, gatewayFixture } from './gateway-delivery-fixture.ts';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 
 const appendEventSchema = eventEnvelopeSchema(z.unknown());
 

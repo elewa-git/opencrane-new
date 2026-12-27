@@ -5,7 +5,7 @@ import { localUsageReporter } from '@opencrane/budgets-settlement/usage';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';

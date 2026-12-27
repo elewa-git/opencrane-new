@@ -9,7 +9,8 @@ import { createServer as createHttpServer, type IncomingMessage, type ServerResp
 import { it } from 'vitest';
 
 import { startTestGateway } from './support/test-gateway.ts';
-import { freePort, gatewayFixture } from './gateway-delivery-fixture.ts';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
+import { gatewayFixture } from './gateway-delivery-fixture.ts';
 
 const workerRangeStart = 20_000;
 const workerRangeSize = 200;

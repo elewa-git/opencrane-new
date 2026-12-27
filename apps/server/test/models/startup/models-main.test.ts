@@ -14,7 +14,8 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { freePort, natsFixture } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { ObservationOutcome } from '@opencrane/events-effects/values';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { publicationDigest } from '@opencrane/tools-review/publication';

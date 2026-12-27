@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { event, TimeoutError } from '@opencrane/nats-broker-fixture';
+import { TimeoutError } from '@nats-io/transport-node';
+import { event } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections-people-members';
 import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';

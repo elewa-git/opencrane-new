@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
-import { freePort } from '@opencrane/nats-broker-fixture';
+import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connection-checks';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 
