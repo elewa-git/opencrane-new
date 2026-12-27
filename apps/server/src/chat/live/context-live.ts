@@ -38,48 +38,27 @@ export function contextSubscription(
   let memberId: string | undefined;
   let previousAssistant: string | null | undefined;
   let previousBudget: MemberBudget | undefined;
-  let budgetRequested = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-
-  /** End the polling when the member disconnects. */
-  function stop(): void
-  {
-    clearInterval(timer);
-  }
-  socket.once('close', stop);
-
-  /** Distinguish missing access from a temporary error on the same socket. */
-  function refuse(): void
-  {
-    socket.close(SocketClose.Refused, 'subscription refused');
-  }
-
-  /** Close a connection that cannot be brought up to date in time. */
-  function expire(): void
-  {
-    socket.close(SocketClose.RetryLater, contextUnavailable);
-  }
 
   /** Send changed context only after rechecking membership and skip overlapping polls. */
-  async function update(): Promise<void>
+  async function update(budgetRequested: boolean): Promise<void>
   {
     if (running || socket.readyState !== socket.OPEN)
     {
       return;
     }
     running = true;
-    const watchdog = setTimeout(expire, updateTimeoutMs);
+    const watchdog = setTimeout(expireContext, updateTimeoutMs, socket);
     try
     {
       if (!options || !validChatSession(session, config, options))
       {
-        refuse();
+        refuseSubscription(socket);
         return;
       }
       memberId ??= await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId)
       {
-        refuse();
+        refuseSubscription(socket);
         return;
       }
       await activeChatMember(options, memberId);
@@ -103,7 +82,7 @@ export function contextSubscription(
       }
       if (socket.bufferedAmount > maximumQueuedBytes)
       {
-        expire();
+        expireContext(socket);
         return;
       }
       const encodedFrame = JSON.stringify(frame);
@@ -115,13 +94,13 @@ export function contextSubscription(
     {
       if (isChatRefused(error))
       {
-        refuse();
+        refuseSubscription(socket);
         return;
       }
       const err = serviceLogCause.parse(error);
       const failure = { err, operation: contextLogName };
       logger.error(failure, contextUnavailable);
-      expire();
+      expireContext(socket);
     }
     finally
     {
@@ -130,10 +109,26 @@ export function contextSubscription(
     }
   }
 
+  return scheduleContextUpdates(socket, update);
+}
+
+/** Start polling on the first subscription and stop it when the connection closes. */
+function scheduleContextUpdates(socket: WebSocket, update: (includeBudget: boolean) => Promise<void>)
+{
+  let budgetRequested = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  /** End the polling when the member disconnects. */
+  function stop(): void
+  {
+    clearInterval(timer);
+  }
+  socket.once('close', stop);
+
   /** Start one update without holding up the timer. */
   function poll(): void
   {
-    void update();
+    void update(budgetRequested);
   }
 
   /** Start a single subscription and refuse a second one on the socket. */
@@ -141,7 +136,7 @@ export function contextSubscription(
   {
     if (timer)
     {
-      refuse();
+      refuseSubscription(socket);
       return;
     }
     budgetRequested = includeBudget;
@@ -149,6 +144,18 @@ export function contextSubscription(
     timer.unref();
     poll();
   };
+}
+
+/** Close a connection that cannot be brought up to date in time. */
+function expireContext(socket: WebSocket): void
+{
+  socket.close(SocketClose.RetryLater, contextUnavailable);
+}
+
+/** Distinguish missing access from a temporary error on the same socket. */
+function refuseSubscription(socket: WebSocket): void
+{
+  socket.close(SocketClose.Refused, 'subscription refused');
 }
 
 /** Check chat readiness for a new assistant without repeating it on spending updates. */
