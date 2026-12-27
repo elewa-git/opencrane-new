@@ -1,5 +1,9 @@
+/** @file Locate the saved histories needed to review a departing member’s responsibilities. */
+
+import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+
 import type { Query } from './db.ts';
 
 export const inventoryCategories = [
@@ -140,11 +144,13 @@ function entityIds(subjects: string[], prefix: string) {
   return subjects.map(id);
 }
 
-async function expandedPeopleWithinLimit(db: Query, silo: string, subjects: string[]) {
+/** Refuse an incomplete departure review if the team histories exceed either lookup limit. */
+async function expandedPeopleWithinLimit(db: Query, silo: string, subjects: string[])
+{
   const result = await db.query<{ link_id: string }>(`SELECT link_id
     FROM inventory_inputs WHERE silo = $1 AND subject = ANY($2::text[])
-      AND link_kind = 'member' AND event_type = 'team.member_added'
-    ORDER BY subject, link_id LIMIT 10001`, [silo, subjects]);
+      AND link_kind = 'member' AND event_type = $3
+    ORDER BY subject, link_id LIMIT 10001`, [silo, subjects, TeamMembershipEvent.Added]);
   // Keep the index read inside the same record limit as the saved histories.
   if (result.rows.length > 10_000) {
     return false;

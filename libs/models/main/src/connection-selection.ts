@@ -1,11 +1,14 @@
 /** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
+
+import { z } from 'zod';
+
+import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
-import { z } from 'zod';
 import {
   connectionSelectionCommandSchema as inputSchema,
   personalProfileMetadataSchema,
@@ -27,17 +30,18 @@ import {
 } from '@opencrane/tools-credentials-history/selection';
 import type { Selection } from '@opencrane/tools-credentials-history/types';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import { connectionPositions } from './connection-positions.ts';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { companySelectionFacts } from './company-selection.ts';
-import type {
-  PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,
-} from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
+
+import { connectionPositions } from './connection-positions.ts';
+import { companySelectionFacts } from './company-selection.ts';
+import type {
+  PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,
+} from './connection-selection.types.ts';
 
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}
@@ -136,7 +140,10 @@ async function grantFacts(store: EventStore, binding: Binding, userId: string, s
   }
   return { positions, receipts, allowed };
 }
-function savedTeamMembership(rows: StoredEvent[], userId: string) {
+
+/** Check the latest membership and retain this member’s records for permission checks. */
+function savedTeamMembership(rows: StoredEvent[], userId: string)
+{
   let member = false;
   const receipts: StoredEvent[] = [];
   for (const row of rows) {
@@ -144,9 +151,9 @@ function savedTeamMembership(rows: StoredEvent[], userId: string) {
       continue;
     }
     receipts.push(row);
-    if (row.event.type === 'team.member_added') {
+    if (row.event.type === TeamMembershipEvent.Added) {
       member = true;
-    } else if (row.event.type === 'team.member_removed') {
+    } else if (row.event.type === TeamMembershipEvent.Removed) {
       member = false;
     }
   }

@@ -1,6 +1,10 @@
+/** @file Check who may create a shared assistant for a group and record its owner and payer. */
+
+import { z } from 'zod';
+
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { z } from 'zod';
+import { teamCreated } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
@@ -74,7 +78,7 @@ async function requireGroup(store: EventStore, silo: string, groupId: string,
   const rows = await history(store, `team-${groupId}`, silo, fresh.deadline);
   /** Require a saved group before using it for ownership or payment. */
   function isCreated(row: StoredEvent) {
-    return row.event.type === 'team.created';
+    return row.event.type === teamCreated;
   }
   if (!rows.some(isCreated)) throw new GroupRefused('Group unavailable');
 }

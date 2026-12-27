@@ -1,15 +1,18 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
+
+import { z } from 'zod';
+
 import { digestSchema } from '@opencrane/events-fields';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events-effects';
 import { DelegationEventType } from '@opencrane/events-computers/delegation';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
+import { MemberRole, memberRoleSchema, teamCreated } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
+
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 import { publicationAuditData, publicationMetadata } from './audit-publication.ts';
@@ -99,7 +102,7 @@ const verifiedActorFields: Record<string, string> = {
   'member.invited': 'invitedBy',
   'member.role_changed': 'changedBy',
   'member.removed': 'removedBy',
-  'team.created': 'createdBy',
+  [teamCreated]: 'createdBy',
   'ownership.transferred': 'transferredBy',
   'ownership.stepped_down': 'memberId',
   'takeover.requested': 'requestedBy',

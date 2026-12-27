@@ -1,11 +1,12 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+
+import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
-
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 
@@ -55,9 +56,9 @@ export const handlerSubscriptions = {
     OwnershipEventType.Seeded,
     OwnershipEventType.Transferred,
     OwnershipEventType.SteppedDown,
-    "team.created",
-    "team.member_added",
-    "team.member_removed",
+    teamCreated,
+    TeamMembershipEvent.Added,
+    TeamMembershipEvent.Removed,
     "assistant.created",
     ConversationEventType.Created,
     ConversationEventType.ParticipantAdded,

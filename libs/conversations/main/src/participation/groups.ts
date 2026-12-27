@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 
+import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import type { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import {
@@ -82,12 +83,16 @@ function addGroup(facts: GroupFacts, row: StoredEvent) {
   if (row.event.subject !== `team-${data.teamId}`) throw new Error('Group history mismatch');
   if (facts.groupId && facts.groupId !== data.teamId) throw new Error('Group history mismatch');
   facts.groupId = data.teamId;
-  if (row.event.type === 'team.created') facts.name = data.name;
-  if (row.event.type === 'team.member_added' && data.memberId) {
+  if (row.event.type === teamCreated) {
+    facts.name = data.name;
+  }
+  if (row.event.type === TeamMembershipEvent.Added && data.memberId) {
     const join = { eventId: row.event.id, source: data.membershipSource ?? 'local' } as const;
     facts.joins.set(data.memberId, join);
   }
-  if (row.event.type === 'team.member_removed' && data.memberId) facts.joins.delete(data.memberId);
+  if (row.event.type === TeamMembershipEvent.Removed && data.memberId) {
+    facts.joins.delete(data.memberId);
+  }
 }
 /** Charge the cache for every current group member. */
 function groupSize(facts: GroupFacts) {

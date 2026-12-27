@@ -1,9 +1,10 @@
 /** @file Apply member relationships to OpenFGA and check access in the bound silo. */
-import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
+
+import { z } from 'zod';
+
+import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { supersededEvent, removedParticipant, ownerAtTransfer,
-  memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
 import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
   conversationParticipantIds,
@@ -20,8 +21,11 @@ import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { registerHandler } from "@opencrane/handlers/registration";
+
+import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
+import { supersededEvent, removedParticipant, ownerAtTransfer,
+  memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
-import { z } from 'zod';
 
 /** Identify which grant to check before a member or assistant can use a resource. */
 export const ResourceSubject = {
@@ -163,12 +167,19 @@ function createMemberAuthorisation(binding: Binding,
     const teamId = field(event, 'teamId');
     if (event.subject !== `team-${teamId}`) throw new Error('Team subject mismatch');
     const target = objectId('team', binding.silo, teamId);
-    if (event.type === 'team.created') { await client.write([receipt], []); return; }
+    if (event.type === teamCreated) {
+      await client.write([receipt], []);
+      return;
+    }
     const tuple = { user: objectId('person', binding.silo, field(event, 'memberId')), relation: 'member', object: target };
     const exists = (await client.read(tuple)).length > 0;
-    await client.write([receipt, ...(!exists && event.type === 'team.member_added' ? [tuple] : [])],
-      exists && event.type === 'team.member_removed' ? [tuple] : []);
-    return;
+    const additions = [receipt];
+    const removals: Tuple[] = [];
+    if (!exists && event.type === TeamMembershipEvent.Added)
+      additions.push(tuple);
+    if (exists && event.type === TeamMembershipEvent.Removed)
+      removals.push(tuple);
+    await client.write(additions, removals);
   }
 
   function granteeUser(kind: string, id: string) {

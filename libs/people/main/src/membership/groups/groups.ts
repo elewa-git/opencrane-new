@@ -1,6 +1,8 @@
 /** @file Check each group change against current membership and saved group history. */
+
 import { z } from 'zod';
 
+import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
@@ -25,11 +27,11 @@ export class GroupConflict extends Error
 /** Match each command to the event used when saving or recovering its receipt. */
 const groupEvents = {
   /** Start the group's history. */
-  [GroupAction.Create]: 'team.created',
+  [GroupAction.Create]: teamCreated,
   /** Record the member joining the group. */
-  [GroupAction.Add]: 'team.member_added',
+  [GroupAction.Add]: TeamMembershipEvent.Added,
   /** Record the member leaving the group. */
-  [GroupAction.Remove]: 'team.member_removed',
+  [GroupAction.Remove]: TeamMembershipEvent.Removed,
 } as const;
 
 /** Look for the last membership change separately from group creation. */

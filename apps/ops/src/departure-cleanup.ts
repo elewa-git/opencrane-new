@@ -1,3 +1,6 @@
+/** @file End outstanding memberships and grants when Ops processes a member’s departure. */
+
+import { TeamMembershipEvent } from '@opencrane/events-people-membership';
 import type { memberAuthorisation } from '@opencrane/authz/members';
 import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
@@ -24,10 +27,12 @@ function groupChanges(rows: StoredEvent[], memberId: string): Change[] {
       membership = event;
     }
   }
-  if (membership?.type !== 'team.member_added') return [];
+  if (membership?.type !== TeamMembershipEvent.Added) {
+    return [];
+  }
   const teamId = field(membership.data, 'teamId');
   const data = { teamId, memberId, removedBy: actor };
-  return [{ type: 'team.member_removed', resource: teamId, data }];
+  return [{ type: TeamMembershipEvent.Removed, resource: teamId, data }];
 }
 
 /** Deactivate each personal assistant once and leave shared assistants alone. */
@@ -92,7 +97,7 @@ export function departureCleanupHandler(store: EventStore,
 
 /** Identify the completion section and resource for a saved change. */
 function resultReference(event: EventEnvelope) {
-  if (event.type === 'team.member_removed') {
+  if (event.type === TeamMembershipEvent.Removed) {
     return { section: 'groups' as const, resource: field(event.data, 'teamId') };
   }
   if (event.type === 'assistant.settings_changed') {
@@ -109,7 +114,7 @@ function resultReference(event: EventEnvelope) {
 
 /** Wait only for permission changes that affect this member or their personal assistants. */
 function requiresPermissionReceipt(event: EventEnvelope, memberId: string, assistants: Set<string>) {
-  if (event.type === 'team.member_removed') {
+  if (event.type === TeamMembershipEvent.Removed) {
     return field(event.data, 'memberId') === memberId;
   }
   if (event.type !== 'grant.revoked') {

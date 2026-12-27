@@ -1,4 +1,6 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
+
+import { changesTeamMembership, teamCreated } from '@opencrane/events-people-membership';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
@@ -315,7 +317,7 @@ function relevant(event: DecisionGrantRow['event'], requester: string, assistant
   if (event.subject === `member-${requester}`) return memberStateTypes.includes(event.type);
   if (event.subject === `assistant-${assistant}`) return event.type === 'assistant.created';
   if (event.type.startsWith('team.')) {
-    return fields['memberId'] === requester || event.type === 'team.created';
+    return fields['memberId'] === requester || event.type === teamCreated;
   }
   const changesParticipation = [
     'conversation.created', 'participant.added', 'participant.removed',
@@ -561,7 +563,7 @@ function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
     return event.type === 'member.invited';
   }
   if (event.subject.startsWith('team-')) {
-    const changesMembership = ['team.member_added', 'team.member_removed'].includes(event.type);
+    const changesMembership = changesTeamMembership(event.type);
     return changesMembership && fields['memberId'] !== requesterId;
   }
   return false;

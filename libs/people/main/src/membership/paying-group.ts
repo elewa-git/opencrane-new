@@ -1,3 +1,10 @@
+/** @file Check current group membership and permissions before charging work to the group. */
+
+import {
+  TeamMembershipEvent,
+  changesTeamMembership,
+  teamCreated,
+} from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -16,7 +23,7 @@ function isMemberState(row: StoredEvent) {
 }
 /** Find the original group record before checking who can use it. */
 function isCreated(row: StoredEvent) {
-  return row.event.type === 'team.created';
+  return row.event.type === teamCreated;
 }
 /** Exclude invitations because they do not grant access. */
 function needsReceipt(row: StoredEvent) {
@@ -40,12 +47,12 @@ function requireMembership(groupRows: StoredEvent[], memberRows: StoredEvent[],
   const created = groupRows.find(isCreated);
   /** Select changes concerning this member of the paying group. */
   function matchesMembership(row: StoredEvent) {
-    const membershipEvent = ['team.member_added', 'team.member_removed'].includes(row.event.type);
+    const membershipEvent = changesTeamMembership(row.event.type);
     return membershipEvent && data(row.event)['memberId'] === requesterId;
   }
   const membership = groupRows.findLast(matchesMembership);
   if (!created || data(created.event)['teamId'] !== groupId ||
-      membership?.event.type !== 'team.member_added') {
+      membership?.event.type !== TeamMembershipEvent.Added) {
     throw new PayingGroupRefused('Paying group unavailable or spending permission refused');
   }
 }
@@ -81,7 +88,7 @@ export async function groupMembership(store: EventStore, silo: string, requester
   requireMembership(groupRows, memberRows, requesterId, groupId);
   /** Include group creation and changes concerning the requester. */
   function concernsRequester(row: StoredEvent) {
-    return row.event.type === 'team.created' || data(row.event)['memberId'] === requesterId;
+    return row.event.type === teamCreated || data(row.event)['memberId'] === requesterId;
   }
   // Check this requester while the access system applies other members' changes.
   const groupReceipts = groupRows.filter(concernsRequester);

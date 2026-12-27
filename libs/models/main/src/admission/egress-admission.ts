@@ -1,7 +1,13 @@
-import { sha256HexOfJson } from '@opencrane/events-digest';
+/** @file Check the active turn, access and spending before a computer can reach an external host. */
+
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { JSONWebKeySet } from 'jose';
+import { z } from 'zod';
+
+import { changesTeamMembership } from '@opencrane/events-people-membership';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth/tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
@@ -17,15 +23,15 @@ import { budgetCallDispatchAdmittedDataSchema }
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
-import { egressHistory } from './egress-history.ts';
-import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
-import { BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz/checks/authority';
-import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { z } from 'zod';
+
+import { egressHistory } from './egress-history.ts';
+import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
+import { BudgetActor } from '../budgets/actor.ts';
+import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { turnRootBinding } from '../budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
 
@@ -157,8 +163,7 @@ async function checkTeam(binding: Binding, requester: string, assistant: Session
   const auth = memberAuthorisation(binding);
   for (const change of team)
   {
-    const membershipChange = change.event.type === 'team.member_added' ||
-      change.event.type === 'team.member_removed';
+    const membershipChange = changesTeamMembership(change.event.type);
     // Ignore other members' membership receipts. Keep all team-wide authority checks.
     if (membershipChange && readEventFields(change.event, teamMember).data?.memberId !== requester)
       continue;

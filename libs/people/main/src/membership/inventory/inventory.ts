@@ -1,15 +1,23 @@
+/** @file List the access and responsibilities an administrator must review before a member leaves. */
+
+import { z } from 'zod';
+
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
-import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
+import {
+  TeamMembershipEvent,
+  teamCreated,
+  teamCreatedDataSchema,
+} from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections/inventory-inputs';
 import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
+
 import type { GroupOptions } from '../groups/options.ts';
 import { retainedContent } from './retained-content.ts';
 
@@ -78,13 +86,13 @@ function groupFacts(rows: StoredEvent[], memberId: string) {
   const memberships = new Map<string, StoredEvent>();
   const removals = new Map<string, StoredEvent>();
   for (const row of rows) {
-    if (row.event.type === 'team.created') {
+    if (row.event.type === teamCreated) {
       const group = teamCreatedDataSchema.parse(row.event.data);
       names.set(group.teamId, group.name);
     } else if (row.event.type.startsWith('team.member_')) {
       const fields = z.object({ teamId: z.string(), memberId: z.string() }).parse(row.event.data);
       if (fields.memberId !== memberId) continue;
-      if (row.event.type === 'team.member_added') {
+      if (row.event.type === TeamMembershipEvent.Added) {
         memberships.set(fields.teamId, row);
         removals.delete(fields.teamId);
       } else {

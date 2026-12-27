@@ -1,6 +1,11 @@
+/** @file Replay team records to rebuild the group list and its current members. */
+
+import { z } from 'zod';
+
+import { TeamMembershipEvent, teamCreated } from '@opencrane/events-people-membership';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { z } from 'zod';
+
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 
@@ -9,11 +14,16 @@ const group = z.object({
   membershipSource: z.enum(['local', 'identity_provider']).default('local'),
 }).passthrough();
 
-function projection(name: string, suffix: string): Projection {
+/** Use the same event handlers for live groups and for a replay into separate tables. */
+function projection(name: string, suffix: string): Projection
+{
   const teams = `groups${suffix}`;
   const members = `group_members${suffix}`;
   const access = `group_access${suffix}`;
-  async function create(db: Query) {
+
+  /** Prepare empty tables before replaying group history. */
+  async function create(db: Query)
+  {
     await db.query(`CREATE TABLE IF NOT EXISTS ${teams} (
       silo TEXT NOT NULL, group_id TEXT NOT NULL, name TEXT NOT NULL,
       membership_source TEXT NOT NULL, position BIGINT NOT NULL,
@@ -26,12 +36,18 @@ function projection(name: string, suffix: string): Projection {
       resource_id TEXT NOT NULL, relation TEXT NOT NULL,
       PRIMARY KEY (silo, group_id, resource_type, resource_id, relation))`);
   }
-  async function drop(db: Query) {
+
+  /** Discard this projection’s tables only, keeping the saved events available for replay. */
+  async function drop(db: Query)
+  {
     for (const table of [members, access, teams]) {
       await db.query(`DROP TABLE IF EXISTS ${table}`);
     }
   }
-  async function apply(db: Query, event: EventEnvelope, position: number) {
+
+  /** Reject a mismatched team identifier before changing the group or its membership. */
+  async function apply(db: Query, event: EventEnvelope, position: number)
+  {
     if (!event.type.startsWith('team.')) {
       await applyAccess(db, access, event);
       return;
@@ -39,8 +55,9 @@ function projection(name: string, suffix: string): Projection {
     const definition = getEventDefinition(event.type);
     const eventData = definition?.dataSchema.parse(event.data);
     const data = group.parse(eventData);
-    if (event.subject !== `team-${data.teamId}`) throw new Error('Group subject mismatch');
-    if (event.type === 'team.created') {
+    if (event.subject !== `team-${data.teamId}`)
+      throw new Error('Group subject mismatch');
+    if (event.type === teamCreated) {
       const details = z.object({ name: z.string() }).parse(event.data);
       await db.query(`INSERT INTO ${teams} VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (silo, group_id) DO NOTHING`,
@@ -48,7 +65,7 @@ function projection(name: string, suffix: string): Projection {
       return;
     }
     const details = z.object({ memberId: z.string() }).parse(event.data);
-    if (event.type === 'team.member_added') {
+    if (event.type === TeamMembershipEvent.Added) {
       await db.query(`INSERT INTO ${members} VALUES ($1, $2, $3, $4)
         ON CONFLICT (silo, group_id, member_id) DO UPDATE SET membership_source = $4`,
       [event.silo, data.teamId, details.memberId, data.membershipSource]);
@@ -63,7 +80,9 @@ function projection(name: string, suffix: string): Projection {
   return { name, create, drop, apply };
 }
 
-async function applyAccess(db: Query, table: string, event: EventEnvelope) {
+/** Record the assistants a group owns and resources it may use after a grant or revocation. */
+async function applyAccess(db: Query, table: string, event: EventEnvelope)
+{
   if (event.type === 'assistant.created') {
     const schema = z.object({ kind: z.string(), ownerId: z.string(), assistantId: z.string() });
     const data = schema.parse(event.data);
@@ -86,13 +105,20 @@ async function applyAccess(db: Query, table: string, event: EventEnvelope) {
     await db.query(`INSERT INTO ${table} VALUES ($1, $2, $3, $4, 'use')`, parameters);
   }
 }
+
+/** Keep the group list current as membership and permission records arrive. */
 export const groups = projection('groups', '');
+
+/** Rebuild a separate copy for comparison without changing the group list people see. */
 export const replayGroups = projection('groups-replay', '_replay');
 
 type GroupRow = {
   group_id: string; name: string; membership_source: string; position: string;
 };
-async function readGroupMembers(db: Query, silo: string, groupId: string) {
+
+/** List current members and the source of each membership in a stable order. */
+async function readGroupMembers(db: Query, silo: string, groupId: string)
+{
   const result = await db.query<{
     memberId: string; displayName: string; membershipSource: string;
   }>(`SELECT g.member_id AS "memberId", m.display_name AS "displayName",
@@ -102,7 +128,10 @@ async function readGroupMembers(db: Query, silo: string, groupId: string) {
   [silo, groupId]);
   return result.rows;
 }
-async function readGroupGrants(db: Query, silo: string, groupId: string) {
+
+/** List the resources granted to this group in the requested silo. */
+async function readGroupGrants(db: Query, silo: string, groupId: string)
+{
   const result = await db.query<{
     resourceType: string; resourceId: string; relation: string;
   }>(`SELECT resource_type AS "resourceType", resource_id AS "resourceId", relation
@@ -110,7 +139,10 @@ async function readGroupGrants(db: Query, silo: string, groupId: string) {
     ORDER BY resource_type, resource_id, relation`, [silo, groupId]);
   return result.rows;
 }
-async function readGroup(db: Query, silo: string, row: GroupRow) {
+
+/** Combine the group details with current members and group permissions. */
+async function readGroup(db: Query, silo: string, row: GroupRow)
+{
   const members = await readGroupMembers(db, silo, row.group_id);
   const grants = await readGroupGrants(db, silo, row.group_id);
   return {
@@ -127,7 +159,10 @@ export async function readGroups(db: Query, silo: string, groupId?: string) {
   const result = await db.query<GroupRow>(
     `SELECT * FROM groups WHERE silo = $1 AND ($2::text IS NULL OR group_id = $2)
       ORDER BY name, group_id`, [silo, groupId ?? null]);
-  function readRow(row: GroupRow) {
+
+  /** Resolve each result in the requesting silo. */
+  function readRow(row: GroupRow)
+  {
     return readGroup(db, silo, row);
   }
   const pendingGroups = result.rows.map(readRow);

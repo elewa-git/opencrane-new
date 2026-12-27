@@ -1,8 +1,11 @@
 /** @file Check upload permissions and match repeated submissions to their saved files. */
-import { AppendStatus } from '@opencrane/event-store-receipts';
+
 import { isDeepStrictEqual } from 'node:util';
+
 import { z } from 'zod';
 
+import { TeamMembershipEvent, changesTeamMembership } from '@opencrane/events-people-membership';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -21,6 +24,7 @@ import {
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal, FileRefusalKind, parseFileInput } from '@opencrane/files/refusals';
+
 import type { FileAccess, FileCommand } from './options.types.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
@@ -80,9 +84,13 @@ async function requireTeamSession(store: Pick<EventStore, 'readStream'>, silo: s
   let member = false;
   for await (const row of store.readStream(`team-${groupId}`)) {
     if (row.event.silo !== silo) throw new FileRefusal(FileRefusalKind.Conversation);
-    if (!['team.member_added', 'team.member_removed'].includes(row.event.type)) continue;
+    if (!changesTeamMembership(row.event.type)) {
+      continue;
+    }
     const membership = memberDetails.parse(row.event.data);
-    if (membership.memberId === memberId) member = row.event.type === 'team.member_added';
+    if (membership.memberId === memberId) {
+      member = row.event.type === TeamMembershipEvent.Added;
+    }
   }
   if (!member) throw new FileRefusal(FileRefusalKind.Conversation);
 }
