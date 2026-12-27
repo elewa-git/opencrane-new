@@ -10,7 +10,7 @@ import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/trans
 import {
   deliverGatewayUsage, gatewayUsageReport,
 } from '@opencrane/events-effects/gateway-usage';
-import type { GatewayUsageWriter } from '@opencrane/models/gateway-types';
+import type { GatewayUsageReceiver } from '@opencrane/events-effects/types';
 import { readSignedBytes } from '@opencrane/models-decision-request';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
@@ -40,7 +40,7 @@ async function readReport(request: IncomingMessage)
 
 /** Use the supplied lease and the same permit checks as reports from the local reader. */
 export async function startPrivateUsage(
-  writer: Pick<GatewayUsageWriter, 'effect' | 'uncertain'>, locked: Db, port: number,
+  writer: GatewayUsageReceiver, locked: Db, port: number,
   credentials: BudgetCommandCredentials, namespace?: string,
 )
 {
