@@ -15,8 +15,22 @@ policy JSON with [the tool policy schema](../../../protocol/main/src/integration
 before using any saved permissions. The saved mode rows are a fallback
 when the policy lacks a tool list.
 
+## Stage and refusal
+
+[CatalogueStage](src/status.ts) names the stages Main writes to the live and
+replay tables. The register checks current policy before using a saved stage.
+A rejected remote server shows Needs input for `discovery_sign_in` or the older
+`connection_required`, and Access denied for `discovery_denied`. Other reasons
+use the general rejection message. An unfamiliar lifecycle returns the
+`unknown` status, labelled Outcome unknown. Publication and withdrawal times
+use UTC.
+
 ## Data shared with the browser
 
 The [register contract](../../../protocol/tools/register/README.robot.md)
 defines the response. Keep the stored locator and policy private. A tool
 server outside the installation can include a path and query in its URL.
+The [source label](src/source.ts) shows a catalogue reference first. For a
+direct registration it returns the host and port or the image and first 12
+digest characters. A hosted server without a version also uses the short
+digest in the version label.

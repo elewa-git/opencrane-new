@@ -213,8 +213,8 @@ projection; invitation delivery is outside this package.
 
 `mcpCatalogue` projects registration, discovery, rejection, publication, removal,
 tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift leaves
-the server quarantined for review. [CatalogueStage](src/mcp-catalogue.ts)
-maps the event types to `registered`, `discovered`, `rejected`, `published`,
+the server quarantined for review. [CatalogueStage](../tools/catalogue/src/status.ts)
+names the stages used by the register. Main maps the event types to `registered`, `discovered`, `rejected`, `published`,
 `unpublished` and `tools_changed`. A publication blocked by policy stays
 `discovered`. An unfamiliar saved lifecycle has the `unknown` status when
 no policy or discovery result takes precedence.

@@ -5,12 +5,12 @@ servers added to this installation and their last known state.
 
 ## What it is responsible for
 
-Describe how the tool register reads stored details of each server.
+Prepare the source and status labels that the tool register can show for each server.
 
 ## Main files
 
-[Catalogue](catalogue/README.md) describes the columns returned for a
-server and its tool choices.
+[Catalogue](catalogue/README.md) describes the saved columns and turns
+them into a source label, a version and a report of the last change.
 
 ## How it connects
 

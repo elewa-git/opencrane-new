@@ -2,7 +2,7 @@
 
 ## What this is
 
-Describe the saved tool catalogue rows used by the organisation register.
+Show the source and last recorded status of a tool server in the organisation register.
 A saved row can contain a private address or a tool list from an earlier
 review. The register needs a smaller set of details for administrators.
 
@@ -10,23 +10,26 @@ review. The register needs a smaller set of details for administrators.
 
 In [Tool projections](../README.md), [PostgreSQL](../../main/src/pg.ts)
 returns a row for each server. [Main](../../main/src/mcp-catalogue.ts)
-checks the saved policy before preparing a
+checks the saved policy and counts eligible tools. The catalogue
+formats the source and status for the
 [register entry](../../../protocol/tools/register/README.md).
 This package opens no database or network connection.
 
 ```mermaid
 flowchart LR
   db["PostgreSQL"] -->|saved server and tool choices| query["Main reader"]
-  query -.->|type of each result| row["Catalogue row"]
-  row -.->|server source| source["Registration records"]
-  row -.->|saved tool modes| policy["Protocol"]
+  query -->|saved details| row["Tool catalogue"]
+  row -.->|source and refusal names| source["Registration and connection records"]
+  row -.->|status names| policy["Protocol"]
+  row -->|source and status| query
   query -->|checked entries| register["Organisation register"]
 ```
 
 ## What it is responsible for
 
-- Name the columns that identify a tool server and its source.
-- Describe the stored publication status, refusal and time of the last change.
+- Show the catalogue reference, remote host or short image digest.
+- Use the server's own name and version when supplied.
+- Explain a discovery refusal or show the last change and its time in UTC.
 - Keep older rows with missing tool modes or policy fields readable.
 
 ## Processes it handles

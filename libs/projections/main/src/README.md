@@ -15,6 +15,7 @@ change history.
   describe the rows [PostgreSQL](pg.ts) returns
   to the [tool register](mcp-catalogue.ts). It maps each event to the saved
   lifecycle and checks policy and discovery results before choosing a status.
+  [Catalogue labels](../../tools/catalogue/README.md) describe the source and outcome.
 - [Budgets](budgets/README.md) prepares spending tables and compares replayed rows.
 - [`memory-keys.ts`](memory-keys.ts) checks the storage size and manages the key for each revision.
 - [`memory.ts`](memory.ts) indexes words and records the facts behind each revision.

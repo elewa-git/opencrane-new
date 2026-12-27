@@ -3,17 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Describe the saved tool catalogue rows used by the organisation register.",
+  "description": "Show the source and last recorded status of a tool server in the organisation register.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./source": "./src/source.ts",
+    "./status": "./src/status.ts",
     "./types": "./src/mcp-catalogue.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-status": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
   }
 }

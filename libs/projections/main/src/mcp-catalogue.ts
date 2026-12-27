@@ -1,7 +1,6 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
 import { OAuthEventType } from '@opencrane/events-connections/oauth';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { RemoteRefusal } from '@opencrane/events-egress';
 import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
@@ -9,11 +8,13 @@ import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { GatewayEventType } from '@opencrane/events-tools-gateway';
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
-import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { serverVersion, source, words } from '@opencrane/projections-tools-catalogue/source';
+import {
+  CatalogueStage, catalogueRowStatus, status,
+} from '@opencrane/projections-tools-catalogue/status';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import { sharedStateKindSchema } from '@opencrane/protocol-status';
-import { integrationRowSchema } from '@opencrane/protocol-tools-register';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 
 import type { Query } from './db.ts';
@@ -22,29 +23,7 @@ import { createPublicationRecords, applyPublicationRecord } from './publication-
 import type { Projection } from './runner.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 
-/** Preserve the lifecycle values stored in both the live and replay catalogues. */
-const CatalogueStage = {
-  /** An administrator supplied an address or image for validation. */
-  Registered: 'registered',
-  /** Discovery returned a list that still needs review. */
-  Discovered: 'discovered',
-  /** The register has a reason why this server could not be accepted. */
-  Rejected: 'rejected',
-  /** The publication was accepted. A fresh policy check still decides availability. */
-  Published: 'published',
-  /** An administrator withdrew the server from use. */
-  Unpublished: 'unpublished',
-  /** A different tool list needs a new review. */
-  ToolsChanged: 'tools_changed',
-} as const;
-const sourceKinds = integrationRowSchema.shape.source.shape.kind.enum;
 const states = sharedStateKindSchema.enum;
-const needsInput = 'Needs input';
-const noDigest = '';
-const imageSeparator = '@sha256:';
-const imageDigestLength = 64;
-const visibleDigestLength = 12;
-
 const invalidEvent = 'Invalid MCP event data';
 const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, GatewayEventType.MemberObserved,
@@ -240,117 +219,6 @@ export const replayMcpCatalogue = mcpCatalogueProjection(
   'mcp catalogue-replay', replayMcpCatalogueTables,
 );
 
-/** Capitalise the first letter of each word in a fallback server name. */
-function initialCapital(letter: string)
-{
-  return letter.toUpperCase();
-}
-
-/** Build a readable label from the registration ID until discovery supplies a name. */
-function words(serverId: string): string
-{
-  const identifier = serverId.replace(/^mcp[-_]/u, '');
-  const value = identifier.replaceAll(/[-_]+/gu, ' ');
-  return value.replace(/\b\p{L}/gu, initialCapital);
-}
-
-/** Identify a catalogue entry, remote host or pinned image without exposing a private URL. */
-function source(row: McpCatalogueRow): IntegrationRow['source']
-{
-  if (row.catalogue_ref !== null)
-    return { kind: sourceKinds.catalogue, label: 'Catalogue', detail: row.catalogue_ref };
-  if (row.source_kind === ToolServerSource.Remote)
-  {
-    const endpoint = new URL(row.locator);
-    return { kind: sourceKinds.remote_url, label: 'Remote URL', detail: endpoint.host };
-  }
-  const [image = row.locator, digest = noDigest] = row.locator.split(imageSeparator);
-  const prefix = digest.slice(0, visibleDigestLength);
-  const detail = image + imageSeparator + prefix + '…';
-  return { kind: sourceKinds.package, label: 'Package', detail };
-}
-
-/** Show the publication time in UTC, independent of the host's time zone. */
-function publicationTime(changedAt: string)
-{
-  const date = new Date(changedAt);
-  const options: Intl.DateTimeFormatOptions = {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
-  };
-  return date.toLocaleString('en-GB', options);
-}
-
-/** Describe the last recorded change when no more specific refusal is available. */
-function status(lifecycle: string, changedAt: string): IntegrationRow['status']
-{
-  switch (lifecycle)
-  {
-    case CatalogueStage.Registered:
-      return { kind: states.checking, label: 'Applying / checking', detail: 'Validating server…' };
-    case CatalogueStage.Discovered:
-      return { kind: states.needs_input, label: needsInput, detail: 'Pending review' };
-    case CatalogueStage.Rejected:
-      return {
-        kind: states.failed, label: 'Failed',
-        detail: 'Validation failed; review before trying again',
-      };
-    case CatalogueStage.Published:
-      return {
-        kind: states.ready, label: 'Ready', detail: 'Published ' + publicationTime(changedAt),
-      };
-    case CatalogueStage.Unpublished:
-      return {
-        kind: states.disabled, label: 'Disabled', detail: 'Unpublished ' + publicationTime(changedAt),
-      };
-    case CatalogueStage.ToolsChanged:
-      return {
-        kind: states.needs_input, label: needsInput, detail: 'Pending review · tools changed',
-      };
-    default:
-      return { kind: states.unknown, label: 'Outcome unknown', detail: 'Check the server status' };
-  }
-}
-
-/** Explain access failures without confusing a login challenge with a denied tool list. */
-function remoteRefusal(reason: McpCatalogueRow['rejection_reason']): IntegrationRow['status'] | null
-{
-  if (reason === null || reason === undefined)
-    return null;
-  switch (reason)
-  {
-    case RemoteRefusal.DiscoverySignIn:
-      return {
-        kind: states.needs_input, label: needsInput,
-        detail: 'The server requires sign-in before listing tools. ' +
-          'Discovery runs without an account.',
-      };
-    case RemoteRefusal.DiscoveryDenied:
-      return {
-        kind: states.failed, label: 'Access denied',
-        detail: 'The server denied access to its tool list. Check access with the provider.',
-      };
-    case RemoteRefusal.Connection:
-      return {
-        kind: states.needs_input, label: needsInput,
-        detail: 'The server needs sign-in or more access before it can list tools.',
-      };
-    default:
-      return null;
-  }
-}
-
-/** Distinguish a saved remote discovery refusal from a general validation failure. */
-function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status']
-{
-  if (row.source_kind === ToolServerSource.Remote && row.lifecycle === CatalogueStage.Rejected)
-  {
-    const refusal = remoteRefusal(row.rejection_reason);
-    if (refusal)
-      return refusal;
-  }
-  return status(row.lifecycle, row.changed_at);
-}
-
 /** Use the recorded mode, even when it differs from the review suggestion. */
 function savedMode(tool: PolicyTool): SavedToolMode
 {
@@ -371,22 +239,6 @@ function recordedModes(row: McpCatalogueRow, policy: ToolPolicy | null): SavedTo
     return policy.tools.map(savedMode);
   }
   return row.modes ?? [];
-}
-
-/** Show a hosted image digest when the server has supplied no version. */
-function serverVersion(row: McpCatalogueRow): string
-{
-  if (row.server_version !== null && row.server_version !== undefined)
-  {
-    return row.server_version;
-  }
-  if (row.source_kind === ToolServerSource.Hosted)
-  {
-    const start = -imageDigestLength;
-    const prefix = row.locator.slice(start, start + visibleDigestLength);
-    return `Digest ${prefix}`;
-  }
-  return 'Version not provided';
 }
 
 /** Limit the count of available tools to the total reported by the server. */
