@@ -32,7 +32,7 @@ identifies the signed-in member. [Registration](../../registration/src/identity.
 reads the saved review. [Gateway](../../../../../apps/agent-gateway/src/credentials/README.md)
 verifies the account using the read-only tool that the admin chose.
 [Secrets](../../../../secrets/README.md) stores the key. The
-[save command](../../../../models/main/src/bearer-connections.ts) records the
+[save command](../../bearer/src/bearer-connections.ts) records the
 verified account and the reference to its key. The member still has to select it.
 
 ### Business logic

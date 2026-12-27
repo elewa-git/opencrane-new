@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz/members';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { memoryProjection } from '@opencrane/projections-memory-facts';

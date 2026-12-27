@@ -236,6 +236,9 @@
           "name": "Tool catalogue",
           "paths": [
             "libs/tools/catalogue/src/",
+            "libs/tools/catalogue-authority/src/",
+            "libs/tools/gateway/publication/src/",
+            "libs/tools/mcp/policy/src/",
             "libs/tools/hosted/admission/src/hosted-request.ts",
             "libs/tools/hosted/admission/src/image-scan.ts",
             "libs/tools/hosted/capture/src/hosted-capture.ts",
@@ -252,6 +255,9 @@
         {
           "name": "Account selection",
           "paths": [
+            "libs/tools/credentials/bearer/src/",
+            "libs/tools/credentials/company/src/",
+            "libs/tools/credentials/choice/src/",
             "libs/tools/accounts/company/src/",
             "libs/tools/accounts/main/src/",
             "libs/tools/accounts/maintenance/src/",

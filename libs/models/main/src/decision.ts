@@ -52,7 +52,7 @@ import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { prepareLoadedMemory } from './loaded-memory.ts';
 import { parseMcpCall, requireMcpThread } from '@opencrane/protocol-tools-requests/call';
-import { mcpPolicy } from './mcp.ts';
+import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { checkNativeCall } from './native-call-check.ts';

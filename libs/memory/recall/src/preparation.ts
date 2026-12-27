@@ -12,7 +12,7 @@ import { MemoryOperation } from '@opencrane/memory-operations/measurements.types
 import { measureMemoryOperation } from '@opencrane/memory-operations/operations';
 import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import type { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReads } from '@opencrane/models/memory-preparation';
 import { jsonRpcVersion } from '@opencrane/protocol-tools-requests/request';

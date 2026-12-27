@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events-memory-context';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { ActorId, Execution, SharedEvent } from '../../../../conversations/examples.ts';
 import { ContextExample } from '../../../../memory/context/examples.ts';

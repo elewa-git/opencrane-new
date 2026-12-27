@@ -10,7 +10,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import type { Db } from '@opencrane/projections/db';
 import {
   changePersonalConnection, saveBearerConnection,
-} from '@opencrane/models/bearer-connections';
+} from '@opencrane/tools-credentials-bearer';
 
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';
 import { ActorId, MessageField } from '../../conversations/examples.ts';

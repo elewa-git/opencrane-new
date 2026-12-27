@@ -38,7 +38,7 @@ profile revision and generation only. My tools sets `requireGrant` so an empty
 selection still checks the member's current tool grant. The read creates no
 permit or approval.
 
-Use `ConnectionSelectionStatus` from `@opencrane/models/connection-selection`
+Use `ConnectionSelectionStatus` from `@opencrane/tools-credentials-choice`
 to distinguish missing access, an unverified key and a current verified account.
 Only notices that ask about renewal can receive `refresh_required`. They must
 never take this as permission to use the expired token.
@@ -373,14 +373,14 @@ registered address to a free, read-only tool and a published catalogue digest.
 owns the network call. `identityEvidence` binds the verified subject to the original
 review. Keep failed identity checks ahead of staging the key.
 
-[The independent review](bearer-connections.ts) checks the selected connection,
+[The independent review](../../../tools/credentials/bearer/src/bearer-connections.ts) checks the selected connection,
 its exact publication sequence, expiry and free read-only identity tool. Both peers
 can compare `reviewDigest`, derived from silo, member, server, connection, publication,
 endpoint digest, expiry, tool name, tool revision and catalogue revision. It contains
 no credential and confers no permission.
 
 For the final personal key check only, Approver passes a `PersonalKeyReview`
-to `requirePersonalConnectionAccess`. [Connection positions](connection-positions.ts)
+to `requirePersonalConnectionAccess`. [Connection positions](../../../tools/credentials/choice/src/connection-positions.ts)
 bind the saved member, ownership, grant and team streams to the first check.
 Compare those stream positions with the event log position recorded before
 checking access. The MCP stream must still have the original publication
@@ -460,7 +460,7 @@ schema and still requires `Selection conflict` without saving a choice.
 The [Tool account readers](../../../tools/accounts/README.robot.md#own-saved-profile-metadata)
 use the same rules for interpreting events as the commands and credential checks here.
 [Profiles](../../../tools/credentials/profiles/README.robot.md) checks membership and
-confirms the saved event when [Models](bearer-connections.ts) requests a write.
+confirms the saved event when [Models](../../../tools/credentials/bearer/src/bearer-connections.ts) requests a write.
 The following readers are shared with account lookups.
 
 - [connectionAccount and verifiedBearerAccount](../../../tools/credentials/profiles/src/account.ts) interpret
@@ -468,7 +468,7 @@ The following readers are shared with account lookups.
   decision and account to the [release checks](../../../tools/credentials/release/README.robot.md).
   Keep the live access check and the conditional append in Models.
 - [connectionServer](../../../tools/credentials/registration/src/server.ts) checks the reviewed server and endpoint.
-  [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/oauth/renewal/src/oauth-refresh.ts) use it too.
+  [Bearer saves](../../../tools/credentials/bearer/src/bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/oauth/renewal/src/oauth-refresh.ts) use it too.
 - [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.
 - [validSelectionIdentity](../../../tools/credentials/history/src/selection.ts) checks who made a choice and
@@ -489,9 +489,9 @@ clear-after-replacement behaviour are unchanged.
 ## Company account opt-in (P3-8 PR 4b; Part of #49)
 
 [Tools](../../../tools/accounts/README.robot.md#company-account-choice) records the
-admin’s choice. The `@opencrane/models/company-opt-in` entry point supplies the
-[shared checks](company-opt-in-fold.ts) for `id`, `Choice`, `subjectFor` and `validIdentity`.
-[Company key creation](company-bearer.ts) and [selection](company-selection.ts)
+admin’s choice. The `@opencrane/tools-credentials-company/company-opt-in` entry point supplies the
+[shared checks](../../../tools/credentials/company/src/company-opt-in-fold.ts) for `id`, `Choice`, `subjectFor` and `validIdentity`.
+[Company key creation](../../../tools/credentials/company/src/company-bearer.ts) and [selection](../../../tools/credentials/company/src/company-selection.ts)
 use the saved choice before considering a profile.
 
 `foldCompanyOptIn(rows, installation)` requires the current silo, serverId, connectionId
@@ -673,9 +673,9 @@ and exact custody identity, but no live confirmation writer or execution entry u
 `changeConnectionSelection` accepts optional `ownerKind: personal | company`. Omission
 keeps personal behaviour. Company selection requires current requester membership and
 tool rights, current opt-in and a reviewed personal-mode installation.
-The [profile reader](connection-selection.types.ts) receives saved company
+The [profile reader](../../../tools/credentials/choice/src/connection-selection.types.ts) receives saved company
 history before the short access check. Saved history alone does not prove
-credential custody. The [selection check](company-selection.ts) accepts a
+credential custody. The [selection check](../../../tools/credentials/company/src/company-selection.ts) accepts a
 reported account only after checking its status and ownership.
 Its verified result binds silo, server, installation, profile revision, generation,
 accountDigest, configurationDigest, actual scopes and expiry. The command needs at least

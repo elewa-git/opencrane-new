@@ -26,7 +26,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { publicationDigest } from '@opencrane/tools-review/publication';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
-  from '../src/admission/gateway-generation.ts';
+  from '@opencrane/tools-gateway-publication/generation';
 import { startTestGateway } from './support/test-gateway.ts';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';

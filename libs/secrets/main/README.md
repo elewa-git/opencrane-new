@@ -79,7 +79,7 @@ in NATS JetStream.
 
 1. **A member connects a tool.** [Tools](../../tools/credentials/personal/src/personal-key-save.ts)
    checks the member's access and asks Secrets to store a private copy.
-   [The connection command](../../models/main/src/bearer-connections.ts) records which
+   [The connection command](../../tools/credentials/bearer/src/bearer-connections.ts) records which
    version is active. A stored copy alone grants no access.
 2. **The member disconnects.** A [cleanup job](../../tools/accounts/maintenance/src/connection-cleanup.ts)
    checks the saved revocation and requests removal of the old copy. If Kubernetes

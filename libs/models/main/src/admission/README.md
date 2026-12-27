@@ -56,8 +56,8 @@ Check permission again before making the connection and while it stays open.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
-- [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
-- [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
+- [Gateway settings](../../../../tools/gateway/publication/src/gateway-generation.ts) keep the reviewed routes together.
+- [Gateway checks](../../../../tools/gateway/publication/src/gateway-admission.ts) reject a call when the live routes have changed.
 - [Publication](../../../../tools/review/src/publication.ts) identifies the reviewed list.
   [Tool policy](../../../../tools/review/src/choices.ts) supplies the administrator's choices.
 - [Gateway settings](gateway.types.ts) describe which routes the process loads and

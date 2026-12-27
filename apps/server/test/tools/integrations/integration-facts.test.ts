@@ -12,7 +12,7 @@ import { databases, openfga } from '@opencrane/authz-fixture';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
-import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { createLogger } from '@opencrane/observability';

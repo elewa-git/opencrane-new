@@ -9,7 +9,7 @@ import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 import { seedMemoryHistory } from '../../../support/memory/facts/memory-history-seed.ts';
 
-type SelectionModule = typeof import('@opencrane/models/connection-selection');
+type SelectionModule = typeof import('@opencrane/tools-credentials-choice');
 type ReadSelection = SelectionModule['readConnectionSelection'];
 
 function selectionMocks()
@@ -23,7 +23,7 @@ async function modelsModule(importOriginal: ImportOriginal)
   const models = await importOriginal();
   return { ...models, readConnectionSelection: selection.read };
 }
-vi.mock('@opencrane/models/connection-selection', modelsModule);
+vi.mock('@opencrane/tools-credentials-choice', modelsModule);
 afterEach(vi.resetAllMocks);
 
 const AccountExample = {

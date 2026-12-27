@@ -8,7 +8,7 @@ import type { ToolModeCommand } from '@opencrane/protocol-tools-policy/types';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readApproval, decideApproval } from '../../src/approvals.ts';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
-import { prepareGatewayConfiguration } from '../../src/admission/gateway-generation.ts';
+import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '../fixture.ts';
 import { freePort } from '@opencrane/nats-network-fixture/ports';

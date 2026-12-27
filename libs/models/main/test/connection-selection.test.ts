@@ -23,10 +23,10 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
+import { saveBearerConnection, changePersonalConnection } from '@opencrane/tools-credentials-bearer';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { changeConnectionSelection, readConnectionSelection }
-  from '../src/connection-selection.ts';
+  from '@opencrane/tools-credentials-choice';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';

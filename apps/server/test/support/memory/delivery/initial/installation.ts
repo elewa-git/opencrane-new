@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';

@@ -9,7 +9,7 @@ import type { FastifyRequest } from 'fastify';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets/connection-custody';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { saveBearerConnection } from '@opencrane/models/bearer-connections';
+import { saveBearerConnection } from '@opencrane/tools-credentials-bearer';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections-database/postgres';

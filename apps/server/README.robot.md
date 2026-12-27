@@ -7406,7 +7406,7 @@ turn, thread, caller and grant checks. It requires matching source/image/host pr
 evidence before and after catalogue and permission waits. Only the exact built-in
 `correctTool` definition and one reviewed zero-cent Allow policy can be prepared.
 
-The definition matches `libs/models/main/src/mcp.ts`'s `correctInput`: target id and
+The definition matches `libs/tools/mcp/policy/src/mcp.ts`'s `correctInput`: target id and
 expected revision, full replacement fields, dependencies and recall proof. It has
 no sources override. Complete same-scope dependencies exclude the target itself;
 the existing target proof covers that revision separately. Preparing the definition

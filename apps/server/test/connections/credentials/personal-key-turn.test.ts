@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store/event-history';
 import {
   changeConnectionSelection,
   readConnectionSelection,
-} from '@opencrane/models/connection-selection';
+} from '@opencrane/tools-credentials-choice';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 
 import { AccountCommand, AccountHint, keySaveWindowMs, stagedKey } from '../account-examples.ts';

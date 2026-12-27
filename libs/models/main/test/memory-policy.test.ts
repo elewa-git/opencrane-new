@@ -16,7 +16,7 @@ import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';
+import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '@opencrane/tools-mcp-policy';
 
 /** Keep the original Recall catalogue and the full installation on the same inspection interval. */
 function checksInstallationExpiry()

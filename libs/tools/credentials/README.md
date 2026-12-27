@@ -15,8 +15,11 @@ reference to it.
 
 Check which credentials a hosted tool needs at startup. For a personal account,
 check the reviewed destination, the account identity and the member’s consent.
-[Accounts](../accounts/README.md) prepares the selected account for a turn.
-[Secrets](../../secrets/README.md) holds the credential.
+For a shared company account, read the company opt-in setting and check the saved
+account and provider evidence. [Account turn preparation](../accounts/main/README.md)
+supplies options and prepares personal sign-in tool servers for a turn.
+[Accounts](../accounts/README.md) covers account setup, profile checks, OAuth services
+and maintenance, and [Secrets](../../secrets/README.md) holds the credential.
 
 ## Main files
 
@@ -32,6 +35,9 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [OAuth checks](oauth/README.md) validate settings and replay a recorded renewal.
 [Private verification](verification/README.md) protects the candidate during the account check.
 [Approval](approval/README.md) checks the saved reference without forwarding the key.
+[Personal key connections](bearer/README.md) stage a submitted key, check access and record or revoke the reference.
+[Account choice](choice/README.md) checks membership, grants and account evidence to see whether a selected account is ready.
+[Company credentials](company/README.md) read the company opt-in setting recorded by [Company accounts](../accounts/company/README.md) and check saved company account and provider evidence for the caller's access decision.
 
 ## How it connects
 
@@ -62,6 +68,7 @@ flowchart TD
 - The account identity must match before a new key becomes active.
 - A failed check leaves the previous connection in place.
 - Later calls must match the saved revision and pass separate permission and consent checks.
+- Only agents can request runtime tool use through Agent Gateway.
 
 ## How to run or test it
 

@@ -23,6 +23,8 @@
     "@opencrane/secrets-certificates": "0.1.0",
     "@opencrane/tools-catalogue-approval": "0.1.0",
     "@opencrane/tools-credentials-approval": "0.1.0",
+    "@opencrane/tools-credentials-bearer": "0.1.0",
+    "@opencrane/tools-credentials-choice": "0.1.0",
     "@opencrane/tools-credentials-registration": "0.1.0",
     "@opencrane/tools-credentials-verification": "0.1.0"
   },

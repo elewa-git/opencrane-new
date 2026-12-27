@@ -17,7 +17,7 @@ import { prepareLoadedMemory } from '../src/loaded-memory.ts';
 import type { MemoryContextRecord } from '@opencrane/events-memory-context/types';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';
+import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '@opencrane/tools-mcp-policy';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz-checks/authority';
@@ -34,12 +34,12 @@ async function activityModule() {
   return { ...actual, decisionActivity: vi.fn() };
 }
 async function mcpModule() {
-  const actual = await vi.importActual<typeof import('../src/mcp.ts')>('../src/mcp.ts');
+  const actual = await vi.importActual<typeof import('@opencrane/tools-mcp-policy')>('@opencrane/tools-mcp-policy');
   return { ...actual, savedMemoryPolicy: vi.fn() };
 }
 vi.mock('@opencrane/authz-checks/authority', authorityModule);
 vi.mock('../src/decision-activity.ts', activityModule);
-vi.mock('../src/mcp.ts', mcpModule);
+vi.mock('@opencrane/tools-mcp-policy', mcpModule);
 
 // These fixtures start with text fields. Each case then alters only the field under test.
 const textFields = z.record(z.string(), z.string());

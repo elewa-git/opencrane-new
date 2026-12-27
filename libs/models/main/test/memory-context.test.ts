@@ -1,6 +1,6 @@
 import { assert, beforeAll, expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
-import { parseMemoryRequest } from '../src/mcp.ts';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { MemoryToolRefused, verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
 
 const scopeId = 'a'.repeat(64);

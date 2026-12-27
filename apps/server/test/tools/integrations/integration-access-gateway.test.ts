@@ -13,7 +13,7 @@ import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/agents-catalogue/discover';
-import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';

@@ -666,10 +666,10 @@ intents prepare in order even when both were saved before either preparation.
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
 [delivery worker](../../tools/catalogue/src/gateway/configuration-worker.ts).
 Tools imports the route builders from `@opencrane/models/gateway` and checks
-the [generation and its members](src/admission/gateway-generation.ts) through
-`@opencrane/models/gateway-generation`. The [publication digest](../../tools/review/src/publication.ts)
+the [generation and its members](../../tools/gateway/publication/src/gateway-generation.ts) through
+`@opencrane/tools-gateway-publication/generation`. The [publication digest](../../tools/review/src/publication.ts)
 and [tool policy](../../tools/review/src/choices.ts) come from `@opencrane/tools-review/publication`
-and `@opencrane/tools-review/choices`. [Admission](src/admission/gateway-admission.ts) checks
+and `@opencrane/tools-review/choices`. [Admission](../../tools/gateway/publication/src/gateway-admission.ts) checks
 the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4
@@ -1225,7 +1225,7 @@ checks and removes expired copies.
 ### Account commands
 
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access
-during a personal key save. [Connection checks](src/bearer-connections.ts)
+during a personal key save. [Connection checks](../../tools/credentials/bearer/src/bearer-connections.ts)
 read the published registration for the requested connection. The
 [identity review](../../tools/credentials/registration/src/identity.ts) identifies its free, read-only tool
 and catalogue revision without accepting a key. Bind a checked subject to that

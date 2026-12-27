@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/tools-catalogue-authority",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read the catalogue history and access records needed for a tool decision.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/catalogue-authority.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0"
+  }
+}

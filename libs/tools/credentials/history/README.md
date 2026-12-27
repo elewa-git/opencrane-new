@@ -17,7 +17,7 @@ shows which profile the member last chose.
 Models, Accounts and Server supply the events, then use the rebuilt profile to check
 replacements, manage renewals or show key settings.
 
-[Models](../../../models/main/src/bearer-connections.ts) checks a replacement
+[Models](../bearer/src/bearer-connections.ts) checks a replacement
 against earlier changes before saving a new reference.
 [Accounts](../../accounts/README.md) uses the same history when showing a
 member their profile, renewing a token or removing an old credential.

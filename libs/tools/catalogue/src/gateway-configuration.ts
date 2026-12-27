@@ -9,7 +9,7 @@ import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { registerHandler } from '@opencrane/handlers/registration';
 import type { HandlerAttempt } from '@opencrane/handlers/queue.types';
 import { prepareGatewayConfiguration, PublicationUnavailable }
-  from '@opencrane/models/gateway-generation';
+  from '@opencrane/tools-gateway-publication/generation';
 import type { Db, Query } from '@opencrane/projections/db';
 
 /** Prepare gateway settings only for a publication confirmed in the event log. */

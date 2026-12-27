@@ -11,7 +11,7 @@ The `mcp-method` and `mcp-name` headers agree exactly with the request. Replies 
 `parseJson` and `checkHeaders` in [server.ts](src/server.ts) enforce the body and header rules.
 Check at most 32 entries each in client capabilities and turn metadata. Capabilities may
 contain nested JSON. Only strings, numbers and booleans may appear as turn metadata values.
-Bounded Codex metadata follows `libs/models/main/src/mcp.ts`; discovery needs only protocol metadata.
+Bounded Codex metadata follows `libs/tools/mcp/policy/src/mcp.ts`; discovery needs only protocol metadata.
 Bodies are limited to 16 KiB. Duplicate JSON fields, malformed UTF-8, batches, notifications,
 initialisation, cursors, sessions, unknown fields and methods are refused.
 The default mode also refuses credentials.

@@ -35,7 +35,9 @@ access before showing an account notice or offering a tool.
 | [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
 | [Tool review](review/README.md) | Record administrator choices and prepare the reviewed list for Agent Gateway. |
 | [Catalogue approval](catalogue-approval/README.md) | Check the permission request and reply for one page of a registered catalogue. |
-| [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and check publication. |
+| [Catalogue](catalogue/README.md) | Check the tools a service offers. |
+| [Catalogue authority](catalogue-authority/README.md) | Prepare catalogue history and read its state before relying on it. |
+| [Gateway publication](gateway/publication/README.md) | Prepare gateway settings, check receipts and confirm requests match a published route. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
 | [OAuth checks](credentials/oauth/README.md) | Check account settings, review revisions and saved renewals. |
 | [Personal key approval](credentials/approval/README.md) | Check the member’s saved grant without receiving the key. |
@@ -46,6 +48,9 @@ access before showing an account notice or offering a tool.
 | [Personal profiles](credentials/profiles/README.md) | Match the selected account and confirm a saved change. |
 | [Assistant consent](credentials/consent/README.md) | Check which assistants may use a selected personal account. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |
+| [Personal key connections](credentials/bearer/README.md) | Stage a personal key, check access and record or revoke the connection reference. |
+| [Account choice](credentials/choice/README.md) | Check membership, grants and account evidence to see whether a selected account is ready. |
+| [Company credentials](credentials/company/README.md) | Read the company opt-in setting and check shared company account and provider evidence. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
 | [Image inputs](images/inputs/README.md) | Open operator settings and assemble scanner evidence for a saved attempt. |
 | [Publisher verification](images/verification/README.md) | Check a publisher signature against the requested tool image. |
@@ -56,7 +61,10 @@ access before showing an account notice or offering a tool.
 | [Local tool calls](local/README.md) | Send the approved request to an installed tool with both version checks. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
 | [Account setup](account-setup/README.md) | Give Server the operations for key submission, consent and renewal. |
-| [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
+| [Accounts](accounts/README.md) | Supply account setup, profile checks, OAuth services and maintenance. |
+| [Account turn preparation](accounts/main/README.md) | Supply options and prepare tool servers that use personal sign-in for a chat turn. |
+| [Company accounts](accounts/company/README.md) | Check an administrator, record the company opt-in choice and check shared company profiles. |
+| [Tool policy](mcp/policy/README.md) | Check a signed tool request against saved administrator policy and personal choice. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
 Server owns the member’s settings. [Agent Gateway](../../apps/agent-gateway/README.md)
@@ -92,6 +100,7 @@ flowchart TD
   checked before review.
 - Publishing a tool does not give anyone permission to use it, so the member's current
   permission and any account the tool needs are still checked.
+- Only agents can request runtime tool use through Agent Gateway.
 - Agent Gateway makes its own checks before a tool call goes ahead.
 - A personal key is checked with the registered service before it is saved.
 - If one account cannot be renewed, that service is left out while other approved services

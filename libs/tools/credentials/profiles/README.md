@@ -17,7 +17,7 @@ stop a different account from quietly inheriting the member's earlier choice.
 The model service uses the checks when saving a profile, and the accounts service reads the
 same identity when showing members their choices.
 
-[Models](../../../models/main/src/bearer-connections.ts) stages a credential
+[Models](../bearer/src/bearer-connections.ts) stages a credential
 through [Secrets](../../../secrets/README.md) before it asks to save the profile.
 [Accounts](../../accounts/README.md) reads the same identity when showing
 the member their choices. The checks run inside each caller. They never contact

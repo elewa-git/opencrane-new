@@ -9,7 +9,7 @@ import {
   ConnectionSelectionStatus,
   readConnectionSelection,
   requirePersonalConnectionAccess,
-} from '@opencrane/models/connection-selection';
+} from '@opencrane/tools-credentials-choice';
 import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';

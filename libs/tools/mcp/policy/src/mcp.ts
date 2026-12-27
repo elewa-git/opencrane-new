@@ -8,7 +8,7 @@ import { inventoryToolName, toolProtocolVersion } from '@opencrane/protocol-tool
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
-import { gatewayAdmission } from './admission/gateway-admission.ts';
+import { gatewayAdmission } from '@opencrane/tools-gateway-publication/admission';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -25,7 +25,7 @@ import {
   MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId,
 } from '@opencrane/events-memory-recall/server';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { readCatalogueState } from './catalogue-authority.ts';
+import { readCatalogueState } from '@opencrane/tools-catalogue-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import type { PersonalToolContext } from '@opencrane/tools-credentials-selection/types';
 

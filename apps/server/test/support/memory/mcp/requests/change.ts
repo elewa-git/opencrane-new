@@ -7,7 +7,7 @@ import { testAuthConfig } from '@opencrane/auth-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId, MessageField } from '../../../../conversations/examples.ts';
 import { ContextExample } from '../../../../memory/context/examples.ts';

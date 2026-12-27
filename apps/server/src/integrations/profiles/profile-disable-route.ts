@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import type { AuthConfig } from '@opencrane/auth/config';
 import { ProfileControl } from '@opencrane/events-connections/profiles';
-import { changePersonalConnection } from '@opencrane/models/bearer-connections';
+import { changePersonalConnection } from '@opencrane/tools-credentials-bearer';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 

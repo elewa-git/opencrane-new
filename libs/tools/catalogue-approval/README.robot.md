@@ -31,7 +31,7 @@ to call a tool or to check a key.
 Only Approver imports `cataloguePermission` from
 `@opencrane/tools-catalogue-approval/decision`. Bind the event store and
 trusted silo before accepting a request. Each call checks the latest
-[registration and tool policy](../../models/main/src/catalogue-authority.ts)
+[registration and tool policy](../catalogue-authority/src/catalogue-authority.ts)
 using the stream summary. No decision appends an event or returns its data.
 A failed read grants no permission. The check has a two-second deadline.
 

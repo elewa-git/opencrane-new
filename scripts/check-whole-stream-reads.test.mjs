@@ -857,8 +857,8 @@ test.each(incompleteSplits)('refuses an altered assistant split %#', refusesAlte
 /** Exercise the account split from both recorded Models layouts. */
 const oldOptIn = 'libs/models/src/company-opt-in.ts';
 const mainOptIn = 'libs/models/main/src/company-opt-in.ts';
-const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
-const optInManifest = 'libs/models/main/package.json';
+const optInFold = 'libs/tools/credentials/company/src/company-opt-in-fold.ts';
+const optInManifest = 'libs/tools/credentials/company/package.json';
 const optInCommand = 'libs/tools/accounts/company/src/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events-digest';
@@ -880,7 +880,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
+import { type Choice, subjectFor, validIdentity } from '@opencrane/tools-credentials-company/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';

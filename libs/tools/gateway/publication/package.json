@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/tools-gateway-publication",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare tool configuration and check that the gateway has acknowledged the right revision.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./generation": "./src/gateway-generation.ts",
+    "./admission": "./src/gateway-admission.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0"
+  }
+}

@@ -18,7 +18,7 @@ import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import { verifyMemoryContext } from '@opencrane/memory-tools/tool-context';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { catalogueEvidence, reviewCatalogue } from '@opencrane/models/testing';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { messageObjectSchema } from '@opencrane/protocol-json';

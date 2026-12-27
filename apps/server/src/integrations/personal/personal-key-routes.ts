@@ -9,7 +9,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration/refusal';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
-import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';

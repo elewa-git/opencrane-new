@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 import { afterEach, expectTypeOf, it, vi } from 'vitest';
 
-import { identityTarget } from '@opencrane/models/bearer-connections';
+import { identityTarget } from '@opencrane/tools-credentials-bearer';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 

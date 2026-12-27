@@ -6,7 +6,7 @@ import {
   ConnectionSelectionStatus,
   readConnectionSelection,
   requirePersonalConnectionAccess,
-} from '@opencrane/models/connection-selection';
+} from '@opencrane/tools-credentials-choice';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { PersonalOAuthOutcome } from '@opencrane/protocol-tools-personal';
 

@@ -1,11 +1,11 @@
-import { toolDecision } from '@opencrane/models/mcp';
+import { toolDecision } from '@opencrane/tools-mcp-policy';
 import type { Binding } from '@opencrane/authz/client';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';
 import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
-import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { choiceSubject } from '@opencrane/models/tool-permissions';
 

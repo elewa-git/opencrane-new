@@ -8,7 +8,7 @@ import { MemoryTool } from '@opencrane/events-memory-recall/server';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 
-import { parseMemoryRequest } from './mcp.ts';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { prepareMemoryReads } from './memory-preparation.ts';
 import type {
   MemoryDecisionRequest, MemoryPreparationClaims, MemoryPreparationServices,

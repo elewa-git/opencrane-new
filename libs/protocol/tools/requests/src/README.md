@@ -27,7 +27,7 @@ Check the message shape and thread. Leave access and budget decisions to Models.
 Models uses the checked details to apply policy, and the reply check uses them to confirm
 that an answer belongs to the request.
 
-[Models](../../../../models/main/src/mcp.ts) checks policy.
+[Models](../../../../tools/mcp/policy/src/mcp.ts) checks policy.
 [Tools](../../../../tools/remote/src/reply.ts) checks that a reply belongs to this request.
 
 ### Business logic

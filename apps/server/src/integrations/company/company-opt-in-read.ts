@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
-import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
+import { foldCompanyOptIn } from '@opencrane/tools-credentials-company/company-opt-in';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';

@@ -22,7 +22,7 @@ routes.
 [Server](../../../apps/server/src/integrations/README.md) accepts the administrator's
 request. This package checks their access and records one change in the event log.
 [Catalogue](../catalogue/README.md) uses the same checks when it registers a hosted
-service or requests an image scan. [Gateway configuration](../../models/main/src/admission/gateway-generation.ts)
+service or requests an image scan. [Gateway configuration](../gateway/publication/src/gateway-generation.ts)
 uses the reviewed list to prepare routes for Agent Gateway.
 
 ```mermaid

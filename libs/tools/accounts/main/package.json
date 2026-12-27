@@ -15,11 +15,11 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/isolation-network-https": "0.1.0",
-    "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/people-groups": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/secrets": "0.1.0",
+    "@opencrane/tools-catalogue-authority": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
     "@opencrane/tools-credentials-selection": "0.1.0",
     "@opencrane/tools-offers": "0.1.0"

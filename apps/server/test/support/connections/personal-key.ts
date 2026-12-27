@@ -16,7 +16,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { freePort } from '@opencrane/nats-network-fixture/ports';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import type { fixture } from '@opencrane/models/testing';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';

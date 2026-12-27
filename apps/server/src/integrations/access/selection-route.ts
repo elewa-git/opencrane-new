@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { changeConnectionSelection, SelectionInputInvalid,
-  SelectionConflict } from '@opencrane/models/connection-selection';
+  SelectionConflict } from '@opencrane/tools-credentials-choice';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { z } from 'zod';
 import {

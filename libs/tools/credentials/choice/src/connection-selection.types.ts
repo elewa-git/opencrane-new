@@ -1,5 +1,5 @@
 /** @file Describe the evidence needed to change a saved tool account or check its availability. */
-import type { companySelectionFacts } from './company-selection.ts';
+import type { companySelectionFacts } from '@opencrane/tools-credentials-company/selection';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
 /** Read the saved profile or credential evidence that the company selection check accepts. */

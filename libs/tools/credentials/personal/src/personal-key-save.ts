@@ -3,14 +3,14 @@
 import type { Binding } from '@opencrane/authz/client';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { saveBearerConnection } from '@opencrane/models/bearer-connections';
+import { saveBearerConnection } from '@opencrane/tools-credentials-bearer';
 import {
   identityEvidence, reviewedIdentity,
 } from '@opencrane/tools-credentials-registration/identity';
 import {
   BearerIdentityRefused, unavailableIdentity,
 } from '@opencrane/tools-credentials-registration/refusal';
-import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { personalKeyCommandSchema } from '@opencrane/protocol-tools-personal';
 
 import type { PersonalKeyDependencies, PersonalKeySaveInput } from './personal-key-save.types.ts';

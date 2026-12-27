@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import type { Db } from '@opencrane/projections/db';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { readConnectionSelection } from '@opencrane/models/connection-selection';
+import { readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts-personal/refresh';
 import { history } from '@opencrane/event-store/event-history';
 import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';

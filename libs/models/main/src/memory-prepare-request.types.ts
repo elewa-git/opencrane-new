@@ -5,7 +5,7 @@ import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import type { ToolPermitIssuer } from './admission/decision-listener.types.ts';
-import type { parseMemoryRequest } from './mcp.ts';
+import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */
 export type MemoryPreparationClaims = Omit<MemoryContext,

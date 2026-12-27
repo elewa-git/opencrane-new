@@ -8,7 +8,7 @@ import { testAuthConfig } from '@opencrane/auth-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events-memory-records';
-import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';

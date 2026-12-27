@@ -1,6 +1,6 @@
 /** @file Describe the services and account references used to set up tool access. */
 import type { AuthConfig } from '@opencrane/auth/config';
-import type { readCatalogueState } from '@opencrane/models/catalogue-authority';
+import type { readCatalogueState } from '@opencrane/tools-catalogue-authority';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';

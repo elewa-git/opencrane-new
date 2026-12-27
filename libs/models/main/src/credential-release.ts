@@ -23,7 +23,7 @@ import { requireDecision, requireLifetime } from '@opencrane/tools-credentials-r
 import { refuse } from '@opencrane/tools-credentials-release/refusal';
 import { selectedPersonalAccount } from '@opencrane/tools-credentials-selection/personal';
 
-import type { SelectionDependencies } from './connection-selection.types.ts';
+import type { SelectionDependencies } from '@opencrane/tools-credentials-choice/types';
 import type {
   CredentialAccess, CredentialAuditRequest, PrepareCredentialAccess, PreparedCredentialRelease,
 } from './credential-release.types.ts';

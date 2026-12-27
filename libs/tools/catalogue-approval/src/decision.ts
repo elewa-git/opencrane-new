@@ -6,7 +6,7 @@ import {
   mcpServerRegisteredDataSchema, ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { readCatalogueState } from '@opencrane/models/catalogue-authority';
+import { readCatalogueState } from '@opencrane/tools-catalogue-authority';
 
 import { catalogueDecisionWindowMs, CatalogueOperation, catalogueReference } from './reference.ts';
 import type { ApproveCatalogue, CatalogueReference, CatalogueReply } from './reference.types.ts';

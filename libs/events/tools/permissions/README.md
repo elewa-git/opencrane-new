@@ -17,7 +17,7 @@ two applies to the next call.
 This [tool event package](../README.md) defines what appears in a saved
 choice. The [event registry](../records/src/mcp-events.ts) checks each record.
 [Projections](../../../projections/tools/permissions/src/tool-permissions.ts) rebuilds
-the member's list from the log. [Models](../../../models/main/src/mcp.ts)
+the member's list from the log. [Models](../../../tools/mcp/policy/src/mcp.ts)
 checks the mode before a tool call. These checks use no database or network.
 
 ```mermaid

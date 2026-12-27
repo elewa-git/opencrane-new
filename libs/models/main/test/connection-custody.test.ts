@@ -1,6 +1,6 @@
 /** @file Check who can keep and use a connection after a membership change. */
 /* eslint max-lines: ["error", { max: 4658, skipBlankLines: true, skipComments: true }] */
-import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
+import { saveCompanyBearerConnection, foldCompanyConnection } from '@opencrane/tools-credentials-company/bearer';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts-company/testing/preparation';
 import { changeCompanyOptIn } from '@opencrane/tools-accounts-company/opt-in';
@@ -32,7 +32,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Db, Query } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { saveBearerConnection } from '../src/bearer-connections.ts';
+import { saveBearerConnection } from '@opencrane/tools-credentials-bearer';
 import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts-maintenance/testing/reconciliation';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { z } from 'zod';

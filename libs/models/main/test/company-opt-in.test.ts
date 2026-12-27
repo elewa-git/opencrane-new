@@ -11,13 +11,13 @@ import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
-import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
+import { changeConnectionSelection, readConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { mcpPolicy } from '../src/mcp.ts';
+import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { changeCompanyOptIn } from '@opencrane/tools-accounts-company/opt-in';
-import { foldCompanyOptIn } from '../src/company-opt-in-fold.ts';
+import { foldCompanyOptIn } from '@opencrane/tools-credentials-company/company-opt-in';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

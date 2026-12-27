@@ -4,7 +4,7 @@ import {
   gatewayConfigurationSchema,
 } from '@opencrane/events-tools-gateway';
 import { history } from '@opencrane/event-store/event-history';
-import { gatewayConfigurationCurrent } from '@opencrane/models/gateway-generation';
+import { gatewayConfigurationCurrent } from '@opencrane/tools-gateway-publication/generation';
 
 import { gatewayDelivery } from './gateway-delivery.ts';
 import { GatewayDeliveryMode } from './gateway-delivery.types.ts';

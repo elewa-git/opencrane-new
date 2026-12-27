@@ -17,7 +17,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   readConnectionSelection,
   changeConnectionSelection,
-} from '@opencrane/models/connection-selection';
+} from '@opencrane/tools-credentials-choice';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { envelope } from '@opencrane/event-store/model-event';

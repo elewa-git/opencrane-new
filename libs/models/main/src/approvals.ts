@@ -26,7 +26,7 @@ import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
 import { approvalPolicyChange } from './approval-cancellation.ts';
 import { approvalRecord } from './approval-record.ts';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
-import type { mcpPolicy } from './mcp.ts';
+import type { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 
 const states = approvalCardsSchema.element.shape.state.enum;

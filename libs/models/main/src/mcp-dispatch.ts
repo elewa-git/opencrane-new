@@ -35,7 +35,7 @@ import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import {
   requireGatewayAcknowledgement, requireGatewayPosition,
-} from './admission/gateway-admission.ts';
+} from '@opencrane/tools-gateway-publication/admission';
 import type { BudgetActor } from './budgets/actor.ts';
 import type { PersonalPreparation } from './credential-release.types.ts';
 import {

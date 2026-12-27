@@ -1,6 +1,6 @@
 /** @file Choose the connection method supported by the saved catalogue and installed services. */
 import type { AuthConfig } from '@opencrane/auth/config';
-import { readCatalogueState } from '@opencrane/models/catalogue-authority';
+import { readCatalogueState } from '@opencrane/tools-catalogue-authority';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import { PersonalAuthentication } from '@opencrane/protocol-tools-personal';

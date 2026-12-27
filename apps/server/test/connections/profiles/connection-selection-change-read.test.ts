@@ -12,10 +12,10 @@ import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import {
   changePersonalConnection, saveBearerConnection,
-} from '@opencrane/models/bearer-connections';
+} from '@opencrane/tools-credentials-bearer';
 import {
   changeConnectionSelection, readConnectionSelection,
-} from '@opencrane/models/connection-selection';
+} from '@opencrane/tools-credentials-choice';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 
 import { waitForDuplicateWindow } from '../../support/process/events/duplicate-window.ts';

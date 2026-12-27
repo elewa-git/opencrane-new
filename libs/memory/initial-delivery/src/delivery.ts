@@ -45,7 +45,7 @@ import {
   confirmDecisionAccess,
 } from '@opencrane/models/decision-activity';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { memoryReadPermission } from '@opencrane/models/mcp';
+import { memoryReadPermission } from '@opencrane/tools-mcp-policy';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 

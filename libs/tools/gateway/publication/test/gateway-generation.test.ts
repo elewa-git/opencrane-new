@@ -8,7 +8,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/admission/gateway-generation.ts';
+import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/gateway-generation.ts';
 import { publicationDigest, publicationEntry } from '@opencrane/tools-review/publication';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 

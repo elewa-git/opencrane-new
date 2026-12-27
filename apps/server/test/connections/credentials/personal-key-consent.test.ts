@@ -10,7 +10,7 @@ import type { PersonalTurnSelection } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { envelope } from '@opencrane/event-store/model-event';
-import { changeConnectionSelection } from '@opencrane/models/connection-selection';
+import { changeConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';

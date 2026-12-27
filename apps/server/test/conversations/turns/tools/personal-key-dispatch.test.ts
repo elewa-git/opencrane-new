@@ -13,7 +13,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { requestReferenceSchema } from '@opencrane/events-fields';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
-import { changeConnectionSelection } from '@opencrane/models/connection-selection';
+import { changeConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { fixture } from '@opencrane/models/testing';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';
 import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';

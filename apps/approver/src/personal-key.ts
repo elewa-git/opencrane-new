@@ -2,8 +2,8 @@
 
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { identityTarget } from '@opencrane/models/bearer-connections';
-import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { identityTarget } from '@opencrane/tools-credentials-bearer';
+import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { unavailableIdentity } from '@opencrane/tools-credentials-registration/refusal';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {

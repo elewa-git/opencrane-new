@@ -200,7 +200,7 @@ See the [bridge tests](../../../apps/server/test/conversations/turns/tools/bridg
 
 The [Server route](../../../apps/server/src/integrations/company/company-opt-in-write.ts)
 checks the origin, path, query and body before calling the
-[command](company/src/company-opt-in.ts). [Models](../../models/main/src/company-opt-in-fold.ts)
+[command](company/src/company-opt-in.ts). [Models](../credentials/company/src/company-opt-in-fold.ts)
 supplies the same identity and subject checks used when replaying saved choices.
 
 `changeCompanyOptIn(store, binding, memberId, input)` takes the member from authenticated
@@ -226,7 +226,7 @@ Use the [Models test services](../../models/main/README.robot.md#run-and-test).
 ## Company profiles
 
 [readCurrentCompanyProfile](company/src/company-profile-reader.ts) uses the
-[company account history](../../models/main/src/company-bearer.ts) and the
+[company account history](../credentials/company/src/company-bearer.ts) and the
 credential reader supplied by [Secrets](../../secrets/main/README.md).
 An absent credential or a different account fails with the same message.
 

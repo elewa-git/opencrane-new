@@ -12,9 +12,9 @@ import {
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { z } from 'zod';
 import { history } from '@opencrane/event-store/event-history';
-import { foldCompanyConnection } from './company-bearer.ts';
-import { companySelectionFacts } from './company-selection.ts';
-import type { CompanyProfileReader } from './connection-selection.types.ts';
+import { foldCompanyConnection } from '@opencrane/tools-credentials-company/bearer';
+import { companySelectionFacts } from '@opencrane/tools-credentials-company/selection';
+import type { CompanyProfileReader } from '@opencrane/tools-credentials-choice/types';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';

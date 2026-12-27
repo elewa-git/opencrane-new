@@ -20,7 +20,7 @@ import { pgDb } from '@opencrane/projections-database/postgres';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { changePersonalConnection } from '@opencrane/models/bearer-connections';
+import { changePersonalConnection } from '@opencrane/tools-credentials-bearer';
 import { buildServer } from '../../../src/server.ts';
 import {
   shortDuplicateWindowFixture, waitForDuplicateWindow,

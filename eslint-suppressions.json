@@ -205,7 +205,7 @@
       "count": 4
     }
   },
-  "libs/models/main/src/bearer-connections.ts": {
+  "libs/tools/credentials/bearer/src/bearer-connections.ts": {
     "max-params": {
       "count": 3
     }
@@ -225,7 +225,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/company-bearer.ts": {
+  "libs/tools/credentials/company/src/company-bearer.ts": {
     "max-params": {
       "count": 3
     }
@@ -263,7 +263,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/admission/gateway-admission.ts": {
+  "libs/tools/gateway/publication/src/gateway-admission.ts": {
     "max-params": {
       "count": 1
     }
@@ -288,7 +288,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/mcp.ts": {
+  "libs/tools/mcp/policy/src/mcp.ts": {
     "max-params": {
       "count": 1
     }

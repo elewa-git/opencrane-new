@@ -14,7 +14,7 @@ key to 1–4,096 printable ASCII characters without spaces. Pass the key as
 
 ## Verification and custody
 
-The [connection writer](../../../models/main/src/bearer-connections.ts) holds the profile
+The [connection writer](../bearer/src/bearer-connections.ts) holds the profile
 lock and checks the expected revision and membership. Before the
 [identity check](../registration/src/identity.ts), require a current
 grant to the registered server. Supply the [private client](../verification/README.robot.md)

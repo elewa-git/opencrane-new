@@ -60,17 +60,17 @@ Check access, approvals, tool permissions, routes and payer before sending, and 
 - [Personal history](../../../tools/credentials/history/README.md) checks saved generations and closed operations.
 - [Profile checks](../../../tools/credentials/profiles/README.md), [server status](../../../tools/credentials/registration/src/server.ts)
   and [selection history](../../../tools/credentials/history/src/selection.ts) identify the account.
-  [Selection checks](connection-selection.ts) decide whether it is still available.
-  The [selection options](connection-selection.types.ts) describe when to check a tool grant,
-  provider settings or a company account. The [company check](company-selection.ts)
+  [Selection checks](../../../tools/credentials/choice/src/connection-selection.ts) decide whether it is still available.
+  The [selection options](../../../tools/credentials/choice/src/connection-selection.types.ts) describe when to check a tool grant,
+  provider settings or a company account. The [company check](../../../tools/credentials/company/src/company-selection.ts)
   verifies the account and its owner before using any of its scopes.
-  [Connection positions](connection-positions.ts)
+  [Connection positions](../../../tools/credentials/choice/src/connection-positions.ts)
   keep the final personal key check tied to the grants seen before address lookup.
-- [mcp.ts](mcp.ts) checks which tools an assistant may call.
-- [Tool requests](mcp.ts) check received messages and read saved permissions.
+- [mcp.ts](../../../tools/mcp/policy/src/mcp.ts) checks which tools an assistant may call.
+- [Tool requests](../../../tools/mcp/policy/src/mcp.ts) check received messages and read saved permissions.
   A local Memory read can check a thread and scope without making a tool call.
 - [Tool review](../../../tools/review/README.md) supplies the reviewed choices
-  for [Gateway configuration](admission/gateway-generation.ts).
+  for [Gateway configuration](../../../tools/gateway/publication/src/gateway-generation.ts).
 - [Memory](../../../memory/recorded-facts/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable.
 - [Personal plan route and stand-in](chatgpt/README.md) covers personal plan route

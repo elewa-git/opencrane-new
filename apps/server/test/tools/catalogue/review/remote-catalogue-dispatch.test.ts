@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';
-import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
+import { prepareGatewayConfiguration } from '@opencrane/tools-gateway-publication/generation';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { history } from '@opencrane/event-store/event-history';

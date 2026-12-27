@@ -29,7 +29,7 @@ Provider routes save provider keys, while connection commands save references to
 connection credentials. Cleanup later requests removal of the expected version only.
 
 The [provider route](../../../../../apps/server/src/providers/routes.ts) writes keys.
-[Connection commands](../../../../models/main/src/bearer-connections.ts) save references.
+[Connection commands](../../../../tools/credentials/bearer/src/bearer-connections.ts) save references.
 [Cleanup](../../../../tools/accounts/maintenance/src/connection-cleanup.ts) requests removal only for the
 expected version. A second read through the Kubernetes proxy confirms absence.
 The [licence notice](connection-custody.NOTICE) covers the Kubernetes checks.

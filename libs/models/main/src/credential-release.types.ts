@@ -14,7 +14,7 @@ import type {
   OAuthConfigurationLoader, PersonalToolContext, PreparePersonalOAuth,
 } from '@opencrane/tools-credentials-selection/types';
 
-import type { SelectionDependencies } from './connection-selection.types.ts';
+import type { SelectionDependencies } from '@opencrane/tools-credentials-choice/types';
 import type { routineCompanyReleaseFacts } from './routine-company-release.ts';
 
 /** Keep one permission check and its original deadline through the audit and the send. */

@@ -8,7 +8,7 @@ import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { sha256Hex } from '@opencrane/events-digest';
-import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { requirePersonalConnectionAccess } from '@opencrane/tools-credentials-choice';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';

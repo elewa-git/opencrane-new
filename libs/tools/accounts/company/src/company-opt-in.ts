@@ -12,7 +12,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
-import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
+import { type Choice, subjectFor, validIdentity } from '@opencrane/tools-credentials-company/company-opt-in';
 
 /** Refuse an attempt to replace a choice that has already changed. */
 export class CompanyOptInConflict extends Error {}

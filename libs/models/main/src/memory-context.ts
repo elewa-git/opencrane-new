@@ -22,10 +22,10 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart, MemoryAccessWindow,
   type RememberWriteStart } from '@opencrane/authz-checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
-import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from './mcp.ts';
+import { parseMemoryRequest, savedMemoryPolicy, toolDecision } from '@opencrane/tools-mcp-policy';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
-import { prepareCatalogueHistory } from './catalogue-authority.ts';
+import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { readEventFields } from '@opencrane/events-envelope/fields';

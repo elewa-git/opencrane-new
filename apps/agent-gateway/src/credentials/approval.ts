@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { connect } from 'node:tls';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { identityTarget } from '@opencrane/models/bearer-connections';
+import { identityTarget } from '@opencrane/tools-credentials-bearer';
 import {
   ApprovalChannel, ApprovalIdentity, approvalReceipt, approvalReview, approvalTls,
   approvalServiceName, approvalUnavailable, confirmationWindowMs,

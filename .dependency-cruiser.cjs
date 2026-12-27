@@ -12,6 +12,8 @@ const libraries = [
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
   'tools/credentials/history', 'tools/review', 'tools/credentials/registration',
   'tools/credentials/release', 'tools/credentials/selection',
+  'tools/credentials/bearer', 'tools/credentials/company', 'tools/credentials/choice',
+  'tools/catalogue-authority', 'tools/gateway/publication', 'tools/mcp/policy',
   'tools/dispatch', 'tools/local', 'tools/remote',
   'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
   'conversations', 'tools/discovery', 'agents', 'computers', 'files', 'tools', 'admin',

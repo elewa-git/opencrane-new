@@ -1,10 +1,10 @@
-import { prepareCatalogueHistory } from './catalogue-authority.ts';
+import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { parseMemoryRequest } from './mcp.ts';
+import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';

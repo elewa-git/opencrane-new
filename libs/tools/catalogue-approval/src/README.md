@@ -29,7 +29,7 @@ the address and cursor stay with the Gateway worker.
 
 Use the shared [record IDs](../../../events/fields/src/ids.ts) and
 [read methods](../../../protocol/tools/requests/src/inventory.types.ts).
-The [catalogue reader](../../../models/main/src/catalogue-authority.ts)
+The [catalogue reader](../../catalogue-authority/src/catalogue-authority.ts)
 checks the event stream. Gateway and Approver exchange only the references.
 
 ### Business logic

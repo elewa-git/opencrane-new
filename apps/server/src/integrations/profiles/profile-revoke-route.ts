@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import type { AuthConfig } from '@opencrane/auth/config';
 import { ProfileControl } from '@opencrane/events-connections/profiles';
-import { changePersonalConnection } from '@opencrane/models/bearer-connections';
+import { changePersonalConnection } from '@opencrane/tools-credentials-bearer';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts-oauth-revocation';

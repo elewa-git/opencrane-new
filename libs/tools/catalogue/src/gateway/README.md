@@ -37,7 +37,7 @@ The [worker](configuration-worker.ts) runs in the
 same PostgreSQL lock so an older list cannot replace a newer one.
 
 The gateway answers a local check. Save that confirmation in NATS JetStream
-and check the source records again. [Admission](../../../../models/main/src/admission/gateway-admission.ts)
+and check the source records again. [Admission](../../../gateway/publication/src/gateway-admission.ts)
 still checks each tool request against the current list. Replay never installs a file.
 
 ### Business logic

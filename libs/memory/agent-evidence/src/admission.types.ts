@@ -4,7 +4,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation-workloads-readiness';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
 import type { memoryRights } from '@opencrane/models/memory-context';
-import type { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 import type { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 
 /** Identify the turn and the Memory input it loaded before the tool call. */

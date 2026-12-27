@@ -8,7 +8,7 @@ import { expect, it, vi } from 'vitest';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import {
   prepareGatewayConfiguration, gatewayConfigurationCurrent,
-} from '@opencrane/models/gateway-generation';
+} from '@opencrane/tools-gateway-publication/generation';
 import { publicationEntry } from '@opencrane/tools-review/publication';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events-json';

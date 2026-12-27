@@ -6,7 +6,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { testAuthConfig } from '@opencrane/auth-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
-import { changeConnectionSelection } from '@opencrane/models/connection-selection';
+import { changeConnectionSelection } from '@opencrane/tools-credentials-choice';
 import { createLogger } from '@opencrane/observability';
 import { connectionProfiles } from '@opencrane/projections-connections-profiles';
 import { connectMcpCatalogue } from '@opencrane/projections-database/postgres';

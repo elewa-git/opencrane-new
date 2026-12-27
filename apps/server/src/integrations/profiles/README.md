@@ -43,7 +43,7 @@ the key and OAuth forms. The other routes receive availability checks only.
 profile fields and receipts the caller may see.
 [OAuth settings](../../../../../libs/tools/credentials/oauth/README.md) check the operator
 configuration used when disconnecting a profile.
-[Connection commands](../../../../../libs/models/main/src/bearer-connections.ts)
+[Connection commands](../../../../../libs/tools/credentials/bearer/src/bearer-connections.ts)
 record the change. Agents still need permission to use a connected tool.
 These routes never call the tool or return a stored key.
 

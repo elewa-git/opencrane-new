@@ -74,7 +74,7 @@ member’s saved choice unchanged.
 
 [setPersonalToolChoice](src/policy/tool-permissions.ts) reads the policy with a
 ten-second deadline before starting the shorter access check. Require a
-published tool. For Allow, [Models](../../models/main/src/mcp.ts) must also
+published tool. For Allow, [Models](../mcp/policy/src/mcp.ts) must also
 allow this tool under the current admin rule. Refuse any change to that
 policy before appending Allow.
 

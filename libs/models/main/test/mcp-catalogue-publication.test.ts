@@ -6,7 +6,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/admission/gateway-generation.ts';
+import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/tools-gateway-publication/generation';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { publicationDigest, publicationEntry } from '@opencrane/tools-review/publication';
 import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';

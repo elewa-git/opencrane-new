@@ -7,7 +7,7 @@ import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import { mcpPolicy } from '../src/mcp.ts';
+import { mcpPolicy } from '@opencrane/tools-mcp-policy';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 async function renewsLargeExpiredHistory() {

@@ -38,7 +38,7 @@ import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
 import { connectionPositions } from './connection-positions.ts';
-import { companySelectionFacts } from './company-selection.ts';
+import { companySelectionFacts } from '@opencrane/tools-credentials-company/selection';
 import type {
   PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,
 } from './connection-selection.types.ts';
