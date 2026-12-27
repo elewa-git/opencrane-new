@@ -22,7 +22,11 @@ const root = { assistantId: 'assistant', computerId: 'computer', conversationId:
   turnId: 'bound-root', threadId: 'bound-thread', requesterId: 'alice', task: 'chat_turn',
   payingGroupId: 'personal-default', executionMode: 'memory_free', model: 'gpt-6.1-sol',
   providerId: 'provider', bindingSequence: 1 };
-function child(name: string, parent?: { delegationId: string; turnId: string; threadId: string }) {
+type Parent = { delegationId: string; turnId: string; threadId: string };
+type NativeClaims = ReturnType<typeof claims>;
+type ComputerChange = { computer?: string; generation?: number };
+
+function child(name: string, parent?: Parent) {
   const binding = { ...root, task: 'native_descendant', delegationId: '', rootId: 'root',
     rootTurnId: root.turnId, rootThreadId: root.threadId, generation: 1,
     parentTurnId: parent?.turnId ?? root.turnId, parentThreadId: parent?.threadId ?? root.threadId,
@@ -51,7 +55,7 @@ function claims(context: Context, binding: ReturnType<typeof child>) {
   return { ...context.t, task: binding.task, turn: binding.turnId, thread: binding.threadId,
     providerId: binding.providerId, bindingSequence: binding.bindingSequence, delegation };
 }
-async function request(context: Context, fields: Record<string, unknown>, path = '/authorize') {
+async function request(context: Context, fields: NativeClaims, path = '/authorize') {
   const signed = await context.sign(fields, 'decision-service');
   const headers = { ...context.headers, 'x-turn-token': signed,
     'session-id': String(fields['thread']) };
@@ -123,7 +127,7 @@ const changedClaims = [
   ['delegation', ['alice', first.delegationId, second.delegationId, 'extra']],
   ['task', 'chat_turn'],
 ] as const;
-async function refusesClaim(field: string, value: unknown) {
+async function refusesClaim(field: string, value: typeof changedClaims[number][1]) {
   const fields = { ...claims(context, first), [field]: value };
   // Keep the chain valid so this case reaches the saved requester comparison.
   if (field === 'requester') fields.delegation = [String(value), first.delegationId];
@@ -223,7 +227,7 @@ async function acceptsUnrelatedActivity() {
 }
 it('ignores completion of an unrelated turn', acceptsUnrelatedActivity);
 
-async function directCheck(fields: Record<string, unknown>, patch = {},
+async function directCheck(fields: NativeClaims, patch: ComputerChange = {},
   store = context.nats.store) {
   const turn = parseTurnToken({ iat: 1, exp: 121, ...fields });
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1, ...patch };
@@ -232,7 +236,7 @@ async function directCheck(fields: Record<string, unknown>, patch = {},
   return checkNativeCall(store, context.binding, computer, turn, checked.sequence,
     started, started + 2000);
 }
-async function refusesComputer(field: string, value: unknown) {
+async function refusesComputer(field: string, value: string | number) {
   const patch = { [field]: value };
   await expect(directCheck(claims(context, first), patch)).rejects.toThrow(
     'Descendant claim refused');

@@ -9,6 +9,8 @@ import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 
+type Parent = { delegationId: string; turnId: string; threadId: string };
+type NativeClaims = ReturnType<typeof claims>;
 type Context = Awaited<ReturnType<typeof fixture>>;
 const disabled = 'Native delegation is disabled';
 const scopes = { models: ['gpt-6.1-sol'], tools: [], resources: [], operations: [],
@@ -20,7 +22,7 @@ const root = { assistantId: 'assistant', computerId: 'computer', conversationId:
 const sharedRoot = { ...root, conversationId: 'child', payingGroupId: 'sales',
   executionMode: 'restricted', sharingClass: 'shared_only' };
 function child(start: typeof root, name: string,
-  parent?: { delegationId: string; turnId: string; threadId: string }) {
+  parent?: Parent) {
   const binding = { ...start, task: 'native_descendant', generation: 1,
     dataClass: start.sharingClass ? 'shared' : 'private', scopes, rootId: 'root',
     rootTurnId: start.turnId, rootThreadId: start.threadId, delegationId: '',
@@ -69,7 +71,7 @@ function claims(context: Context, binding: ReturnType<typeof child>) {
     conversation: binding.conversationId, sharingClass: binding.sharingClass,
     providerId: binding.providerId, bindingSequence: binding.bindingSequence, delegation };
 }
-async function directCheck(context: Context, fields: Record<string, unknown>) {
+async function directCheck(context: Context, fields: NativeClaims) {
   const turn = parseTurnToken({ iat: 1, exp: 121, ...fields });
   const computer = { assistant: 'assistant', computer: 'computer', generation: 1 };
   const checked = await context.credentials.check(context.headers);
@@ -77,7 +79,7 @@ async function directCheck(context: Context, fields: Record<string, unknown>) {
   return checkNativeCall(context.nats.store, context.binding, computer, turn, checked.sequence,
     started, started + 2000);
 }
-async function checkRoutes(context: Context, fields: Record<string, unknown>, expected: string) {
+async function checkRoutes(context: Context, fields: NativeClaims, expected: string) {
   const position = await context.nats.store.head('budget-test');
   const check = vi.spyOn(context.actor, 'checkBudget');
   const reserve = vi.spyOn(context.actor, 'beginCall');

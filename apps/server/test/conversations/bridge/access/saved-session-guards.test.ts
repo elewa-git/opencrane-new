@@ -7,6 +7,8 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { saveInput, saveSession, savedSessionFixture } from '../../../support/conversations/saved-session.ts';
 
+type SavedSessionCase = { mode: ExecutionMode; child: boolean };
+
 let fixture: Awaited<ReturnType<typeof savedSessionFixture>>;
 async function initialise() {
   fixture = await savedSessionFixture();
@@ -24,7 +26,7 @@ const cases = [
   { mode: 'restricted' as const, child: true },
 ];
 
-async function refusesSavedPayerWrite(testCase: { mode: ExecutionMode; child: boolean }) {
+async function refusesSavedPayerWrite(testCase: SavedSessionCase) {
   const conversationId = `write-${testCase.mode}-${testCase.child}`;
   await saveSession(fixture, { conversationId, ...testCase, payer: 'other-payer' });
   for (const groupId of ['owners', 'payer', 'other-payer']) {
@@ -42,7 +44,7 @@ async function refusesSavedPayerWrite(testCase: { mode: ExecutionMode; child: bo
 it.each(cases)('refuses a saved payer mismatch on write: $mode child=$child',
   refusesSavedPayerWrite);
 
-async function refusesSavedPayerStart(testCase: { mode: ExecutionMode; child: boolean }) {
+async function refusesSavedPayerStart(testCase: SavedSessionCase) {
   const conversationId = `start-${testCase.mode}-${testCase.child}`;
   await saveSession(fixture, { conversationId, ...testCase, payer: 'other-payer' });
   const message = await saveInput(fixture, conversationId, testCase.mode);

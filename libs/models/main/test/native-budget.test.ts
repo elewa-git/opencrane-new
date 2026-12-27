@@ -31,7 +31,7 @@ const rootCall = { requesterId: 'alice', conversationId: 'conversation', turnId:
   contextDigest: '0'.repeat(64) };
 const body = { model: start.model, stream: true, input: 'hello', max_output_tokens: 16 };
 const requestBody = JSON.stringify(body);
-async function setup(rootPatch: Record<string, unknown> = {}) {
+async function setup(rootPatch: Partial<typeof allowance> = {}) {
   const context = await fixture(10_000, 20_000, false, start.model);
   await context.append('computer-assistant', 'computer.turn_started', start);
   const rootBinding = { ...allowance, ...rootPatch };
