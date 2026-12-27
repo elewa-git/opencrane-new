@@ -20,6 +20,10 @@ concurrent calls can finish and that the next paid call stops at the limit.
   If a write fails, the reader retries that line before processing later reports.
 - [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
   Invalid tool results must stop before a second upstream call or budget reservation.
+- [Native call checks](native-call-check.test.ts) exercise the signed turn, saved delegation
+  and original deadline. [Access checks](native-call-access.test.ts) cover revoked group
+  spending and shared participation. [Native budget tests](native-budget.test.ts) check that
+  the public route refuses before reading the body and a retry cannot spend twice.
 - [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
   message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
