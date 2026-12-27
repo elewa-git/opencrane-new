@@ -9,7 +9,7 @@ import type { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events/memory-recall';
 
-import type { MemoryIssuer } from './tool-context.types.ts';
+import type { MemoryIssuer } from './issuer.types.ts';
 import { MemoryToolRefusal } from './tool-reply.types.ts';
 
 const millisecondsPerSecond = 1_000;

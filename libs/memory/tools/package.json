@@ -6,6 +6,7 @@
   "description": "Match a signed Memory tool call to its private request and turn.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./issuer.types": "./src/issuer.types.ts",
     "./tool-context": "./src/tool-context.ts",
     "./tool-context.types": "./src/tool-context.types.ts",
     "./tool-reply": "./src/tool-reply.types.ts"

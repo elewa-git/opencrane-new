@@ -10,7 +10,7 @@ caller or grant access. Keep signature and request checks in `verifyMemoryContex
 `@opencrane/memory-tools/tool-context`. The [Server handler](../../../apps/server/src/memory/mcp.ts)
 passes the token, configured issuer and public keys, and the parsed request.
 Import the trusted `MemoryIssuer` settings from
-[`@opencrane/memory-tools/tool-context.types`](src/tool-context.types.ts).
+[`@opencrane/memory-tools/issuer.types`](src/issuer.types.ts).
 Use the local key set, ES256 and audience `memory-mcp`. Require both issue
 and expiry times. Apply the [operation lifetime](../../events/main/src/memory-recall.ts)
 and check the expiry again in milliseconds.

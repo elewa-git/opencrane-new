@@ -10,7 +10,8 @@ the requester’s current permission.
 ## Main files
 
 - [tool-context.ts](tool-context.ts) checks the issuer, expiry and request fields.
-- [tool-context.types.ts](tool-context.types.ts) describes the trusted issuer and the signed turn.
+- [issuer.types.ts](issuer.types.ts) describes the issuer and keys supplied by Server.
+- [tool-context.types.ts](tool-context.types.ts) describes the signed dispatch and turn.
 - [tool-reply.types.ts](tool-reply.types.ts) lists safe refusals and the private reply format.
 
 ## How it connects

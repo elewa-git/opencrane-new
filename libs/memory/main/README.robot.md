@@ -61,7 +61,7 @@ grants depend on both saved events and applied OpenFGA updates.
 
 The caller supplies the silo, Event Store, database, membership lookup and
 OpenFGA binding. An optional scope database supplies projection checkpoints.
-For a signed tool request, pass the [trusted issuer and public keys](../tools/src/tool-context.types.ts)
+For a signed tool request, pass the [trusted issuer and public keys](../tools/src/issuer.types.ts)
 as `identity`. Server supplies its process generation as `dispatchGeneration` to
 refuse calls prepared for a different process.
 The optional chat settings use [People's participation settings](../../people/main/src/membership/groups/options.ts).

@@ -1,6 +1,6 @@
 /** @file Define whose facts a caller can request and how to check access. */
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import type { MemoryIssuer } from '@opencrane/memory-tools/tool-context.types';
+import type { MemoryIssuer } from '@opencrane/memory-tools/issuer.types';
 import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
 import type { Db } from '@opencrane/projections/db';
 
