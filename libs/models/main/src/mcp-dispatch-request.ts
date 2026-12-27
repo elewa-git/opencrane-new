@@ -5,6 +5,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareRemote } from '@opencrane/isolation/network/remote-https';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { DecisionRefusal } from '@opencrane/models-decision-audit';
 import { readBody } from '@opencrane/models-decision-request';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 
@@ -44,13 +45,14 @@ async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
   }
   catch (error)
   {
-    res.setHeader('x-opencrane-decision', 'refused');
+    res.setHeader(DecisionRefusal.DecisionHeader, DecisionRefusal.Marker);
     res.writeHead(403);
     const refusal = error instanceof LoadedMemoryRefused ? { reason: error.message } : {};
     res.end(JSON.stringify(refusal));
   }
 }
 
+/** Never accept credentials or a profile choice from the caller of a personal tool. */
 const callerCredentialHeaders = ['authorization', 'proxy-authorization', 'cookie',
   'x-api-key', 'x-opencrane-profile-id'];
 
@@ -94,19 +96,24 @@ export function consumePermit(req: IncomingMessage, body: string, state: PermitC
 
 /** Refuse an expired permit or a client that disconnected before the send. */
 export function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
-  permit: Permit) {
+  permit: Permit)
+{
   if (permit.expiresAt <= Date.now() || performance.now() >= permit.accessDeadline ||
       req.socket.destroyed || res.destroyed) {
     throw new Error('MCP dispatch expired');
   }
 }
 
+/** Allow up to one second for address lookup within the original access deadline. */
+const maximumLookupMs = 1_000;
+
 /** Resolve a remote tool before the access deadline. Local tools need no lookup. */
 export async function dispatchRemoteTarget(route: Route, deadline: number, network: RemoteNetwork)
 {
   if (!route.locator)
     return undefined;
-  const duration = Math.max(0, Math.floor(Math.min(1000, deadline - performance.now())));
+  const remaining = deadline - performance.now();
+  const duration = Math.max(0, Math.floor(Math.min(maximumLookupMs, remaining)));
   const signal = AbortSignal.timeout(duration);
   return prepareRemote(route.locator, network, signal);
 }
