@@ -41,6 +41,7 @@ Check the package from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/handlers-subscriptions
+nice -n 10 npx vitest run libs/handlers/subscriptions/test
 ```
 
 Compare two saved manifests without reading the event store.
@@ -55,5 +56,6 @@ const removed = subscriptionChanges(saved, '[]');
 ## Where to read more
 
 The [source guide](src/README.md) explains the comparison.
+The [tests](test/README.md) include retired jobs and malformed inputs.
 The [manifest format](README.robot.md) defines ordering and validation.
 The [upgrade cases](../main/test/upgrade.test.ts) exercise the database and event log.
