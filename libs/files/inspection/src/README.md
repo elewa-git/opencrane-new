@@ -10,6 +10,8 @@ and give the upload handler a fixed reason if a file fails inspection.
 ## Main files
 
 - [types-worker.ts](types-worker.ts) inspects the bytes and returns a media type.
+- [office-relationships.ts](office-relationships.ts) checks link names, namespaces
+  and targets before the worker accepts an Office archive.
 - [inspection-refusal.ts](inspection-refusal.ts) checks the code carried in an error.
 
 ## How it connects
