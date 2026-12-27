@@ -131,8 +131,9 @@ export async function saveFailed(store: EventStore, silo: string, control: Contr
 }
 
 /** Save one transition at the checked position and verify the event at the returned sequence. */
-async function appendControl(store: EventStore, silo: string, observed: PauseObservation,
-  phase: 'pausing' | 'paused' | 'failed', data: PauseData[typeof phase])
+async function appendControl<Phase extends keyof PauseData>(
+  store: EventStore, silo: string, observed: PauseObservation, phase: Phase, data: PauseData[Phase],
+)
 {
   const { control, position } = observed;
   const subject = `computer-${control.assistantId}`;
