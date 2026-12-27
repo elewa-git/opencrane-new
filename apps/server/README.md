@@ -1,6 +1,41 @@
 # Server
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Server
+
+**Handling sign-in, chats and settings**
+
+Receive a browser request → **Check the person's access** → Save, reply or pass on work
+
 ## What this is
+
+People need one place to sign in, chat with assistants and manage their organisation. Server
+handles these requests from the website and checks access before it shows private
+information or saves a change. It also sends chat work to the right assistant computer.
+
+## Where it fits
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
+  server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
+  server -->|signed service commands| gateway["Agent Gateway"]
+  server -->|private key check over mutual TLS| gateway
+  server -->|saves events| log["NATS JetStream<br/>silo event log"]
+  server -->|reads current views| db["PostgreSQL<br/>read tables"]
+  server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]
+  server -.-> chat["libs/conversations and libs/agents<br/>chat and onboarding"]
+```
+
+### Business logic
+
+- Server sends work to assistant computers, while assistants make their AI and tool calls
+  through Agent Gateway.
+- Uploaded files are inspected and scanned before they are stored.
+- Watching an assistant's desktop does not let a person control it.
+- If renewing a personal tool connection fails, the other tools in the chat stay available.
+
+<details>
+<summary>Technical details</summary>
 
 The back end for OpenCrane sign-in, conversations and organisation settings.
 It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-event-store)
@@ -11,8 +46,6 @@ A separate program checks spending pages and enforces the tool rules with Approv
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
 Renewal releases its database connection while the tool provider replies.
-
-## Where it fits
 
 [Web](../web/README.md) sends requests to Server and keeps chat connections open.
 [Server](src/computers/sandbox.ts) gives [assistant computers](../computer/README.md) short-lived access.
@@ -27,17 +60,7 @@ uses its [command port](../agent-gateway/src/commands/README.md) for signed comm
 and a separate [encrypted connection](../agent-gateway/src/credentials/README.md) for personal keys.
 Gateway keeps the reader for approved calls when Server starts the private listeners.
 
-```mermaid
-flowchart LR
-  web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
-  server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
-  server -->|signed service commands| gateway["Agent Gateway"]
-  server -->|private key check over mutual TLS| gateway
-  server -->|saves events| log["NATS JetStream<br/>silo event log"]
-  server -->|reads current views| db["PostgreSQL<br/>read tables"]
-  server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]
-  server -.-> chat["libs/conversations and libs/agents<br/>chat and onboarding"]
-```
+</details>
 
 ## What it is responsible for
 

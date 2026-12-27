@@ -1,13 +1,21 @@
 # Auth
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Auth
+
+**Signing in and proving identity**
+
+Open a link while signed out → **Sign in through the organisation** → Check the return address
+
 ## What this is
 
-Auth establishes who is making a request to OpenCrane.
-A person signs in through their organisation. An assistant's computer uses a
-short-lived pass that identifies the computer or the work it is doing.
-The server needs to recognise both before it can act on their behalf.
+OpenCrane has to know who is asking before it can act for them. People sign in through their
+organisation, while an assistant's computer presents a short-lived pass. This step confirms
+who or what is making the request, and a separate check decides what they may do.
 
 ## Where it fits
+
+Server uses the result to run browser sessions, Ops issues passes to computers, and the
+models process checks those passes before considering a call.
 
 Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
 The [main package](main/README.md) handles settings, browser sessions and passes.
@@ -36,6 +44,23 @@ flowchart LR
   server -.-> people["libs/people<br/>current membership"]
   server -.-> permission["libs/authz<br/>resource permissions"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"After sign-in, is the return address accepted?"} -->|Yes| yesPath["Return to that local page"]
+  decision -->|No| noPath["Go to the home page"]
+```
+
+- After a successful sign-in, a person can return only to an accepted page on the same
+  website, and a link to a different website falls back to the home page.
+- An older sign-in may still be valid for browsing, yet Server can ask the person to sign in
+  again before a sensitive change.
+- An assistant's reply needs two passes, one for the computer and one for the turn, and both
+  are checked against saved computer activity.
+- Being recognised gives no permission by itself, since membership and access are checked
+  separately.
 
 ## What it is responsible for
 

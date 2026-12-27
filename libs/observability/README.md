@@ -1,13 +1,51 @@
 # Observability
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Observability
+
+**Investigating a slow or failed request**
+
+Member reports a problem → **Follow the request through the logs** → Find the slow or failed step
+
 ## What this is
 
-Observability helps operators follow a request and find where it slowed down or failed.
-A member might see a saved change before a background job finishes. An operator
-can use the job's name, timing and outcome to investigate without asking for
-the member's message.
+A member might see a saved change before a background job has finished, then ask why the
+rest is missing. Observability gives operators the job's name, timing and outcome so they
+can find where work slowed down or failed. They can investigate without asking for the
+member's message.
 
 ## Where it fits
+
+Services and background workers use this shared library to write logs, which the hosting
+system collects for operators to read.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member requests"] -.-> obs["libs/observability<br/>logs and timing"]
+  ops["apps/ops<br/>background workers"] -.-> obs
+  attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
+  obs -.-> context
+  attempts -->|report outcome| obs
+  attempts -.-> rules["Log sanitisation<br/>and redaction rules"]
+  server -.-> rules
+  obs -.-> rules
+  obs -->|writes structured logs| output["Process output<br/>service logs"]
+  server -->|exports configured traces| collector["OpenTelemetry collector<br/>request timings"]
+```
+
+### Business logic
+
+- Related work inside one process can carry the same request ID, so an operator can follow
+  one request while other people use the service.
+- Sensitive fields are hidden, and private details are removed from selected addresses and
+  errors.
+- A failed job is recorded and its error goes back to the caller, while a separate part of
+  the product manages retries.
+- Logs continue when tracing is off, so a failed job can still be investigated without a
+  collector.
+- The event history remains the record of which changes took effect.
+
+<details>
+<summary>Technical details</summary>
 
 This shared library supports the [business and platform domains](../../docs/architecture/areas.md).
 Its [main package](main/README.md) runs inside the services and workers that use it.
@@ -25,19 +63,7 @@ OpenTelemetry collector. A trace shows the timing of related steps.
 [Ops](../../apps/ops/src/worker.ts) uses the same logging tools.
 [Event Store](../event-store/README.md) holds the record of which changes took effect.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member requests"] -.-> obs["libs/observability<br/>logs and timing"]
-  ops["apps/ops<br/>background workers"] -.-> obs
-  attempts["Handlers and Projections<br/>Handler attempts"] -.-> context["Request context"]
-  obs -.-> context
-  attempts -->|report outcome| obs
-  attempts -.-> rules["Log sanitisation<br/>and redaction rules"]
-  server -.-> rules
-  obs -.-> rules
-  obs -->|writes structured logs| output["Process output<br/>service logs"]
-  server -->|exports configured traces| collector["OpenTelemetry collector<br/>request timings"]
-```
+</details>
 
 ## What it is responsible for
 

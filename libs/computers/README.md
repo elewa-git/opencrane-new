@@ -1,14 +1,21 @@
 # Computers
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Computers
+
+**Giving an assistant a computer**
+
+Member sends a message → **Wake the computer if needed** → Check access before viewing
+
 ## What this is
 
-Computers keeps an assistant's working environment available when a member
-needs it. Someone can send a message, wait while a sleeping computer wakes
-and then watch the assistant work on its desktop. Admins can also limit which
-sites assistants may visit. When the assistant finishes,
-the computer can pause until the next request.
+An assistant needs a working computer when someone asks it to do something. That computer
+can sleep between requests, so a new message may have to wake it first. A member with access
+to the chat can then watch the work on its desktop.
 
 ## Where it fits
+
+Server requests wake-ups and shows the desktop, while the Ops worker compares each running
+computer with its saved history.
 
 [Computers](../../docs/architecture/areas.md#computers) links chat activity
 to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
@@ -53,6 +60,24 @@ flowchart LR
   lifecycle -.-> isolation["libs/isolation<br/>Kubernetes and web policy"]
   destinations -.-> isolation
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is a reply still pending?"} -->|Yes| yesPath["Keep the computer awake"]
+  decision -->|No| noPath["Check recent activity before pausing"]
+```
+
+- A computer stays awake while any reply is pending, and it can pause once recent activity
+  across all the assistant's chats has ended.
+- On waking, the saved identity is checked before a temporary pass is delivered, and a lost
+  computer can be replaced.
+- Watching requires chat access and refuses keyboard input, while temporary control stays
+  switched off.
+- Publishing a screenshot needs a separate file scan and another access check.
+- Owners and admins set the permitted websites, and anyone whose list is out of date must
+  reload before saving.
 
 ## What it is responsible for
 

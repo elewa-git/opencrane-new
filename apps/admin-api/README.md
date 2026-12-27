@@ -1,17 +1,19 @@
 # Admin API
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Admin API
+
+**Managing organisation permissions safely**
+
+Receive a settings request → **Check session and role** → Show or save the setting
+
 ## What this is
 
-Handle organisation permission settings on an independent HTTP listener.
-Owners and administrators decide which models, tools and websites people and
-assistants may use. The listener can check a request while Web Server is offline.
+Owners and administrators decide which models, tools and websites people and assistants may
+use. Admin API checks their current role before it shows or saves these settings. It can run
+on its own while the main web server is offline, although the live website still sends these
+requests to Server.
 
 ## Where it fits
-
-The [process](src/main.ts) opens its own connections to the existing event
-store and PostgreSQL database. The [permission setter](src/permission-setter/README.md) accepts a browser
-session for one organisation. It asks the [Admin libraries](../../libs/admin/README.md)
-to identify the member and check their current role before reading or saving a setting.
 
 ```mermaid
 flowchart LR
@@ -24,6 +26,29 @@ flowchart LR
   settings -->|Conditional append| events["NATS JetStream"]
 ```
 
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the system in recovery?"} -->|Yes| yesPath["Allow authorised reads only"]
+  decision -->|No| noPath["Allow authorised reads and changes"]
+```
+
+- Every request needs a valid session and a current role that allows it.
+- During recovery, authorised members can still read settings but nobody can change them.
+- Repeating a command returns the saved change only when the same member sends the same
+  command id with the same choices.
+
+<details>
+<summary>Technical details</summary>
+
+The [process](src/main.ts) opens its own connections to the existing event
+store and PostgreSQL database. The [permission setter](src/permission-setter/README.md) accepts a browser
+session for one organisation. It asks the [Admin libraries](../../libs/admin/README.md)
+to identify the member and check their current role before reading or saving a setting.
+
+
+
 The [installed Server](../server/src/server.ts) still hosts these routes.
 The [chart](../../infra/package/chart/templates/admin-api.yaml) runs Admin API
 in separate Pods behind a private Service. Web does not send traffic there yet.
@@ -34,6 +59,8 @@ the administrator's permission. The listener has no connection to Approver.
 The [socket tests](test/permission-setter.test.ts) connect the [website client](src/permission-setter/website-client.ts)
 to a private Agent Gateway. Both services check the other's certificate.
 The installed routes still use their existing membership checks.
+
+</details>
 
 ## What it is responsible for
 

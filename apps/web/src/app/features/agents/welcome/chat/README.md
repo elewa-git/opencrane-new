@@ -1,6 +1,14 @@
 # The welcome page
 
-Show a returning member their saved question or completed welcome.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Setting up a personal assistant](../../README.md) › [Welcome survey, persona review and chat](../README.md) › The welcome page
+
+**Finishing the welcome step**
+
+Open welcome page → **Answer or continue** → See completed welcome
+
+Members finish setup on this page. Those with an assistant answer a welcome question, while
+those without one can choose Continue to workspace. Returning members see their saved
+question or completed welcome.
 
 ## What it is responsible for
 
@@ -20,6 +28,18 @@ the conversation to narrow screens.
 [The chat and archive stores](../../../../../../state/onboarding/chat/README.md)
 check access, receipt status and completion. [Persona review](../persona/README.md)
 is available when the member still needs to approve a revision.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Welcome completed?"} -->|Yes| yesPath["Show completed welcome"]
+  decision -->|No| noPath["Keep welcome open"]
+```
+
+- The welcome question follows the assistant assignment recorded when welcome began.
+- Saving an answer does not complete welcome until the worker confirms it.
+- Members can archive or restore a completed conversation.
 
 ## How to run or test it
 

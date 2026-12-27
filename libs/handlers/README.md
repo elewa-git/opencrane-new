@@ -1,13 +1,53 @@
 # Handlers
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Handlers
+
+**Finishing work in the background**
+
+A change is saved → **Queue the enabled follow-up jobs** → Worker tries each job
+
 ## What this is
 
-Handlers delivers the work that follows a saved change.
-For example, when a person joins OpenCrane, a worker needs to apply their
-permissions. If they requested a personal assistant, another job can set it
-up. The person can close the page while those jobs run.
+Some work continues after a person has closed the page. When someone joins OpenCrane, their
+permissions must be applied and they may have asked for a personal assistant. This step
+queues and runs those jobs, and keeps any that still fail after automatic retries so an
+operator can review them.
 
 ## Where it fits
+
+Ops runs the queue, while the library that owns each job decides what the work involves.
+
+```mermaid
+flowchart LR
+  ops["apps/ops<br/>worker process"] -.-> jobs["libs/handlers<br/>dispatch and retries"]
+  ops -.->|chooses enabled jobs| selection["Worker selection"]
+  jobs -.->|compare saved subscriptions| changes["Subscription checks"]
+  selection -.-> events
+  jobs -.-> events["libs/events<br/>job subscriptions"]
+  nats["NATS JetStream<br/>event log"] -->|delivers saved changes| jobs
+  jobs -->|stores jobs and results| pg["PostgreSQL<br/>job queue"]
+  jobs -->|runs permission updates| authz["libs/authz<br/>permission changes"]
+  jobs -->|runs computer claims| computers["libs/computers<br/>assistant computers"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Did the job succeed?"} -->|Yes| yesPath["Record its completion"]
+  decision -->|No| noPath["Retry or keep for review"]
+```
+
+- Only jobs enabled for the installation are queued, and one job's result can trigger
+  another, such as claiming a computer for a new assistant.
+- Completion is saved with the job's database changes, so a repeated event can find the
+  result and avoid duplicate work.
+- When automatic retries run out, the failed job is kept and later work for the same item
+  waits.
+- An operator can inspect or cancel the failed job, or retry it once the cause is fixed.
+
+<details>
+<summary>Technical details</summary>
 
 Handlers belongs to the [Record domain](../../docs/architecture/areas.md#record).
 [Ops](../../apps/ops/src/worker.ts) starts the dispatcher, which reads events
@@ -22,18 +62,7 @@ The library that owns a job decides what to do. For instance,
 [Authz](../authz/README.md) applies permissions and
 [Computers](../computers/README.md) claims a computer for an assistant.
 
-```mermaid
-flowchart LR
-  ops["apps/ops<br/>worker process"] -.-> jobs["libs/handlers<br/>dispatch and retries"]
-  ops -.->|chooses enabled jobs| selection["Worker selection"]
-  jobs -.->|compare saved subscriptions| changes["Subscription checks"]
-  selection -.-> events
-  jobs -.-> events["libs/events<br/>job subscriptions"]
-  nats["NATS JetStream<br/>event log"] -->|delivers saved changes| jobs
-  jobs -->|stores jobs and results| pg["PostgreSQL<br/>job queue"]
-  jobs -->|runs permission updates| authz["libs/authz<br/>permission changes"]
-  jobs -->|runs computer claims| computers["libs/computers<br/>assistant computers"]
-```
+</details>
 
 ## What it is responsible for
 

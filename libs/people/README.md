@@ -1,13 +1,55 @@
 # People and access
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › People and access
+
+**Joining, working in and leaving an organisation**
+
+Person signs in → **Match the account to a membership** → Check what they can access
+
 ## What this is
 
-People decides which membership belongs to someone who signs in to OpenCrane.
-An invitation, a role and the ability to act can change at different times.
-A person who leaves and later rejoins needs a new membership so earlier
-permissions cannot follow them back in.
+Someone who leaves an organisation and later rejoins needs a new membership, so that earlier
+permissions cannot follow them back in. After a person signs in, People works out which
+current membership belongs to their account. It also handles invitations, roles, groups and
+changes of ownership.
 
 ## Where it fits
+
+The server passes in a verified account and gets back the matching active membership, while
+Models asks who can pay for a request and whether a member still has access to a shared side
+chat.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>sign-in and invitations"] -.-> people["libs/people<br/>memberships and roles"]
+  models["libs/models<br/>spending and shared chat checks"] -.-> people
+  people -.-> tables["libs/projections<br/>member lookups"]
+  people -.-> store["libs/event-store<br/>memberships and chat joins"]
+  people -.-> access["libs/authz<br/>permission checks"]
+  store -->|reads membership changes| log["NATS JetStream<br/>event history"]
+  access -->|checks current access| fga["OpenFGA<br/>resource permissions"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is one active membership confirmed?"} -->|Yes| yesPath["Recognise the member"]
+  decision -->|No| noPath["Refuse access as a member"]
+```
+
+- After sign-in, a person is recognised as a member only when the saved changes agree on one
+  active membership.
+- A removed person is refused under the old membership, even if the member table still lists
+  them as active.
+- An account is identified by both its identifier and the sign-in service that issued it,
+  because two services can issue the same identifier.
+- Another active owner must be able to take responsibility when an owner steps down.
+- Permission changes can take longer to arrive, so administrators can see which parts of a
+  particular change have taken effect.
+
+<details>
+<summary>Technical details</summary>
 
 [People and access](../../docs/architecture/areas.md#people-and-access) connects
 sign-in to decisions about the organisation. The [server](../../apps/server/src/members/routes.ts)
@@ -21,16 +63,7 @@ The member table in PostgreSQL helps find likely matches. The saved events
 in NATS JetStream settle whether a membership is still active. A permission
 change may take longer to reach OpenFGA, the service that checks access.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>sign-in and invitations"] -.-> people["libs/people<br/>memberships and roles"]
-  models["libs/models<br/>spending and shared chat checks"] -.-> people
-  people -.-> tables["libs/projections<br/>member lookups"]
-  people -.-> store["libs/event-store<br/>memberships and chat joins"]
-  people -.-> access["libs/authz<br/>permission checks"]
-  store -->|reads membership changes| log["NATS JetStream<br/>event history"]
-  access -->|checks current access| fga["OpenFGA<br/>resource permissions"]
-```
+</details>
 
 ## What it is responsible for
 

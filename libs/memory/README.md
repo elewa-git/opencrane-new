@@ -1,12 +1,62 @@
 # Memory
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Memory
+
+**Remembering facts for later chats**
+
+Ask to use a fact → **Identify whose fact it is** → Check current rights to it
+
 ## What this is
 
-Memory keeps facts a person or assistant may use again. A fact belongs to a person,
-a group or an assistant's notes. That collection is called a scope. Two people in
-the same chat can have different rights to the same fact.
+People and assistants may want to use a fact again in a later chat. That fact belongs to a
+person, a group or an assistant's notes. Two people in the same chat can have different
+rights to it, so each request needs its own check.
 
 ## Where it fits
+
+Server uses these checks to show, supply and change facts, while Ops completes the clean-up
+after a correction or deletion.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope access"]
+  server -.-> tools["libs/memory/tools<br/>signed requests"]
+  server -.-> history["libs/memory/history<br/>facts and sources"]
+  server -.-> changes["libs/memory/changes<br/>fact changes"]
+  server -.-> initial["libs/memory/initial-delivery<br/>first private input"]
+  server -.-> recall["libs/memory/recall<br/>later Recall pages"]
+  server -.-> privacy["libs/memory/turn-privacy<br/>withdrawal and report checks"]
+  changes -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
+  recall -.-> facts
+  initial -.-> facts
+  privacy -.-> facts
+  changes -.-> history
+  recall -.-> history
+  changes -.-> store["libs/event-store<br/>saved decisions"]
+  recall -.-> store
+  access -.-> store
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Are current rights confirmed?"} -->|Yes| yesPath["Let the request continue"]
+  decision -->|No| noPath["Stop the request"]
+```
+
+- Ownership, membership and grants are checked for each operation, and knowing a group name
+  or keeping an old link gives no access.
+- A fact and the conversation it came from are checked separately, so a member may read the
+  fact while its source link stays hidden.
+- Search finds exact matches only, and semantic Recall, which would search by meaning, is
+  unavailable.
+- A change needs current rights and the expected saved revision, and an interrupted command
+  can recover its original receipt.
+- Clean-up is recorded as complete only after the old keys and search entries are gone.
+
+<details>
+<summary>Technical details</summary>
 
 [Web](../../apps/web/src/app/features/memory/README.md) shows the current
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
@@ -36,25 +86,7 @@ runs the [cleanup job](cleanup/README.md)
 after a correction or deletion. It checks that the old keys and search entries
 are gone before recording completion.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope access"]
-  server -.-> tools["libs/memory/tools<br/>signed requests"]
-  server -.-> history["libs/memory/history<br/>facts and sources"]
-  server -.-> changes["libs/memory/changes<br/>fact changes"]
-  server -.-> initial["libs/memory/initial-delivery<br/>first private input"]
-  server -.-> recall["libs/memory/recall<br/>later Recall pages"]
-  server -.-> privacy["libs/memory/turn-privacy<br/>withdrawal and report checks"]
-  changes -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
-  recall -.-> facts
-  initial -.-> facts
-  privacy -.-> facts
-  changes -.-> history
-  recall -.-> history
-  changes -.-> store["libs/event-store<br/>saved decisions"]
-  recall -.-> store
-  access -.-> store
-```
+</details>
 
 ## What it is responsible for
 

@@ -1,13 +1,53 @@
 # Secrets
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Secrets
+
+**Connecting a provider or personal account**
+
+Person connects an account → **Store the private copy** → Approved work uses the connection
+
 ## What this is
 
-Secrets keeps private keys available to the operations that need them.
-An administrator can connect a model provider and a member can link a
-personal tool account. Other people can see that a connection changed
-without seeing the key in the event history.
+An administrator may connect a model provider, and a member may link a personal tool account
+by supplying a key or by signing in through OAuth. The private details behind each
+connection must be available later without being shown to colleagues. Secrets stores them
+privately and keeps them out of the saved history of connection changes.
 
 ## Where it fits
+
+The server saves personal tool settings, and only Agent Gateway uses the personal key on
+approved outgoing tool requests. The server and Models both use this library, but neither
+adds a personal key to those requests. Background workers handle key preparation and
+cleanup.
+
+```mermaid
+flowchart LR
+  callers["Server and Models"] -.-> secrets["libs/secrets/main<br/>private credential storage"]
+  ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
+  ops -.->|sign service identities| certificates["Service certificates"]
+  ops -.->|handle a join| onboarding["Onboarding keys"]
+  onboarding -->|check current membership| people["People"]
+  onboarding -->|prepare an onboarding key| files
+  callers -.->|provider keys| storage["libs/secrets/files"]
+  secrets -.->|grants and journal| storage
+  storage -->|publish once| files["Private files<br/>local storage"]
+  secrets -->|verify the stored copy| stages["Connection stages"]
+  secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
+```
+
+### Business logic
+
+- A repeated save to the same provider key reference leaves the first complete key intact.
+- When a save loses its reply, the caller checks the recorded outcome before deleting
+  anything, because the key may already be in use.
+- Disconnecting a tool starts cleanup after access is revoked, and recovery details remain
+  if removal cannot be confirmed.
+- Onboarding keys are prepared for current members only when the operator has enabled that
+  worker.
+- Callers can check a reply for an accidental copy of private text and withhold it.
+
+<details>
+<summary>Technical details</summary>
 
 [Secrets](../../docs/architecture/areas.md#secrets) provides storage inside
 the processes that handle connections. The [provider routes](../../apps/server/src/providers/routes.ts)
@@ -25,20 +65,7 @@ Provider keys and encrypted personal ChatGPT grants live in private files. Each 
 its own Kubernetes Secret. A local journal records how to find that copy.
 The business history in NATS JetStream identifies which version is active.
 
-```mermaid
-flowchart LR
-  callers["Server and Models"] -.-> secrets["libs/secrets/main<br/>private credential storage"]
-  ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
-  ops -.->|sign service identities| certificates["Service certificates"]
-  ops -.->|handle a join| onboarding["Onboarding keys"]
-  onboarding -->|check current membership| people["People"]
-  onboarding -->|prepare an onboarding key| files
-  callers -.->|provider keys| storage["libs/secrets/files"]
-  secrets -.->|grants and journal| storage
-  storage -->|publish once| files["Private files<br/>local storage"]
-  secrets -->|verify the stored copy| stages["Connection stages"]
-  secrets -->|manages credential versions| cluster["Kubernetes<br/>connection Secrets"]
-```
+</details>
 
 ## What it is responsible for
 

@@ -1,6 +1,13 @@
 # Choosing a setup page
 
-Check the next screen Web can safely open after sign-in.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about assistants](../../README.md) › [Personal setup pages and routes](../README.md) › Choosing a setup page
+
+**Completing personal setup**
+
+Receive a page name → **Check it is allowed** → Accept or refuse it
+
+After sign-in, a member should only be sent to a setup screen that Web knows. These examples
+check that known pages are accepted and that missing choices or other addresses are refused.
 
 ## What it is responsible for
 
@@ -17,6 +24,12 @@ workspace, plus local and external addresses that must be refused.
 The examples use [the entry check](../src/entry.ts) in memory.
 The [Server survey tests](../../../../../apps/server/test/survey/README.md)
 exercise the HTTP routes and sign-in redirect.
+
+### Business logic
+
+- The known pages are survey, persona, welcome and workspace.
+- A reply may include extra fields that Web does not yet use.
+- A failed example may mean that a valid page is refused or an unknown address is accepted.
 
 ## How to run or test it
 

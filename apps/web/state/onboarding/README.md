@@ -1,8 +1,14 @@
 # Welcome state
 
-Each [welcome screen](../../src/app/features/agents/welcome/README.md) creates
-one store for each visit. It keeps drafts in browser memory and uses Angular
-signals to tell the form when a reply or an edit changes what to show.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Web](../../README.md) › [Website state](../README.md) › Welcome state
+
+**Tracking welcome progress**
+
+Find next setup page → **Keep draft and save** → Show confirmed progress
+
+Members should be able to continue welcome without losing their place or saving the same
+answer twice. This browser code holds their unfinished drafts and checks their saved
+progress with the server. It clears private drafts if they lose access.
 
 ## What it is responsible for
 
@@ -43,6 +49,30 @@ and [command helpers](requests/README.md).
 
 ## How it connects
 
+Each welcome screen starts this code when it opens and shows the progress confirmed by the
+server.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the save result unclear?"} -->|Yes| yesPath["Check saved progress"]
+  decision -->|No| noPath["Show server result"]
+```
+
+- The browser holds drafts in memory, while the server decides access and saves each change.
+- If a save result is unclear, the browser checks saved progress before sending the change
+  again.
+- After a member accepts an invitation, the browser waits for their membership to take
+  effect.
+
+<details>
+<summary>Technical details</summary>
+
+Each [welcome screen](../../src/app/features/agents/welcome/README.md) creates
+one store for each visit. It keeps drafts in browser memory and uses Angular
+signals to tell the form when a reply or an edit changes what to show.
+
 Each screen gives the progress reader its own check.
 [Progress](../../../../libs/protocol/agents/progress/README.md) restores the survey
 answers and the next step. Review and welcome chat keep only the step numbers.
@@ -69,6 +99,8 @@ access, the store still clears private answers. Retrying a failed group
 lookup only reads the groups again.
 
 See [website state](../README.md) for the boundary between stores and screens.
+
+</details>
 
 ### Entry after sign-in
 

@@ -1,6 +1,14 @@
 # Saving welcome answers
 
-Send one change and check the reply before showing a saved result.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Welcome state](../README.md) › Saving welcome answers
+
+**Sending setup changes**
+
+Choose server route → **Send change once** → Check server reply
+
+When a member saves a setup step, the website should show success only after the server
+confirms it. These helpers send each change once and check the reply. If the reply is
+missing or damaged, they treat the result as uncertain.
 
 ## What it is responsible for
 
@@ -25,6 +33,18 @@ with the actions for starting and answering a welcome.
 [Protocol validator](../../../../../libs/protocol/agents/README.md).
 They keep the command id and check it with Server if confirmation is lost.
 The reader keeps private answers out of error reports.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the reply valid?"} -->|Yes| yesPath["Return checked result"]
+  decision -->|No| noPath["Mark result uncertain"]
+```
+
+- An uncertain change may already be saved, so the browser checks with the server before
+  sending it again.
+- Error reports leave out private answers.
 
 ## How to run or test it
 

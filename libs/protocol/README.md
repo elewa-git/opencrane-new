@@ -1,13 +1,57 @@
 # Protocol
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Protocol
+
+**Opening your account page**
+
+Member opens Account → **Check the reply's meaning** → Page shows the details
+
 ## What this is
+
+When someone opens their account page, an empty group list could mean they have no groups or
+that the list is still updating. Protocol gives the website and the server one shared set of
+rules for telling these apart. The same approach covers messages about chats, tools, models
+and other parts of the product.
+
+## Where it fits
+
+The server checks its account reply before sending it, and the website checks what arrived
+before showing it.
+
+```mermaid
+flowchart LR
+  web["apps/web<br/>browser app"] <-->|exchanges requests and replies| server["apps/server<br/>back end"]
+  web -.-> protocol["libs/protocol<br/>public message checks"]
+  server -.-> protocol
+  models["libs/models<br/>model access and spending"] -.-> protocol
+  views["libs/projections<br/>read tables"] -.-> protocol
+  protocol -.-> events["libs/events<br/>shared field checks"]
+  protocol -.-> agents["protocol/agents<br/>pages, progress and replies"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the reply pass checks?"} -->|Yes| yesPath["Show the account details"]
+  decision -->|No| noPath["Report that loading failed"]
+```
+
+- A confirmed empty group list means the member currently has no groups, while a missing
+  value means the list is still catching up.
+- Other account details can still appear while the groups are updating.
+- An account reply with an unknown role or an unexpected private field is rejected, and the
+  website reports that loading failed.
+- Checking a message's contents grants no access, so the server checks permission separately
+  before sharing private information.
+
+<details>
+<summary>Technical details</summary>
 
 Protocol defines the messages shared by OpenCrane clients and services.
 When someone opens Account, for example, the website needs to tell the
 difference between having no groups and waiting for the group list to update.
 The same rules on both sides give each reply a clear meaning.
-
-## Where it fits
 
 [Gateway refusals](gateway/README.md) distinguish a denied request from an upstream error.
 
@@ -85,16 +129,7 @@ The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the
 separate records kept in the event log and supplies common checks for IDs.
 
-```mermaid
-flowchart LR
-  web["apps/web<br/>browser app"] <-->|exchanges requests and replies| server["apps/server<br/>back end"]
-  web -.-> protocol["libs/protocol<br/>public message checks"]
-  server -.-> protocol
-  models["libs/models<br/>model access and spending"] -.-> protocol
-  views["libs/projections<br/>read tables"] -.-> protocol
-  protocol -.-> events["libs/events<br/>shared field checks"]
-  protocol -.-> agents["protocol/agents<br/>pages, progress and replies"]
-```
+</details>
 
 ## What it is responsible for
 

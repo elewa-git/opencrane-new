@@ -1,10 +1,14 @@
 # Welcome survey, persona review and chat
 
-At `/welcome/survey`, people choose a name, describe their work and say how
-they want their assistant to write and which tasks it could help with.
-The next page shows a private persona, the description of how their assistant
-should work. They can review the exact text before approving it or return to
-the survey. The final step introduces the workspace.
+[OpenCrane](../../../../../../../README.md) › [Applications](../../../../../../README.md) › [Web](../../../../../README.md) › [Website startup and styles](../../../../README.md) › [Website pages](../../../README.md) › [Website features](../../README.md) › [Setting up a personal assistant](../README.md) › Welcome survey, persona review and chat
+
+**Setting up a personal assistant**
+
+Complete welcome survey → **Approve draft instructions** → Finish welcome
+
+New members use these screens to explain how they want their assistant to work. They answer
+a short survey, review the assistant's draft instructions and finish the welcome step. They
+can return to unfinished steps or skip setup to browse the workspace.
 
 ## What it is responsible for
 
@@ -48,6 +52,9 @@ and [welcome chat](chat/README.md) follow the same saved setup.
 
 ## How it connects
 
+After sign-in, the website opens the first unfinished step. Members can reopen a completed
+welcome from Recent or Archived.
+
 [Entry checks](../../../../../state/onboarding/README.md#entry-after-sign-in) determine which screen to open.
 [The website](../../../navigation/app-page.component.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
@@ -73,6 +80,32 @@ flowchart LR
   welcomeStore --> progress
   welcomeStore --> server
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Assistant assigned when welcome began?"} -->|Yes| yesPath["Ask the welcome question"]
+  decision -->|No| noPath["Offer Continue to workspace"]
+```
+
+- Only the member can approve their assistant's draft instructions.
+- The assistant assignment recorded when welcome began decides whether the member gets a
+  welcome question.
+- A member who skips setup must complete it before sending a personal chat message.
+- If a member loses access, the screens clear their private drafts.
+- Replacing an older version on the review screen is not yet supported.
+
+<details>
+<summary>Technical details</summary>
+
+At `/welcome/survey`, people choose a name, describe their work and say how
+they want their assistant to write and which tasks it could help with.
+The next page shows a private persona, the description of how their assistant
+should work. They can review the exact text before approving it or return to
+the survey. The final step introduces the workspace.
+
+</details>
 
 ### How setup resumes
 

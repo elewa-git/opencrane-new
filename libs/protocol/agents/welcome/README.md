@@ -1,11 +1,15 @@
 # Welcome chat messages
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about assistants](../README.md) › Welcome chat messages
+
+**Completing the welcome chat**
+
+Open the welcome question → **Save the answer** → Confirm completion
+
 ## What this is
 
-Check the saved welcome question and the result of a reply or archive choice.
-A member who leaves the page while an answer is being saved needs to know
-whether to continue or wait. The saved welcome also identifies which script
-the member saw.
+A member may close the browser before their welcome answer is fully processed. These
+messages let Web tell whether to ask the question, wait or open the workspace.
 
 ## Where it fits
 
@@ -29,6 +33,33 @@ flowchart LR
   replies -.-> ids
   agents -.->|identify a blocked start| required["Welcome refusal"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is the saved answer confirmed as complete?"} -->|Yes| yesPath["Enter the workspace"]
+  decision -->|No| noPath["Wait and check the original command again"]
+```
+
+- Saving an answer does not by itself complete the welcome.
+- Ops can confirm a saved answer later, even after the browser has closed.
+- While an answer is waiting, Web can check the original command again without sending the
+  answer twice.
+- If the question has no saved answer, the member can still reply.
+- A blocked start returns a refusal that sends the member back to their unfinished welcome.
+- A receipt must name the expected operation before Web compares the command ID.
+- A survey summary does not reveal the member's private answers.
+
+<details>
+<summary>Technical details</summary>
+
+Check the saved welcome question and the result of a reply or archive choice.
+A member who leaves the page while an answer is being saved needs to know
+whether to continue or wait. The saved welcome also identifies which script
+the member saw.
+
+</details>
 
 ## What it is responsible for
 

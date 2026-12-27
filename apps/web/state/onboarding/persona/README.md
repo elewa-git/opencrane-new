@@ -1,6 +1,14 @@
 # Reviewing an assistant persona
 
-Keep the member’s own edits beside the revision being reviewed.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Welcome state](../README.md) › Reviewing an assistant persona
+
+**Reviewing draft instructions in browser**
+
+Load current instructions → **Edit, approve or restart** → Show server result
+
+Members need to see the current version of their assistant's instructions before approving
+it. This browser code loads that version and holds any unsaved edits. If a newer version is
+saved elsewhere, the member's own edits stay beside it.
 
 ## What it is responsible for
 
@@ -23,6 +31,15 @@ explain invalid text.
 [The review page](../../../src/app/features/agents/welcome/persona/README.md)
 handles focus. [Progress](../progress/README.md) supplies the current
 revision. [Requests](../requests/README.md) sends changes to Server.
+
+### Business logic
+
+- The member can approve only after their saved answers and current instructions have
+  loaded.
+- The server decides whether to accept an edit, approval or restart.
+- If the result is unclear, the browser checks whether the change was saved before sending
+  another.
+- Restarting the survey needs a separate confirmation.
 
 ## How to run or test it
 

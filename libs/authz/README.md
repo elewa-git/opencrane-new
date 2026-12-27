@@ -1,13 +1,52 @@
 # Authz
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Authz
+
+**Checking permission to use something**
+
+Identify the caller → **Check their current access** → Return the access decision
+
 ## What this is
 
-Authz checks whether a person or assistant may use a resource.
-For example, a member who could read a conversation yesterday might have
-been removed from it today. A request needs an answer that reflects the
-latest saved change, even while background work is catching up.
+Access can change from one day to the next. Someone who read a conversation yesterday may
+have been removed from it this morning. This check answers whether a person or assistant may
+use something now, even while background updates are catching up.
 
 ## Where it fits
+
+Server and Models ask for a decision before they act, while Ops applies saved access changes
+to the permission service.
+
+```mermaid
+flowchart LR
+  approver["Approver"] -.-> settings["OpenFGA settings"]
+  server["apps/server<br/>protected requests"] -.-> authz["Permission checks, tool access and updates"]
+  models["libs/models<br/>model and tool access"] -.-> authz
+  ops["apps/ops<br/>background workers"] -.-> authz
+  authz -.-> events["libs/event-store<br/>saved changes"]
+  authz -.-> jobs["libs/handlers<br/>update jobs"]
+  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is current access confirmed?"} -->|Yes| yesPath["Let the request continue"]
+  decision -->|No| noPath["Stop the request"]
+```
+
+- A protected request goes ahead only after a current access check, and it cannot proceed
+  when the permission service is unavailable.
+- Each applied change leaves a receipt, so a repeated delivery can recognise work that has
+  already been done.
+- A delayed job cannot restore access that a later change removed.
+- The records that granted access are checked again just before a save, and a changed record
+  stops the pending write.
+- Operators can rebuild the permissions from the event log.
+
+<details>
+<summary>Technical details</summary>
 
 Authz implements the [Permission domain](../../docs/architecture/areas.md#permission).
 [Auth](../auth/README.md) identifies the caller. [People](../people/README.md)
@@ -23,16 +62,7 @@ to [OpenFGA](../../GLOSSARY.md#openfga-permissions-service), the permission serv
 Each applied change has a receipt that identifies the event. Operators can
 rebuild those permissions from the event log.
 
-```mermaid
-flowchart LR
-  approver["Approver"] -.-> settings["OpenFGA settings"]
-  server["apps/server<br/>protected requests"] -.-> authz["Permission checks, tool access and updates"]
-  models["libs/models<br/>model and tool access"] -.-> authz
-  ops["apps/ops<br/>background workers"] -.-> authz
-  authz -.-> events["libs/event-store<br/>saved changes"]
-  authz -.-> jobs["libs/handlers<br/>update jobs"]
-  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
-```
+</details>
 
 ## What it is responsible for
 

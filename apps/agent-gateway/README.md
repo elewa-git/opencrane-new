@@ -1,23 +1,21 @@
 # Agent Gateway
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Agent Gateway
+
+**Connecting assistants to approved services**
+
+Receive an assistant request → **Check that it is allowed** → Connect and return the result
+
 ## What this is
 
-Private connections for approved requests from assistant computers.
-For example, an assistant may have permission to visit one outside site.
-The gateway needs a port where it can hand that connection to the code that
-checks the permit and connects to the site.
+Assistants sometimes need a tool or an outside website to finish their work. Agent Gateway
+checks that each request is allowed before it leaves. When an approved call needs a saved
+key, the gateway adds the key itself instead of giving it to the assistant.
 
 ## Where it fits
 
-The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
-gateway, catalogue monitor and [relay startup](src/relay-listener.ts) to the
-[models process](../server/src/models-main.ts). This app recovers saved
-connection receipts before it can accept permits for new relay ports.
-After [Budget](../budget/README.md) starts the writer and the process starts
-Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
-process. The process stops both before Budget releases its lease.
-The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
-describes the remaining work to run the gateway in a separate Pod.
+Assistants send tool calls and private web connections through this gateway, while Server
+and the background workers send it checks and administrative updates.
 
 ```mermaid
 flowchart LR
@@ -34,9 +32,34 @@ flowchart LR
   gateway -->|Check the relay destination| isolation["Isolation"]
 ```
 
+### Business logic
+
+- A tool permit is used up when the first upload starts, even if that upload is interrupted.
+- Only the exact content approved for a tool call can reach that tool.
+- Before opening a web connection, the gateway has the permit and the destination checked.
+- If a site takes too long to prove its identity during a personal key check, the gateway
+  cancels before sending the key.
+
+<details>
+<summary>Technical details</summary>
+
+The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
+gateway, catalogue monitor and [relay startup](src/relay-listener.ts) to the
+[models process](../server/src/models-main.ts). This app recovers saved
+connection receipts before it can accept permits for new relay ports.
+After [Budget](../budget/README.md) starts the writer and the process starts
+Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
+process. The process stops both before Budget releases its lease.
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+describes the remaining work to run the gateway in a separate Pod.
+
+
+
 The [website permission tests](src/permissions/README.md) connect Admin API to a
 read-only Approver operation. Gateway checks the silo and the reply to that
 specific request. Only the test installation starts this separate HTTPS listener.
+
+</details>
 
 ## What it is responsible for
 

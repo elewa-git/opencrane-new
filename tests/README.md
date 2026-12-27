@@ -1,6 +1,15 @@
 # Shared tests
 
-Start here when several packages need to use the same example service or document.
+[OpenCrane](../README.md) › Tests
+
+**Checking changes to OpenCrane**
+
+Change shared code → **Test it against common examples** → Fix any disagreement found
+
+Several packages may need to test against the same example service or document. This folder
+keeps those shared examples in one place, along with checks that compare several libraries.
+A failure can mean that a package no longer handles a common example correctly, or that the
+event registry and the domain rules disagree.
 
 ## What it is responsible for
 
@@ -14,6 +23,9 @@ package live with the code they exercise.
 - [Event tests](events/README.md) checks how the registry uses domain rules.
 
 ## How it connects
+
+Developers run these event and fixture tests alongside the package tests, and the folder is
+left out of the Docker build.
 
 The root [Vitest configuration](../vitest.config.ts) runs event and fixture tests alongside
 package tests. The [Docker build context](../.dockerignore) excludes this folder.

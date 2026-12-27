@@ -1,13 +1,53 @@
 # Projections
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Projections
+
+**Keeping the member directory up to date**
+
+Invited person joins → **Update the directory table** → Colleagues find the new member
+
 ## What this is
 
-Projections turns saved changes into tables that people can browse and search.
-Opening the member directory should not require reading every invitation,
-role change and departure again. A projection keeps a current view of those
-changes and records how far it has read.
+Opening the member directory should be quick, even after years of invitations, role changes
+and departures. Projections reads those saved changes and keeps a current table that people
+can browse and search. It does the same for conversations, files, spending and other
+records.
 
 ## Where it fits
+
+Background workers keep the tables current, and the server checks a person's current access
+before returning private data from them.
+
+```mermaid
+flowchart LR
+  log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
+  ops -.->|run updates| main["Main projections"]
+  ops -.->|run profile index| profiles["Connection profiles"]
+  main -.->|check built-in tools| review["Memory installation review"]
+  main -->|tables and progress| db["PostgreSQL"]
+  profiles -->|identifiers and positions| db
+  db -->|read tables| server["Server and Models"]
+  db -->|page of identifiers| tools["Tool accounts"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Were the table and position saved together?"} -->|Yes| yesPath["Continue from the new position"]
+  decision -->|No| noPath["Keep the last confirmed position"]
+```
+
+- Table changes and the worker's position are saved together, so a failed update is
+  discarded and can start again from the last confirmed position.
+- A missing event stops progress, which prevents a change from being skipped silently.
+- A table can be behind the saved history, so callers receive the information needed to tell
+  whether it has caught up.
+- Operators can rebuild a table from the saved events without sending messages, changing
+  permissions or starting assistant work.
+
+<details>
+<summary>Technical details</summary>
 
 Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Its [main package](main/README.md) provides the table definitions, the worker
@@ -32,17 +72,7 @@ PostgreSQL. The log is the source of truth. Operators can rebuild the tables
 by reading those events again. [Server](../../apps/server/README.md) checks
 current access before returning private data from a table.
 
-```mermaid
-flowchart LR
-  log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
-  ops -.->|run updates| main["Main projections"]
-  ops -.->|run profile index| profiles["Connection profiles"]
-  main -.->|check built-in tools| review["Memory installation review"]
-  main -->|tables and progress| db["PostgreSQL"]
-  profiles -->|identifiers and positions| db
-  db -->|read tables| server["Server and Models"]
-  db -->|page of identifiers| tools["Tool accounts"]
-```
+</details>
 
 ## What it is responsible for
 

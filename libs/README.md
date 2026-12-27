@@ -1,7 +1,15 @@
 # Shared libraries
 
-These packages give the browser, server and background workers one set of rules for identities,
-saved changes and messages.
+[OpenCrane](../README.md) › Libraries
+
+**Finding the code behind a shared rule**
+
+Open the guide for the subject → **Find the package that owns the operation** → Import directly from that package
+
+The browser, server and background workers need to agree on matters such as who a person is
+and what they may see. This folder groups shared code by subject, such as files, people or
+budgets. If you are new here, start with the subject you want to change, and its guide will
+point you to the right package.
 
 ## What it is responsible for
 
@@ -41,6 +49,14 @@ library through the entry points declared by its package. Keep application start
 registration with the application.
 
 See the [OpenCrane guide](../README.md) for the wider context.
+
+### Business logic
+
+- The aim is to keep each decision in the library that owns its rules, but code is still
+  being moved and some rules may not have a single owner yet.
+- A change to a response starts with the message contract, then moves to the library that
+  decides which values it may return.
+- Application startup and web route registration stay with the application.
 
 ## How to run or test it
 

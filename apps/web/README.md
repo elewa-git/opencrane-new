@@ -1,20 +1,19 @@
 # apps/web
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Web
+
+**Using OpenCrane in a browser**
+
+Sign in to workspace → **Chat or adjust settings** → View live and saved updates
+
 ## What this is
 
-The website people use to chat with their assistant and manage an OpenCrane organisation.
-It runs in a browser and sends requests to the server.
-The company sign-in service checks passwords.
-The website shows saved results; the server decides permissions and spending limits.
+People need a simple way to work with their assistant and colleagues. This website lets them
+chat, share files and watch an assistant's computer, while owners and admins can also manage
+the organisation. It shows the saved state, and the server and gateway still enforce access
+and spending rules.
 
 ## Where it fits
-
-This package belongs to the browser app layer.
-[apps/server](../server/README.md) handles its requests, sign-in and live updates.
-[libs/protocol](../../libs/protocol/README.md) defines the messages they exchange.
-Its [identifier check](../../libs/protocol/record/ids/README.md) helps Web reject
-broken links and unusable references before sending a request.
-The browser uses the website's own address for server connections.
 
 ```mermaid
 flowchart LR
@@ -25,11 +24,34 @@ flowchart LR
   web -.-> protocol["libs/protocol<br/>shared messages"]
 ```
 
+### Business logic
+
+- If a member had an assigned assistant when welcome began, OpenCrane checks that the
+  assistant has a usable model before opening the welcome chat.
+- If that assistant has no usable model, owners and admins can set one up, while members can
+  check again later.
+- If the result of a save is unknown, the website checks what happened to the original
+  request.
+
+<details>
+<summary>Technical details</summary>
+
+This package belongs to the browser app layer.
+[apps/server](../server/README.md) handles its requests, sign-in and live updates.
+[libs/protocol](../../libs/protocol/README.md) defines the messages they exchange.
+Its [identifier check](../../libs/protocol/record/ids/README.md) helps Web reject
+broken links and unusable references before sending a request.
+The browser uses the website's own address for server connections.
+
+
+
 Before opening the welcome conversation, OpenCrane checks that the assistant has a model.
 Owners and admins can set one up and return to welcome. Members can check again
 or message a colleague while they wait.
 My tools groups Outlook under Microsoft 365 and lists each Odoo connection separately.
 Each result shows its own permissions. A missing app opens an editable request.
+
+</details>
 
 ## What it is responsible for
 

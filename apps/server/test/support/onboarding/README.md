@@ -1,6 +1,15 @@
 # Onboarding test fixtures
 
-Bring a signed-in member to the point where Server can open a personal chat.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Server](../../../README.md) › [Server request and recovery tests](../../README.md) › [Server test fixtures](../README.md) › Onboarding test fixtures
+
+**Preparing onboarding test states**
+
+Sign in test member → **Add survey or welcome records** → Run the server test
+
+Some server tests need a member who has signed in or already completed welcome. These shared
+helpers create that starting point, so each test can focus on the behaviour it checks. They
+can also act as two devices saving answers and show the page a member sees after a refused
+sign-in.
 
 ## What it is responsible for
 

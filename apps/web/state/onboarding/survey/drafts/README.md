@@ -1,6 +1,14 @@
 # Name, style and task drafts
 
-Keep editable answers in browser memory for one survey visit.
+[OpenCrane](../../../../../../README.md) › [Applications](../../../../../README.md) › [Web](../../../../README.md) › [Website state](../../../README.md) › [Welcome state](../../README.md) › [Survey progress and work](../README.md) › Name, style and task drafts
+
+**Holding survey drafts**
+
+Restore saved answers → **Edit current answer** → Pass draft for saving
+
+Members can edit their survey answers before saving them. This browser code keeps those
+drafts in memory for one visit. If a suggested name arrives after the member has started
+typing, their own text stays in place.
 
 ## What it is responsible for
 
@@ -23,6 +31,14 @@ refusal still clears private answers throughout the survey.
 These stores use [Protocol](../../../../../../libs/protocol/agents/survey/README.md)
 to recognise previous answers. The work and custom task fields share
 [the same text checks](../survey-work.ts).
+
+### Business logic
+
+- The member must confirm a writing style change before it clears saved tasks.
+- If the member leaves the work step before its group list arrives, the browser ignores that
+  list.
+- If the server reports that access has ended, the browser clears every private draft in the
+  survey.
 
 ## How to run or test it
 

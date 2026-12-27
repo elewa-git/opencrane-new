@@ -1,7 +1,14 @@
 # Joining and welcome tests
 
-Check that Ops honours the assistant choice saved when a member joins
-and can recover unfinished welcome work after a restart.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Joining and welcome tests
+
+**Setting up a new member**
+
+Save assistant choice → **Set up the member** → Recover unfinished welcome
+
+New members choose whether they want a personal assistant. These tests check that operations
+follows that choice and can finish welcome work after a restart. A failure could mean a
+duplicate assistant or a welcome answer that is never confirmed.
 
 ## What it is responsible for
 

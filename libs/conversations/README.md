@@ -1,13 +1,50 @@
 # Conversations
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Conversations
+
+**Chatting with an assistant**
+
+Send a message → **Check access before saving** → Select the history to share
+
 ## What this is
 
-Conversations decides what belongs in a chat and who may see it.
-A member can ask the same assistant a follow-up question in private or
-invite others into a shared discussion. The assistant needs the right
-history for each conversation.
+A member might ask an assistant something in private, then invite colleagues into a shared
+discussion. Each chat needs its own history and its own audience. This step decides who can
+see which messages and what the assistant receives.
 
 ## Where it fits
+
+Server uses these decisions to save messages, pass work to the assistant's computer and
+handle its replies.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>messages and replies"] -.-> chats["libs/conversations<br/>participation and history"]
+  chats -.-> store["libs/event-store<br/>saved chat changes"]
+  store -->|saves and reads messages| log["NATS JetStream<br/>event history"]
+  chats -->|looks up earlier joins| db["PostgreSQL<br/>conversation tables"]
+  chats -.-> models["libs/models<br/>memory access checks"]
+  chats -.-> people["libs/people<br/>initial joins and group membership"]
+  chats -.-> authz["libs/authz<br/>assistant permissions"]
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does a reused identifier have the same text?"} -->|Yes| yesPath["Look for the saved result"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- Someone who rejoins a group chat starts a new period of access, and the old membership
+  cannot reveal earlier messages.
+- Retrying the same message recovers the saved result, while reusing its identifier for
+  different text causes a conflict.
+- Stop waits for a write already in progress, then goes ahead of waiting reports in that
+  chat while other chats carry on.
+
+<details>
+<summary>Technical details</summary>
 
 [Conversations](../../docs/architecture/areas.md#conversations) runs inside
 the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/README.md)
@@ -30,16 +67,7 @@ For private sessions with a group assistant, [People](../people/README.md)
 checks group membership and [Authz](../authz/README.md) checks permission
 to use the assistant.
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>messages and replies"] -.-> chats["libs/conversations<br/>participation and history"]
-  chats -.-> store["libs/event-store<br/>saved chat changes"]
-  store -->|saves and reads messages| log["NATS JetStream<br/>event history"]
-  chats -->|looks up earlier joins| db["PostgreSQL<br/>conversation tables"]
-  chats -.-> models["libs/models<br/>memory access checks"]
-  chats -.-> people["libs/people<br/>initial joins and group membership"]
-  chats -.-> authz["libs/authz<br/>assistant permissions"]
-```
+</details>
 
 ## What it is responsible for
 

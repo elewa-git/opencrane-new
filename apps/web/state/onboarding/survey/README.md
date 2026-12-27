@@ -1,6 +1,14 @@
 # Survey progress and work
 
-Resume the first unfinished question without losing a local edit.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Welcome state](../README.md) › Survey progress and work
+
+**Managing survey progress**
+
+Load saved answers → **Edit current step** → Save or skip survey
+
+Members can leave the survey and return to their first unfinished question. This browser
+code keeps each saved answer until the server confirms a replacement. It also checks the
+member's groups again when they return to the work step.
 
 ## What it is responsible for
 
@@ -26,6 +34,22 @@ group list together while a member checks changes.
 forwards input. The [progress reader](../progress/README.md) supplies
 confirmed steps. [Requests](../requests/README.md) sends a save or skip
 to Server. A lost reply leads to a status check with the original id.
+
+### Business logic
+
+- If the server reports that access has ended, the browser clears private answers even if
+  the member has moved to another step.
+- If a reply is lost, the browser checks whether the original change was saved before
+  sending it again.
+- A member may skip the survey to browse the workspace, but must complete setup before
+  sending a personal chat message.
+
+<details>
+<summary>Technical details</summary>
+
+Resume the first unfinished question without losing a local edit.
+
+</details>
 
 ## How to run or test it
 

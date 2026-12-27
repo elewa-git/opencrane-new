@@ -1,13 +1,43 @@
 # Background workers
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Background workers
+
+**Running background work**
+
+Read a saved change → **Run the matching job** → Record the result
+
 ## What this is
 
-The background workers and operator tools that keep OpenCrane up to date.
-They copy saved changes into read tables, update permissions and manage assistant
-computers. Recovery tools rebuild data from the saved event log.
-The workers record their results as new events.
+When someone saves a change, other parts of OpenCrane need to catch up. Ops updates the
+information people see, applies permissions and manages assistant computers in the
+background. If that information is lost or out of date, operators can rebuild it from the
+saved event log.
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+  ops["apps/ops<br/>background workers"] -->|prepares the stream, reads events and saves jobs| data["NATS and PostgreSQL<br/>events, jobs and content"]
+  ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
+  ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
+  ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
+  ops -->|checks each file| scanner["Private ClamAV service"]
+  ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
+  ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
+```
+
+### Business logic
+
+- A new member's computer can stay awake for up to an hour after they join, but their first
+  chat message ends that extra time.
+- When a member leaves, Ops ends their group memberships and personal access, disables their
+  assistant and asks for its computer to pause.
+- If that computer is busy or permissions are still changing, the job for the leaving member
+  tries again.
+- Jobs that remove old credentials cannot read the key or token values.
+
+<details>
+<summary>Technical details</summary>
 
 This package belongs to the background workers layer.
 [apps/server](../server/README.md) saves changes as [events](../../GLOSSARY.md#event).
@@ -22,16 +52,7 @@ runs the Kubernetes commands for computers and stops a
 [Observability](../../libs/observability/sanitisation/README.md) checks failure details
 and removes private fields before the worker writes a log line.
 
-```mermaid
-flowchart LR
-  ops["apps/ops<br/>background workers"] -->|prepares the stream, reads events and saves jobs| data["NATS and PostgreSQL<br/>events, jobs and content"]
-  ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
-  ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
-  ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
-  ops -->|checks each file| scanner["Private ClamAV service"]
-  ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
-  ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
-```
+</details>
 
 ## What it is responsible for
 

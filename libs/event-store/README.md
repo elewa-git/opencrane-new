@@ -1,13 +1,21 @@
 # Event Store
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Event Store
+
+**Saving a change reliably**
+
+Caller checks permission → **Try to save in order** → Report the outcome
+
 ## What this is
 
-Event Store keeps the history of changes for one OpenCrane installation.
-A member who loses the connection just after sending a message needs to know
-whether it was saved. The answer comes from the event log, even if the chat
-list has yet to catch up.
+A connection can drop just after someone sends a message, leaving them unsure whether it was
+saved. This step keeps an ordered history that can be checked for the answer. That history
+can confirm a saved message even when the chat list has yet to catch up.
 
 ## Where it fits
+
+Server and Ops save and read changes here, and workers use the ordered records to rebuild
+the tables people browse.
 
 Event Store belongs to the [Record domain](../../docs/architecture/areas.md#record).
 The [main package](main/README.md) connects the calling process to NATS JetStream,
@@ -30,6 +38,24 @@ flowchart LR
   store -.-> events["libs/events<br/>record checks"]
   store -->|saves and reads changes| nats["NATS JetStream<br/>event log"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the history match the checked position?"} -->|Yes| yesPath["Try to save the change"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- A change is saved only if the history still matches the position the caller checked, and
+  otherwise the caller gets a conflict and reloads the facts.
+- A write can succeed, conflict, be refused or remain uncertain, and an uncertain result
+  must never be assumed to have failed.
+- Repeating a command with its original identifier can recover the earlier result after a
+  lost reply.
+- A restarted worker resumes after its last confirmed position while members continue
+  sending messages.
+- The caller remains responsible for deciding whether the person may make the change.
 
 ## What it is responsible for
 

@@ -1,9 +1,43 @@
 # OpenCrane 2
 
+**Working with an AI assistant at your company**
+
+Sign in through the company → **Send a request to an assigned assistant** → See the reply if the checks pass
+
 ## What this is
 
-OpenCrane gives every employee a personal AI assistant with its own safe computer,
-kept under company control. The assistant can read files, browse, run code and use
+Staff often want AI help with everyday work, such as reading a PDF or looking up an order.
+With OpenCrane, a member can ask an assistant assigned to them, which may be personal or
+shared with a group. Companies need access controls because an assistant can read private
+files, act through tools and spend money. Each customer has a private installation, called a
+silo, which keeps its data apart from other customers' data.
+
+## Where it fits
+
+This repository holds all of OpenCrane's code: the website, the server, the background
+workers, the recipe for each assistant's computer, and the code they share. On the
+[dev stack](GLOSSARY.md#dev-stack), most services run directly on the developer's
+machine or in Docker [containers](GLOSSARY.md#container-and-pod). The assistant computers run in
+[Kubernetes](GLOSSARY.md#kubernetes), a system that runs and looks after containers.
+The [planned cluster design](docs/architecture/target.md) describes the intended
+customer installation.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Have recorded charges reached the limit?"} -->|Yes| yesPath["Pause new paid calls"]
+  decision -->|No| noPath["Continue to the other checks"]
+```
+
+- A member can join without a personal assistant, and different members can share a group
+  assistant.
+
+<details>
+<summary>Technical details</summary>
+
+OpenCrane lets a company give its members personal or shared AI assistants, each with a
+separate computer and kept under company control. The assistant can read files, browse, run code and use
 approved tools. The company chooses the [models](GLOSSARY.md#model-and-model-provider),
 [tool rules](GLOSSARY.md#tool-rule-allow-ask-block), approvals and [budgets](GLOSSARY.md#budget).
 Each customer's private installation is called a [silo](GLOSSARY.md#silo).
@@ -16,15 +50,7 @@ when it is needed. A personal assistant has one computer across its chats. A
 [shared group assistant](GLOSSARY.md#shared-assistant-group-assistant) also has one
 computer, shared by the members who use it.
 
-## Where it fits
-
-This repository holds all of OpenCrane's code: the website, the server, the background
-workers, the recipe for each assistant's computer, and the code they share. On the
-[dev stack](GLOSSARY.md#dev-stack), most services run directly on the developer's
-machine or in Docker [containers](GLOSSARY.md#container-and-pod). The assistant computers run in
-[Kubernetes](GLOSSARY.md#kubernetes), a system that runs and looks after containers.
-The [planned cluster design](docs/architecture/target.md) describes the intended
-customer installation.
+</details>
 
 ### Layers and folders
 
@@ -41,7 +67,11 @@ MCP, a shared standard for describing and calling tools.
 | Layer | Folder | What it does |
 | --- | --- | --- |
 | Browser app | [apps/web](apps/web/README.md) | Sign in, chat, watch the assistant's screen and manage organisation settings. |
-| Back end | [apps/server](apps/server/README.md) | Check access, record changes and send work to computers. It also runs the [models process](GLOSSARY.md#models-process), a separate program that checks AI spending and starts [agentgateway](GLOSSARY.md#agentgateway-ai-gateway), the AI gateway. |
+| Back end | [apps/server](apps/server/README.md) | Check access, record changes and send work to computers. It also sends signed budget and settings commands to Agent Gateway. |
+| Administration | [apps/admin-api](apps/admin-api/README.md) | Lets owners and administrators review and change permissions for models, tools and websites. Its own listener can serve these settings while Server is offline. The live web app still uses Server. |
+| AI and tool gateway | [apps/agent-gateway](apps/agent-gateway/README.md) | Receive AI and tool calls from assistants, ask for permission and forward approved calls. It keeps tool keys away from assistants and works with [agentgateway](GLOSSARY.md#agentgateway-ai-gateway), the AI gateway. |
+| Permission checks | [apps/approver](apps/approver/README.md) | Decide whether a call may go ahead. It checks the saved connection details and never receives the key. |
+| Spending control | [apps/budget](apps/budget/README.md) | Record charges and enforce spending limits through a single writer. That writer still shares the private [models process](GLOSSARY.md#models-process) with everyday permission checks. |
 | Tool test fixture | [tests/fixtures/demo-mcp](tests/fixtures/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
 | Background workers | [apps/ops](apps/ops/README.md) | Keep the read tables and permissions up to date, start and pause computers, and rebuild data from the event log. |
 | Assistant computers | [apps/computer](apps/computer/README.md) | Build each assistant's isolated computer, where [Codex](GLOSSARY.md#codex), the AI agent, does the work. |
@@ -77,14 +107,21 @@ flowchart LR
   web["apps/web<br/>website"] -->|requests| server["apps/server<br/>web-facing server"]
   server -->|sign-in and access| access["Zitadel + OpenFGA<br/>sign-in and permissions"]
   server -->|stores and reads| data["NATS, PostgreSQL, MinIO + ClamAV<br/>events, tables and files"]
-  server -->|sends chat turns| computer["apps/computer<br/>assistant computers"]
-  server -->|budget changes and child task starts| models["apps/server models process<br/>AI and tool decisions"]
-  models -->|reads tables and records budget events| data
-  models -->|checks permissions through OpenFGA| access
-  models -->|starts| gateway["agentgateway<br/>checks and forwards AI and tool calls"]
-  computer -->|AI, tools and web requests| gateway
-  gateway -->|asks permission| models
+  server -->|sends chat turns| computer["apps/computer<br/>agents on computers"]
+  server -->|signed admin and settings commands| gateway["Agent Gateway<br/>checks and forwards calls"]
+  computer -->|AI and MCP calls, supervised HTTPS web requests| gateway
+  gateway -->|approved AI calls| models["AI providers<br/>models"]
+  gateway -->|approved tool calls| tools["MCP servers<br/>reviewed tools"]
+  subgraph privateProcess["Shared private process today"]
+    approver["Approver<br/>permission checks"]
+    budget["Budget<br/>single spending writer"]
+  end
+  approver -.->|permission decisions| gateway
+  approver -->|checks spending| budget
+  approver -->|checks permissions| access
+  budget -->|records budget events| data
   workers["apps/ops<br/>background workers"] -->|reads and saves data| data
+  workers -->|send saved event references| budget
   workers -->|updates permissions| access
   workers -->|starts and pauses computers| computer
 ```
@@ -97,11 +134,12 @@ pause computers as needed.
 OpenFGA answers permission questions. [Zitadel](GLOSSARY.md#zitadel-sign-in-service)
 handles company sign-in.
 MinIO stores files, and ClamAV scans them for viruses.
-agentgateway checks every AI model call and every call to reviewed,
-[published](GLOSSARY.md#publication) MCP tools before forwarding them. For MCP
-calls, it sends the dispatch back through the models process, which forwards the
-call to the selected tool server. The current chat connection offers reviewed
-tools that need no account credentials, on personal assistants. Local shell and
+Agents send every AI model call and every call to reviewed,
+[published](GLOSSARY.md#publication) MCP tools through Agent Gateway. The gateway asks for
+permission before it forwards a call to the AI provider or the selected tool server.
+Members can also be offered approved tools that need account credentials, when the tool is
+available, the member has permission and a suitable connection is set up. The gateway adds
+the credential to the approved call, so the agent never receives it. Local shell and
 file tools run inside the computer. The supervised `opencrane-web` shell command
 fetches HTTPS through the gateway, which checks the organisation’s optional domain
 list. Other shell commands still cannot open network sockets. Tests can use a
@@ -129,9 +167,10 @@ Owners and admins manage members, groups, invitations and ownership in People & 
 In My tools, the Odoo shortcut shows matching entries in the organisation’s catalogue.
 If there are no matches, members can request an integration. An admin must review and
 publish a separate MCP server and grant access before members can use its tools.
-People can see, save and forget their own [memory facts](GLOSSARY.md#memory-fact)
-in chat when private memory storage is configured. The server also implements personal
-memory recall for assistants, but memory is still disabled in ordinary assistant turns.
+People can see, save and forget their own [memory facts](GLOSSARY.md#memory-fact) in
+chat when the private installation is configured for Memory. With Memory switched on, a
+member can also use the Recall, Remember, Correct and Forget tools in their own personal
+assistant chat. Groups can own facts too, with current membership and grants checked.
 
 Live viewing still fails sometimes when the system is busy. Three things still need
 work: starting every tool server reliably, letting a person take control of the
@@ -143,7 +182,7 @@ Read the [changelog](CHANGELOG.md) for current limits.
 Not built yet:
 
 - A customer installer using [Helm](GLOSSARY.md#helm); the local package is an installation trial.
-- Memory during assistant turns, including team chats, until private work is proven isolated; correcting facts through the assistant also remains planned.
+- Using the Recall, Remember, Correct and Forget tools from a shared team chat.
 - Using a person’s own Odoo permissions when their assistant calls a tool.
 - Completing scheduled assistant work and handing a conversation to another assistant. Parts exist, but the full product journeys still need to be connected and proven.
 
@@ -157,18 +196,19 @@ Not built yet:
    Background work wakes the assistant's computer if it is asleep. The server then passes
    the message to the [bridge](GLOSSARY.md#bridge), the small program on the computer
    that hands work to Codex and reports progress.
-3. The assistant calls an AI model. The call goes through agentgateway, which asks the
-   [models process](GLOSSARY.md#models-process) in `apps/server` to check access
-   and whether recorded spending has reached a limit. The gateway reports usage
-   after the reply. Calls to reviewed MCP tools also pass through the gateway, which checks
-   the tool's [rule](GLOSSARY.md#tool-rule-allow-ask-block): Allow, Ask or Block.
+3. The assistant calls an AI model from its computer through Agent Gateway. The gateway
+   asks Approver whether the call is allowed. The Budget writer in the private
+   [models process](GLOSSARY.md#models-process) checks whether recorded spending has
+   reached a limit. The gateway reports usage after the reply. Calls to reviewed MCP tools
+   take the same route. Each tool has a [rule](GLOSSARY.md#tool-rule-allow-ask-block) of
+   Allow, Ask or Block, which is checked before the call is forwarded.
 4. If the tool's rule is Ask, the action waits in the chat until the person approves
    it. The assistant then tries again. The approval works once, and only for exactly
    the action the person approved.
 5. The person reads the reply as it arrives. The bridge sends progress to the server,
    which saves it as events and streams it to the website. Workers update the read
-   tables. The models process charges the real cost, using what the gateway reports
-   each call used.
+   tables. The Budget writer charges the real cost of each model call, using what the    gateway
+reports the call used. Approver gives permission but does not record charges.
 
 ### Use a file or watch the screen
 

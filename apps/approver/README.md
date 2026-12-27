@@ -1,23 +1,18 @@
 # Approver
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Approver
+
+**Checking what assistants may use**
+
+Receive a gateway request → **Check current access** → Approve or refuse the request
+
 ## What this is
 
-Private permission checks for Agent Gateway. Approver checks whether an agent
-may do the requested work for a member. Before Gateway sends a personal key,
-Approver checks that the member still has access to the saved connection.
+An assistant should only use tools and accounts that its member is still allowed to use.
+Approver checks this before Agent Gateway makes a tool call or sends a personal key. The key
+itself stays with the gateway.
 
 ## Where it fits
-
-The [current launcher](../../infra/dev-stack/private-services.ts) checks ordinary
-tool permits in the same process as the budget writer. [Models](../../libs/models/main/README.md)
-checks permissions and spending. The [budget leader](../server/src/models-main.ts)
-supplies the writer and starts the gateway after the listener is ready.
-
-The [personal approval process](src/personal-main.ts) has a
-[private Service](../../infra/package/chart/templates/approver.yaml) in the package.
-[Authz](../../libs/authz/settings/README.md) checks which permission store to use.
-The service needs read access to the event log and that store. It holds no budget
-lease and accepts only personal connection references. Compose keeps this check local.
 
 ```mermaid
 flowchart LR
@@ -34,6 +29,32 @@ flowchart LR
   personal -->|Check access| rights["OpenFGA"]
 ```
 
+### Business logic
+
+- For an ordinary tool call, the chosen account must still belong to the member and be
+  available to that assistant.
+- A personal check uses a reference to the saved connection and never contains the key.
+- If the connection or the member's access changes during a personal check, the check is
+  cancelled even if the earlier setting is restored.
+- The packaged process for personal checks runs separately, while ordinary tool checks start
+  alongside the budget writer.
+
+<details>
+<summary>Technical details</summary>
+
+The [current launcher](../../infra/dev-stack/private-services.ts) checks ordinary
+tool permits in the same process as the budget writer. [Models](../../libs/models/main/README.md)
+checks permissions and spending. The [budget leader](../server/src/models-main.ts)
+supplies the writer and starts the gateway after the listener is ready.
+
+The [personal approval process](src/personal-main.ts) has a
+[private Service](../../infra/package/chart/templates/approver.yaml) in the package.
+[Authz](../../libs/authz/settings/README.md) checks which permission store to use.
+The service needs read access to the event log and that store. It holds no budget
+lease and accepts only personal connection references. Compose keeps this check local.
+
+
+
 Server sends [signed commands](../agent-gateway/src/commands/README.md)
 to Agent Gateway. Approver rejects those paths. Ops sends saved event references
 to Budget and Agent Gateway. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
@@ -49,6 +70,8 @@ listing. No address, cursor or credential is required.
 permission of an administrator. Only tests connect this operation to Gateway.
 The [test listener](src/permissions/website-listener.ts) accepts only Gateway
 and cannot save a website policy.
+
+</details>
 
 ## What it is responsible for
 

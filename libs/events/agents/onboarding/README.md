@@ -1,12 +1,22 @@
 # Personal onboarding records
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Events](../../README.md) › [Agent event checks](../README.md) › Personal onboarding records
+
+**Checking saved setup records**
+
+Receive setup record → **Check contents and owner** → Return checked record
+
 ## What this is
 
-Check the private survey, persona and welcome records saved for each member.
-A member can approve a particular version of the assistant instructions,
-called a persona, before using it in a turn.
+Members can return to setup later, so their saved answers must still be readable and
+correct. This package gives services one shared set of checks for survey answers, assistant
+instructions and welcome records. It does not open screens or grant access.
 
 ## Where it fits
+
+Personal onboarding uses these checks before saving an answer, and the event registry uses
+them when a service reads it back. Data that does not match the shared format fails the
+check.
 
 [Personal onboarding](../../../agents/personal/onboarding/README.md) handles
 commands. [Survey requests](../../../protocol/agents/survey/README.md) use the same
@@ -21,6 +31,15 @@ flowchart LR
   checks -.-> text["Memory text"]
   checks -.-> ids["Conversation identifiers"]
 ```
+
+### Business logic
+
+- The browser form and saved records use the same survey choices and step numbers.
+- A member must approve a specific version of the instructions before their assistant uses
+  it.
+- Each record must belong to the right member and come from that member or the worker that
+  confirms the final answer.
+- The package can check whether encrypted data has changed without being able to read it.
 
 ## What it is responsible for
 

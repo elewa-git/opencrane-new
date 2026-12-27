@@ -1,13 +1,21 @@
 # Personal setup pages and routes
 
+[OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Protocol](../../README.md) › [Messages about assistants](../README.md) › Personal setup pages and routes
+
+**Checking setup page names**
+
+Receive page name → **Compare with shared list** → Return checked name
+
 ## What this is
 
-Name setup pages and share the HTTP paths for personal onboarding.
-A member who signs in or accepts an invitation should reach the next
-unfinished step. Server returns a page name. Web checks it before choosing
-a local address.
+After signing in or accepting an invitation, a member should reach their next unfinished
+setup step. This package gives the website and server the same names for those steps. It
+checks a page name but does not open the page or grant access.
 
 ## Where it fits
+
+The server returns a page name, and the website checks it here before choosing a local
+screen.
 
 This package belongs to [assistant messages](../README.md).
 [Personal onboarding](../../../agents/personal/onboarding/welcome/README.md)
@@ -26,6 +34,19 @@ flowchart LR
   personal -.-> entry
   progress["Progress<br/>saved survey"] -.-> entry
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Recognised setup page name?"} -->|Yes| yesPath["Accept page name"]
+  decision -->|No| noPath["Reject page name"]
+```
+
+- A web address is not accepted in place of a page name.
+- The website and server use the same request addresses for the survey, instructions and
+  welcome steps.
+- The website and server share four names for the state of a saved welcome conversation.
 
 ## What it is responsible for
 

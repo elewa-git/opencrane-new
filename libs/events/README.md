@@ -1,13 +1,51 @@
 # Events
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Events
+
+**Recording what happened**
+
+Member posts a message → **Check the record's fields** → Return the format result
+
 ## What this is
 
-Events gives every part of OpenCrane the same meaning for a saved change.
-When someone sends a message, the record identifies the conversation, the
-author and what they sent. The server that saves it and the worker that later
-rebuilds the chat list must agree on all three.
+Several parts of OpenCrane read the same saved change, sometimes long after it happened.
+When someone posts a message, they must all agree on the conversation, the author and the
+words. These shared definitions give every record one meaning.
 
 ## Where it fits
+
+Event Store checks records against these definitions before saving them, and background
+workers use the same definitions to rebuild tables and find follow-up jobs.
+
+```mermaid
+flowchart LR
+  server["apps/server<br/>member requests"] -.-> events["libs/events<br/>record definitions"]
+  store["libs/event-store<br/>ordered writes and reads"] -.-> events
+  store -->|saves checked changes| nats["NATS JetStream<br/>event log"]
+  ops["apps/ops<br/>background workers"] -.-> views["libs/projections<br/>read tables"]
+  ops -.-> jobs["libs/handlers<br/>background jobs"]
+  views -.-> events
+  jobs -.-> events
+```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the record match its definition?"} -->|Yes| yesPath["Accept the record's format"]
+  decision -->|No| noPath["Reject the record"]
+```
+
+- Each kind of change has set fields and belongs to a particular ordered history.
+- Unknown types and records whose fields disagree with the definition are rejected,
+  including a message carrying an extra copy of its text under an unknown field.
+- Earlier formats remain readable, so a worker can rebuild the chat list without sending old
+  messages again.
+- A valid record says nothing about permission, because each business area decides when a
+  change is allowed.
+
+<details>
+<summary>Technical details</summary>
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 [Agent events](agents/README.md) cover [assistant grants and settings](agents/main/README.md)
@@ -73,16 +111,7 @@ saves it in NATS JetStream.
 tables. [Handlers](../handlers/README.md) looks up which background jobs should
 run after a change. Both run inside [Ops](../../apps/ops/src/worker.ts).
 
-```mermaid
-flowchart LR
-  server["apps/server<br/>member requests"] -.-> events["libs/events<br/>record definitions"]
-  store["libs/event-store<br/>ordered writes and reads"] -.-> events
-  store -->|saves checked changes| nats["NATS JetStream<br/>event log"]
-  ops["apps/ops<br/>background workers"] -.-> views["libs/projections<br/>read tables"]
-  ops -.-> jobs["libs/handlers<br/>background jobs"]
-  views -.-> events
-  jobs -.-> events
-```
+</details>
 
 ## What it is responsible for
 

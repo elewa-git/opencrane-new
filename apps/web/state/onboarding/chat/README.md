@@ -1,6 +1,14 @@
 # The welcome conversation
 
-Restore a saved question and follow its answer until setup completes.
+[OpenCrane](../../../../../README.md) › [Applications](../../../../README.md) › [Web](../../../README.md) › [Website state](../../README.md) › [Welcome state](../README.md) › The welcome conversation
+
+**Following the welcome conversation**
+
+Load saved welcome → **Submit answer or continue** → Show confirmed completion
+
+Members can leave the welcome conversation and return to their saved question. This browser
+code holds their draft answer and checks whether setup is complete. It also shows whether a
+finished conversation has been archived or restored.
 
 ## What it is responsible for
 
@@ -24,6 +32,20 @@ available scripts and the changes a receipt can confirm.
 shows the result checked by [Protocol](../../../../../libs/protocol/agents/welcome/README.md). [Progress](../progress/README.md) supplies
 the survey generation before an answer. [Requests](../requests/README.md)
 sends changes to Server without repeating them after a lost reply.
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Assistant assigned when welcome began?"} -->|Yes| yesPath["Check model before chat"]
+  decision -->|No| noPath["Continue without model check"]
+```
+
+- The welcome question follows the assistant assignment recorded when welcome began.
+- The browser shows a saved answer as unfinished until the worker confirms it.
+- After an archive or restore, the browser waits for the conversation list to show the saved
+  choice.
+- The browser stops waiting for replies if access changes or the member leaves.
 
 ## How to run or test it
 

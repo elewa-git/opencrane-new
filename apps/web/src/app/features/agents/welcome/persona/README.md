@@ -1,6 +1,14 @@
 # The private persona review
 
-Show the description generated from the member’s saved answers.
+[OpenCrane](../../../../../../../../README.md) › [Applications](../../../../../../../README.md) › [Web](../../../../../../README.md) › [Website startup and styles](../../../../../README.md) › [Website pages](../../../../README.md) › [Website features](../../../README.md) › [Setting up a personal assistant](../../README.md) › [Welcome survey, persona review and chat](../README.md) › The private persona review
+
+**Reviewing assistant instructions**
+
+Finish welcome survey → **Review and approve text** → Continue to welcome chat
+
+Members use this screen to check how their assistant will be told to work. It shows the
+exact draft instructions, called a persona, created from their survey answers. They can
+approve the text, edit it or restart the survey.
 
 ## What it is responsible for
 
@@ -20,6 +28,12 @@ The [review store](../../../../../../state/onboarding/persona/README.md)
 loads revisions, holds unsaved edits and confirms changes.
 A member can return to [the survey](../survey/README.md) or continue
 to [welcome chat](../chat/README.md).
+
+### Business logic
+
+- Only the member can approve their assistant's draft instructions.
+- Editing and restarting use a separate dialog that keeps keyboard navigation inside until
+  it closes.
 
 ## How to run or test it
 

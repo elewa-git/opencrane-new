@@ -1,14 +1,21 @@
 # Budgets
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Budgets
+
+**Controlling spending on paid calls**
+
+Identify who pays → **Count charges already reported** → Check the money still available
+
 ## What this is
 
-Work out how much money a silo still has available.
-
-A silo can have an organisation limit and separate limits for paying groups
-and assistants. Before another paid call starts, the writer must allow for
-charges already reported for the same period.
+Paid model calls can overrun a limit if earlier charges are overlooked. This step works out
+how much money one OpenCrane installation, called a silo, still has available. The
+organisation can have its own limit, with separate limits for paying groups and assistants.
 
 ## Where it fits
+
+The budget writer uses the balance before another paid call starts, and Server uses the same
+calculation for the spending pages and stop messages.
 
 [Budget](../../apps/budget/README.md) takes the writer lease for one silo.
 The [writer](../models/main/src/budgets/actor.ts) and the
@@ -36,6 +43,23 @@ flowchart LR
   replay -.-> events["Budget events"]
   replay -.-> pricing["Model pricing"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is enough money available?"} -->|Yes| yesPath["Continue the reservation checks"]
+  decision -->|No| noPath["Hold back the call"]
+```
+
+- Charges already reported for the same period count before another paid call can start.
+- A reservation ties each call to its payer and the price in force at the time.
+- If the writer restarts before usage arrives, replaying the saved records restores the
+  reservation and keeps the right payer.
+- Delegated work must still fit the original allowance, and a spending stop identifies the
+  affected calls and unfinished turns.
+- When the event log does not reply, a recovery check finds out whether the change was
+  saved.
 
 ## What it is responsible for
 

@@ -1,19 +1,18 @@
 # Budget
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Budget
+
+**Keeping an accurate spending record**
+
+Become the only active writer → **Rebuild totals from saved events** → Accept work and record spending
+
 ## What this is
 
-Keep one active budget writer for each silo. When a gateway starts, it
-needs to know how much money earlier calls have already used. Budget waits
-for the writer to rebuild those totals before the gateway can accept work.
+OpenCrane needs to know what earlier calls have cost before assistants can spend more.
+Budget puts one writer in charge of the spending record. That writer rebuilds the totals
+from saved events before the gateway can accept work.
 
 ## Where it fits
-
-The [private launcher](../../infra/dev-stack/private-services.ts) supplies
-this application to the [models process](../server/src/models-main.ts).
-Budget uses the process's PostgreSQL connection pool to hold a lease, an
-exclusive right to run this silo's writer. [Models](../../libs/models/main/src/budgets/README.md)
-rebuilds spending from events in NATS JetStream. The current installation
-runs these apps together while they share the same writer.
 
 ```mermaid
 flowchart LR
@@ -27,6 +26,31 @@ flowchart LR
   budget -->|supplies the writer and usage check| process
 ```
 
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Were the spending totals rebuilt?"} -->|Yes| yesPath["Let the private services start"]
+  decision -->|No| noPath["Keep the private services closed"]
+```
+
+- Each silo has only one active budget writer at a time.
+- The writer works out each charge from saved records, so a caller cannot choose the amount.
+- If the writer loses its original database connection, it must stop and the next writer
+  must rebuild the totals before taking over.
+
+<details>
+<summary>Technical details</summary>
+
+The [private launcher](../../infra/dev-stack/private-services.ts) supplies
+this application to the [models process](../server/src/models-main.ts).
+Budget uses the process's PostgreSQL connection pool to hold a lease, an
+exclusive right to run this silo's writer. [Models](../../libs/models/main/src/budgets/README.md)
+rebuilds spending from events in NATS JetStream. The current installation
+runs these apps together while they share the same writer.
+
+
+
 The [private listener](src/settlement.ts) accepts references to saved events.
 Only the writer can determine a charge. A caller cannot supply an amount.
 In [isolated tests](test/settlement/README.md) the dispatcher and listener use
@@ -39,6 +63,8 @@ its writes to the budget stream for that silo. That process handles
 limit changes only. A separate test gives the listener a private Service
 name and checks that a Gateway for another installation cannot send it a
 change. Installed gateways still use their existing writer.
+
+</details>
 
 ## What it is responsible for
 

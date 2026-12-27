@@ -1,13 +1,21 @@
 # Tools and accounts
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Tools and accounts
+
+**Letting an assistant use another service**
+
+Administrator adds a service → **Review and publish its tools** → Check access before each use
+
 ## What this is
 
-Tools connects an assistant to actions offered by other services.
-An administrator reviews which actions to make available. A member may
-then need to connect a personal account before an assistant can use a
-particular action on their behalf.
+An assistant may need to act in another service on a member's behalf. Tools lets an
+administrator review what that service offers and choose which actions to make available. A
+member may also need to connect a personal account before a particular action can be used.
 
 ## Where it fits
+
+Chat uses these checks to decide which tools to offer in a turn, and the gateway uses the
+published list to prepare its settings.
 
 [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts)
 connects the organisation's catalogue to the tools available in each chat.
@@ -71,6 +79,24 @@ flowchart LR
   tools -.-> models["libs/models<br/>connections and permissions"]
   tools -->|locks profiles and gateway updates| db["PostgreSQL<br/>shared lock"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the member have current permission?"} -->|Yes| yesPath["Continue to account and gateway checks"]
+  decision -->|No| noPath["Tool stays unavailable"]
+```
+
+- A tool list is accepted only when the reply matches the request, and each definition is
+  checked before review.
+- Publishing a tool does not give anyone permission to use it, so the member's current
+  permission and any account the tool needs are still checked.
+- Agent Gateway makes its own checks before a tool call goes ahead.
+- A personal key is checked with the registered service before it is saved.
+- If one account cannot be renewed, that service is left out while other approved services
+  remain available.
+- A disconnected account stops being used, even when a renewal is already in progress.
 
 ## What it is responsible for
 

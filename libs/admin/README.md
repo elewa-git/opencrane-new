@@ -1,12 +1,21 @@
 # Administration
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Administration
+
+**Managing an organisation's settings**
+
+Member asks about a setting → **Confirm who is asking** → Check their current permission
+
 ## What this is
 
-Administration lets an organisation control access to models, tools and websites.
-A member signs in to review the current settings or request a change. Each operation
-checks the member's permission to manage those settings.
+An organisation needs a say in which models, tools and websites its assistants can use. A
+signed-in member can ask to review those settings or change them, if they have permission.
+An owner could check who has been granted a particular model, for example.
 
 ## Where it fits
+
+Server and the separate Admin API call these operations and return the settings, or a
+deliberately limited error, to the person who asked.
 
 [Server](../../apps/server/README.md) hosts the installed organisation settings routes.
 [Admin API](../../apps/admin-api/README.md) runs the same operations on a separate local port.
@@ -26,6 +35,23 @@ flowchart LR
   permissions -.-> people["libs/people<br/>membership and access"]
   permissions -.-> models["libs/models<br/>grant errors"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May this member manage the setting?"} -->|Yes| yesPath["Let the request continue"]
+  decision -->|No| noPath["Refuse with limited detail"]
+```
+
+- Every request must match a signed-in member of the right organisation and installation,
+  and the operation then checks that member's current permission.
+- A request to change web access must come from the configured site and pass the permission
+  check before the new list is recorded in the event log.
+- The task overview keeps one task per record, reports sources that are still catching up
+  and refuses to continue a page once the results have changed.
+- Viewing or changing a setting never calls a model or tool.
+- Saved rules are applied later, when an assistant makes a call.
 
 ## What it is responsible for
 

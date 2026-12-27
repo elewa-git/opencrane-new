@@ -1,7 +1,14 @@
 # OpenCrane applications
 
-Start here to find the program that handles a request, runs an assistant or
-keeps an installation up to date.
+[OpenCrane](../README.md) › Applications
+
+**Handling a request to an assistant**
+
+Send an assistant request from the website → **Check access on the server** → Run permitted work on the assistant computer
+
+A message to an assistant passes through several programs before an answer comes back. This
+folder holds those programs, including the website, the server and the assistant's computer.
+Use it to find the one that handles the part you want to change.
 
 ## What it is responsible for
 
@@ -24,6 +31,9 @@ world. Put a rule that several programs must apply in its owning
 
 ## How it connects
 
+When an assistant needs a model or a tool, Agent Gateway handles that call after the
+required checks.
+
 The website sends requests to the server. The server checks access before
 handing work to an assistant computer. Operations workers handle jobs that
 continue after the request ends.
@@ -32,6 +42,10 @@ Developers test connections against a separate
 [demo tool server](../tests/fixtures/demo-mcp/README.md) to avoid contacting a supplier.
 
 See the [project guide](../README.md) for the wider system.
+
+### Business logic
+
+- A message from one person to another does not need an assistant computer.
 
 ## How to run or test it
 

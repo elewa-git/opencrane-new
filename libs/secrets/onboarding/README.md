@@ -1,11 +1,16 @@
 # Onboarding keys
 
+[OpenCrane](../../../README.md) › [Libraries](../../README.md) › [Secrets](../README.md) › Onboarding keys
+
+**Joining an organisation**
+
+Receive the join event → **Check current membership** → Prepare or keep the key
+
 ## What this is
 
-Prepare a member’s onboarding key when they join the organisation.
-The survey and welcome steps use this key to protect saved answers, even
-when the member has no personal assistant.
-The key stays in the installation’s private directory.
+Members need their survey and welcome answers kept private, even when they have no personal
+assistant. This handler prepares a local key for those answers when a member joins, if the
+operator has set up a personal key directory.
 
 ## Where it fits
 
@@ -25,6 +30,25 @@ flowchart LR
   people -->|Read member history| log
   handler -->|Prepare once| store["Private onboarding key directory"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Still a current member?"} -->|Yes| yesPath["Prepare or keep key"]
+  decision -->|No| noPath["Skip key preparation"]
+```
+
+- The first owner of a new organisation gets a key in the same way as any other member.
+- Ops checks current membership when it handles a join event, before it prepares a key.
+- The key stays in the installation's private directory and never enters the event history.
+- A repeated join event leaves an existing key in place.
+- Replaying a join does not give a former member access again.
+- A replay can replace a missing key for a current member, but it cannot recover earlier
+  answers.
+- The packaged installation leaves this worker off, so the server prepares the key when the
+  first answer is saved.
+- The server refuses to replace a missing key once a saved answer depends on it.
 
 ## What it is responsible for
 

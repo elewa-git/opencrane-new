@@ -1,6 +1,13 @@
 # Welcome chat examples
 
-Show what a returning member can resume or archive.
+[OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Protocol](../../../README.md) › [Messages about assistants](../../README.md) › [Welcome chat messages](../README.md) › Welcome chat examples
+
+**Completing the welcome chat**
+
+Read a fixed reply → **Check its saved state** → Compare the expected result
+
+A returning member needs to see whether their answer is waiting or their chat has been
+archived. These examples check that Web can tell the two results apart.
 
 ## What it is responsible for
 
@@ -16,6 +23,11 @@ approval and the result of an archive choice.
 
 The tests exercise [the public messages](../src/README.md) using fixed replies.
 They need neither a running Server nor a worker to finish an answer.
+
+### Business logic
+
+- Earlier records stay readable when they omit the generation.
+- A failed example may mean that a reply is misread or an earlier record is refused.
 
 ## How to run or test it
 

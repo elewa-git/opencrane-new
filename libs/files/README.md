@@ -1,13 +1,21 @@
 # Files
 
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Files
+
+**Sharing a document in a chat**
+
+Member chooses a file → **Inspect its contents** → Scan the same contents
+
 ## What this is
 
-Files helps a member share a document with an assistant in a chat.
-A familiar filename alone cannot tell the server what a file contains.
-The server needs to recognise its contents and obtain a virus scan before
-making the attachment available.
+A filename cannot prove what a document contains. When a member shares a drawing with an
+assistant, its contents must be recognised and scanned for viruses first. The file stays out
+of the chat until those checks pass and the member's access has been checked again.
 
 ## Where it fits
+
+Server uses these checks to accept or refuse each upload, and recovery tools use the same
+storage connection for backups.
 
 The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
 a file. These packages help the server and the recovery tools handle its contents.
@@ -39,6 +47,23 @@ flowchart LR
   server -.->|checks access and saves the result| submission["Submission"]
   submission -->|records the upload result| history["NATS JetStream<br/>conversation history"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Do the inspection and scan pass?"} -->|Yes| yesPath["Check access again before attaching"]
+  decision -->|No| noPath["Keep the file out of the chat"]
+```
+
+- The member must have access to the chat, and that access is checked again when the upload
+  outcome is recorded.
+- The contents must agree with the filename, so a drawing renamed as plain text is refused
+  with a reason and stays out of the conversation.
+- A clean scan counts only when it covers the same bytes and uses an approved virus list.
+- If the upload reply is lost, a matching retry returns the original result without adding a
+  second attachment.
+- Backups must include the stored files, because the event history cannot recreate them.
 
 ## What it is responsible for
 
