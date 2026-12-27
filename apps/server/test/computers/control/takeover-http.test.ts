@@ -858,3 +858,33 @@ async function unavailableOutcomeCheck() {
 }
 it('saves nothing when the outcome check inside the refusal append is unavailable',
   unavailableOutcomeCheck);
+
+/** Refuse a failed membership lookup even when the rejection resembles a recognised error. */
+async function keepsUnexpectedFailuresPrivate()
+{
+  await setup();
+  const before = await fixture.nats.store.head();
+  const membership = vi.spyOn(fixture.feed, 'memberId');
+  const lookalike = { name: 'RequesterOnly', message: 'private-identity-failure' };
+  const failures = [Symbol('private-symbol'), lookalike, null];
+  for (const cause of failures)
+  {
+    membership.mockRejectedValueOnce(cause);
+    const response = await post();
+    const status = expect(response.statusCode);
+    status.toBe(503);
+    const payload = expect(response.body);
+    payload.toBe('{"status":"unavailable"}');
+    const cache = expect(response.headers['cache-control']);
+    cache.toBe('no-store');
+  }
+  const lookups = expect(membership);
+  lookups.toHaveBeenCalledTimes(failures.length);
+  const after = expect(await fixture.nats.store.head());
+  after.toBe(before);
+  const attempts = expect(desktopCalls);
+  attempts.toBe(0);
+}
+
+it('keeps unexpected membership failures private without recording intent',
+  keepsUnexpectedFailuresPrivate);

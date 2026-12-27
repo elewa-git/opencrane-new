@@ -122,3 +122,26 @@ it.each(['chat read', 'desktop use', 'grant receipt'] as const)(
   'requires the OpenFGA %s independently for a team-only control grant',
   checksOneOpenFgaControlCondition, 30_000,
 );
+
+/** A current team grant cannot restore silo membership after a saved removal. */
+async function refusesRemovedMemberWithCurrentTeam()
+{
+  const fixture = await viewFixture(open);
+  try {
+    await createTeam(fixture, 'operators');
+    await giveDesktop(fixture, 'operators');
+    const auth = memberAuthorisation(fixture.binding);
+    const removal = { memberId: 'alice', removedBy: 'owner' };
+    await fixture.append('member-alice', 'member.removed', removal);
+    const applied = await auth.team('alice', 'operators');
+    const teamStillGranted = expect(applied.allowed);
+    teamStillGranted.toBe(true);
+    const denied = expect(access(fixture)).rejects;
+    await denied.toThrow(/^Active silo membership required$/u);
+  } finally {
+    await fixture.close();
+  }
+}
+
+it('refuses a removed member even when the desktop team grant is still applied',
+  refusesRemovedMemberWithCurrentTeam, 30_000);
