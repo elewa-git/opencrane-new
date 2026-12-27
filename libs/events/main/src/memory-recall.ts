@@ -1,9 +1,25 @@
 /** @file Define the built-in Memory tools for discovery, policy review and access checks. */
 import type { z } from 'zod';
-import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from './memory-server-id.ts';
-import { catalogueDigest } from '@opencrane/events-tools-revisions';
-import { losslessJson } from '@opencrane/events-json';
+
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { losslessJson } from '@opencrane/events-json';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+
+import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from './memory-server-id.ts';
+
+/** Identify the event stream where the installer saves the built-in policy. */
+export const memoryPolicySubject = `mcp-${memoryPolicyServerId}`;
+
+/** Identify the system principal that may resume a partially installed policy. */
+export const memoryPolicyPrincipalId = 'personal-memory-policy';
+
+/** Attribute registration, review and publication to the installer until an admin intervenes. */
+export const memoryPolicyInstaller = 'installation';
+
+/** A discovery result for either version of the Memory catalogue lasts five minutes. */
+const memoryCatalogueLifetimeMs = 300_000;
 
 /** Describe the read-only tool that the Memory server advertises on discovery. */
 export const memoryRecallTool = {
@@ -19,7 +35,8 @@ export const memoryServerInfo = { name: 'OpenCrane memory', version: '1' };
 export const memoryPolicyLocator = 'http://server:3000/mcp/memory/server';
 
 /** Give both catalogues the same digest and review details for reading facts. */
-function recallDeclaration() {
+function recallDeclaration()
+{
   const definition = losslessJson(JSON.stringify(memoryRecallTool));
   const tool = { name: memoryRecallTool.name, revision: definition.digest,
     definition: definition.canonical, reviewed: false, costCents: 0,
@@ -29,19 +46,23 @@ function recallDeclaration() {
 }
 
 /** Describe the read-only catalogue advertised by the Memory server. */
-export function memoryRecallCatalogue() {
+export function memoryRecallCatalogue()
+{
   const tools = [recallDeclaration()];
   const checkedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
+  const expiresAt = new Date(Date.parse(checkedAt) + memoryCatalogueLifetimeMs).toISOString();
   return { serverId: memoryPolicyServerId, connectionId: memoryPolicyConnectionId,
-    accountMode: 'none' as const,
+    accountMode: ToolAccountMode.None,
     toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
 }
 
 /** Recognise the built-in Memory policy written during installation. */
-export function isMemoryPolicyInstallation(event: EventEnvelope): boolean {
-  return event.subject === 'mcp-memory' && event.source === 'opencrane-installation' &&
-    event.principal?.kind === 'system' && event.principal.id === 'personal-memory-policy';
+export function isMemoryPolicyInstallation(event: EventEnvelope): boolean
+{
+  return event.subject === memoryPolicySubject
+    && event.source === EventSource.Installation
+    && event.principal?.kind === PrincipalKind.System
+    && event.principal.id === memoryPolicyPrincipalId;
 }
 
 const identifier = { type: 'string' as const, pattern: '^[A-Za-z0-9_-]{1,200}$' };
@@ -114,19 +135,22 @@ export const forgetTool = {
 export const personalMemoryTools = [memoryRecallTool, rememberTool, correctTool, forgetTool];
 
 /** Describe the tools available for an assistant's personal Memory policy. */
-export function personalMemoryCatalogue() {
+export function personalMemoryCatalogue()
+{
   const tools = personalMemoryTools.map(personalToolDeclaration);
   const checkedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
+  const expiresAt = new Date(Date.parse(checkedAt) + memoryCatalogueLifetimeMs).toISOString();
   return { serverId: memoryPolicyServerId, connectionId: memoryPolicyConnectionId,
-    accountMode: 'none' as const,
+    accountMode: ToolAccountMode.None,
     serverInfo: memoryServerInfo,
     toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
 }
 
 /** Keep Recall's read permission separate from the permission to change facts. */
-function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
-  if (tool.name === memoryRecallTool.name) {
+function personalToolDeclaration(tool: typeof personalMemoryTools[number])
+{
+  if (tool.name === memoryRecallTool.name)
+  {
     return recallDeclaration();
   }
   const definition = losslessJson(JSON.stringify(tool));

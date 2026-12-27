@@ -5,6 +5,7 @@
 The lifecycle worker writes `EventSource.Lifecycle` with `PrincipalKind.System`
 and `computerLifecyclePrincipal`. The welcome command and its completion worker
 both check these fields before trusting a personal assistant assignment.
+The Memory installer uses `EventSource.Installation` with a system principal.
 The Memory cleanup worker records `EventSource.Worker` as the event source
 and the system principal id. Keep the worker identity distinct from Ops.
 

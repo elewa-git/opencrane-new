@@ -5,6 +5,8 @@ import { id, requestReferenceSchema } from '@opencrane/events-fields';
 
 /** Distinguish commands, background confirmations and permission decisions during replay. */
 export const EventSource = {
+  /** Identify policy events written when a silo installs its built-in tools. */
+  Installation: 'opencrane-installation',
   /** Record a member's command after Server has checked the session and access. */
   Server: 'opencrane-server',
   /** Confirm a saved answer from the welcome worker. */
