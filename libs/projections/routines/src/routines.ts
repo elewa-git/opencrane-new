@@ -1,3 +1,4 @@
+/** @file Keep the routine and occurrence tables in step with saved events. */
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutine, type RoutineState } from '@opencrane/events-routines-state';
 import { routineRecordIdentitySchema, routineMissedSchema } from '@opencrane/events-routines-records';
@@ -6,6 +7,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import type { Projection } from '@opencrane/projections/runner';
 
+/** Describe a saved run with its admission, stop request and first finish. */
 type Occurrence = {
   due: NonNullable<RoutineState['activeRun']>;
   activation: RoutineState['activation'];
@@ -14,6 +16,7 @@ type Occurrence = {
   terminalReference: { eventId: string; position: number } | null;
 };
 
+/** Create the tables and add any index missing from an older installation. */
 async function create(db: Query): Promise<void> {
   await db.query(`CREATE TABLE IF NOT EXISTS routines (
     silo TEXT NOT NULL, routine_id TEXT NOT NULL, state JSONB NOT NULL,
@@ -34,10 +37,12 @@ async function create(db: Query): Promise<void> {
   await db.query(`CREATE INDEX IF NOT EXISTS routine_occurrences_position
     ON routine_occurrences (silo, routine_id, position)`);
 }
+/** Remove both tables before a rebuild. */
 async function drop(db: Query): Promise<void> {
   await db.query('DROP TABLE IF EXISTS routine_occurrences, routines');
 }
 
+/** Apply one routine event unless its position was already saved. */
 async function apply(db: Query, input: EventEnvelope, position: number): Promise<void> {
   if (!input.type.startsWith('routine.')) return;
   const parsed = parseEventByType(input);
@@ -66,6 +71,7 @@ async function apply(db: Query, input: EventEnvelope, position: number): Promise
   await saveState(db, next, event, position);
 }
 
+/** Find the run, skipped date or missed range that an event names. */
 function occurrenceIdentifier(event: EventEnvelope): string | undefined {
   if (event.type === 'routine.occurrences_missed') {
     const range = routineMissedSchema.parse(event.data);
@@ -76,6 +82,7 @@ function occurrenceIdentifier(event: EventEnvelope): string | undefined {
   if (typeof value === 'string') return value;
   return undefined;
 }
+/** Update a known occurrence or refuse a conflicting record. */
 async function applyExistingOccurrence(db: Query, event: EventEnvelope,
   state: RoutineState | undefined, routineId: string, occurrenceId: string, position: number) {
   const existing = await db.query<{ kind: string; data: Occurrence }>(
@@ -93,6 +100,7 @@ async function applyExistingOccurrence(db: Query, event: EventEnvelope,
   }
   return true;
 }
+/** Save a new run, skipped date or missed range. */
 async function saveNewOccurrence(db: Query, event: EventEnvelope, state: RoutineState,
   occurrenceId: string | undefined, position: number): Promise<void> {
   if (event.type === 'routine.due' && state.activeRun) {
@@ -109,6 +117,7 @@ async function saveNewOccurrence(db: Query, event: EventEnvelope, state: Routine
   }
 }
 
+/** Match a later record to the original run and update that run. */
 async function updateRun(db: Query, state: RoutineState, saved: Occurrence,
   event: EventEnvelope, position: number): Promise<boolean> {
   if (event.type === 'routine.due') {
@@ -148,12 +157,14 @@ async function updateRun(db: Query, state: RoutineState, saved: Occurrence,
   return true;
 }
 
+/** Insert an occurrence once. */
 async function insertOccurrence(db: Query, event: EventEnvelope, routineId: string,
   occurrenceId: string, kind: string, data: unknown, position: number): Promise<void> {
   await db.query(`INSERT INTO routine_occurrences VALUES ($1,$2,$3,$4,$5,$6,$7)
     ON CONFLICT DO NOTHING`,
   [event.silo, routineId, occurrenceId, kind, JSON.stringify(data), event.id, position]);
 }
+/** Save the rebuilt routine and keep its original event position. */
 async function saveState(db: Query, state: RoutineState,
   event: EventEnvelope, position: number): Promise<void> {
   await db.query(`INSERT INTO routines
@@ -163,6 +174,7 @@ async function saveState(db: Query, state: RoutineState,
   [state.silo, state.routineId, JSON.stringify(state), event.id, position]);
 }
 
+/** Register the routine tables with the projection runner. */
 export const routines: Projection = { name: 'routines', create, drop, apply };
 
 /** Read references in original event order so later additions follow the saved cursor. */

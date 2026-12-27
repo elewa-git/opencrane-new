@@ -1,3 +1,4 @@
+/** @file Match a company credential release to an existing routine run and its approval. */
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
@@ -20,12 +21,15 @@ import { connectionServer } from '@opencrane/tools-credentials-registration/serv
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
+/** Describe the approval request saved for a routine call. */
 type Ask = z.infer<typeof toolApprovalRequestedDataSchema>;
 
+/** Stop the release without exposing account details. */
 function refuse(): never {
   throw new Error('Release unavailable');
 }
 
+/** Compare the run's owner, assistant, payer and account with the release. */
 function matchesDefinition(run: NonNullable<RoutineState['activeRun']>, release: Release) {
   const definition = run.definition;
   return definition.ownerId === release.ownerId &&
@@ -39,6 +43,7 @@ function matchesDefinition(run: NonNullable<RoutineState['activeRun']>, release:
     definition.companyAccountId === release.companyAccountId;
 }
 
+/** Require the open, admitted run that the release names. */
 function requireRun(state: RoutineState | undefined, release: Release) {
   const run = state?.activeRun;
   if (!state || state.status !== 'active' || state.stopRequested ||
@@ -52,24 +57,28 @@ function requireRun(state: RoutineState | undefined, release: Release) {
   return run;
 }
 
+/** Check that Models saved the approval request. */
 function requestRowMatches(row: StoredEvent | undefined) {
   return row?.event.type === 'tool.approval_requested' &&
     row.event.source === 'models' && row.event.principal?.kind === 'system' &&
     row.event.principal.id === 'models';
 }
 
+/** Check that the routine owner made the decision. */
 function decisionRowMatches(row: StoredEvent | undefined, ownerId: string) {
   return row?.event.type === 'approval.decided' &&
     row.event.source === 'opencrane-server' && row.event.principal?.kind === 'human' &&
     row.event.principal.id === ownerId;
 }
 
+/** Check that Models recorded the single use. */
 function useRowMatches(row: StoredEvent | undefined) {
   return row?.event.type === 'approval.used' &&
     row.event.source === 'models' && row.event.principal?.kind === 'system' &&
     row.event.principal.id === 'models';
 }
 
+/** Require one request, one decision and one use, in that order. */
 function requireAskRows(rows: StoredEvent[], release: Release) {
   const requested = rows[0];
   const decided = rows[1];
@@ -86,6 +95,7 @@ function requireAskRows(rows: StoredEvent[], release: Release) {
     request: request.data, decision: decision.data, use: use.data };
 }
 
+/** Compare the routine and account under review with the release. */
 function matchingRoutineBinding(saved: Ask, release: Release) {
   const expected = {
     routineId: release.routineId, occurrenceId: release.occurrenceId,
@@ -101,6 +111,7 @@ function matchingRoutineBinding(saved: Ask, release: Release) {
   return isDeepStrictEqual(saved.routine, expected);
 }
 
+/** Compare the people and conversation under review with the release. */
 function matchingAskIdentity(saved: Ask, release: Release) {
   return saved.approvalId === release.approvalId &&
     saved.requesterId === release.ownerId &&
@@ -108,6 +119,7 @@ function matchingAskIdentity(saved: Ask, release: Release) {
     saved.conversationId === release.conversationId && saved.turnId === release.turnId;
 }
 
+/** Compare the reviewed tool and arguments with the release. */
 function matchingAskTool(saved: Ask, release: Release) {
   return saved.serverId === release.serverId && saved.tool === release.toolName &&
     saved.connectionId === release.connectionId && saved.profile === release.profileId &&
@@ -117,6 +129,7 @@ function matchingAskTool(saved: Ask, release: Release) {
     saved.argumentsDigest === release.argumentsDigest && !saved.missingFields?.length;
 }
 
+/** Check that the approval was decided and used in time and is still current. */
 function askLifetimeCurrent(requested: StoredEvent, decided: StoredEvent,
   used: StoredEvent, saved: Ask, release: Release) {
   const expiresAt = Date.parse(saved.expiresAt);
@@ -145,6 +158,7 @@ export async function routineCompanyAskFacts(store: EventStore, silo: string,
   return { subject, position: used.sequence, expiresAt: Date.parse(request.expiresAt) };
 }
 
+/** Rebuild the open run and return a check that its history is unchanged. */
 async function activeRun(store: EventStore, silo: string, release: Release, deadline: number) {
   const subject = `routine-${release.routineId}`;
   const rows = await history(store, subject, silo, deadline);
@@ -155,6 +169,7 @@ async function activeRun(store: EventStore, silo: string, release: Release, dead
   }
   const run = requireRun(state, release);
   const position = rows.at(-1)?.sequence ?? 0;
+  /** Refuse if the routine has changed since its history was read. */
   async function executionCurrent() {
     // Check the saved run separately from the short access watch.
     const latest = await store.head(subject, performance.now() + 10_000);
@@ -165,6 +180,7 @@ async function activeRun(store: EventStore, silo: string, release: Release, dead
   return { executionCurrent, frozenScopes: run.definition.scopes };
 }
 
+/** Require the company account that the owner selected. */
 async function selectedChoice(store: EventStore, silo: string, release: Release,
   deadline: number) {
   const subject = `connection-selection-${release.ownerId}-${release.serverId}`;
@@ -181,6 +197,7 @@ async function selectedChoice(store: EventStore, silo: string, release: Release,
   return { choice, subject, sequence: selection.sequence };
 }
 
+/** Compare the verified company account and scopes with the release. */
 async function checkedCompany(store: EventStore, silo: string, release: Release,
   choice: Awaited<ReturnType<typeof selectedChoice>>['choice'],
   loadConfiguration: OAuthConfigurationLoader, readProfile: CompanyProfileReader) {
@@ -195,6 +212,7 @@ async function checkedCompany(store: EventStore, silo: string, release: Release,
   return facts;
 }
 
+/** Limit the tool to scopes accepted when the run began. */
 function requireRequestedToolScopes(toolName: string, toolScopes: Record<string, string[]>,
   verifiedScopes: string[], frozenScopes: string[]) {
   const requiredScopes = toolScopes[toolName];
@@ -209,10 +227,12 @@ function requireRequestedToolScopes(toolName: string, toolScopes: Record<string,
   }
 }
 
+/** Recognise a tool server registration. */
 function isRegistration(row: StoredEvent) {
   return row.event.type === 'mcp.server_registered';
 }
 
+/** Name the registered destination in the form shown for approval. */
 function currentDestination(serverRows: StoredEvent[]) {
   const registration = serverRows.findLast(isRegistration);
   const registered = z.object({ kind: z.enum(['hosted', 'remote']),
@@ -227,6 +247,7 @@ function currentDestination(serverRows: StoredEvent[]) {
   return destination;
 }
 
+/** Compare the saved company profile and its endpoint with the release. */
 function accountMatches(profile: ReturnType<typeof foldCompanyConnection>,
   server: ReturnType<typeof connectionServer>, release: Release) {
   const saved = profile.data;
@@ -237,8 +258,10 @@ function accountMatches(profile: ReturnType<typeof foldCompanyConnection>,
     saved.activation.endpointDigest === server.endpointDigest;
 }
 
+/** Check that the reviewed tool is published, allowed and unchanged. */
 function toolMatches(policy: ReturnType<typeof toolPolicyFromRows>,
   server: ReturnType<typeof connectionServer>, release: Release) {
+  /** Find the tool that the release names. */
   function matchesTool(tool: { name: string }) {
     return tool.name === release.toolName;
   }
@@ -249,6 +272,7 @@ function toolMatches(policy: ReturnType<typeof toolPolicyFromRows>,
     policy.catalogue?.schemaDigest === release.schemaDigest;
 }
 
+/** Refuse if the profile, tool or destination has changed. */
 async function requireCurrentProfileAndTool(store: EventStore, silo: string,
   release: Release, deadline: number) {
   const subject = `connection-company:${release.serverId}:${release.profileId}`;

@@ -1,3 +1,4 @@
+/** @file Work out when a routine falls due in its own time zone, including clock changes. */
 import { z } from 'zod';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -23,6 +24,7 @@ const previewFields = {
 const previewSchema = z.object(previewFields).strict();
 type OccurrenceInput = z.infer<typeof occurrenceSchema>;
 
+/** Identify the intended local slot and when to check it. */
 interface LocalOccurrence {
   occurrenceId: string;
   localDate: string;
@@ -31,6 +33,7 @@ interface LocalOccurrence {
   checkAt: string;
 }
 
+/** Describe a scheduled slot or one removed by a clock change. */
 type RoutineOccurrence = LocalOccurrence & (
   | { status: 'scheduled'; at: string; offsetMinutes: number; repeated: boolean }
   | { status: 'dst_skip'; at: null; offsetMinutes: null; repeated: false }
@@ -40,6 +43,7 @@ const minuteMilliseconds = 60_000;
 const hourMilliseconds = 60 * minuteMilliseconds;
 const dayMilliseconds = 24 * hourMilliseconds;
 
+/** Format instants in a named zone so its clock changes apply. */
 function zoneFormatter(zone: string): Intl.DateTimeFormat {
   // Refuse offset-only zones: a routine needs the named zone's clock-change rules.
   if (zone.startsWith('+') || zone.startsWith('-')) {
@@ -53,6 +57,7 @@ function zoneFormatter(zone: string): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat('en-GB', options);
 }
 
+/** Read one calendar field and refuse a formatter that leaves it out. */
 function datePart(fields: Record<string, string>, name: string): string {
   const value = fields[name];
   if (value === undefined) {
@@ -61,6 +66,7 @@ function datePart(fields: Record<string, string>, name: string): string {
   return value;
 }
 
+/** Express a local clock reading as a UTC number so readings can be compared. */
 function localTimestamp(formatter: Intl.DateTimeFormat, at: number): number {
   const parts = formatter.formatToParts(at);
   const fields: Record<string, string> = {};
@@ -79,6 +85,7 @@ function localTimestamp(formatter: Intl.DateTimeFormat, at: number): number {
   return Date.parse(`${date}T${time}.000Z`);
 }
 
+/** Collect the zone offsets in use around a local time. */
 function nearbyOffsets(formatter: Intl.DateTimeFormat, intended: number): Set<number> {
   const offsets = new Set<number>();
   // Include both sides of a clock change, even when an entire local day is missing.
@@ -94,6 +101,7 @@ function nearbyOffsets(formatter: Intl.DateTimeFormat, intended: number): Set<nu
   return offsets;
 }
 
+/** Find the instant at which the clocks jumped over a missing local time. */
 function gapBoundary(formatter: Intl.DateTimeFormat, intended: number,
   candidates: number[]): number {
   let earlier = Math.min(...candidates);
@@ -115,6 +123,7 @@ function gapBoundary(formatter: Intl.DateTimeFormat, intended: number,
   return later;
 }
 
+/** Give one intended local slot the same identity on every calculation. */
 function occurrenceId(input: OccurrenceInput): string {
   const identity = [input.silo, input.routineId, input.scheduleRevision,
     input.localDate, input.schedule.localTime, input.schedule.zone];
@@ -125,6 +134,7 @@ function occurrenceId(input: OccurrenceInput): string {
   return bytesToHex(digest);
 }
 
+/** Choose the first matching instant, or report that the local time was skipped. */
 function calculate(input: OccurrenceInput, formatter: Intl.DateTimeFormat): RoutineOccurrence {
   const intended = Date.parse(`${input.localDate}T${input.schedule.localTime}:00.000Z`);
   const offsets = nearbyOffsets(formatter, intended);
@@ -168,6 +178,7 @@ export function calculateRoutineOccurrence(input: unknown): RoutineOccurrence {
   return calculate(checked, formatter);
 }
 
+/** Check whether the schedule includes this calendar date. */
 function isScheduledDate(schedule: OccurrenceInput['schedule'], date: number): boolean {
   if (schedule.frequency === 'daily') {
     return true;

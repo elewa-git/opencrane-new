@@ -1,3 +1,4 @@
+/** @file Tell member and provider reviews whether a silo has any saved routines. */
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';

@@ -1,3 +1,4 @@
+/** @file Rebuild one routine and its open run from saved events. */
 import type { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -6,19 +7,30 @@ import * as schemas from '@opencrane/events-routines-records';
 type DefinitionRecord = z.infer<typeof schemas.routineDefinitionEventSchema>;
 type RunRecord = z.infer<typeof schemas.routineDueSchema>;
 type FinishedRecord = z.infer<typeof schemas.routineFinishedSchema>;
+/** Describe a routine as its saved events leave it. It never permits execution. */
 export interface RoutineState {
+  /** Identify the installation that owns the routine. */
   readonly silo: string;
+  /** Identify the routine whose stream was read. */
   readonly routineId: string;
+  /** Say whether the routine is active, paused, retired or awaiting migration. */
   readonly status: 'active' | 'paused' | 'retired' | 'legacy-needs-migration';
+  /** Keep the last complete definition, or null for a legacy routine. */
   readonly definition: DefinitionRecord | null;
+  /** Keep the run that has no recorded finish. */
   readonly activeRun: RunRecord | null;
+  /** Keep the first recorded finish of the latest run. */
   readonly lastRun: FinishedRecord | null;
+  /** Keep the admission recorded for the open run. */
   readonly activation: z.infer<typeof schemas.routineActivationSchema> | null;
+  /** Record that someone asked for the open run to stop. */
   readonly stopRequested: boolean;
+  /** List the accepted events so a repeat changes nothing. */
   readonly appliedEventIds: readonly string[];
-  // Keep saved facts separate from admission: no routine record grants execution permission.
+  /** Keep saved facts separate from admission. No routine record grants execution permission. */
   readonly executionAvailable: false;
 }
+/** Apply a complete definition without reviving a retired routine or changing its owner. */
 function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: boolean) {
   const definition = schemas.routineDefinitionEventSchema.parse(event.data);
   if (state.status === 'retired' ||
@@ -32,6 +44,7 @@ function saveDefinition(state: RoutineState, event: EventEnvelope, hasHistory: b
   }
   return { ...state, definition, status: definition.status };
 }
+/** Open a run only when it matches the active saved definition. */
 function saveRun(state: RoutineState, event: EventEnvelope): RoutineState {
   const run = schemas.routineDueSchema.parse(event.data);
   if (state.lastRun?.occurrenceId === run.occurrenceId) {
@@ -55,6 +68,7 @@ function saveRun(state: RoutineState, event: EventEnvelope): RoutineState {
   }
   return { ...state, activeRun: run, activation: null, stopRequested: false };
 }
+/** Close the open run and keep its first finish. */
 function finishRun(state: RoutineState, event: EventEnvelope): RoutineState {
   const finished = schemas.routineFinishedSchema.parse(event.data);
   if (state.lastRun?.occurrenceId === finished.occurrenceId) {
@@ -63,6 +77,7 @@ function finishRun(state: RoutineState, event: EventEnvelope): RoutineState {
   requireActiveRun(state, finished);
   return { ...state, activeRun: null, activation: null, lastRun: finished };
 }
+/** Apply a pause, resume or retirement to a defined routine. */
 function saveControl(state: RoutineState, event: EventEnvelope): RoutineState {
   if (!state.definition || state.status === 'retired') {
     return state;
@@ -79,6 +94,7 @@ function saveControl(state: RoutineState, event: EventEnvelope): RoutineState {
     next: control.next };
   return { ...state, status, definition };
 }
+/** Refuse a record that names anything other than the open run. */
 function requireActiveRun(state: RoutineState, binding: {
   occurrenceId: string; rootId: string; conversationId: string; messageId: string; turnId: string;
   definitionRevision: number; scheduleRevision: number; controlRevision: number;
@@ -92,6 +108,7 @@ function requireActiveRun(state: RoutineState, binding: {
     throw new Error('Record must name the saved active run');
   }
 }
+/** Apply admissions, stops, reassignment and schedule progress. */
 function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState {
   if (event.type === 'routine.run_activation_admitted') {
     const activation = schemas.routineActivationSchema.parse(event.data);
@@ -132,6 +149,7 @@ function saveOtherFact(state: RoutineState, event: EventEnvelope): RoutineState 
   const definition = { ...state.definition, cursor: progress.cursor, next: progress.next };
   return { ...state, definition };
 }
+/** Refuse an event from another routine or installation. */
 function requireRoutineStream(previous: RoutineState | undefined,
   event: EventEnvelope, routineId: string) {
   if (event.subject !== `routine-${routineId}` ||
@@ -139,6 +157,7 @@ function requireRoutineStream(previous: RoutineState | undefined,
     throw new Error('Routine history belongs to another stream');
   }
 }
+/** Send each event to the rule for its type. */
 function applyModernEvent(state: RoutineState, event: EventEnvelope,
   hasHistory: boolean): RoutineState {
   switch (event.type) {
