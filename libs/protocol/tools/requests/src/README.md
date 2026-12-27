@@ -10,7 +10,8 @@ Check the message shape and thread. Leave access and budget decisions to Models.
 
 - [Request](request.ts) owns the versions, request IDs and empty name for catalogue reads.
 - [Tool names](name.ts) check a name without loading the rest of the catalogue.
-- [Discovery](inventory.types.ts) identifies the two requests that read a catalogue.
+- [Discovery](inventory.types.ts) names the two catalogue requests and
+  the cache choices for their replies.
 - [Call](call.ts) checks arguments and the thread named by the agent.
 
 ## How it connects

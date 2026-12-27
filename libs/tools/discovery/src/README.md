@@ -13,7 +13,7 @@ Read the requested pages and explain which individual tools cannot be reviewed.
 - [inventory.validator.ts](inventory.validator.ts) checks requests, replies and definitions.
 - [inventory.types.ts](inventory.types.ts) describes callbacks and refusal reasons.
 - [Protocol](../../../protocol/tools/requests/src/inventory.types.ts) names the
-  two requests used to read the catalogue. The
+  two catalogue requests and the cache choices for each reply. The
   [tool name validator](../../../protocol/tools/requests/src/name.ts) also checks
   any name included in a refusal.
 

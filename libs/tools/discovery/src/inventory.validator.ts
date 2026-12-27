@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import {
+  CacheScope, completeReply, InventoryMethod,
+} from '@opencrane/protocol-tools-requests/inventory';
 import { toolNameSchema } from '@opencrane/protocol-tools-requests/name';
 import { InputKind } from './inventory.types.ts';
 
@@ -34,16 +36,6 @@ const integer = z.int();
 const nonEmpty = text.min(1);
 const label = nonEmpty.max(maxLabelLength);
 const jsonFields = z.record(text, messageJsonSchema);
-
-/** A complete reply may advertise either a shared or a private cache. */
-const CacheScope = {
-  /** Allow a shared cache to keep the result. */
-  Public: 'public',
-  /** Keep the result in the requesting client's cache. */
-  Private: 'private',
-} as const;
-
-const completeReply = 'complete';
 
 /** Both discovery and individual pages must say when their contents expire. */
 const cache = {

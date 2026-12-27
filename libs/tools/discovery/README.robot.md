@@ -8,6 +8,7 @@ The adapter uses `RemoteReply.Discovery` and `RemoteNetwork` from
 Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.
+Check the reply against `completeReply` and `CacheScope` from the same module.
 `InventoryFailure` from `@opencrane/tools-discovery/types` lists the failures
 the reader can return.
 Check the internal request with `discoveryRequestSchema` from
