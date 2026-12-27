@@ -11,7 +11,7 @@ These tests check that valid chat data passes and malformed data is rejected bef
 | [chat-mode.test.ts](chat-mode.test.ts) | Members and assistant on a newly created chat |
 | [chat-update.test.ts](chat-update.test.ts) | Live conversation updates |
 | [child-publication.test.ts](child-publication.test.ts) | Rows published from child chats |
-| [command-activity.test.ts](command-activity.test.ts) | Command activity shown in a row |
+| [chat-mode.test.ts](chat-mode.test.ts) | Command activity shown in a row |
 
 ## Boundaries
 
