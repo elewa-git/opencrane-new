@@ -21,7 +21,7 @@ type PermissionRead =
 export type PermissionArguments = Parameters<PermissionRead>;
 
 /** Carry a checked event from preparation to the conversation append. */
-export type ContextRecord = z.infer<typeof memoryContextRecordedEventSchema>;
+type ContextRecord = z.infer<typeof memoryContextRecordedEventSchema>;
 
 /** Keep the original revisions and key directory available for the final access check. */
 export type InitialSelection = {

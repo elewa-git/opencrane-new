@@ -14,7 +14,7 @@ import type { PersonalDispatchRequest, ToolEventLog } from './mcp-dispatch.types
 export const personalUnavailable = 'Personal tool unavailable';
 
 /** Prepare this request's saved evidence before the shared budget queue. */
-export async function preparePersonalCredential(store: EventStore, silo: string,
+async function preparePersonalCredential(store: EventStore, silo: string,
   dispatch: PersonalCredentialDispatch, request: PersonalCredentialRequest)
 {
   const { decisionId, release, deadline, confirmAccess, sendAccess } = request;
