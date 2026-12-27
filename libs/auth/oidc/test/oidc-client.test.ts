@@ -1,49 +1,99 @@
 /** @file Verify sign-in, session and logout behaviour with a local identity provider. */
 import assert from 'node:assert/strict';
-// These tests run the real openid-client against a small local OIDC
-// provider, so a change to the login code shows up as a failing test.
 import { createHash } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
+
+import { afterEach, describe, it } from 'vitest';
+
 import { loadAuthConfig, type AuthConfig } from '@opencrane/auth/config';
-import { buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError } from '../src/oidc-client.ts';
 import { decodeSession, encodeSession, hasRecentAuth } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
-import type { MockOidcOptions, MockOidcProvider, MockUser } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
+
+import {
+  DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider,
+} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import type {
+  MockClaims, MockOidcOptions, MockOidcProvider, MockUser,
+} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
+import {
+  buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError,
+} from '../src/oidc-client.ts';
 
 const providers: MockOidcProvider[] = [];
+const millisecondsPerSecond = 1_000;
+const hourSeconds = 3_600;
+const shortSessionSeconds = 60;
+const recentSignInSeconds = 30;
+const member: MockUser = { sub: 'user-1', orgId: 'org-1', roles: ['member'] };
+const otherOrganisation = 'org-2';
+const organisationMismatch = 'different organisation';
+const rejectedByProvider = 'rejected the login';
+const callbackClaim = 'state';
+/** Model a different sign-in attempt without relying on a random second redirect. */
+const otherFlow = {
+  stateToken: 'a-different-state',
+  nonce: 'a-different-nonce',
+} as const;
+const minimumVerifierLength = 43;
+const loginPath = '/authorize';
+const testToken = 'test-id-token';
 
-afterEach(async () => {
-  await Promise.all(providers.splice(0).map((provider) => provider.close()));
-});
+/** Stop all local providers even when a test fails partway through sign-in. */
+async function closeProviders()
+{
+  const closing: Promise<void>[] = [];
+  for (const provider of providers.splice(0))
+  {
+    closing.push(provider.close());
+  }
+  await Promise.all(closing);
+}
+afterEach(closeProviders);
 
-async function setup(options: MockOidcOptions = {}, overrides: Partial<AuthConfig> = {}) {
+/** Use only the provider created for this test and allow HTTP on its loopback address. */
+async function setup(options: MockOidcOptions = {}, overrides: Partial<AuthConfig> = {})
+{
   const provider = await startMockOidcProvider(options);
   providers.push(provider);
-  const config = testAuthConfig({ issuerUrl: provider.url, clientId: provider.clientId, allowInsecureRequests: true, ...overrides });
+  const settings = {
+    issuerUrl: provider.url,
+    clientId: provider.clientId,
+    allowInsecureRequests: true,
+    ...overrides,
+  };
+  const config = testAuthConfig(settings);
   return { provider, config };
 }
 
-// Walks the login as a browser would, minus the screens: start the login,
-// let the provider send the browser back to the callback, and return both.
-async function startAndReturn(config: AuthConfig) {
+/** Follow the browser's first redirect, leaving the callback for the test to inspect. */
+async function startAndReturn(config: AuthConfig)
+{
   const flow = await buildLoginRedirect(config);
-  const response = await fetch(flow.url, { redirect: 'manual' });
-  return { flow, callback: new URL(response.headers.get('location')!) };
+  const request: RequestInit = { redirect: 'manual' };
+  const response = await fetch(flow.url, request);
+  const location = response.headers.get('location');
+  assert.ok(location);
+  const callback = new URL(location);
+  return { flow, callback };
 }
 
-async function signIn(config: AuthConfig) {
+/** Complete the provider's real code exchange and return the verified session. */
+async function signIn(config: AuthConfig)
+{
   const { flow, callback } = await startAndReturn(config);
-  return (await completeLogin(config, callback, flow)).session;
+  const { session } = await completeLogin(config, callback, flow);
+  return session;
 }
 
 type LoginAttempt = ReturnType<typeof signIn> | ReturnType<typeof completeLogin>;
 
 async function rejectedLogin(attempt: LoginAttempt): Promise<OidcLoginError>
 {
-  try {
+  try
+  {
     await attempt;
-  } catch (error) {
+  }
+  catch (error)
+  {
     assert(error instanceof OidcLoginError);
     return error;
   }
@@ -53,66 +103,101 @@ async function rejectedLogin(attempt: LoginAttempt): Promise<OidcLoginError>
 async function expectLoginRejected(attempt: LoginAttempt, message: string)
 {
   const error = await rejectedLogin(attempt);
-  expect(error.message).toContain(message);
+  assert.ok(error.message.includes(message));
 }
 
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-const member: MockUser = { sub: 'user-1', orgId: 'org-1', roles: ['member'] };
+/** Compare the session and token lifetimes in the same units. */
+function nowSeconds()
+{
+  return Math.floor(Date.now() / millisecondsPerSecond);
+}
 
-describe('buildLoginRedirect', () => {
-  it('asks the provider for PKCE (S256), state and a nonce', async () => {
-    const { provider, config } = await setup();
-    const redirect = await buildLoginRedirect(config);
-    const url = new URL(redirect.url);
-    const params = url.searchParams;
+async function checksRedirect()
+{
+  const { provider, config } = await setup();
+  const redirect = await buildLoginRedirect(config);
+  const url = new URL(redirect.url);
+  const params = url.searchParams;
+  const hash = createHash('sha256');
+  hash.update(redirect.codeVerifier);
+  const challenge = hash.digest('base64url');
 
-    expect(url.origin + url.pathname).toBe(`${provider.url}/authorize`);
-    expect(params.get('response_type')).toBe('code');
-    expect(params.get('client_id')).toBe(provider.clientId);
-    expect(params.get('redirect_uri')).toBe(config.redirectUri);
-    expect(params.get('scope')).toBe(config.scopes);
-    expect(params.get('code_challenge_method')).toBe('S256');
-    expect(params.get('code_challenge')).toBe(createHash('sha256').update(redirect.codeVerifier).digest('base64url'));
-    expect(params.get('state')).toBe(redirect.state);
-    expect(params.get('nonce')).toBe(redirect.nonce);
-  });
+  assert.equal(url.origin + url.pathname, provider.url + loginPath);
+  assert.equal(params.get('response_type'), 'code');
+  assert.equal(params.get('client_id'), provider.clientId);
+  assert.equal(params.get('redirect_uri'), config.redirectUri);
+  assert.equal(params.get('scope'), config.scopes);
+  assert.equal(params.get('code_challenge_method'), 'S256');
+  assert.equal(params.get('code_challenge'), challenge);
+  assert.equal(params.get(callbackClaim), redirect.state);
+  assert.equal(params.get('nonce'), redirect.nonce);
+}
 
-  it('does not keep a failed discovery: the next login works once the provider recovers', async () => {
-    const { config } = await setup({ failDiscovery: 1 });
-    await expect(buildLoginRedirect(config)).rejects.toThrow();
-    const redirect = await buildLoginRedirect(config);
-    expect(redirect.url).toContain('/authorize');
-  });
-});
+async function recoversDiscovery()
+{
+  const options = { failDiscovery: 1 };
+  const { config } = await setup(options);
+  await assert.rejects(buildLoginRedirect(config));
+  const redirect = await buildLoginRedirect(config);
+  assert.ok(redirect.url.includes(loginPath));
+}
 
-describe('completeLogin: who signed in', () => {
-  it('builds the session from the ID token, using the provider auth_time', async () => {
-    const { config } = await setup();
-    const session = await signIn(config);
+function loginRedirects()
+{
+  it('asks the provider for PKCE (S256), state and a nonce',
+    checksRedirect);
+  it('does not keep a failed discovery: the next login works once the provider recovers',
+    recoversDiscovery);
+}
+describe('buildLoginRedirect', loginRedirects);
 
-    // The default user signed in an hour ago, so "now" would give a different number.
-    expect(session).toMatchObject({ sub: 'user-1', orgId: 'org-1', roles: ['member'], authTime: DEFAULT_MOCK_USER.authTime });
-  });
+async function checksIdentity()
+{
+  const { config } = await setup();
+  const session = await signIn(config);
+  assert.equal(session.sub, 'user-1');
+  assert.equal(session.orgId, 'org-1');
+  assert.deepEqual(session.roles, ['member']);
+  assert.equal(session.authTime, DEFAULT_MOCK_USER.authTime);
+}
 
-  it('rejects an empty subject', async () => {
-    const { config } = await setup({ user: { ...member, sub: '' } });
-    await expectLoginRejected(signIn(config), 'no subject claim');
-  });
+async function rejectsEmptySubject()
+{
+  const options = { user: { ...member, sub: '' } };
+  const { config } = await setup(options);
+  await expectLoginRejected(signIn(config), 'no subject claim');
+}
 
-  it.each([undefined, ''])('rejects an ID token whose organisation claim is %j', async (orgId) => {
-    const user: MockUser = orgId === undefined ? { sub: 'user-1', roles: [] } : { ...member, orgId };
-    const { config } = await setup({ user });
-    await expectLoginRejected(signIn(config), 'no "org_id" claim');
-  });
+async function rejectsMissingOrganisation(orgId: string | undefined)
+{
+  const user: MockUser = orgId === undefined ? { sub: 'user-1', roles: [] } : { ...member, orgId };
+  const options = { user };
+  const { config } = await setup(options);
+  await expectLoginRejected(signIn(config), 'no "org_id" claim');
+}
 
-  it('only lets in the expected organisation', async () => {
-    const wrong = await setup({}, { expectedOrgId: 'org-2' });
-    await expectLoginRejected(signIn(wrong.config), 'different organisation');
+async function checksExpectedOrganisation()
+{
+  const otherPin = { expectedOrgId: otherOrganisation };
+  const wrong = await setup({}, otherPin);
+  await expectLoginRejected(signIn(wrong.config), organisationMismatch);
 
-    const right = await setup({}, { expectedOrgId: 'org-1' });
-    expect((await signIn(right.config)).orgId).toBe('org-1');
-  });
-});
+  const pin = { expectedOrgId: 'org-1' };
+  const right = await setup({}, pin);
+  const session = await signIn(right.config);
+  assert.equal(session.orgId, 'org-1');
+}
+
+function verifiesIdentity()
+{
+  it('builds the session from the ID token, using the provider auth_time',
+    checksIdentity);
+  it('rejects an empty subject', rejectsEmptySubject);
+  const missing = it.each([undefined, '']);
+  missing('rejects an ID token whose organisation claim is %j', rejectsMissingOrganisation);
+  it('only lets in the expected organisation', checksExpectedOrganisation);
+}
+describe('completeLogin: who signed in', verifiesIdentity);
 
 function organisationPin()
 {
@@ -122,20 +207,21 @@ function organisationPin()
   {
     const provider = await startMockOidcProvider();
     providers.push(provider);
-    return loadAuthConfig({
+    const environment = {
       NODE_ENV: 'production',
       OIDC_ISSUER_URL: provider.url,
       OIDC_CLIENT_ID: provider.clientId,
       OIDC_REDIRECT_URI: 'https://app.example.test/auth/callback',
       OIDC_COOKIE_SECRET: 'a'.repeat(32),
       OIDC_EXPECTED_ORG_ID: expectedOrgId,
-      OIDC_ALLOW_INSECURE_REQUESTS: 'true', // the mock provider speaks plain http
-    });
+      OIDC_ALLOW_INSECURE_REQUESTS: 'true', // The mock provider speaks plain HTTP.
+    };
+    return loadAuthConfig(environment);
   }
 
   async function refusesOtherOrganisation()
   {
-    const config = await productionSetup('org-2'); // the mock person belongs to org-1
+    const config = await productionSetup(otherOrganisation); // the mock person belongs to org-1
     const { flow, callback } = await startAndReturn(config);
 
     const attempt = completeLogin(config, callback, flow);
@@ -159,28 +245,33 @@ function organisationPin()
 
   async function checksIssuerAndSubject()
   {
-    const allowed = await setup({}, { expectedOrgId: 'org-2' });
-    allowed.config.extraIdentities.push({ issuer: allowed.provider.url, subject: 'user-1' });
+    const settings = { expectedOrgId: otherOrganisation };
+    const allowed = await setup({}, settings);
+    const identity = { issuer: allowed.provider.url, subject: 'user-1' };
+    allowed.config.extraIdentities.push(identity);
     const session = await signIn(allowed.config);
     assert.equal(session.sub, 'user-1');
     assert.equal(session.orgId, 'org-1');
 
-    const otherSubject = await setup({ user: { ...member, sub: 'user-2' } }, { expectedOrgId: 'org-2' });
-    otherSubject.config.extraIdentities.push({ issuer: otherSubject.provider.url, subject: 'user-1' });
-    await expectLoginRejected(signIn(otherSubject.config), 'different organisation');
+    const otherUser = { user: { ...member, sub: 'user-2' } };
+    const otherSubject = await setup(otherUser, settings);
+    const firstSubject = { issuer: otherSubject.provider.url, subject: 'user-1' };
+    otherSubject.config.extraIdentities.push(firstSubject);
+    await expectLoginRejected(signIn(otherSubject.config), organisationMismatch);
 
-    const wrongIssuer = await setup({}, { expectedOrgId: 'org-2',
-      extraIdentities: [{ issuer: 'https://other-idp.example.test', subject: 'user-1' }] });
-    await expectLoginRejected(signIn(wrongIssuer.config), 'different organisation');
+    const otherIssuer = { issuer: 'https://other-idp.example.test', subject: 'user-1' };
+    const otherSettings = { ...settings, extraIdentities: [otherIssuer] };
+    const wrongIssuer = await setup({}, otherSettings);
+    await expectLoginRejected(signIn(wrongIssuer.config), organisationMismatch);
   }
   it('lets in only the configured issuer and subject from another organisation',
     checksIssuerAndSubject);
 
   async function refusesMissingOrganisation()
   {
-    const provider = await startMockOidcProvider({ user: { sub: 'user-1', roles: [] } });
-    providers.push(provider);
-    const config = testAuthConfig({ issuerUrl: provider.url, clientId: provider.clientId, allowInsecureRequests: true, expectedOrgId: 'org-1' });
+    const options = { user: { sub: 'user-1', roles: [] } };
+    const settings = { expectedOrgId: 'org-1' };
+    const { config } = await setup(options, settings);
     await expectLoginRejected(signIn(config), 'no "org_id" claim');
   }
   it('does not decide on the organisation alone: a missing organisation claim is refused too',
@@ -188,118 +279,182 @@ function organisationPin()
 }
 describe('completeLogin: sign-in pinned to the silo organisation', organisationPin);
 
-describe('completeLogin: claim shapes', () => {
-  it('reads the Zitadel organisation claim and its roles object (the keys are the roles)', async () => {
-    const orgClaim = 'urn:zitadel:iam:user:resourceowner:id';
-    const rolesClaim = 'urn:zitadel:iam:org:project:roles';
-    const grant = { '300': 'acme.idp.example.test' };
-    const user: MockUser = { sub: 'user-1', roles: [], claims: { [orgClaim]: 'org-77', [rolesClaim]: { admin: grant, member: grant } } };
-    const { config } = await setup({ user }, { orgClaim, rolesClaim });
+async function readsRoleKeys()
+{
+  const orgClaim = 'urn:zitadel:iam:user:resourceowner:id';
+  const rolesClaim = 'urn:zitadel:iam:org:project:roles';
+  const grant = { '300': 'acme.idp.example.test' };
+  const claims = { [orgClaim]: 'org-77', [rolesClaim]: { admin: grant, member: grant } };
+  const user: MockUser = { sub: 'user-1', roles: [], claims };
+  const options = { user };
+  const settings = { orgClaim, rolesClaim };
+  const { config } = await setup(options, settings);
+  const session = await signIn(config);
+  assert.equal(session.orgId, 'org-77');
+  assert.deepEqual(session.roles, ['admin', 'member']);
+}
 
-    expect(await signIn(config)).toMatchObject({ orgId: 'org-77', roles: ['admin', 'member'] });
-  });
+const roleClaims: [string, MockClaims[string], string[]][] = [
+  ['a list with something that is not a name in it', ['admin', 7, null], ['admin']],
+  ['a plain string', 'admin', []],
+  ['null', null, []],
+];
 
-  it.each([
-    ['a list with something that is not a name in it', ['admin', 7, null], ['admin']],
-    ['a plain string', 'admin', []],
-    ['null', null, []],
-  ])('reads %s as the roles claim', async (_label, roles, expected) => {
-    const { config } = await setup({ user: { ...member, claims: { roles } } });
-    expect((await signIn(config)).roles).toEqual(expected);
-  });
-});
+async function checksRoleClaim(_label: string, roles: MockClaims[string], expected: string[])
+{
+  const options = { user: { ...member, claims: { roles } } };
+  const { config } = await setup(options);
+  const session = await signIn(config);
+  assert.deepEqual(session.roles, expected);
+}
 
-describe('completeLogin: step-up time', () => {
-  it('turns a missing auth_time into 0, so the step-up check refuses (no fail-open)', async () => {
-    const { config } = await setup({ user: member });
-    const session = await signIn(config);
+function checksClaims()
+{
+  it('reads the Zitadel organisation claim and its roles object (the keys are the roles)',
+    readsRoleKeys);
+  const check = it.each(roleClaims);
+  check('reads %s as the roles claim', checksRoleClaim);
+}
+describe('completeLogin: claim shapes', checksClaims);
 
-    expect(session.authTime).toBe(0);
-    expect(hasRecentAuth(config, session)).toBe(false);
-  });
+async function missingSignInTime()
+{
+  const options = { user: member };
+  const { config } = await setup(options);
+  const session = await signIn(config);
 
-  it('keeps a real auth_time, so a fresh sign-in passes the step-up check and an old one does not', async () => {
-    const thirtySecondsAgo = nowSeconds() - 30;
-    const fresh = await setup({ user: { ...member, authTime: thirtySecondsAgo + 0.6 } });
-    const session = await signIn(fresh.config);
-    expect(session.authTime).toBe(thirtySecondsAgo); // whole seconds, as the session schema needs
-    expect(hasRecentAuth(fresh.config, session)).toBe(true);
+  assert.equal(session.authTime, 0);
+  assert.equal(hasRecentAuth(config, session), false);
+}
 
-    const old = await setup({ user: { ...member, authTime: nowSeconds() - 3600 } });
-    expect(hasRecentAuth(old.config, await signIn(old.config))).toBe(false);
-  });
+async function checksSignInTime()
+{
+  const thirtySecondsAgo = nowSeconds() - recentSignInSeconds;
+  const freshUser = { user: { ...member, authTime: thirtySecondsAgo + 0.6 } };
+  const fresh = await setup(freshUser);
+  const session = await signIn(fresh.config);
+  assert.equal(session.authTime, thirtySecondsAgo);
+  assert.equal(hasRecentAuth(fresh.config, session), true);
 
-});
+  const oldUser = { user: { ...member, authTime: nowSeconds() - hourSeconds } };
+  const old = await setup(oldUser);
+  const older = await signIn(old.config);
+  assert.equal(hasRecentAuth(old.config, older), false);
+}
 
-describe('completeLogin: session expiry', () => {
-  it('never outlives the ID token', async () => {
-    const { config } = await setup();
-    const before = nowSeconds();
-    const { exp } = await signIn(config);
+function authenticationTime()
+{
+  it('turns a missing auth_time into 0, so the step-up check refuses (no fail-open)',
+    missingSignInTime);
+  it('keeps a real auth_time, so a fresh sign-in passes the step-up check and an old one does not',
+    checksSignInTime);
+}
+describe('completeLogin: step-up time', authenticationTime);
 
-    expect(exp).toBeGreaterThanOrEqual(before + MOCK_ID_TOKEN_LIFETIME_SECONDS);
-    expect(exp).toBeLessThanOrEqual(nowSeconds() + MOCK_ID_TOKEN_LIFETIME_SECONDS);
-  });
+async function checksTokenLimit()
+{
+  const { config } = await setup();
+  const before = nowSeconds();
+  const { exp } = await signIn(config);
+  assert.ok(exp >= before + MOCK_ID_TOKEN_LIFETIME_SECONDS);
+  assert.ok(exp <= nowSeconds() + MOCK_ID_TOKEN_LIFETIME_SECONDS);
+}
 
-  it('never outlives sessionMaxAgeSeconds either', async () => {
-    const { config } = await setup({}, { sessionMaxAgeSeconds: 60 });
-    const before = nowSeconds();
-    const { exp } = await signIn(config);
+async function checksSessionLimit()
+{
+  const settings = { sessionMaxAgeSeconds: shortSessionSeconds };
+  const { config } = await setup({}, settings);
+  const before = nowSeconds();
+  const { exp } = await signIn(config);
+  assert.ok(exp >= before + shortSessionSeconds);
+  assert.ok(exp <= nowSeconds() + shortSessionSeconds);
+}
 
-    expect(exp).toBeGreaterThanOrEqual(before + 60);
-    expect(exp).toBeLessThanOrEqual(nowSeconds() + 60);
-  });
-});
+function expiry()
+{
+  it('never outlives the ID token',
+    checksTokenLimit);
+  it('never outlives sessionMaxAgeSeconds either',
+    checksSessionLimit);
+}
+describe('completeLogin: session expiry', expiry);
 
-describe('completeLogin: attacks and failures', () => {
-  it('rejects a callback whose state is not the one this browser started with', async () => {
-    const { provider, config } = await setup();
-    const { flow, callback } = await startAndReturn(config);
+async function changedState()
+{
+  const { provider, config } = await setup();
+  const { flow, callback } = await startAndReturn(config);
+  const changed = { ...flow, state: otherFlow.stateToken };
+  await expectLoginRejected(completeLogin(config, callback, changed), rejectedByProvider);
+  const requests = provider.tokenRequests();
+  assert.equal(requests.length, 0);
+}
 
-    await expectLoginRejected(completeLogin(config, callback, { ...flow, state: 'a-different-state' }), 'rejected the login');
-    expect(provider.tokenRequests()).toHaveLength(0);
-  });
+async function missingState()
+{
+  const { config } = await setup();
+  const { flow, callback } = await startAndReturn(config);
+  callback.searchParams.delete(callbackClaim);
+  await expectLoginRejected(completeLogin(config, callback, flow), rejectedByProvider);
+}
 
-  it('rejects a callback that carries no state at all', async () => {
-    const { config } = await setup();
-    const { flow, callback } = await startAndReturn(config);
-    callback.searchParams.delete('state');
+async function changedNonce()
+{
+  const { config } = await setup();
+  const { flow, callback } = await startAndReturn(config);
+  const changed = { ...flow, nonce: otherFlow.nonce };
+  await expectLoginRejected(completeLogin(config, callback, changed), rejectedByProvider);
+}
 
-    await expectLoginRejected(completeLogin(config, callback, flow), 'rejected the login');
-  });
+async function wrongVerifier()
+{
+  const { config } = await setup();
+  const { flow, callback } = await startAndReturn(config);
+  const changed = { ...flow, codeVerifier: 'a'.repeat(minimumVerifierLength) };
+  const attempt = completeLogin(config, callback, changed);
+  const error = await rejectedLogin(attempt);
+  assert.ok(error.message.includes(rejectedByProvider));
+  assert.ok(Object.hasOwn(error, 'cause'));
+}
 
-  it('rejects an ID token that was issued for a different nonce', async () => {
-    const { config } = await setup();
-    const { flow, callback } = await startAndReturn(config);
+function checksLoginRefusals()
+{
+  it('rejects a callback whose state is not the one this browser started with',
+    changedState);
+  it('rejects a callback that carries no state at all',
+    missingState);
+  it('rejects an ID token that was issued for a different nonce',
+    changedNonce);
+  it('rejects a code exchange that uses the wrong PKCE verifier, and keeps the cause',
+    wrongVerifier);
+}
+describe('completeLogin: attacks and failures', checksLoginRefusals);
 
-    await expectLoginRejected(completeLogin(config, callback, { ...flow, nonce: 'a-different-nonce' }), 'rejected the login');
-  });
+async function checksClientSecret()
+{
+  const options = { clientSecret: 's3cret' };
+  const settings = { clientSecret: 's3cret' };
+  const { provider, config } = await setup(options, settings);
+  await signIn(config);
+  const requests = provider.tokenRequests();
+  const first = requests[0];
+  assert.ok(first);
+  assert.equal(first['client_id'], provider.clientId);
+  assert.equal(first['client_secret'], settings.clientSecret);
+}
 
-  it('rejects a code exchange that uses the wrong PKCE verifier, and keeps the cause', async () => {
-    const { config } = await setup();
-    const { flow, callback } = await startAndReturn(config);
-    const attempt = completeLogin(config, callback, { ...flow, codeVerifier: 'a'.repeat(43) });
-
-    await expectLoginRejected(attempt, 'rejected the login');
-    await expect(attempt).rejects.toHaveProperty('cause');
-  });
-});
-
-describe('completeLogin: client authentication', () => {
-  it('sends the client secret to the token endpoint when one is configured', async () => {
-    const { provider, config } = await setup({ clientSecret: 's3cret' }, { clientSecret: 's3cret' });
-    await signIn(config);
-
-    expect(provider.tokenRequests()[0]).toMatchObject({ client_id: provider.clientId, client_secret: 's3cret' });
-  });
-});
+function authenticatesClient()
+{
+  it('sends the client secret to the token endpoint when one is configured',
+    checksClientSecret);
+}
+describe('completeLogin: client authentication', authenticatesClient);
 
 async function providerLogoutAddress()
 {
   const endSessionEndpoint = 'https://identity.example.test/logout/member';
   const options = { endSessionEndpoint };
   const { config } = await setup(options);
-  const address = await buildLogoutUrl(config, 'test-id-token');
+  const address = await buildLogoutUrl(config, testToken);
   assert.ok(address);
   const url = new URL(address);
   assert.equal(url.origin + url.pathname, endSessionEndpoint);
@@ -319,12 +474,15 @@ function logoutUrls()
   async function includesRedirectAndIdentity()
   {
     const postLogoutRedirectUri = 'https://app.example.test/signed-out';
-    const { provider, config } = await setup({}, { postLogoutRedirectUri });
-    const url = new URL((await buildLogoutUrl(config, 'test-id-token'))!);
+    const settings = { postLogoutRedirectUri };
+    const { provider, config } = await setup({}, settings);
+    const address = await buildLogoutUrl(config, testToken);
+    assert.ok(address);
+    const url = new URL(address);
 
     assert.equal(url.origin + url.pathname, `${provider.url}/endsession`);
     assert.equal(url.searchParams.get('client_id'), provider.clientId);
-    assert.equal(url.searchParams.get('id_token_hint'), 'test-id-token');
+    assert.equal(url.searchParams.get('id_token_hint'), testToken);
     assert.equal(url.searchParams.get('post_logout_redirect_uri'), postLogoutRedirectUri);
   }
   it('points at the provider logout with client_id and the post-logout redirect',
@@ -333,7 +491,9 @@ function logoutUrls()
   async function omitsMissingRedirect()
   {
     const { config } = await setup();
-    const url = new URL((await buildLogoutUrl(config, 'test-id-token'))!);
+    const address = await buildLogoutUrl(config, testToken);
+    assert.ok(address);
+    const url = new URL(address);
 
     assert.equal(url.searchParams.has('post_logout_redirect_uri'), false);
   }
@@ -342,8 +502,9 @@ function logoutUrls()
 
   async function requiresEndSessionAddress()
   {
-    const { config } = await setup({ endSession: false });
-    assert.equal(await buildLogoutUrl(config, 'test-id-token'), null);
+    const options = { endSession: false };
+    const { config } = await setup(options);
+    assert.equal(await buildLogoutUrl(config, testToken), null);
   }
   it('is null when the provider has no end_session_endpoint',
     requiresEndSessionAddress);
@@ -353,7 +514,7 @@ function logoutUrls()
     const { provider, config } = await setup();
     await provider.close();
 
-    assert.equal(await buildLogoutUrl(config, 'test-id-token'), null);
+    assert.equal(await buildLogoutUrl(config, testToken), null);
   }
   it('is null, not an error, when the provider cannot be reached',
     handlesOfflineProvider);
@@ -361,16 +522,19 @@ function logoutUrls()
 describe('buildLogoutUrl', logoutUrls);
 
 
-async function emailClaims(verified: typeof verificationClaims[number]) {
+const verificationClaims = [true, false, 'true', undefined];
+
+async function emailClaims(verified: typeof verificationClaims[number])
+{
   const claims = { email: ' Alice@Example.test ', email_verified: verified };
   const user = { ...member, claims };
-  const { config } = await setup({ user });
+  const options = { user };
+  const { config } = await setup(options);
   const session = await signIn(config);
   const cookie = encodeSession(config, session);
   const restored = decodeSession(config, cookie);
-  expect(restored).toMatchObject({
-    email: ' Alice@Example.test ', emailVerified: verified === true,
-  });
+  assert.equal(restored.email, ' Alice@Example.test ');
+  assert.equal(restored.emailVerified, verified === true);
 }
-const verificationClaims = [true, false, 'true', undefined];
-it.each(verificationClaims)('keeps signed email claims safely (%s)', emailClaims);
+const checkVerification = it.each(verificationClaims);
+checkVerification('keeps signed email claims safely (%s)', emailClaims);
