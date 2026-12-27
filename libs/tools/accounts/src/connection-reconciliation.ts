@@ -144,7 +144,7 @@ function savedIdentity(rows: StoredEvent[], stage: ConnectionStage) {
     purpose: activation.purpose, generation: activation.generation,
     endpointDigest: activation.endpointDigest, operationId: activation.operationId,
     expectedSequence: activation.expectedSequence, appendUntil: activation.appendUntil };
-  const supplied: Record<string, unknown> = stage;
+  const supplied: Record<string, ConnectionStage[keyof ConnectionStage]> = stage;
   for (const [field, value] of Object.entries(recorded)) {
     if (value !== supplied[field]) {
       return undefined;
