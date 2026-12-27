@@ -13,3 +13,13 @@ export type Return = z.infer<typeof returnSchema>;
 export type End = z.infer<typeof endSchema>;
 /** Reject a change when the requester no longer has permission. */
 export type AccessCheck = () => Promise<void>;
+
+/** Keep failures distinct when checking control or changing a writer lease. */
+export const ControlFailure = {
+  /** The session no longer matches the saved state or another command took its place. */
+  Conflict: 'Control conflict',
+  /** The writer could not confirm the saved state or the required permission in time. */
+  Unavailable: 'Control unavailable',
+  /** The Computer is no longer ready for this session. */
+  ComputerUnavailable: 'Computer unavailable',
+} as const;
