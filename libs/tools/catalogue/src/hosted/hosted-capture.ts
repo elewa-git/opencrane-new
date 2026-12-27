@@ -3,6 +3,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { isModelsWorker } from '@opencrane/events-envelope';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import {
@@ -24,7 +25,6 @@ type CaptureEvent =
   typeof ToolDiscoveryEventType.Discovered | typeof ToolDiscoveryEventType.ToolsChanged;
 
 type HostedRun = z.infer<typeof mcpHostedRunSchema>;
-type Method = 'server/discover' | 'tools/list';
 type Catalogue = z.infer<typeof mcpServerDiscoveredDataSchema>;
 type ImageChecks = z.infer<typeof hostedImageCheckedSchema>['checks'];
 
@@ -32,7 +32,7 @@ type ImageChecks = z.infer<typeof hostedImageCheckedSchema>['checks'];
 // owned workload; its request call uses the checked discovery route through the gateway.
 export interface HostedCaptureTransport {
   observe(signal: AbortSignal): Promise<HostedRun>;
-  request(method: Method, cursor: string | undefined, signal: AbortSignal): Promise<string>;
+  request(method: InventoryMethod, cursor: string | undefined, signal: AbortSignal): Promise<string>;
 }
 
 const registrationSchema = z.object({ serverId: z.string(), kind: z.literal('hosted'),
@@ -213,7 +213,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
 
 /** Bind every discovery request and the resulting snapshot to the same run. */
 async function capture(store: EventStore, silo: string, serverId: string,
-  rawRun: unknown, transport: HostedCaptureTransport) {
+  rawRun: HostedRun, transport: HostedCaptureTransport) {
   const run = mcpHostedRunSchema.parse(rawRun);
   const signal = AbortSignal.timeout(30_000);
   const rows = await readRows(store, silo, serverId);
@@ -233,7 +233,7 @@ async function capture(store: EventStore, silo: string, serverId: string,
   const startSequence = await appendStart(store, silo, serverId, run, rows, startId,
     admissionExpiresAt);
   /** Use the checked transport for discovery and each page of results. */
-  async function request(method: Method, cursor?: string) {
+  async function request(method: InventoryMethod, cursor?: string) {
     signal.throwIfAborted();
     return transport.request(method, cursor, signal);
   }
@@ -249,7 +249,7 @@ async function capture(store: EventStore, silo: string, serverId: string,
 
 /** Keep rejected tool replies and workload details out of caller errors. */
 export async function captureHostedStart(store: EventStore, silo: string, serverId: string,
-  run: unknown, transport: HostedCaptureTransport) {
+  run: HostedRun, transport: HostedCaptureTransport) {
   try {
     return await capture(store, silo, serverId, run, transport);
   } catch {

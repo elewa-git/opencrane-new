@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { isModelsWorker } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
@@ -83,7 +84,7 @@ function matches(state: Admission, result: ImageScanClaimInput) {
     state.imageDigest === result.imageDigest && state.platform === result.platform;
 }
 /** Use the same lossless digest for the stored and supplied values. */
-function same(first: unknown, second: unknown) {
+function same(first: EventPayload, second: EventPayload) {
   const firstJson = JSON.stringify(first);
   const secondJson = JSON.stringify(second);
   const firstDigest = losslessJson(firstJson).digest;
