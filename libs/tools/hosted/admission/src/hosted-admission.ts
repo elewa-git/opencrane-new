@@ -23,11 +23,13 @@ const admissionStatus = hostedAdmissionSchema.shape.status.enum;
 /** Check the requested image and attempt before the scanner adds its own claim ID. */
 const imageScanClaimInput = hostedImageScanClaimedSchema.omit({ claimantId: true });
 type ImageScanClaimInput = z.infer<typeof imageScanClaimInput>;
+
 /** A completed check can cover at most one day, even for checks without a database. */
 const maximumCheckLifetimeMs = 86_400_000;
 
 /** Reject future checks and results based on an outdated scanner database. */
-function validDates(result: Result, at: number) {
+function validDates(result: Result, at: number)
+{
   for (const check of Object.values(result.checks)) {
     if (check.verdict === HostedImageVerdict.NotRun)
       continue;
@@ -45,7 +47,8 @@ function validDates(result: Result, at: number) {
 }
 
 /** Report missing checks before a failed or expired result. */
-function resultStatus(result: Result, now: number): Admission['status'] {
+function resultStatus(result: Result, now: number): Admission['status']
+{
   let unavailable = false;
   let expired = false;
   let failed = false;
@@ -56,21 +59,26 @@ function resultStatus(result: Result, now: number): Admission['status'] {
       continue;
     if (check.verdict === HostedImageVerdict.Unavailable)
       unavailable = true;
-    if (now >= Date.parse(check.expiresAt)) expired = true;
+    if (now >= Date.parse(check.expiresAt))
+      expired = true;
     if ('databaseUpdatedAt' in check &&
         now >= Date.parse(check.databaseUpdatedAt) + databaseLifetimeMs) {
       expired = true;
     }
   }
-  if (unavailable) return admissionStatus.unavailable;
-  if (failed) return admissionStatus.rejected;
-  if (expired) return admissionStatus.expired;
+  if (unavailable)
+    return admissionStatus.unavailable;
+  if (failed)
+    return admissionStatus.rejected;
+  if (expired)
+    return admissionStatus.expired;
   return admissionStatus.admitted;
 }
 
 /** Accept only the next attempt for a rejected or expired check on the same image. */
 function eligibleRequest(state: Admission,
-  request: z.infer<typeof hostedImageCheckRequestedSchema>, at: number) {
+  request: z.infer<typeof hostedImageCheckRequestedSchema>, at: number)
+{
   if (!state.checks || state.serverId !== request.serverId ||
       state.imageDigest !== request.imageDigest || state.platform !== request.platform ||
       request.attemptId !== state.attemptId + 1) {
@@ -81,25 +89,32 @@ function eligibleRequest(state: Admission,
 }
 
 /** Require the original system identity and the exact silo and server. */
-function modelsResult(event: EventEnvelope, silo: string, serverId: string) {
+function modelsResult(event: EventEnvelope, silo: string, serverId: string)
+{
   return event.type === HostedImageEventType.Checked && event.silo === silo &&
     event.subject === `mcp-${serverId}` && isModelsWorker(event);
 }
+
 /** Keep results and claims tied to a single image and platform. */
-function matches(state: Admission, result: ImageScanClaimInput) {
+function matches(state: Admission, result: ImageScanClaimInput)
+{
   return state.serverId === result.serverId && state.attemptId === result.attemptId &&
     state.imageDigest === result.imageDigest && state.platform === result.platform;
 }
+
 /** Use the same lossless digest for the stored and supplied values. */
-function same(first: EventPayload, second: EventPayload) {
+function same(first: EventPayload, second: EventPayload)
+{
   const firstJson = JSON.stringify(first);
   const secondJson = JSON.stringify(second);
   const firstDigest = losslessJson(firstJson).digest;
   const secondDigest = losslessJson(secondJson).digest;
   return firstDigest === secondDigest;
 }
+
 /** Read the registration and checks under one history deadline. */
-async function rowsFor(store: EventStore, serverId: string) {
+async function rowsFor(store: EventStore, serverId: string)
+{
   const rows: StoredEvent[] = [];
   for await (const row of store.readStream(`mcp-${serverId}`, 1, performance.now() + 10_000)) {
     rows.push(row);
