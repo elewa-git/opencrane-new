@@ -79,10 +79,13 @@ export interface BudgetLease
   actor: BudgetActor;
 }
 
+/** Run the local reader under the writer lease before changing periods or expiring holds. */
+type BudgetPoll = (ingest: () => Promise<void>) => Promise<void>;
+
 /** Ask Budget to keep leadership until the installed services have finished shutting down. */
 export type RunBudget = (
   database: Db,
   store: BudgetActor['store'],
   silo: string,
-  serve: (locked: Db, actor: BudgetActor) => Promise<void>,
+  serve: (locked: Db, actor: BudgetActor, poll: BudgetPoll) => Promise<void>,
 ) => Promise<void>;
