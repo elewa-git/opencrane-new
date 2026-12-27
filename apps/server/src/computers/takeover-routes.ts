@@ -1,7 +1,10 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { IncomingHttpHeaders } from 'node:http';
 import { z } from 'zod';
-import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
+import type {
+  FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions, RouteOptions,
+} from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { isChatRefused, ChatRefused } from '@opencrane/conversations/access';
@@ -14,9 +17,9 @@ const params = z.object({ conversationId: id });
 const body = z.object({ commandId: id, requesterEventId: id, generation: z.int().positive() }).strict();
 export function registerTakeoverRoutes(app: FastifyInstance, config: AuthConfig,
   options?: ChatOptions, requestsEnabled = false) {
-  function register(scope: FastifyInstance, _options: unknown, done: () => void) {
+  function register(scope: FastifyInstance, _options: RegisterOptions, done: () => void) {
     function rawBody(_request: FastifyRequest, value: string | Buffer,
-      parsed: (error: Error | null, value?: unknown) => void) {
+      parsed: (error: Error | null, value?: string | Buffer) => void) {
       parsed(null, value);
     }
     scope.removeContentTypeParser('application/json');
@@ -74,7 +77,7 @@ function routeError(reply: FastifyReply, error: unknown) {
   return reply.code(503).send({ status: 'unavailable' });
 }
 
-function validCsrf(token: unknown, expected: string) {
+function validCsrf(token: IncomingHttpHeaders[string], expected: string) {
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/u.test(token)) {
     return false;
   }
