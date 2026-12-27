@@ -24,6 +24,17 @@ function exampleDigest(text: string)
   return digest.digest('hex');
 }
 
+// Keep the saved event examples independent of the production schemas.
+const Example = {
+  Unchanged: 'unchanged',
+  Remote: 'remote',
+  Failed: 'failed',
+  Timeout: 'discovery_timeout',
+  Allow: 'allow',
+  Block: 'block',
+  Hosted: 'hosted',
+} as const;
+
 const checkedAt = '2026-10-10T12:00:00.000Z';
 const expiresAt = '2026-10-10T12:05:00.000Z';
 const definition = '{"inputSchema":{"type":"object"},"name":"read"}';
@@ -77,7 +88,7 @@ function renewsEvidence()
 {
   const before = discovered();
   const check = record('mcp.catalogue_checked', { serverId: 'fixture',
-    schemaDigest: discovery.schemaDigest, checkedAt, expiresAt, outcome: 'unchanged' });
+    schemaDigest: discovery.schemaDigest, checkedAt, expiresAt, outcome: Example.Unchanged });
   const after = applyToolPolicy(before, check, 2);
   const updated = expect(after);
   updated.toMatchObject({ sequence: 2, policyRevision: 1, checkedAt, expiresAt });
@@ -108,7 +119,7 @@ async function rebuildsEvidence()
   const logger = createLogger('catalogue-evidence', { level: 'silent' });
   try {
     const registration = record('mcp.server_registered', { serverId: 'fixture',
-      kind: 'remote', locator: 'https://fixture.example.test', registeredBy: 'admin' });
+      kind: Example.Remote, locator: 'https://fixture.example.test', registeredBy: 'admin' });
     const serverInfo = { name: 'Fixture', version: '3.1' };
     const capture = record('mcp.server_discovered', { ...discovery, serverInfo });
     const catalogue = { ...discovery, schemaDigest: emptyDigest, toolCount: 0, tools: [] };
@@ -169,8 +180,8 @@ function failedEvidence()
 {
   const published = { ...discovered(), published: true };
   assert.equal(isToolPolicyAvailable(published, Date.parse(expiresAt)), false);
-  const failure = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'failed',
-    checkedAt, reason: 'discovery_timeout' });
+  const failure = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: Example.Failed,
+    checkedAt, reason: Example.Timeout });
   const failed = applyToolPolicy(published, failure, 2);
   assert.equal(isToolPolicyAvailable(failed, Date.parse(checkedAt)), false);
 }
@@ -180,11 +191,11 @@ function discoveryCannotReview()
 {
   const capture = record('mcp.server_discovered', discovery);
   const mode = record('mcp.tool_mode_set', { serverId: 'fixture', toolName: 'read',
-    connectionId: 'installed', toolRevision: revision, mode: 'allow', setBy: 'admin' });
+    connectionId: 'installed', toolRevision: revision, mode: Example.Allow, setBy: 'admin' });
   const captured = applyToolPolicy(emptyToolPolicy(), capture, 1);
   const changed = applyToolPolicy(captured, mode, 2);
   const choices = expect(changed.tools);
-  choices.toMatchObject([{ reviewed: false, mode: 'block' }]);
+  choices.toMatchObject([{ reviewed: false, mode: Example.Block }]);
   assert.deepEqual(applyToolPolicy(emptyToolPolicy(), capture, 1).tools, changed.tools);
 }
 it('keeps discovery claims and legacy mode choices blocked during replay', discoveryCannotReview);
@@ -201,7 +212,13 @@ function retainsPolicyAfterAdmission()
 it('advances the write position without changing tool policy after send admission',
   retainsPolicyAfterAdmission);
 
-const laterEvents = ['renewal', 'discovery', 'registration'] as const;
+const LaterEvent = {
+  Renewal: 'renewal',
+  Discovery: 'discovery',
+  Registration: 'registration',
+} as const;
+const laterEvents = Object.values(LaterEvent);
+
 function retainsDriftHold(laterEvent: typeof laterEvents[number])
 {
   const before = discovered();
@@ -209,18 +226,18 @@ function retainsDriftHold(laterEvent: typeof laterEvents[number])
     previousSchemaDigest: schemaDigest, newSchemaDigest: schemaDigest, catalogue: discovery });
   let held = applyToolPolicy(before, change, 2);
   let later: ReturnType<typeof record>;
-  if (laterEvent === 'renewal')
+  if (laterEvent === LaterEvent.Renewal)
   {
-    later = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: 'unchanged',
+    later = record('mcp.catalogue_checked', { serverId: 'fixture', outcome: Example.Unchanged,
       schemaDigest, checkedAt, expiresAt });
   }
-  else if (laterEvent === 'discovery')
+  else if (laterEvent === LaterEvent.Discovery)
   {
     later = record('mcp.server_discovered', discovery);
   }
   else
   {
-    later = record('mcp.server_registered', { serverId: 'fixture', kind: 'remote',
+    later = record('mcp.server_registered', { serverId: 'fixture', kind: Example.Remote,
       locator: 'https://fixture.example.test', registeredBy: 'admin' });
   }
   held = applyToolPolicy(held, later, 3);
@@ -244,7 +261,7 @@ it('refuses an otherwise fresh published policy with a drift hold', refusesPubli
 async function storesOnlySafeRegistrationFields()
 {
   const registration = record('mcp.server_registered', {
-    serverId: 'fixture', kind: 'hosted', registeredBy: 'admin',
+    serverId: 'fixture', kind: Example.Hosted, registeredBy: 'admin',
     locator: `ghcr.io/elewa/fixture@sha256:${'a'.repeat(64)}`,
     installation: { attemptId: 1, platform: 'linux/amd64',
       upstream: { host: 'api.github.com', port: 443 } },
@@ -258,7 +275,7 @@ async function storesOnlySafeRegistrationFields()
     const saved = await storage.db.query<{ data: z.core.util.JSONType }>(
       'SELECT data FROM mcp_publication_records',
     );
-    assert.deepEqual(saved.rows, [{ data: { serverId: 'fixture', kind: 'hosted' } }]);
+    assert.deepEqual(saved.rows, [{ data: { serverId: 'fixture', kind: Example.Hosted } }]);
   }
   finally
   {
