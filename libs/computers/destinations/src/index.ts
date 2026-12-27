@@ -1,13 +1,21 @@
 /** @file Check current administrator access before reading or changing the allowed websites. */
+import { randomUUID } from 'node:crypto';
+
+import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
+import { egressDomainsDataSchema, egressDomainsEvent, egressPolicySubject } from '@opencrane/events-egress/domains';
 import {
   egressDomainsCommandSchema,
   egressDomainsStateSchema,
 } from '@opencrane/protocol-computers-destinations';
+import { checkedWebsiteReply } from '@opencrane/protocol-computers-destinations/approval';
+import type {
+  CheckWebsitePermission, WebsitePermissionRequest,
+} from '@opencrane/protocol-computers-destinations/approval.types';
 import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 import { ProviderConflict } from '@opencrane/models/providers';
-import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
+import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
@@ -100,5 +108,64 @@ export async function setDomains(options: EgressOptions, memberId: string,
     return replay;
 
   const { fresh } = await writeAuthority(options, memberId, deadline);
+  return appendDomains(options, memberId, input, fresh);
+}
+
+/** Keep the original deadline even if the permission check never replies. */
+async function checkBeforeDeadline(
+  options: EgressOptions, check: CheckWebsitePermission, request: WebsitePermissionRequest,
+  deadline: number,
+)
+{
+  const stop = new AbortController();
+  const reference = { ...request };
+
+  /** The operation receives only a copy of the reference and a cancellation signal. */
+  function askGateway()
+  {
+    return check(reference, stop.signal);
+  }
+
+  try
+  {
+    const answer = await readBeforeDeadline(askGateway, deadline, undefined, options.store.clock);
+    return checkedWebsiteReply(request, answer);
+  }
+  finally
+  {
+    stop.abort();
+  }
+}
+
+/** Require the same saved authority on both sides of the Gateway before a write or replay. */
+export async function setApprovedDomains(
+  options: EgressOptions, memberId: string, value: EgressDomainsCommand,
+  check: CheckWebsitePermission,
+)
+{
+  const { input, deadline, replay } = await prepareChange(options, memberId, value);
+  const command = [input.commandId, input.expectedSequence, input.domains];
+  const changeDigest = sha256HexOfJson(command);
+  const request = {
+    nonce: randomUUID(), silo: options.silo, memberId, operation: egressDomainsEvent.type,
+    changeDigest,
+  };
+  const { fresh, positions } = await writeAuthority(options, memberId, deadline);
+  const answer = await checkBeforeDeadline(options, check, request, fresh.deadline);
+  if (!answer.allowed)
+    throw new MemberAccessRefused('Website permission refused');
+
+  const confirmed = new Map(answer.positions);
+  if (confirmed.size !== positions.size)
+    throw new MemberAccessRefused('Incomplete website permission');
+  for (const [subject, sequence] of positions)
+  {
+    if (confirmed.get(subject) !== sequence)
+      throw new MemberAccessRefused('Website permission changed');
+  }
+  await fresh();
+  if (replay)
+    return replay;
+
   return appendDomains(options, memberId, input, fresh);
 }

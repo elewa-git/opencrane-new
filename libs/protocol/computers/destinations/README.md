@@ -22,6 +22,8 @@ flowchart LR
   admin -.-> protocol
   admin -->|checks the list| commands["Computers<br/>read or save a list"]
   commands -.-> protocol
+  gateway["Agent Gateway"] -.->|Checks a private request| protocol
+  approver["Approver"] -.->|Returns checked positions| protocol
   protocol -.-> events["Egress<br/>public website checks"]
   commands -->|appends a change| store["Event Store<br/>saved policy"]
 ```
@@ -30,6 +32,8 @@ flowchart LR
 
 - Check the command id, expected sequence and list of websites.
 - Check the returned list and its current sequence.
+- Bind a private permission reply to the caller, the change and one attempt.
+  The [private checks](src/approval.ts) carry no cookies or website names.
 - Reuse the host rules that apply to [saved changes](../../../events/egress/README.md).
 
 ## Processes it handles
@@ -44,6 +48,7 @@ sequence to send with the next edit.
 Run these commands from the root. The component test supplies its own HTTP responses.
 
 ```sh
+nice -n 10 npx vitest run libs/protocol/computers/destinations/test
 nice -n 10 npm run typecheck -w @opencrane/protocol-computers-destinations
 nice -n 10 npm run test -w @opencrane/web -- --watch=false --include=src/app/features/tools/integrations/web/web-domains.component.spec.ts
 ```

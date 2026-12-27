@@ -3,6 +3,7 @@
 import { rejects } from 'node:assert/strict';
 
 import { assert, it, onTestFinished } from 'vitest';
+import { z } from 'zod';
 
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
@@ -17,7 +18,12 @@ import { members } from '@opencrane/projections/members';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 
-import { startAdminApi } from '../src/permission-setter/listener.ts';
+import type {
+  CheckWebsitePermission, WebsitePermissionReply, WebsitePermissionRequest,
+} from '@opencrane/protocol-computers-destinations/approval.types';
+
+import { testWebsitePermission } from '../../../infra/dev-stack/test/website-permission.ts';
+import { startAdminApi, startCheckedAdminApi } from '../src/permission-setter/listener.ts';
 import { launchAdmin } from './process.ts';
 
 const organisation = { expectedOrgId: 'org-acme' };
@@ -210,3 +216,214 @@ async function serveProjectedMember()
 
 it('starts, changes a setting and reopens read-only without Web Server',
   serveProjectedMember, fixtureDeadlineMs);
+
+const savedDomainStream = 'egress-policy-test';
+const refusal = { Refused: 'refused', Unavailable: 'unavailable' } as const;
+const refusalStatus = z.enum(refusal);
+const refusalBody = z.strictObject({ status: refusalStatus });
+
+/** Pin the settings route to the supplied permission operation for this replica. */
+async function checkedListener(
+  permissions: GroupOptions, check: CheckWebsitePermission, readOnly = false,
+)
+{
+  const settings = { auth: config, permissions, readOnly, port: 0 };
+  const listener = await startCheckedAdminApi(settings, check);
+  const close = listener.close.bind(listener);
+  onTestFinished(close);
+  return listener.url;
+}
+
+/** Do not return any part of the private request or service failure to the browser. */
+async function expectRefusal(reply: Response, status: number)
+{
+  assert.equal(reply.status, status);
+  assert.equal(reply.headers.get('cache-control'), 'no-store');
+  const expected = status === 403 ? refusal.Refused : refusal.Unavailable;
+  const body = refusalBody.parse(await reply.json());
+  assert.equal(body.status, expected);
+}
+
+/** Separate a refused administrator from an unavailable Gateway. Neither can save a change. */
+async function blockedWebsiteChanges()
+{
+  const { permissions } = await services();
+  const { store } = permissions;
+  const observed: WebsitePermissionRequest[] = [];
+
+  function refuse(request: WebsitePermissionRequest): Promise<WebsitePermissionReply>
+  {
+    observed.push(request);
+    const refusal = { request, allowed: false } as const;
+    return Promise.resolve(refusal);
+  }
+
+  function unavailable(): never
+  {
+    throw new Error('Private service diagnostics');
+  }
+
+  const denied = await checkedListener(permissions, refuse);
+  const offline = await checkedListener(permissions, unavailable);
+  const recovering = await checkedListener(permissions, refuse, true);
+  const unauthenticated = await fetch(denied + domainPath, { method: 'POST' });
+  assert.equal(unauthenticated.status, 401);
+  const foreign = await write(denied, 'https://other.example.test');
+  assert.equal(foreign.status, 403);
+  const blocked = await write(recovering);
+  assert.equal(blocked.status, 503);
+  assert.isEmpty(observed);
+
+  await expectRefusal(await write(denied), 403);
+  await expectRefusal(await write(offline), 503);
+  assert.equal(await store.head(savedDomainStream), 0);
+  assert.lengthOf(observed, 1);
+  const [request] = observed;
+  if (!request)
+    throw new Error('Gateway received no website permission request');
+  const fields = ['silo', 'memberId', 'operation', 'nonce', 'changeDigest'];
+  assert.sameMembers(Reflect.ownKeys(request), fields);
+  assert.equal(request.silo, siloId);
+  assert.equal(request.memberId, 'alice');
+  assert.equal(request.operation, 'egress.domains_set');
+  assert.match(request.changeDigest, /^[a-f0-9]{64}$/u);
+}
+
+it('refuses a website change when Gateway denies or cannot confirm the request',
+  blockedWebsiteChanges, fixtureDeadlineMs);
+
+/** Recheck the same command on a second replica and reject a response from the original attempt. */
+async function checkedReplay()
+{
+  const { permissions } = await services();
+  const { store, binding } = permissions;
+  const gateway = testWebsitePermission(store, binding);
+  const decisions: WebsitePermissionReply[] = [];
+
+  async function observe(request: WebsitePermissionRequest, signal: AbortSignal)
+  {
+    const answer = await gateway(request, signal);
+    decisions.push(answer);
+    return answer;
+  }
+
+  const first = await checkedListener(permissions, observe);
+  const saved = await savedDomains(await write(first));
+  const second = await checkedListener(permissions, testWebsitePermission(store, binding));
+  const replay = await savedDomains(await write(second));
+  assert.deepEqual(replay, saved);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+  const [original] = decisions;
+  if (!original?.allowed)
+    throw new Error('Missing permission for the first change');
+
+  const signal = new AbortController().signal;
+  const foreign = { ...original.request, silo: 'other' };
+  await rejects(gateway(foreign, signal), /Wrong silo/);
+  const stranger = { ...original.request, memberId: 'unknown-member' };
+  const denied = await gateway(stranger, signal);
+  assert.isFalse(denied.allowed);
+
+  const oldAnswer = original;
+  function repeat()
+  {
+    return Promise.resolve(oldAnswer);
+  }
+
+  const stale = await checkedListener(permissions, repeat);
+  await expectRefusal(await write(stale), 503);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+
+  await demoteAdministrator(permissions);
+  const revoked = await gateway(original.request, signal);
+  assert.isFalse(revoked.allowed);
+  await expectRefusal(await write(second), 403);
+  assert.equal(await store.head(savedDomainStream), saved.sequence);
+}
+
+it('checks website replay on a second replica and rejects an earlier answer or demotion',
+  checkedReplay, fixtureDeadlineMs);
+
+/** A saved demotion followed by reinstatement must invalidate the in-flight check. */
+async function changedPermission()
+{
+  const { permissions } = await services();
+  const { store, binding } = permissions;
+  const gateway = testWebsitePermission(store, binding);
+
+  async function reappoint(request: WebsitePermissionRequest, signal: AbortSignal)
+  {
+    const approval = await gateway(request, signal);
+    if (!approval.allowed)
+      throw new Error('Expected the administrator to be authorised before the demotion');
+    await demoteAdministrator(permissions);
+    const change = 'member.role_changed';
+    const data = {
+      memberId: 'alice', previousRole: ordinaryMember, newRole: administrator, changedBy: account,
+    };
+    const restored = { silo: siloId, subject: 'member-alice', type: change, data };
+    await appendEvent(store, restored);
+    return approval;
+  }
+
+  const listener = await checkedListener(permissions, reappoint);
+  await expectRefusal(await write(listener), 403);
+  assert.equal(await store.head(savedDomainStream), 0);
+}
+
+it('refuses a website change after demotion and reinstatement during approval',
+  changedPermission, fixtureDeadlineMs);
+
+/** A stale position or an unresponsive Gateway must leave the policy untouched. */
+async function staleWebsiteAnswer()
+{
+  const { permissions } = await services();
+  const { store, binding } = permissions;
+  const gateway = testWebsitePermission(store, binding);
+  const observed: AbortSignal[] = [];
+
+  for (const changedStream of ['member-alice', 'ownership-test'])
+  {
+    function changePosition([subject, sequence]: [string, number]): [string, number]
+    {
+      if (subject === changedStream)
+        return [subject, sequence + 1];
+      return [subject, sequence];
+    }
+
+    async function stalePositions(request: WebsitePermissionRequest, signal: AbortSignal)
+    {
+      const answer = await gateway(request, signal);
+      if (!answer.allowed)
+        throw new Error('Expected a current membership before the stale reply');
+      const positions = answer.positions.map(changePosition);
+      return { ...answer, positions };
+    }
+
+    const behind = await checkedListener(permissions, stalePositions);
+    await expectRefusal(await write(behind), 403);
+  }
+
+  function silent(_request: WebsitePermissionRequest, signal: AbortSignal)
+  {
+    observed.push(signal);
+    const pending = Promise.withResolvers<WebsitePermissionReply>();
+
+    function cancel()
+    {
+      pending.reject(new Error('The caller cancelled the check'));
+    }
+
+    signal.addEventListener('abort', cancel, { once: true });
+    return pending.promise;
+  }
+
+  const waiting = await checkedListener(permissions, silent);
+  await expectRefusal(await write(waiting), 503);
+  assert.lengthOf(observed, 1);
+  assert.isTrue(observed[0]?.aborted);
+  assert.equal(await store.head(savedDomainStream), 0);
+}
+
+it('checks both authority positions and cancels an unanswered website request at the deadline',
+  staleWebsiteAnswer, fixtureDeadlineMs);

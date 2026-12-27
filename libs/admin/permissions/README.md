@@ -22,13 +22,17 @@ The handlers read saved events from NATS JetStream and read lists from PostgreSQ
 through [Projections](../../projections/README.md). The Agent Gateway uses the
 saved policy later when an assistant requests a call.
 
+The [Admin API tests](../../../apps/admin-api/test/README.md) also exercise a website
+change that requires approval through Agent Gateway. The installed routes keep
+their existing checks until the services have a private connection.
+
 ```mermaid
 flowchart LR
   hosts["Server and Admin API"] -.-> admin["libs/admin/permissions<br/>settings operations"]
   admin -.-> requests["libs/admin/requests<br/>browser identity"]
   admin -.-> people["libs/people<br/>admin access"]
   admin -.-> catalogue["libs/tools/catalogue<br/>tool grants"]
-  admin -.-> destinations["libs/computers/destinations<br/>web access"]
+  admin -.->|check and save websites| destinations["libs/computers/destinations<br/>web access"]
   admin -.-> log["libs/event-store<br/>NATS JetStream"]
   admin -.-> projections["libs/projections<br/>PostgreSQL lists"]
 ```

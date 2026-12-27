@@ -8,21 +8,24 @@ An empty list removes that restriction. The gateway still checks each connection
 
 ## Where it fits
 
-This part of [Computers](../README.md) runs inside Server. The
+This part of [Computers](../README.md) runs inside Server and Admin API. The
 [settings route](../../admin/permissions/src/egress/domains.ts) passes the member
 and the organisation’s settings to [these operations](src/index.ts).
 [People](../../people/README.md) checks current membership and permissions.
 [Isolation](../../isolation/main/src/network/egress-domains.ts) reads the latest
 saved list from the event log in NATS JetStream.
+The [Admin API tests](../../../apps/admin-api/test/README.md) also require
+Agent Gateway to confirm the same admin rights through Approver.
+The installed hosts still check access locally.
 
 ```mermaid
 flowchart LR
   server["libs/admin/permissions<br/>web settings requests"] -.-> domains["libs/computers/destinations<br/>allowed web domains"]
+  domains -->|confirm admin access in tests| gateway["Agent Gateway"]
   domains -.-> people["libs/people<br/>current admin access"]
   domains -.-> authz["libs/authz<br/>final permission check"]
   domains -.-> isolation["libs/isolation<br/>saved policy reader"]
-  domains -.-> events["Events and Protocol<br/>saved and public website lists"]
-  domains -.-> log["libs/event-store<br/>NATS JetStream history"]
+  domains -.->|save a checked event| log["libs/event-store<br/>NATS JetStream history"]
   domains -.-> models["libs/models<br/>settings conflict error"]
 ```
 

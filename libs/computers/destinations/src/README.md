@@ -15,6 +15,8 @@ Check current admin access and save a change only against the list the admin saw
 
 [Admin](../../../admin/permissions/src/egress/README.md) handles browser requests.
 [Isolation](../../../isolation/main/src/network/egress-domains.ts) reads the saved policy.
+[Admin API tests](../../../../apps/admin-api/test/README.md) require a second
+check through Gateway for `setApprovedDomains`. The installed hosts use `setDomains`.
 
 ## How to run or test it
 

@@ -24,12 +24,17 @@ flowchart LR
   server["Server"] -->|Signed commands| gateway
   server -->|Separate TLS socket for a key check| gateway
   gateway -->|Check a turn or a personal reference| approver["Approver"]
+  gateway -.->|Check website changes in tests| approver
   approver -->|Check personal sign-in| gateway
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Signed preparation| memory["Silo Memory"]
   gateway -->|Check the relay destination| isolation["Isolation"]
 ```
+
+The [website permission tests](src/permissions/README.md) connect Admin API to a
+read-only Approver operation. Gateway checks the silo and the reply to that
+specific request. No new socket accepts this traffic.
 
 ## What it is responsible for
 

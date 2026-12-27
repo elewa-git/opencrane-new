@@ -6,7 +6,9 @@
   "description": "Check the organisation’s website list before an administrator saves it or reads it back.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/domains.ts"
+    ".": "./src/domains.ts",
+    "./approval": "./src/approval.ts",
+    "./approval.types": "./src/approval.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

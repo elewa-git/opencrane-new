@@ -41,6 +41,13 @@ The dependency checks restrict the handler to that fixture and the settings rout
 and the validated command, including the expected sequence. An empty list removes
 the organisation's restriction on domain names.
 
+The installed hosts use `registerModelAccessRoutes`. A test listener uses
+`registerCheckedWebsiteSettings` with a required Gateway operation. Both
+registrations run the same session, origin, silo, member and recovery checks.
+Only the website write and its retries require the extra approval. A failed
+check cannot fall back to the installed handler. See the
+[Admin API tests](../../../apps/admin-api/test/permission-setter.test.ts).
+
 ## Verification
 
 Run the [package commands](README.md#how-to-run-or-test-it).

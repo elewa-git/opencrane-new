@@ -26,6 +26,9 @@ flowchart LR
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
   gateway ---|Personal reference over mutual TLS| personal["Standalone Approver"]
+  gateway -.->|Website permission in tests| website["Website approval"]
+  website -->|Check membership| rights
+  website -->|Read saved role| events
   personal -->|Read registration| events["NATS JetStream"]
   personal -->|Check access| rights["OpenFGA"]
 ```
@@ -35,6 +38,10 @@ to Agent Gateway. Approver rejects those paths. Ops sends saved event references
 to Budget and Agent Gateway. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 keeps policy changes with Admin API. The gateway and Approver
 still need to handle single-use permissions across replicas before that split.
+
+[Website approval](src/permissions/README.md) checks the saved role and current
+permission of an administrator. Only tests connect this operation to Gateway.
+It opens no socket and cannot save a website policy.
 
 ## What it is responsible for
 

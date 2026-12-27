@@ -20,6 +20,8 @@ through the organisation’s gateway. A blank list allows every domain.
 [Requests](../../../requests/README.md), which checks the browser session.
 Destinations checks current admin rights and saves the change only if the list
 is still at the position supplied by the caller.
+In the [Admin API tests](../../../../../apps/admin-api/test/README.md),
+`approvedWebsiteWrite` also requires the Gateway to confirm that request.
 [Isolation](../../../../isolation/main/src/network/egress-domains.ts)
 reads the current list and its saved position for the admin page and the gateway.
 The [models library](../../../../models/README.md) checks access and uses the

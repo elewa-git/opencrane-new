@@ -9,6 +9,8 @@ Check the input to the save operation and the reply from both reads and writes.
 ## Main files
 
 [Website messages](domains.ts) define the request and response validators.
+[Approval](approval.ts) checks private messages for the website setting.
+[The private contract](approval.types.ts) limits the operation to one cancellable check.
 
 ## How it connects
 

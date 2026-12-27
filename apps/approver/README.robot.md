@@ -1,5 +1,14 @@
 # Approver listener contract
 
+## Website permission tests
+
+[Website approval](src/permissions/websites.ts) accepts a request for the
+installation's silo only. Read membership and ownership from the event store
+and check the live admin relation and applied membership facts. Return both
+positions on approval. A missing role or grant refuses access. Leave an outage
+unavailable. Only the [test fixture](../../infra/dev-stack/test/website-permission.ts)
+connects the operation to Gateway. The personal key listener accepts no website requests.
+
 ## Startup
 
 The [shared launcher](../../infra/dev-stack/private-services.ts) calls

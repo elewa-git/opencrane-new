@@ -15,6 +15,8 @@ Check current authority, compare the expected sequence and report uncertain outc
 
 [Models](../../../../models/README.md) checks provider authority.
 [Requests](../../../requests/README.md) reports a conflict when a target changes.
+The [Admin API tests](../../../../../apps/admin-api/test/README.md) use the same
+routes with an additional Gateway check for [website changes](../egress/README.md).
 
 ## How to run or test it
 

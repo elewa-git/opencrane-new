@@ -22,7 +22,11 @@ import {
   modelAccessResponseSchema,
   notAvailableYet,
 } from '@opencrane/protocol-models-access';
-import { getDomains, saveDomains } from '../egress/domains.ts';
+import type {
+  CheckWebsitePermission,
+} from '@opencrane/protocol-computers-destinations/approval.types';
+
+import { approvedWebsiteWrite, getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import { writeAccess, readChange } from './access-changes.ts';
@@ -37,7 +41,28 @@ export function registerModelAccessRoutes(
   options?: ModelAccessOptions,
 ): void
 {
-  const operations: PermissionOperations = {
+  const operations = permissionOperations(saveDomains);
+  registerPermissionRoutes(app, config, operations, options);
+}
+
+/** Add a required Gateway decision for website changes without changing any other route. */
+export function registerCheckedWebsiteSettings(
+  app: FastifyInstance, config: AuthConfig, options: ModelAccessOptions, check: CheckWebsitePermission,
+): void
+{
+  if (typeof check !== 'function')
+    throw new Error('Website settings require a Gateway permission check');
+
+  const operations = permissionOperations(approvedWebsiteWrite(check));
+  registerPermissionRoutes(app, config, operations, options);
+}
+
+/** Reuse all session, browser, membership and recovery checks for both registrations. */
+function permissionOperations(
+  writeWebsites: PermissionOperations['saveDomains'],
+): PermissionOperations
+{
+  return {
     readAccess,
     readCandidates,
     writeAccess,
@@ -47,9 +72,8 @@ export function registerModelAccessRoutes(
     writeToolAccess,
     readToolAccessChange,
     getDomains,
-    saveDomains,
+    saveDomains: writeWebsites,
   };
-  registerPermissionRoutes(app, config, operations, options);
 }
 
 /** Show current grants only after checking the member can manage model access. */

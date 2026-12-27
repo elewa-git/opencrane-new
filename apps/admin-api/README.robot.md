@@ -41,6 +41,15 @@ When `readOnly` is true, reject changes before parsing the request body.
 Allow GET and HEAD to proceed to the usual session and authority checks.
 An existing cookie grants no right to bypass a saved demotion.
 
+## Website permission tests
+
+Use `startCheckedAdminApi` only with a [Gateway operation](../../infra/dev-stack/test/website-permission.ts)
+on a disposable installation. It requires a check before saving or confirming a
+website change. Session, origin, member and recovery checks still apply. A denial
+returns 403. An invalid reply, outage or expiry returns 503. None can trigger a
+local retry. The executable continues to call `startAdminApi`. No other setting
+changes its behaviour.
+
 ## Deployment
 
 The [chart](../../infra/package/chart/templates/admin-api.yaml) runs the listener

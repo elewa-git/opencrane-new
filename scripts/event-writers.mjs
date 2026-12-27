@@ -15,6 +15,7 @@ import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
+import { egressDomainsEvent } from '../libs/events/egress/src/egress-domains.ts';
 import { FileEventType } from '../libs/events/files/src/file-event-type.ts';
 import {
   TeamMembershipEvent,
@@ -31,6 +32,10 @@ import { ToolReviewEventType } from '../libs/events/tools/catalogue/src/review.t
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
+  ['@opencrane/events-egress/domains', {
+    symbol: 'egressDomainsEvent',
+    names: { type: egressDomainsEvent.type },
+  }],
   ['@opencrane/events-tools-calls/dispatch', {
     symbol: 'ToolAdmissionEventType',
     names: ToolAdmissionEventType,

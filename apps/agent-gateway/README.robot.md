@@ -1,5 +1,14 @@
 # Agent Gateway connections
 
+## Website permission tests
+
+[Website checks](src/permissions/websites.ts) use only the injected Approver
+operation in the [disposable installation](../../infra/dev-stack/test/website-permission.ts).
+Check the silo before forwarding a copy of the validated request. Reject a
+mismatched answer or a cancelled check. Never forward the website list,
+browser session or a caller-selected address. The signed command listener
+and personal key service have no route for this check.
+
 ## Startup and ownership
 
 The [launcher](../../infra/dev-stack/private-services.ts) passes

@@ -33,6 +33,9 @@ It returns the address only after the port opens. On shutdown it releases the po
 [Catalogue refresh](discovery/remote-catalogue-watch.ts) checks the approved tool lists
 under the same lease as the gateway process.
 
+[Website permissions](permissions/README.md) are connected only by the
+Admin API tests. They do not share a listener with other approval requests.
+
 ## How it connects
 
 [The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to

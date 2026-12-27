@@ -20,6 +20,8 @@ Keep the checks for what the user sees in the tests next to each journey.
   client role without gaining access to the listener key. The process tests
   [resolve the exact Service name](service-name.ts) on loopback and still verify the certificate.
 
+- [Website permissions](website-permission.ts) connect the Gateway and Approver
+  checks for the Admin API tests only. No public route or client credential is involved.
 - [Budget commands](budget-command.ts) provide a temporary signer and distinct
   private certificates for a real Gateway and a single leased writer.
   They can also start the [installed command routes](../private-gateway.ts)

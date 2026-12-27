@@ -1,9 +1,14 @@
 /** @file Serve organisation permission settings without starting Web Server or an agent. */
 
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 
-import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
+import {
+  registerCheckedWebsiteSettings, registerModelAccessRoutes,
+} from '@opencrane/admin-permissions/settings';
 import { refuseRestoredWrite } from '@opencrane/admin-requests/restore';
+import type {
+  CheckWebsitePermission,
+} from '@opencrane/protocol-computers-destinations/approval.types';
 
 import { adminAddress } from '../settings.ts';
 import type { AdminListener, AdminSettings } from './listener.types.ts';
@@ -20,7 +25,9 @@ async function holdRestoredWrites(request: FastifyRequest, reply: FastifyReply)
  * Open only the settings routes. Refuse to listen with an incomplete organisation or silo.
  * The caller owns the connections and must keep them open until the listener closes.
  */
-export async function startAdminApi(settings: AdminSettings): Promise<AdminListener>
+async function listen(
+  settings: AdminSettings, register: (app: FastifyInstance) => void,
+): Promise<AdminListener>
 {
   const { auth, permissions, readOnly, port } = settings;
   if (!auth.expectedOrgId?.trim())
@@ -32,7 +39,7 @@ export async function startAdminApi(settings: AdminSettings): Promise<AdminListe
   const app = Fastify();
   if (readOnly)
     app.addHook('onRequest', holdRestoredWrites);
-  registerModelAccessRoutes(app, auth, permissions);
+  register(app);
   const address = { host, port };
   const url = await app.listen(address);
 
@@ -43,4 +50,30 @@ export async function startAdminApi(settings: AdminSettings): Promise<AdminListe
   }
 
   return { url, close };
+}
+
+/** Serve the installed settings using the existing in-process checks. */
+export function startAdminApi(settings: AdminSettings): Promise<AdminListener>
+{
+  /** Register only after checking the installation and applying any recovery hold. */
+  function register(app: FastifyInstance)
+  {
+    registerModelAccessRoutes(app, settings.auth, settings.permissions);
+  }
+
+  return listen(settings, register);
+}
+
+/** Require a Gateway answer on website writes throughout the lifetime of this listener. */
+export function startCheckedAdminApi(
+  settings: AdminSettings, check: CheckWebsitePermission,
+): Promise<AdminListener>
+{
+  /** Do not register the original website writer alongside the checked operation. */
+  function register(app: FastifyInstance)
+  {
+    registerCheckedWebsiteSettings(app, settings.auth, settings.permissions, check);
+  }
+
+  return listen(settings, register);
 }

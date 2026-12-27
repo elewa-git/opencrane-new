@@ -10,6 +10,8 @@ the installation is read-only. Keep runtime approval requests off this listener.
 ## Main files
 
 - [listener.ts](listener.ts) registers the routes and owns the socket.
+  The checked listener requires a Gateway permission operation for website writes.
+  Only tests start that listener.
 - [listener.types.ts](listener.types.ts) specifies what the caller supplies and closes.
 
 ## How it connects

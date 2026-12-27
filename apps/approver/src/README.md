@@ -20,6 +20,9 @@ connection. Its replies never include an address or key.
 [personal-main.ts](personal-main.ts) reads the [process settings](personal/README.md),
 checks the event log and OpenFGA and closes active checks on shutdown.
 
+[Website permissions](permissions/README.md) are connected only by the
+Admin API tests. They do not share a listener with other approval requests.
+
 ## How it connects
 
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry

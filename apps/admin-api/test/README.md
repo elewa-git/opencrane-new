@@ -11,6 +11,8 @@ a saved demotion blocks both an old command and a fresh read.
 
 [permission-setter.test.ts](permission-setter.test.ts) opens two writable
 listeners and one read-only listener for the same installation.
+It also checks the matching [Gateway and Approver operations](../../../infra/dev-stack/test/website-permission.ts)
+on website changes, including replay, demotion, reinstatement and timeout.
 [process.ts](process.ts) starts a separate Node process and checks its exit status.
 [settings.test.ts](settings.test.ts) rejects incomplete settings before startup.
 

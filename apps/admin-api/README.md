@@ -17,9 +17,10 @@ to identify the member and check their current role before reading or saving a s
 flowchart LR
   browser["Admin client"] -->|Session and request| api["Admin API"]
   api -->|Select operation| settings["Admin permissions"]
-  settings -->|Check caller| checks["Browser and membership checks"]
-  checks -->|Find member| identities["PostgreSQL membership feed"]
+  settings -->|Find member after checking session| identities["PostgreSQL membership feed"]
   settings -->|Verify access| roles["Saved roles and OpenFGA"]
+  settings -.->|Website permission in tests| gateway["Agent Gateway"]
+  gateway -.->|Check current admin| approver["Approver"]
   settings -->|Conditional append| events["NATS JetStream"]
 ```
 
@@ -29,6 +30,10 @@ in separate Pods behind a private Service. Web does not send traffic there yet.
 The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 routes requests from ingress directly to Admin API once the gateway can check
 the administrator's permission. The listener has no connection to Approver.
+
+The [socket tests](test/permission-setter.test.ts) also run a listener that requires
+Agent Gateway to confirm website changes. Its check stays inside a test installation.
+The installed routes still use their existing membership checks.
 
 ## What it is responsible for
 

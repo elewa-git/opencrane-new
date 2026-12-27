@@ -740,3 +740,36 @@ function addonEvents()
 }
 
 test('counts the request and its decision only under their event contract', addonEvents);
+
+const domainsModule = '@opencrane/events-egress/domains';
+const websiteImport = "import { egressDomainsEvent as Websites } from '" + domainsModule + "';";
+const saveWebsites = 'serverEvent({ subject, type: Websites.type, commandId, data });';
+
+/** Match the exact catalogue entry when an administrator changes the allowed websites. */
+function websiteWriter()
+{
+  const direct = websiteImport.replace(' as Websites', '');
+  const save = saveWebsites.replace('Websites', 'egressDomainsEvent');
+  expect(recordedType(direct + save)).toBe('egress.domains_set');
+  expect(recordedType(websiteImport + saveWebsites)).toBe('egress.domains_set');
+}
+
+test('recognises the event type of the saved website policy', websiteWriter);
+
+/** A similar import, unrelated member or local parameter cannot stand in for the catalogue. */
+function otherWebsiteWriters()
+{
+  const other = websiteImport.replace(domainsModule, '@opencrane/events-egress');
+  const otherEvent = websiteImport.replace('egressDomainsEvent', 'otherEvent');
+  const typeOnly = websiteImport.replace('import {', 'import type {');
+  const shadow = websiteImport + 'function write(Websites) { ' + saveWebsites + ' }';
+  const otherField = saveWebsites.replace('Websites.type', 'Websites.area');
+  const unresolved = 'unresolved Websites.type';
+  expect(recordedType(other + saveWebsites)).toBe(unresolved);
+  expect(recordedType(otherEvent + saveWebsites)).toBe(unresolved);
+  expect(recordedType(typeOnly + saveWebsites)).toBe(unresolved);
+  expect(recordedType(shadow)).toBe(unresolved);
+  expect(recordedType(websiteImport + otherField)).toBe('unresolved Websites.area');
+}
+
+test('rejects an unrelated or shadowed website event', otherWebsiteWriters);

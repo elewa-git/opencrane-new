@@ -39,6 +39,22 @@ access check starts. Check current admin access again and pass the same check
 to the conditional append. Save one `egress.domains_set` with the human member
 as principal. A failed append also raises `ProviderConflict`.
 
+## Approval in the Admin API tests
+
+`setApprovedDomains` requires a Gateway check for a new command or an exact
+retry. It sends the silo, authenticated member, operation, a fresh request id
+and the digest of the command id, expected sequence and ordered normalised names.
+No website names or browser credentials go to the Gateway.
+
+The original two-second write window includes the Gateway wait. Abort the
+request at that deadline. Check that the answer refers to the same request and
+that both member and ownership positions match the ones used locally. Check
+them again before confirming a retry or appending the event. A denial or a
+changed position returns 403. An unavailable Gateway or an invalid answer
+returns 503. Neither path retries or uses `setDomains` as a fallback.
+The [fixture](../../../infra/dev-stack/test/website-permission.ts) connects the
+two operations in the same process. There is no network route for this check.
+
 ## Tests
 
 Use the [Server commands](README.md#how-to-run-or-test-it) and
