@@ -1,30 +1,39 @@
-import { expect, it, vi } from 'vitest';
-import { type Query } from '@opencrane/projections/db';
+import { assert, expect, it, vi } from 'vitest';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { Query } from '@opencrane/projections/db';
 import { HandlerRuntime } from '../src/queue.ts';
+import type { QueueRow, QueueValue } from '../src/queue.types.ts';
 import { registerHandler } from '../src/registration.ts';
 import { fixture, logger } from './helpers.ts';
 
-async function failedSettingsReloadStopsStartup() {
+async function failedSettingsReloadStopsStartup(failure: Error | string | undefined)
+{
   const services = await fixture();
-  const failure = new Error('Injected queue settings read failure');
+  const query = services.db.query.bind(services.db);
   let reloading = false;
-  let failedReads = 0;
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
+  const failedRead = vi.fn<() => Promise<never>>();
+  failedRead.mockRejectedValue(failure);
+  async function readSettings(sql: string, values?: QueueValue[])
+  {
     if (reloading && sql.includes('q.retry_limit as "retryLimit"')) {
-      failedReads += 1;
-      throw failure;
+      return failedRead();
     }
-    return services.db.query<Row>(sql, values);
+    return query<QueueRow>(sql, values);
   }
-  async function noWork(_event: unknown, transaction: Query) {
+  const queueDatabase: { query: typeof readSettings } = services.db;
+  const queries = vi.spyOn(queueDatabase, 'query');
+  queries.mockImplementation(readSettings);
+  async function noWork(_event: EventEnvelope, transaction: Query)
+  {
     await transaction.query('SELECT 1');
   }
   const handlers = [registerHandler('update-members', noWork)];
-  const db = { ...services.db, query };
+  const db = services.db;
   const options = { db, logger, silo: 'test', handlers };
   const runtime = new HandlerRuntime(options);
   const stop = runtime.boss.stop.bind(runtime.boss);
-  async function stopBeforeReload(...args: Parameters<typeof stop>) {
+  async function stopBeforeReload(...args: Parameters<typeof stop>)
+  {
     await stop(...args);
     reloading = true;
   }
@@ -32,24 +41,48 @@ async function failedSettingsReloadStopsStartup() {
   stopping.mockImplementation(stopBeforeReload);
   const pollers = vi.spyOn(runtime.boss, 'work');
   let ready = false;
-  async function startWorker() {
+  async function startWorker()
+  {
     await runtime.start();
     await runtime.work();
     ready = true;
   }
   try {
-    await expect(startWorker()).rejects.toBe(failure);
-    expect(failedReads).toBe(1);
-    expect(pollers).not.toHaveBeenCalled();
-    expect(ready).toBe(false);
+    const startup = expect(startWorker());
+    await startup.rejects.toBe(failure);
+    assert.lengthOf(failedRead.mock.calls, 1);
+    assert.isEmpty(pollers.mock.calls);
+    assert.isFalse(ready);
   } finally {
-    reloading = false;
+    queries.mockRestore();
+    stopping.mockRestore();
+    pollers.mockRestore();
     await runtime.stop();
     await services.close();
   }
 }
 
-it.skipIf(!process.env['PG_TEST_URL'])(
+function rejectDatabaseError()
+{
+  const failure = new Error('Injected queue settings read failure');
+  return failedSettingsReloadStopsStartup(failure);
+}
+
+function rejectTextFailure()
+{
+  return failedSettingsReloadStopsStartup('Settings unavailable');
+}
+
+function rejectMissingReason()
+{
+  return failedSettingsReloadStopsStartup(undefined);
+}
+
+const databaseTest = it.skipIf(!process.env['PG_TEST_URL']);
+databaseTest(
   'reports a failed queue settings reload before starting pollers or becoming ready',
-  failedSettingsReloadStopsStartup,
+  rejectDatabaseError,
 );
+databaseTest('preserves a text failure from the settings query', rejectTextFailure);
+databaseTest('refuses startup even when the settings query rejects without a reason',
+  rejectMissingReason);
