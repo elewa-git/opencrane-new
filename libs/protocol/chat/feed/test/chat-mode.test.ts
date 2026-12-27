@@ -1,9 +1,12 @@
-import { expect, it } from 'vitest';
+/** @file Check how stored events appear in a chat page and in live updates. */
+import { assert, expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events/registry';
 import { chatRowSchema, chatMessageSchema, chatFeedSchema } from '../src/feed.ts';
 import type { ChatRow } from '../src/feed.types.ts';
 
-it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
+/** Keep the member count and the presence of an assistant consistent with the chat mode. */
+function checksCreatedConversation(): void
+{
   const row = {
     id: 'created', position: 1, type: 'conversation.created', time: '2026-10-05T00:00:00Z',
     data: {
@@ -11,28 +14,38 @@ it('validates mode-correct creation in HTTP rows and realtime envelopes', () => 
       participantIds: ['alice', 'bob'],
     },
   };
-  expect(chatRowSchema.safeParse(row).success).toBe(true);
+  const parsedRow = chatRowSchema.safeParse(row);
+  assert.isTrue(parsedRow.success);
   const withAssistant = { ...row, data: { ...row.data, assistantId: 'assistant' } };
-  expect(chatRowSchema.safeParse(withAssistant).success).toBe(false);
+  const extraAssistant = chatRowSchema.safeParse(withAssistant);
+  assert.isFalse(extraAssistant.success);
   const envelope = {
     version: 1, topic: 'conversation', conversationId: 'direct', type: 'event',
     position: 1, generation: 0, row: withAssistant,
   };
-  expect(chatMessageSchema.safeParse(envelope).success).toBe(false);
+  const liveResult = chatMessageSchema.safeParse(envelope);
+  assert.isFalse(liveResult.success);
   const thirdPerson = { ...row, data: { ...row.data, participantIds: ['alice', 'bob', 'carol'] } };
-  expect(chatRowSchema.safeParse(thirdPerson).success).toBe(false);
-  const missingMode = { ...row, data: { conversationId: 'old', createdBy: 'alice', assistantId: 'assistant' } };
-  expect(chatRowSchema.safeParse(missingMode).success).toBe(true);
-});
+  const extraMember = chatRowSchema.safeParse(thirdPerson);
+  assert.isFalse(extraMember.success);
+  const legacy = { conversationId: 'old', createdBy: 'alice', assistantId: 'assistant' };
+  const missingMode = { ...row, data: legacy };
+  const legacyResult = chatRowSchema.safeParse(missingMode);
+  assert.isTrue(legacyResult.success);
+}
+it('validates mode-correct creation in HTTP rows and realtime envelopes', checksCreatedConversation);
 
-function validatesToolAndDecisionFields() {
+/** Check optional details while rejecting invalid types and out-of-range values. */
+function validatesToolAndDecisionFields(): void
+{
   const row = { id: 'tool', position: 1, type: 'agent.tool_call_finished',
     time: '2026-10-06T12:00:00Z', data: {
       turnId: 'turn', callId: 'call_1', serverId: 'fixture', toolName: 'write',
       status: 'completed', durationMs: 75, outcome: 'allow',
       requestId: 'request', approvalId: 'approval',
     } };
-  expect(chatRowSchema.safeParse(row).success).toBe(true);
+  const parsedRow = chatRowSchema.safeParse(row);
+  assert.isTrue(parsedRow.success);
   const invalidFields = [
     { callId: 1 }, { serverId: [] }, { toolName: null }, { status: 'inProgress' },
     { durationMs: -1 }, { durationMs: 1.5 },
@@ -40,19 +53,26 @@ function validatesToolAndDecisionFields() {
   ];
   for (const fields of invalidFields) {
     const invalid = { ...row, data: { ...row.data, ...fields } };
-    expect(chatRowSchema.safeParse(invalid).success).toBe(false);
+    const failed = chatRowSchema.safeParse(invalid);
+    assert.isFalse(failed.success);
   }
 }
 it('validates optional tool progress and decision fields in chat rows', validatesToolAndDecisionFields);
 
 /** Exercise the same wire data in the row check and in the complete feed. */
-function acceptsExistingConversationRows(outcome: string) {
+function acceptsExistingConversationRows(outcome: string): void
+{
   const rows: ChatRow[] = [];
+  const conversationStream = 'conversation';
+  const toolCallPrefix = 'agent.tool_call_';
   for (const definition of Object.values(eventRegistry)) {
-    if (definition.stream !== 'conversation') continue;
-    if (definition.type.startsWith('agent.tool_call_')) continue;
+    if (definition.stream !== conversationStream)
+      continue;
+    if (definition.type.startsWith(toolCallPrefix))
+      continue;
     const data = chatRowSchema.shape.data.parse(definition.example);
-    expect(data).toStrictEqual(definition.example);
+    const checkedData = expect(data);
+    checkedData.toStrictEqual(definition.example);
     const row = { id: definition.type, position: rows.length + 1, type: definition.type,
       time: '2026-10-06T12:00:00Z', data };
     rows.push(row);
@@ -61,26 +81,34 @@ function acceptsExistingConversationRows(outcome: string) {
     time: '2026-10-06T12:00:00Z', data: { fileId: 'file', outcome } };
   rows.push(delivered);
   const feed = { rows, position: rows.length, generation: 1, computerState: 'ready' };
-  expect(chatFeedSchema.safeParse(feed).success).toBe(true);
+  const page = chatFeedSchema.safeParse(feed);
+  assert.isTrue(page.success);
   const message = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'event',
     position: delivered.position, generation: 1, row: delivered };
-  expect(chatMessageSchema.safeParse(message).success).toBe(true);
+  const parsedMessage = chatMessageSchema.safeParse(message);
+  assert.isTrue(parsedMessage.success);
 }
 it.each(['saved', 'kept_existing'])(
   'loads existing conversation rows and an upload with outcome %s', acceptsExistingConversationRows);
 
-function validatesDecisionOutcome() {
+/** Require a recognised outcome on each recorded decision. */
+function validatesDecisionOutcome(): void
+{
   const row = { id: 'decision', position: 1, type: 'decision.recorded',
     time: '2026-10-06T12:00:00Z', data: { turnId: 'turn', outcome: 'maybe' } };
-  expect(chatRowSchema.safeParse(row).success).toBe(false);
+  const parsedRow = chatRowSchema.safeParse(row);
+  assert.isFalse(parsedRow.success);
   for (const outcome of ['allow', 'ask', 'deny']) {
     const decision = { ...row, data: { ...row.data, outcome } };
-    expect(chatRowSchema.safeParse(decision).success).toBe(true);
+    const parsedDecision = chatRowSchema.safeParse(decision);
+    assert.isTrue(parsedDecision.success);
   }
 }
 it('checks decision outcomes only on decision rows', validatesDecisionOutcome);
 
-function acceptsRefusedDispatchOutcome() {
+/** A refused dispatch can appear in chat even though the tool never ran. */
+function acceptsRefusedDispatchOutcome(): void
+{
   const row = { id: 'refused', position: 3, type: 'tool.dispatch_recorded',
     time: '2026-10-18T00:00:00Z', data: {
       conversationId: 'conversation', turnId: 'turn', callId: 'call',
@@ -89,10 +117,12 @@ function acceptsRefusedDispatchOutcome() {
       logicalRequestId: 'a'.repeat(64), startedAt: '2026-10-18T00:00:00Z',
       durationMs: 0, outcome: 'not_dispatched', evidence: 'dispatch_refused',
     } };
-  expect(chatRowSchema.safeParse(row).success).toBe(true);
+  const parsedRow = chatRowSchema.safeParse(row);
+  assert.isTrue(parsedRow.success);
   const message = { version: 1, topic: 'conversation', conversationId: 'conversation',
     type: 'event', position: 3, generation: 1, row };
-  expect(chatMessageSchema.safeParse(message).success).toBe(true);
+  const parsedMessage = chatMessageSchema.safeParse(message);
+  assert.isTrue(parsedMessage.success);
 }
 it('accepts a refused not-sent tool outcome in chat', acceptsRefusedDispatchOutcome);
 
@@ -113,17 +143,26 @@ function identifiesInvalidDisplayFields(): void
   {
     const invalid = { ...row, type, data };
     const result = chatRowSchema.safeParse(invalid);
-    expect(result.error?.issues[0]?.path).toEqual(['data', field]);
+    const expectedPath = ['data', field];
+    assert.deepEqual(result.error?.issues[0]?.path, expectedPath);
   }
 }
 it('points to the rejected field inside each chat event', identifiesInvalidDisplayFields);
 
-it('accepts only reviewed command labels in chat rows, including older rows without one', () => {
+/** Keep older rows readable and reject unreviewed command text. */
+function checksCommandLabels(): void
+{
   const row = { id: 'command', position: 2, type: 'agent.command_ran',
     time: '2026-11-09T10:00:00Z', data: { turnId: 'turn', exitCode: 0 } };
-  expect(chatRowSchema.safeParse(row).success).toBe(true);
-  expect(chatRowSchema.safeParse({ ...row, data: { ...row.data,
-    activityLabel: 'Listed files' } }).success).toBe(true);
-  expect(chatRowSchema.safeParse({ ...row, data: { ...row.data,
-    activityLabel: 'Read private-report.pdf' } }).success).toBe(false);
-});
+  const parsedRow = chatRowSchema.safeParse(row);
+  assert.isTrue(parsedRow.success);
+  const reviewed = { ...row, data: { ...row.data, activityLabel: 'Listed files' } };
+  const privateText = { ...row, data: { ...row.data, activityLabel: 'Read private-report.pdf' } };
+  const reviewedLabel = chatRowSchema.safeParse(reviewed);
+  assert.isTrue(reviewedLabel.success);
+  const rejectedLabel = chatRowSchema.safeParse(privateText);
+  assert.isFalse(rejectedLabel.success);
+}
+
+it('accepts only reviewed command labels in chat rows, including older rows without one',
+  checksCommandLabels);
