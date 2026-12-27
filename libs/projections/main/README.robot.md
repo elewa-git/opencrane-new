@@ -994,6 +994,8 @@ in activity order. Main tracks activity from creation, visible messages and
 completed replies, and the first close. Ordinary late joins start at zero.
 A shared child retains the history released to that member.
 The reader uses the activity index, saved join and archive positions.
+[Stored choices](src/conversation-list-state.types.ts) describe the fields
+in `conversation_list_state` for one installation, chat, member and join.
 Server checks current access before including a conversation in the page.
 
 Existing installations must stop conversation readers and workers, then run

@@ -1,7 +1,22 @@
 /** @file Find possible conversation rows and track changes to the ones Server may show. */
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { z } from 'zod';
+import type { AssistantKind } from '@opencrane/events-agents/kinds';
+import type { ListState } from '@opencrane/projections/conversation-list-state.types';
 import type { Query } from '@opencrane/projections/db';
+
+type ParticipationRow = {
+  conversation_id: string;
+  data: z.input<typeof conversationCreatedDataSchema>;
+  time: string;
+  kind: typeof AssistantKind[keyof typeof AssistantKind] | null;
+  join_event_id: string;
+  state: ListState | null;
+  latest_activity: string;
+  join_position: string;
+  joined_at: string;
+  participation_position: string;
+};
 
 type Candidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
 
@@ -28,10 +43,7 @@ const listStateSchema = z.object({ archived: z.boolean(),
 /** Read at most 100 current joins for Server to authorise before using their details. */
 export async function conversationListCandidates(db: Query, silo: string,
   memberId: string) {
-  const result = await db.query<{ conversation_id: string; data: unknown; time: string;
-    kind: 'personal' | 'team' | null; join_event_id: string; state: unknown;
-    latest_activity: string; join_position: string; joined_at: string;
-    participation_position: string }>(
+  const result = await db.query<ParticipationRow>(
     `SELECT p.conversation_id, f.data, f.time, c.kind, p.join_event_id, s.state,
         p.latest_activity, p.join_position, joined.time AS joined_at,
         COALESCE(changed.position, f.position) AS participation_position
@@ -51,7 +63,7 @@ export async function conversationListCandidates(db: Query, silo: string,
       ORDER BY p.latest_activity DESC, p.join_position DESC LIMIT 100`,
     [silo, memberId]);
   /** Check creation details and preserve both ordering positions supplied by PostgreSQL. */
-  function candidate(row: (typeof result.rows)[number]) {
+  function candidate(row: ParticipationRow) {
     const data = conversationCreatedDataSchema.parse(row.data);
     const conversation = { ...data, conversationId: row.conversation_id, createdAt: row.time,
       assistantKind: row.kind ?? undefined };

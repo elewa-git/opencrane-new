@@ -5,13 +5,10 @@ import {
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { ListState } from './conversation-list-state.types.ts';
 import type { Query } from './db.ts';
 
 const preferenceSchema = conversationArchiveSetDataSchema.or(conversationReadAdvancedDataSchema);
-
-type ListState = { archived: boolean; archivePosition: number; readPosition: number;
-  throughPosition: number; throughEventId?: string; archiveEventId?: string;
-  archiveCommandId?: string; readEventId?: string; readCommandId?: string };
 
 export async function createConversationListState(db: Query) {
   await db.query(`CREATE TABLE IF NOT EXISTS conversation_list_state (

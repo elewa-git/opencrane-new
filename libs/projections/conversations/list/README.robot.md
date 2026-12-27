@@ -6,7 +6,8 @@ Import both functions from `@opencrane/projections-conversations-list`.
 `conversationListCandidates` reads up to 100 current participation rows, ordered by
 latest activity descending, then join position descending. Ordinary late joins
 start at zero. A shared child retains the history released to that member.
-The reader checks creation data with `conversationCreatedDataSchema` and reads
+The [stored preferences](../../main/src/conversation-list-state.types.ts)
+belong to one member's current join. The reader checks creation data with `conversationCreatedDataSchema` and reads
 the join time and last participation change through indexes.
 
 ## Revision
