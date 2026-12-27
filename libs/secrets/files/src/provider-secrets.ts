@@ -2,22 +2,23 @@
 
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile, rm, link } from 'node:fs/promises';
+
 import { z } from 'zod';
 
 import type { ProviderSecrets } from './provider-secrets.types.ts';
+import { providerFilePath } from './reference.ts';
 
-const secretReference = z.string().regex(/^secret:provider-[a-f0-9]{64}$/u);
-const existingSecret = z.object({ code: z.literal('EEXIST') });
+const directoryMode = 0o700;
+const fileMode = 0o600;
+const destinationAlreadyExists = 'EEXIST';
+const existingSecret = z.object({ code: z.literal(destinationAlreadyExists) });
 
-/** The existing dev secret-store pattern: exclusive creation and a private directory. */
-export function providerSecrets(directory: string): ProviderSecrets {
-  /** Accept only provider references before constructing a file path. */
-  function path(reference: string) {
-    const checked = secretReference.parse(reference);
-    return `${directory}/${checked.slice('secret:provider-'.length)}`;
-  }
+/** Publish a complete private file once, even when two callers race to save it. */
+export function providerSecrets(directory: string): ProviderSecrets
+{
   /** Publish a complete file without replacing a key already stored by another writer. */
-  async function publish(temporaryPath: string, destinationPath: string) {
+  async function publish(temporaryPath: string, destinationPath: string)
+  {
     try {
       await link(temporaryPath, destinationPath);
     } catch (error) {
@@ -29,12 +30,13 @@ export function providerSecrets(directory: string): ProviderSecrets {
     }
   }
   /** Finish the private write before making the key available to readers. */
-  async function save(reference: string, value: string) {
-    const destinationPath = path(reference);
+  async function save(reference: string, value: string)
+  {
+    const destinationPath = providerFilePath(directory, reference);
     const temporaryPath = `${destinationPath}-${randomUUID()}`;
-    await mkdir(directory, { recursive: true, mode: 0o700 });
+    await mkdir(directory, { recursive: true, mode: directoryMode });
     try {
-      await writeFile(temporaryPath, value, { flag: 'wx', mode: 0o600 });
+      await writeFile(temporaryPath, value, { flag: 'wx', mode: fileMode });
       // Linking within this directory publishes complete bytes and never replaces another key.
       await publish(temporaryPath, destinationPath);
     } catch (error) {
@@ -44,12 +46,14 @@ export function providerSecrets(directory: string): ProviderSecrets {
     }
   }
   /** Read the key for a checked provider reference. */
-  async function read(reference: string) {
-    return readFile(path(reference), 'utf8');
+  async function read(reference: string)
+  {
+    return readFile(providerFilePath(directory, reference), 'utf8');
   }
   /** Allow cleanup to retry after a key has already been removed. */
-  async function remove(reference: string) {
-    await rm(path(reference), { force: true });
+  async function remove(reference: string)
+  {
+    await rm(providerFilePath(directory, reference), { force: true });
   }
   return { save, read, remove };
 }

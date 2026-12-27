@@ -10,11 +10,10 @@ import { EncryptJWT, jwtDecrypt } from 'jose';
 import { sha256Hex } from '@opencrane/events-digest';
 import { missingFile } from '@opencrane/secrets-files/missing';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
+import { providerReference } from '@opencrane/secrets-files/reference';
 
 import { credential, type Credential, type CredentialClient as Client } from './schema.ts';
 
-/** Store a grant under the same reference format as the provider file reader. */
-const prefix = 'secret:provider-';
 const privateNameBytes = 32;
 const keyManagement = 'dir';
 const contentEncryption = 'A256GCM';
@@ -49,7 +48,7 @@ function grantFiles(config: Client, key: Uint8Array)
   async function read(owner: string)
   {
     try {
-      const encrypted = await secrets.read(prefix + owner);
+      const encrypted = await secrets.read(providerReference(owner));
       const { payload } = await jwtDecrypt(encrypted, key, {
         issuer, audience: config.clientId, subject: owner,
         keyManagementAlgorithms: [keyManagement], contentEncryptionAlgorithms: [contentEncryption],
@@ -76,7 +75,7 @@ function grantFiles(config: Client, key: Uint8Array)
     const encrypted = await grant.encrypt(key);
     const randomName = randomBytes(privateNameBytes);
     const name = randomName.toString('hex');
-    await secrets.save(prefix + name, encrypted);
+    await secrets.save(providerReference(name), encrypted);
     return name;
   }
 
@@ -89,7 +88,7 @@ function grantFiles(config: Client, key: Uint8Array)
   /** Remove a staged file or a grant after its owner has disconnected. */
   function remove(name: string)
   {
-    return secrets.remove(prefix + name);
+    return secrets.remove(providerReference(name));
   }
 
   return { read, stage, publish, remove };

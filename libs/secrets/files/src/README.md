@@ -10,6 +10,7 @@ remove temporary files even when a competing writer already finished.
 ## Main files
 
 - [File operations](provider-secrets.types.ts) describe the contract for callers.
+- [Reference checks](reference.ts) resolve a verified name inside the caller’s directory.
 - [Storage](provider-secrets.ts) publishes, reads and removes private files.
 - [Absence check](missing.ts) recognises the Node error code for a missing file.
 

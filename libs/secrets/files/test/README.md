@@ -5,6 +5,7 @@ Check that a retry cannot replace the first complete file.
 ## What it is responsible for
 
 Cover a completed write followed by a retry and a second writer that finishes first.
+Check existing filenames and refuse a reference that could point outside the directory.
 
 ## Main files
 

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { missingFile } from '@opencrane/secrets-files/missing';
 import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
+import { providerFilePath, providerReference } from '@opencrane/secrets-files/reference';
 
 /** Keep these names stable because each one determines a private filename. */
 const JournalEntry = {
@@ -66,14 +67,15 @@ export function connectionStageJournal(directory: string)
   /** Separate different kinds of records even when their names match. */
   function reference(kind: EntryName, name: string)
   {
-    return `secret:provider-${sha256HexOfJson([kind, name])}`;
+    const digest = sha256HexOfJson([kind, name]);
+    return providerReference(digest);
   }
 
   /** Flush both the record and its directory before confirming a durable write. */
   async function publish(path: string, value: string)
   {
     await files.save(path, value);
-    const filename = `${directory}/${path.slice('secret:provider-'.length)}`;
+    const filename = providerFilePath(directory, path);
     // Flush the file and its name before returning a confirmed recovery record.
     for (const target of [filename, directory]) {
       const descriptor = await open(target, 'r');

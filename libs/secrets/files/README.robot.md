@@ -19,6 +19,11 @@ damaged record cannot stand in for an absent record.
 Import the `ProviderSecrets` type from `@opencrane/secrets-files/provider-secrets.types`.
 Code that receives an existing file store needs no runtime import of the constructor.
 
+Use [the reference contract](src/reference.ts) through `@opencrane/secrets-files/reference`.
+`providerReference` formats the supplied name. `providerFilePath` validates the full
+reference before removing its prefix. A connection event can contain other forms of
+secret reference. They cannot name provider files.
+
 ## Ownership and removal
 
 Callers choose the directory and reference. A successful save can also mean
