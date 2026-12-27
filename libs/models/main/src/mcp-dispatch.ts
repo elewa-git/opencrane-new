@@ -10,7 +10,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
-  BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
+  BudgetBinding, McpAccessCheck, McpDispatchOptions, McpPermitRequest, MemorySend, Permit,
   PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
@@ -42,13 +42,12 @@ import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/va
 import { requireOnlyAdmissions } from '@opencrane/authz-tools';
 import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
-import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 
 const personalUnavailable = 'Personal tool unavailable';
 
-type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
+type Policy = McpPermitRequest['policy'];
 /** Require a way to release the selected personal credential when a remote tool needs one. */
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
   if (policy.policy.accountMode === 'none') return true;

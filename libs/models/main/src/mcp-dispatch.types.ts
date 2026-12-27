@@ -78,8 +78,32 @@ export interface BudgetBinding {
   modelCall: ModelCall;
   /** Identify the recorded approval for this call. */
   decisionId: string;
-  /** Keep the time the call was admitted, in milliseconds. */
+  /** Compare budget stops with the original queued message or turn position. */
   admittedAt: number;
+}
+
+/** Keep the approved request and its live checks together until Gateway issues a permit. */
+export interface McpPermitRequest
+{
+  /** Require the tool and account approved for this destination. */
+  policy: Awaited<ReturnType<typeof mcpPolicy>> & {
+    /** Refuse any change to the route or selected account during the decision. */
+    dispatchBinding?: string;
+  };
+  /** Bind the permit to the exact bytes supplied for authorisation. */
+  body: string;
+  /** Identify the saved decision and subsequent delivery observations. */
+  requestId: Permit['requestId'];
+  /** Recheck permission before the tool receives the approved call. */
+  confirmAccess: Permit['confirmAccess'];
+  /** Preserve the original access deadline for calls without personal credentials. */
+  accessDeadline: Permit['accessDeadline'];
+  /** Tie the send to its spending checks and original turn. */
+  budget: Permit['budget'];
+  /** Supply the signer only for a prepared Memory request. */
+  memory?: Permit['memory'];
+  /** Bind a personal credential to the chosen account and approved request. */
+  release?: Permit['release'];
 }
 
 /** Allow one attempt to send the approved bytes while access is still valid. */
