@@ -215,11 +215,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/budget-turn.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/decisions/retries/src/call-retry.ts": {
     "max-params": {
       "count": 1
@@ -372,16 +367,6 @@
     }
   },
   "libs/budgets/stop-evidence/src/routine-approval-evidence.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/tools/credentials/routine-release/src/routine-company-release.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/models/main/src/routine-dispatch.ts": {
     "max-params": {
       "count": 1
     }
