@@ -555,6 +555,7 @@
           "name": "Run history",
           "paths": [
             "libs/routines/run-history/src/",
+            "libs/routines/company-approval/src/",
             "apps/server/src/routines/reads/routine-list.ts",
             "apps/server/src/routines/reads/routine-read.ts",
             "apps/server/src/routines/reads/routine-runs.ts",

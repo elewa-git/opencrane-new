@@ -152,6 +152,22 @@ function keepApproverIndependent()
 }
 test('keeps Admin, Routines and Server out of Approver and its helpers', keepApproverIndependent);
 
+function keepCredentialsOutsideRoutineApproval()
+{
+  library('routines/company-approval', '@opencrane/routines-company-approval');
+  library('tools/credentials/routine-release', '@opencrane/tools-credentials-routine-release');
+  const check = "import '@opencrane/routines-company-approval';";
+  write('libs/tools/credentials/routine-release/src/index.ts', check);
+  const allowed = ruleNames(['libs']);
+  expect(allowed).toEqual([]);
+
+  const readAccount = "import '@opencrane/tools-credentials-routine-release';";
+  write('libs/routines/company-approval/src/approval.logic.ts', readAccount);
+  const refused = ruleNames(['libs']);
+  expect(refused).toContain('library-order-routines-company-approval');
+}
+test('keeps credential use outside saved routine approval', keepCredentialsOutsideRoutineApproval);
+
 function allowsSharedSubmission() {
   library('files/submission', '@opencrane/files-submission');
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");

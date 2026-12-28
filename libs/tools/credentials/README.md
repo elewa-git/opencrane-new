@@ -32,7 +32,8 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Account selection](selection/README.md) checks the chosen profile against its saved review.
 [Release checks](release/README.md) match the approved call to that choice and record the release.
 [Personal credential delivery](broker/README.md) sends the credential once for that call.
-[Company release for saved routines](routine-release/README.md) checks an existing routine's run.
+[Company release](routine-release/README.md) checks the selected account and tool against the
+[run and approval](../../routines/company-approval/README.md) that Routines verified.
 [Assistant consent](consent/README.md) checks which assistants can use the selected account.
 [OAuth checks](oauth/README.md) validate settings and replay a recorded renewal.
 [Private verification](verification/README.md) protects the candidate during the account check.

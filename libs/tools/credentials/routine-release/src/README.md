@@ -2,12 +2,13 @@
 
 [OpenCrane](../../../../../README.md) › [Libraries](../../../../README.md) › [Tools and accounts](../../../README.md) › [Tool credentials](../../README.md) › [Company release for saved routines](../README.md) › Saved routine release checks
 
-
-One file holds both checks because an approval and its later release must agree on the same run.
+The release reader asks [Routines](../../../../routines/company-approval/README.md) for
+the owner's approval and the permissions saved for the run. It then checks the account
+against the current profile and tool policy.
 
 ## Main files
 
-- [routine-company-release.ts](routine-company-release.ts) — Match a company release to a saved
-  routine run, its owner and the reviewed account
+- [routine-company-release.ts](routine-company-release.ts) reads the histories and returns
+  the account evidence, expiry and checks needed before a credential release.
 
 [Technical guide](../README.robot.md)

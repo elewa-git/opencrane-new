@@ -718,7 +718,8 @@ flowchart LR
   sender -.-> permit
   sender --> broker["tools/credentials/broker<br/>one delivery"]
   broker --> release["tools/credentials/release<br/>evidence and receipt"]
-  release --> routine["tools/credentials/routine-release<br/>saved routines only"]
+  release --> routine["tools/credentials/routine-release<br/>company account and tool"]
+  routine --> approval["routines/company-approval<br/>saved run and owner's decision"]
 ```
 
 The [contract test](tests/integration/models/mcp/test/permit-contract.test.ts) checks
@@ -729,7 +730,8 @@ create a sender.
 
 The broker exports a prepared call and never the credential. The
 [dependency rules](.dependency-cruiser.cjs) list who may import each step, and they refuse any
-path from Approver, Web Server, Admin API or Budget Writer source to the sender or the broker.
+path from Approver, Web Server, Admin API or Budget Writer source to the sender, the broker
+or the functions that send local and remote MCP requests.
 
 Saved routines remain readable while scheduling is switched off. The event registry needs the
 record definitions, and rebuilding a routine needs the registry's parser, so they stay apart.

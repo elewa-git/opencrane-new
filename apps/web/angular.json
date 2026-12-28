@@ -476,6 +476,7 @@
                 "@opencrane/protocol-tools-publication",
                 "@opencrane/protocol-tools-register",
                 "@opencrane/protocol-tools-requests",
+                "@opencrane/routines-company-approval",
                 "@opencrane/secrets",
                 "@opencrane/secrets-certificates",
                 "@opencrane/secrets-chatgpt",

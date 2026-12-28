@@ -2,7 +2,6 @@
 
 [OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Tools and accounts](../../README.md) › [Tool credentials](../README.md) › Company release for saved routines
 
-
 **Checking an existing routine before it uses a shared company account**
 
 A saved routine run reaches a tool call → **Check the run, its owner and the company account** → The release check continues or refuses
@@ -13,14 +12,15 @@ to routines that already exist.
 
 ## Where it fits
 
-[Credential release](../release/README.md) is the only caller. Approver decides permission
-without importing this package.
+[Credential release](../release/README.md) asks this package for the evidence behind a
+company call. It reads the saved events and asks [Routines](../../../routines/company-approval/README.md)
+to match the owner's decision and the original run. Approver has no role in sending the call.
 
 ```mermaid
 flowchart LR
-  release["Credential release"] -->|company release| checks["Saved routine checks"]
-  checks -.-> state["Rebuilt routine state"]
-  checks -.-> authz["Authz<br/>run and member access"]
+  release["Credential release"] -->|company release| checks["Check the account and tool"]
+  checks -->|read history| history["Event store"]
+  checks -->|match the call with saved events| routines["Routines"]
   checks -.-> company["Company account checks"]
 ```
 
@@ -32,7 +32,9 @@ flowchart TD
   decision -->|No| noPath["Refuse the release"]
 ```
 
-- A stopped, finished or different run is refused.
+- A stopped, finished or different run is refused, even after approval.
+- The tool must still be published. Its permissions must fit both the original run
+  and the current company account.
 - The company account and its opt-in must match the saved review.
 - The package returns facts. It never reads a credential or starts a routine.
 

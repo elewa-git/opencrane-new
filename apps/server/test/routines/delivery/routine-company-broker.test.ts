@@ -21,7 +21,7 @@ import { SharedEvent } from '../../conversations/examples.ts';
 import { routineCompanyAskFacts } from '../../../../../libs/tools/credentials/routine-release/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../../../src/routines/recovery/routine-success.ts';
 import { readyHistory } from '../../support/routines/company/history.ts';
-import { RoutineExample, RoutineRecord } from '../examples.ts';
+import { RoutineExample, RoutineRecord, routineFields } from '../examples.ts';
 import {
   ApprovalActor,
   ApprovalField,
@@ -337,6 +337,23 @@ it('refuses an allowed decision that did not consume the saved Ask',
     const test = await fixture({ wrongDecision: true });
     await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
   });
+
+it('refuses a company release when the owner stops the approved run', async function stoppedRun()
+{
+  const test = await fixture();
+  const { routineId, occurrenceId, conversationId, turnId } = test.release;
+  const request = 'routine.run_stop_requested';
+  const example = routineFields(request);
+  const data = { ...example, routineId, occurrenceId, conversationId, turnId, actorId: test.userId };
+  const commandId = `stop-${routineId}`;
+  const stop = event(commandId, `routine-${routineId}`, request);
+  const principal = { kind: RoutineExample.Human, id: test.userId };
+  const stopped = { ...stop, source: RoutineExample.Server, commandId, principal, data };
+  await nats.seed([stopped]);
+  await expect(test.confirm()).rejects.toThrow(BrokerResult.Refused);
+  const position = await nats.store.head(`credential-${test.requestId}`);
+  expect(position).toBe(0);
+});
 
 it('refuses a Block saved after the owner approved', async function blockedTool()
 {

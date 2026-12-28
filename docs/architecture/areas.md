@@ -24,7 +24,7 @@ whether the old key and search results have gone.
 [Maintenance](../../libs/memory/maintenance/README.md) records the member’s
 choice of assistant and payer, then the result of preparing a nightly allowance.
 The ownership check recognises the three files that record these events.
-The Routines paths reserve no workspace or running service.
+[Routines](../../libs/routines/README.md) checks saved runs without starting a scheduler.
 
 ## Event ownership
 
@@ -38,7 +38,8 @@ by event and operation, including builders passed to an append helper. Remove
 each exception when the owner takes over. Keep custody in Secrets. Tools
 coordinates release because it selects the account. Isolation enforces network
 boundaries. Models admits calls and Tools publishes gateway configuration.
-Keep the Routines paths as a design until the owner reopens that work.
+Tools supplies saved records to [company approval](../../libs/routines/company-approval/README.md).
+The routine checks neither read a credential nor send a request.
 
 The [existing Ops schedule checks](../../apps/ops/src/routines/occurrences/README.md)
 own the due, missed and skipped events while scheduling remains parked.
