@@ -84,19 +84,15 @@ async function selectedChoice(store: EventStore, silo: string, release: Release,
 }
 
 /** Compare the verified company account and scopes with the release. */
-async function checkedCompany(store: EventStore, silo: string, release: Release,
-  choice: Awaited<ReturnType<typeof selectedChoice>>['choice'],
-  loadConfiguration: OAuthConfigurationLoader, readProfile: CompanyProfileReader)
+function requireCompanyAccount(facts: Awaited<ReturnType<typeof companySelectionFacts>>,
+  release: Release)
 {
-  const facts = await companySelectionFacts(store, silo, choice,
-    loadConfiguration, readProfile);
   if (facts.accountId !== release.companyAccountId ||
       facts.binding.accountDigest !== release.accountDigest ||
       facts.binding.generation !== release.generation ||
       digest(facts.scopes) !== release.scopeDigest) {
     refuse();
   }
-  return facts;
 }
 
 /** Limit the tool to scopes accepted when the run began. */
@@ -147,7 +143,7 @@ function toolMatches(policy: ReturnType<typeof toolPolicyFromRows>,
   server: ReturnType<typeof connectionServer>, release: Release)
 {
   /** Find the tool that the release names. */
-  function matchesTool(tool: { name: string })
+  function matchesTool(tool: typeof policy.tools[number])
   {
     return tool.name === release.toolName;
   }
@@ -183,8 +179,9 @@ export async function routineCompanyReleaseFacts(store: EventStore, silo: string
   const deadline = performance.now() + historyWindowMs;
   const run = await activeRun(store, silo, release, deadline);
   const selection = await selectedChoice(store, silo, release, deadline);
-  const facts = await checkedCompany(store, silo, release, selection.choice,
+  const facts = await companySelectionFacts(store, silo, selection.choice,
     loadConfiguration, readProfile);
+  requireCompanyAccount(facts, release);
   requireRequestedToolScopes(release.toolName, facts.toolScopes, facts.scopes, run.frozenScopes);
   await requireCurrentProfileAndTool(store, silo, release, deadline);
   const positions = new Map(facts.positions);
