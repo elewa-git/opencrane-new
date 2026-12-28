@@ -22,6 +22,6 @@ export const auditEvents = [
   event('gateway.observation_recorded', 'gateway', 'Safe gateway evidence retained even when JWT or persistence refused dispatch.',
     z.strictObject({ requestId: z.uuid(), outcome: z.enum(GatewayRefusalOutcome),
       reason: z.enum(GatewayRefusalReason) }),
-    { requestId: '00000000-0000-4000-8000-000000000001', 
+    { requestId: '00000000-0000-4000-8000-000000000001',
       outcome: GatewayRefusalOutcome.Error, reason: GatewayRefusalReason.TokenRefused }),
 ];
