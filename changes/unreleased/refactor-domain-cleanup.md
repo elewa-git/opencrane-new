@@ -123,10 +123,3 @@
 - Separate decision checks, spending limits, tool dispatch and credential handling.
   Keep the tool sender private to Agent Gateway and check its permit contract
   against Approver. Keep shared test fixtures out of runtime dependencies.
-- Keep the code that sends a permitted tool call beside the other tool code. Only Agent
-  Gateway can load it. A personal credential never leaves the package that delivers it.
-- Keep saved routine records, dates and tables in their own packages. Earlier routines
-  stay readable and new scheduling stays off.
-- Let a library hold as many files as its purpose needs. Keep each data shape in its own model
-  file, apart from the rules that change it and the tables that save it.
-- Explain what every production file and function is for, starting with AI provider records.
