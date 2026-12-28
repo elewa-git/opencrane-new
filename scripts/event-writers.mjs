@@ -26,6 +26,8 @@ import {
   TeamMembershipEvent,
   teamCreated,
 } from '../libs/events/people/membership/src/membership.ts';
+import { MemberEvent } from '../libs/events/people/membership/src/records.ts';
+import { OwnershipEventType } from '../libs/events/people/ownership/src/ownership.ts';
 import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
@@ -109,6 +111,14 @@ const eventOwners = new Map([
     symbol: 'TeamMembershipEvent',
     names: TeamMembershipEvent,
     constants: { teamCreated },
+  }],
+  ['@opencrane/events-people-membership/records', {
+    symbol: 'MemberEvent',
+    names: MemberEvent,
+  }],
+  ['@opencrane/events-people-ownership', {
+    symbol: 'OwnershipEventType',
+    names: OwnershipEventType,
   }],
   ['@opencrane/events-models-providers/choices', {
     symbol: 'ProviderEventType',

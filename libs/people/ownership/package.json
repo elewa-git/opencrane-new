@@ -21,6 +21,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",

@@ -29,12 +29,18 @@ line with their version on `main`.
 | 1 | [Delegated turns](../../libs/models/decisions/native-delegation/README.md) writes `delegation.started` for Conversations from the permission domain. | Supply the check to `libs/conversations/children` and let Conversations append the event. |
 | 2 | Conversations and Models, Memory and Models, Models and Tools, and Memory and Tools import each other through different packages. The package graph has no cycle, but a domain cannot be understood alone. | Start with the nine imports from Conversations to Models. Move turn facts that both need to `libs/events/computers/turns` or `libs/authz/turns`. |
 | 2 | [Initial Memory delivery](../../libs/memory/initial-delivery/README.md), [Memory changes](../../libs/memory/changes/README.md), [provider changes](../../libs/models/providers/changes/README.md), [invitations](../../libs/people/invitations/README.md) and Computer lifecycle each hold more than 1,100 lines and several decisions. Their files are now separate, but each package still answers several questions. | Review each by the question it answers. Split invitations into sending and accepting first, because it has the fewest imports. |
-| 2 | [Ownership](../../libs/people/ownership/README.md) and [member removal](../../libs/people/main/README.md) still have long files. The stream read check compares both with their version on `main`, so it would report a split as a new read. | Split them once this branch has reached `main`. |
 | 3 | `requireSamePause` and `requireRevisions` are identical in [routine-pause.ts](../../apps/server/src/routines/management/routine-pause.ts) and [routine-admin-pause.ts](../../apps/server/src/routines/management/routine-admin-pause.ts). Five management commands repeat the same receipt. | One file under `apps/server/src/routines/management`, then `libs/routines` when work on scheduling resumes. |
 | 3 | `requireWakeLive` is identical in [bridge-control.ts](../../apps/server/src/chat/bridge/bridge-control.ts) and [bridge-opening.ts](../../apps/server/src/chat/bridge/bridge-opening.ts). | One file under `apps/server/src/chat/bridge`. |
 | 3 | The check that joins the archive and read-position records appears in [Conversations](../../libs/conversations/preferences/src/preference.validators.ts) and in its [projection](../../libs/projections/conversations/preferences/src/conversation-list-state.ts). The cleared account choice appears in Events and Protocol. | Own each combined check in `libs/events` and import it. |
 | 3 | `isAssistantCreated` appears in [model admission](../../libs/models/decisions/model-admission/src/decision-context.ts) and twice in provider changes. `refuse` in the routine release repeats [refusal.ts](../../libs/tools/credentials/release/src/refusal.ts). | `libs/events/agents` for the first. Keep the shared refusal with the credential checks. |
 | 4 | [service-access.mjs](../../scripts/ci/service-access.mjs) still lists retired `libs/models/main` paths beside the current ones. | Remove the retired entries once no open branch uses those paths. |
+
+[Routines](../../libs/routines/company-approval/README.md) now checks the saved run and the
+owner's approval. [Tools](../../libs/tools/credentials/routine-release/README.md) still checks
+the company account and its destination. Scheduling remains off.
+[Ownership](../../libs/people/ownership/README.md) and
+[member removal](../../libs/people/main/README.md) keep their history reads in place.
+The rules for member roles and removal reviews now live in separate files.
 
 The review also returned the [Gateway key and provider check](../../libs/models/decisions/handler/src/decision-internal.ts)
 to the permission handler. It was a 33-line package that only the handler imported.

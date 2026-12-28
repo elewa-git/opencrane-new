@@ -4,96 +4,70 @@
  * A removal is refused when that review is incomplete or out of date. Cleanup of the member's
  * grants follows separately, and its progress is reported here.
  */
-import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';
-import { z } from 'zod';
-import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
-import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
-import type { StoredEvent } from '@opencrane/event-store/contract';
-import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
-import { currentMembership } from '@opencrane/people-ownership/state';
+import type { z } from 'zod';
+
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
+import { serverEvent } from '@opencrane/event-store-commands/server-event';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
+import {
+  departureCleanupCompletedSchema, MemberEvent, MemberRefusal,
+} from '@opencrane/events-people-membership/records';
+import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { memberInventory, reviewedRevision } from '@opencrane/people-inventory';
+import { memberInventory } from '@opencrane/people-inventory';
+import { currentMembership } from '@opencrane/people-ownership/state';
+import { memberRemovalCommandSchema } from '@opencrane/protocol-people-removal';
+
+import { type Cleanup, CleanupState } from '../models/removal-cleanup.model.ts';
+import {
+  previousRemoval, RemovalConflict, removalReceipt, RemovalRefusal,
+  requireRemovalReview, requireRemovalTarget,
+} from './removal-review.logic.ts';
 import { projectionProgress } from './roles.ts';
 
-type Input = z.infer<typeof removalBody>;
-/**
- * Refuse a removal that no longer fits the member or the review. The message is the reason code.
- */
-export class RemovalConflict extends Error {}
-
-// Allow longer than cleanup-departure's six 60-second attempts plus backoff in
-// libs/handlers/queue/src/queue.ts. Elapsed time never proves that cleanup finished.
-/** Check the retry schedule in libs/handlers/queue/src/queue.ts before changing this limit. */
+/** Allow enough time for the departure worker's retries in the handler queue. */
 const cleanupApplyingMs = 15 * 60_000;
+/** Bound the time spent waiting for a cleanup record. */
 const cleanupReadMs = 2_000;
-type Cleanup = { state: 'applying' | 'unknown' }
-  | { state: 'complete'; completedAt: string;
-    sections: z.infer<typeof departureCleanupCompletedSchema>['sections'] };
+/** Treat an audit log beyond this limit as incomplete. */
+const maximumAuditEvents = 10_000;
+/** Bound each read of membership and access before a write or after an append. */
+const membershipReadMs = 10_000;
 
-/** Return the saved removal and the review on which it was based. */
-function receipt(row: StoredEvent) {
-  const data = memberRemovedDataSchema.parse(row.event.data);
-  return { status: 'recorded' as const, commandId: row.event.commandId,
-    changeId: row.event.id, type: row.event.type, sequence: row.sequence,
-    recordedAt: row.event.time, removedAt: row.event.time, memberId: data.memberId,
-    reviewRevision: data.reviewRevision, access: 'revoked' as const };
-}
-/** Recover a retry only for the same actor, review and expected position. */
-function previous(rows: StoredEvent[], actor: string, input: Input) {
-  /** Identify the saved change requested by the caller. */
-  function matches(row: StoredEvent) {
-    return row.event.commandId === input.commandId;
-  }
-  const index = rows.findIndex(matches);
-  const row = rows[index];
-  if (!row) return undefined;
-  if (row.event.type !== 'member.removed') throw new RemovalConflict('command_id_reused');
-  const data = memberRemovedDataSchema.parse(row.event.data);
-  if (row.event.principal?.kind !== 'human' || row.event.principal.id !== actor
-    || data.removedBy !== actor || data.reviewRevision !== input.reviewRevision
-    || (rows[index - 1]?.sequence ?? 0) !== input.expectedSequence) {
-    throw new RemovalConflict('command_id_reused');
-  }
-  return receipt(row);
-}
 /** Check that the reviewed access is still current before removing the member. */
 export async function removalCommand(options: GroupOptions, actor: string,
-  memberId: string, raw: unknown) {
-  const input = removalBody.parse(raw);
+  memberId: string, raw: z.core.util.JSONType | undefined)
+{
+  const input = memberRemovalCommandSchema.parse(raw);
   const { store, binding, silo } = options;
-  await readActiveMember(store, binding, actor, 'admin');
-  const deadline = performance.now() + 10_000;
+  await readActiveMember(store, binding, actor, RequiredMemberPermission.Admin);
+  const deadline = performance.now() + membershipReadMs;
   const subject = `member-${memberId}`;
   const rows = await history(store, subject, silo, deadline);
-  const saved = previous(rows, actor, input);
-  if (saved) return saved;
+  const saved = previousRemoval(rows, actor, input);
+  if (saved)
+    return saved;
   const target = await currentMembership(store, silo, memberId, undefined, deadline);
-  if (target.role === 'owner') throw new RemovalConflict('ownership_stream_required');
-  if (!target.role) throw new RemovalConflict('active_target_required');
-  if ((rows.at(-1)?.sequence ?? 0) !== input.expectedSequence) {
-    throw new RemovalConflict('concurrent_change');
-  }
+  requireRemovalTarget(target.role, rows, input);
   const inventory = await memberInventory(options, memberId, deadline);
-  if (!inventory.complete || inventory.ownedSharedWork.length) {
-    throw new RemovalConflict('incomplete_review');
-  }
-  const ownershipSequence = target.ownership.at(-1)?.sequence ?? 0;
-  const revision = reviewedRevision(inventory.reviewRevision, input.expectedSequence,
-    ownershipSequence);
-  if (revision !== input.reviewRevision) throw new RemovalConflict('stale_review');
+  requireRemovalReview(inventory, target.ownership, input);
   const membership = await currentMembership(store, silo, actor, undefined, deadline);
   const positions = new Map([...target.positions, ...membership.positions]);
   // Finish the inventory and histories before starting the short write access check.
   const fresh = await ownershipWriteAccess(store, positions);
-  const authority = { requiredRole: 'admin' as const, fresh, membership };
+  const requiredRole = RequiredMemberPermission.Admin;
+  const authority = { requiredRole, fresh, membership } as const;
   await activeMember(store, binding, actor, authority);
   const data = { memberId, removedBy: actor, reviewRevision: input.reviewRevision };
-  const event = serverEvent({ commandId: input.commandId, subject, silo,
-    type: 'member.removed',
-    principal: { kind: 'human' as const, id: actor }, data });
+  const principal = { kind: PrincipalKind.Human, id: actor } as const;
+  const proposal = { commandId: input.commandId, subject, silo, type: MemberEvent.Removed,
+    principal, data };
+  const event = serverEvent(proposal);
   await fresh();
   // Check only the reviewed inventory inputs. Chat messages do not change these positions.
   await requireCurrentInventory(inventory, fresh.deadline);
@@ -101,44 +75,52 @@ export async function removalCommand(options: GroupOptions, actor: string,
   const command = { event, expectedSequence: input.expectedSequence,
     deadline: fresh.deadline, historyChecked: true as const };
   const result = await store.append(command);
-  if (result.status === 'unavailable' || result.status === 'rejected') {
-    throw new Error('Removal append unavailable');
-  }
-  const updated = await history(store, subject, silo, performance.now() + 10_000);
-  const completed = previous(updated, actor, input);
-  if (completed) return completed;
-  throw new RemovalConflict('concurrent_change');
+  if (result.status === AppendStatus.Unavailable)
+    throw new Error('Removal append unavailable', { cause: result.cause });
+  if (result.status === AppendStatus.Rejected)
+    throw new Error('Removal append unavailable', { cause: result.reason });
+  const updated = await history(store, subject, silo, performance.now() + membershipReadMs);
+  const completed = previousRemoval(updated, actor, input);
+  if (completed)
+    return completed;
+  throw new RemovalConflict(MemberRefusal.ConcurrentChange);
 }
 /** Recheck the review without reading pending chat history during the write. */
 async function requireCurrentInventory(inventory: Awaited<ReturnType<typeof memberInventory>>,
-  deadline: number) {
+  deadline: number)
+{
   if (!await inventory.checkCurrent(deadline, false)) {
-    throw new RemovalConflict('stale_review');
+    throw new RemovalConflict(RemovalRefusal.StaleReview);
   }
 }
 
 /** Report revocation and cleanup separately after checking the administrator. */
 export async function removalStatus(options: GroupOptions, actor: string,
-  memberId: string, commandId: string, now = new Date()) {
+  memberId: string, commandId: string, now = new Date())
+{
   const rows = await history(options.store, `member-${memberId}`, options.silo,
-    performance.now() + 10_000);
+    performance.now() + membershipReadMs);
   /** Identify the saved change requested by the caller. */
-  function matches(row: StoredEvent) {
-    return row.event.type === 'member.removed' && row.event.commandId === commandId;
+  function matches(row: StoredEvent)
+  {
+    return row.event.type === MemberEvent.Removed && row.event.commandId === commandId;
   }
   const row = rows.find(matches);
-  if (!row) return undefined;
+  if (!row)
+    return undefined;
   const cleanup = await cleanupStatus(options, memberId, row, now);
-  await readActiveMember(options.store, options.binding, actor, 'admin');
+  await readActiveMember(options.store, options.binding, actor, RequiredMemberPermission.Admin);
   const projection = await projectionProgress(options, row, undefined);
-  return { ...receipt(row), projection, cleanup };
+  return { ...removalReceipt(row), projection, cleanup };
 }
 
 /** Require a matching completion before reporting that departure cleanup finished. */
 async function cleanupStatus(options: GroupOptions, memberId: string,
-  removal: StoredEvent, now: Date): Promise<Cleanup> {
+  removal: StoredEvent, now: Date): Promise<Cleanup>
+{
   const removed = memberRemovedDataSchema.parse(removal.event.data);
-  if (!removed.reviewRevision) return { state: 'unknown' };
+  if (!removed.reviewRevision)
+    return { state: CleanupState.Unknown };
   const subject = `memberaudit-${memberId}`;
   const deadline = performance.now() + cleanupReadMs;
   let completed: Cleanup | undefined;
@@ -146,24 +128,29 @@ async function cleanupStatus(options: GroupOptions, memberId: string,
   try {
     for await (const row of options.store.readStream(subject, 1, deadline)) {
       count += 1;
-      if (row.event.silo !== options.silo || row.event.subject !== subject || count > 10_000) {
-        return { state: 'unknown' };
+      if (row.event.silo !== options.silo || row.event.subject !== subject ||
+          count > maximumAuditEvents) {
+        return { state: CleanupState.Unknown };
       }
-      if (row.event.type !== 'member.departure_cleanup_completed') continue;
+      if (row.event.type !== MemberEvent.DepartureCompleted)
+        continue;
       const data = departureCleanupCompletedSchema.parse(row.event.data);
-      if (data.memberId !== memberId) return { state: 'unknown' };
+      if (data.memberId !== memberId)
+        return { state: CleanupState.Unknown };
       if (data.removalId === removal.event.id && !completed) {
-        completed = { state: 'complete', completedAt: row.event.time, sections: data.sections };
+        completed = { state: CleanupState.Complete, completedAt: row.event.time,
+          sections: data.sections };
       }
     }
   } catch {
     // Preserve revoked access and projection progress when cleanup cannot be read safely.
-    return { state: 'unknown' };
+    return { state: CleanupState.Unknown };
   }
   // Check every row before trusting the first matching completion.
-  if (completed) return completed;
+  if (completed)
+    return completed;
   if (now.getTime() - Date.parse(removal.event.time) >= cleanupApplyingMs) {
-    return { state: 'unknown' };
+    return { state: CleanupState.Unknown };
   }
-  return { state: 'applying' };
+  return { state: CleanupState.Applying };
 }

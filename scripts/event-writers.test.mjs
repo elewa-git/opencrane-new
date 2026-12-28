@@ -376,6 +376,33 @@ function otherEffectNames()
 test('recognises all three effect events from their contract', namedEffectEvents);
 test('leaves unrelated or unbound effect names unresolved', otherEffectNames);
 
+/** Require the membership records module even when the command uses a local import name. */
+function removalWriter()
+{
+  const direct = "import { MemberEvent as Member } from '@opencrane/events-people-membership/records';";
+  const other = "import { MemberEvent as Member } from '@opencrane/events-people-membership';";
+  const body = 'const proposal = { subject, silo, type: Member.Removed, data };' +
+    'serverEvent(proposal);';
+  const removal = recordedType(direct + body);
+  const unresolved = recordedType(other + body);
+  expect(removal).toBe('member.removed');
+  expect(unresolved).toBe('unresolved Member.Removed');
+}
+
+/** Accept the initial owner list only through the ownership catalogue's runtime binding. */
+function seedWriter()
+{
+  const direct = "import { OwnershipEventType as Change } from '@opencrane/events-people-ownership';";
+  const shadow = 'function seed(Change) { envelope(silo, subject, Change.Seeded, data); }';
+  const seed = recordedType(direct + 'envelope(silo, subject, Change.Seeded, data);');
+  const unresolved = recordedType(direct + shadow);
+  expect(seed).toBe('ownership.seeded');
+  expect(unresolved).toBe('unresolved Change.Seeded');
+}
+
+test('recognises removal only through the membership records export', removalWriter);
+test('recognises the initial owners only through the ownership catalogue', seedWriter);
+
 /** Keep team creation distinct from a change to the membership of an existing team. */
 function teamEventNames()
 {

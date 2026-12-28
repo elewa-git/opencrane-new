@@ -226,12 +226,19 @@ receipts for both events when an appointment applies.
 before loading the inventory. Require a complete review
 with the same revision. After loading membership history, check the saved
 access positions, verify the inventory again, then recheck access before
-one conditional append. An exact retry recovers the saved removal.
+one conditional append. The [review rules](src/membership/removal-review.logic.ts)
+recover a saved removal only for the same command, administrator, review revision
+and preceding member position. Import `RemovalConflict` from
+`@opencrane/people/removal-review` to distinguish a conflicting request from
+an unavailable event store.
 
 Cleanup status reads at most 10,000 audit events within two seconds. Require
 a matching `member.departure_cleanup_completed` for the removal. A missing
 completion stays `applying` for up to 15 minutes, then becomes `unknown`.
 An unreadable audit stream also gives `unknown`. Neither state restores access.
+The [cleanup result](src/models/removal-cleanup.model.ts) includes the time and
+sections of the first matching completion only after the whole audit stream passes
+the checks.
 
 ## Departure cleanup
 
