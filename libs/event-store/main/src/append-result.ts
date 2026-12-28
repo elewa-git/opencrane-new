@@ -10,6 +10,9 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { sameCommand, type StoredEvent } from './contract.ts';
 import type { AppendOutcome, AppendResult } from './models/append-result.model.ts';
 
+/** Describe an uncertain write without converting arbitrary cancellation data to text. */
+const unavailableMessage = 'Event append unavailable';
+
 /** Confirm the new position acknowledged by the event log. */
 export function confirmedAppend(sequence: number): AppendResult
 {
@@ -34,8 +37,10 @@ export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
   let reason: Error | string;
   if (typeof cause === 'string' || cause instanceof Error)
     reason = cause;
+  else if (cause === undefined)
+    reason = new Error(unavailableMessage);
   else
-    reason = new Error('Event append unavailable', { cause });
+    reason = new Error(unavailableMessage, { cause });
   const result = { status: AppendStatus.Unavailable, cause: reason };
   const outcome = { kind, possiblyPublished };
   return appendResult(result, outcome);

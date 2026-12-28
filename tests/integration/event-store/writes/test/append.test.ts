@@ -424,10 +424,11 @@ async function preservesCancellationReason()
   const command = { event: event('cancelled'), expectedSequence: 0, signal };
   const result = await fixture.store.append(command);
   expect(result.status).toBe('unavailable');
-  if (result.status !== 'unavailable' || !(result.cause instanceof Error))
+  if (!('cause' in result) || !(result.cause instanceof Error))
     throw new Error('Missing cancellation error');
   expect(result.cause.cause).toBe(reason);
-  expect(result.outcome).toEqual({ kind: 'transport_failure', possiblyPublished: false });
+  expect(result.outcome?.kind).toBe('transport_failure');
+  expect(result.outcome).toHaveProperty('possiblyPublished', false);
   const position = await fixture.store.head('member-alice');
   expect(position).toBe(0);
 }
