@@ -49,8 +49,9 @@ flowchart TD
 ## What it is responsible for
 
 - Check the identifiers, counts, tool definitions and rejection codes.
-- Bind a hosted run to one container, one workload generation and a
-  [supported image platform](../registration/src/platform.ts).
+- Match saved hosted runs to one container, one workload generation and a
+  [supported image platform](../registration/src/platform.ts) during replay.
+  No service records new hosted starts.
 - Accept an inspection lasting at most five minutes. A failed check records
   a reason and cannot extend the previous expiry.
 - Define the [account and access modes](src/modes.ts) used during review and replay.

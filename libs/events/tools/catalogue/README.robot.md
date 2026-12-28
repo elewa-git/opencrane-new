@@ -10,9 +10,9 @@ requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms 
 
 ## Discovery
 
-For a hosted server, `ToolDiscoveryEventType.HostedStartObserved` records the
-admitted workload before discovery. A new run needs a new capture even if its
-image digest has stayed the same.
+Replay `ToolDiscoveryEventType.HostedStartObserved` to identify the admitted
+workload in saved hosted server records. No service writes new starts.
+The previous review and publication no longer apply, even for the same image.
 
 Use `ToolDiscoveryEventType.Discovered` and `ToolDiscoveryEventType.ToolsChanged`
 from `@opencrane/events-tools-catalogue` to identify new catalogue revisions.
@@ -24,7 +24,7 @@ A failure cannot supply a new expiry.
 
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
 that registration and scanning use.
-Use `sameHostedRun` on validated runs during capture and replay. Require the same
+Use `sameHostedRun` on validated runs during replay. Require the same
 image digest, platform, Pod UID, workload specification digest and generation.
 A missing run cannot match. The order of the stored fields has no effect.
 
