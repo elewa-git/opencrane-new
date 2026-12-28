@@ -21,22 +21,14 @@ in the server’s advertised capabilities stops a previously permitted call befo
   choices a reviewer can make.
 - [Tool declarations](tool-declarations.test.ts) check incomplete, malformed
   and changed metadata.
-- [Hosted discovery](hosted-capture.test.ts) checks that an image, Pod and
-  review belong to the same run, including after a lost reply or a worker restart.
-  A start with a different writer must stop discovery before its first request.
 - [Remote dispatch](remote-catalogue-dispatch.test.ts) checks a local tool
   server before and after a capability change or a catalogue refresh.
 
 ## How it connects
 
-Agent Gateway loads the reviewed configuration while an isolated tool server counts incoming
-requests, and the hosted checks use simulated observations without running the tool's image.
-
 The [tool catalogue](../README.md) supplies saved definitions. The Agent Gateway loads the
 reviewed configuration. Tests use an isolated MCP server to count requests and verify
-that a blocked call never reaches it. Hosted checks supply observations of a Pod and
-its tools through the [capture transport](../../../../../../libs/tools/hosted/capture/README.md).
-They use an isolated event log and do not run the image.
+that a blocked call never reaches it.
 
 ## How to run or test it
 

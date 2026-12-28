@@ -547,7 +547,6 @@
                 "@opencrane/tools-gateway-delivery",
                 "@opencrane/tools-gateway-publication",
                 "@opencrane/tools-hosted-admission",
-                "@opencrane/tools-hosted-capture",
                 "@opencrane/tools-hosted-registration",
                 "@opencrane/tools-images-contracts",
                 "@opencrane/tools-images-inputs",

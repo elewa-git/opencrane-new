@@ -278,13 +278,8 @@ duplicate accepted names or an oversized inventory fail the request.
 [Refusal reasons](../discovery/src/inventory.types.ts) distinguish unusable definitions from
 failures of the complete request. The [declaration tests](../../../apps/server/test/tools/catalogue/review/tool-declarations.test.ts)
 cover exact zero costs, permission details and omitted fields.
-[Hosted capture](../hosted/capture/README.robot.md) uses the supplied trusted transport
-and rechecks the exact Pod run and admission before saving a catalogue.
-After a lost start reply, check admission again and replay the saved policy
-before asking for any tools. Refuse a different writer or a replaced run even
-if the original command id still matches.
-The [capture tests](../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts) supply this
-transport. Production hosted discovery remains unavailable.
+Hosted discovery is unavailable. Replay still checks saved hosted tool lists against
+the recorded start of the workload.
 
 ## Saved grants and integration facts
 
@@ -414,10 +409,8 @@ for the local tools and fixture.
 
 The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated
 member for [registration](../hosted/registration/src/hosted-registration.ts) and requests for a new check.
-Registration receipts, the scan worker, admission replay and hosted capture share the
+Registration receipts, the scan worker and admission replay share the
 [installation reader](../../events/tools/registration/README.robot.md#first-installation).
-Capture uses the saved admission. It must match the observed image digest and
-platform, and still have a valid receipt for every required check.
 The scan worker also accepts a separate request for a later attempt.
 Each command reads history before asking [Tool review](../review/src/hosted-tool-command.ts)
 to check access and conditionally append. Only a rejected or expired check can

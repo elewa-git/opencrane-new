@@ -24,7 +24,6 @@ Strict object parsing rejects any key absent from the declared shape. Callers de
 - `libs/tools/hosted/admission/src/hosted-admission.types.ts` imports the schema as a type and infers `z.infer<typeof hostedAdmissionSchema>`.
 - `libs/tools/hosted/admission/src/hosted-admission.ts` reads `hostedAdmissionSchema.shape.status.enum`.
 - `libs/tools/hosted/admission/src/hosted-image-reader.ts` reads `hostedAdmissionSchema.shape.status.enum.checking`.
-- `libs/tools/hosted/capture/src/hosted-capture.ts` reads `hostedAdmissionSchema.shape.status.enum.admitted`.
 
 ## Limitations
 

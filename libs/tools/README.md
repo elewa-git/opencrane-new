@@ -31,7 +31,7 @@ access before showing an account notice or offering a tool.
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
-| [Hosted tools](hosted/README.md) | [Check the image](hosted/admission/README.md) and [record tool definitions](hosted/capture/README.md) for one run. |
+| [Hosted tools](hosted/README.md) | [Register an image](hosted/registration/README.md) and [check whether it can run](hosted/admission/README.md). |
 | [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
 | [Tool review](review/README.md) | Record administrator choices and prepare the reviewed list for Agent Gateway. |
 | [Catalogue approval](catalogue-approval/README.md) | Check the permission request and reply for one page of a registered catalogue. |

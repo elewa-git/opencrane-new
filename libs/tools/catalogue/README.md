@@ -116,7 +116,6 @@ Related packages cover gateway updates, hosted images and tool runs.
 - [Hosted registration](../hosted/registration/README.md) registers a hosted image and matches
   the result to the same installation and scan. It verifies the image and checks its licence
   review and vulnerability report.
-- [Hosted capture](../hosted/capture/README.md) needs those image checks for one run.
 - The [startup credential check](../credentials/startup/README.md) shows the administrator why
   a hosted tool requires a different credential. The installer uses the same check.
 - [Hosted instance commands](../instances/main/README.robot.md) check the member, administrator

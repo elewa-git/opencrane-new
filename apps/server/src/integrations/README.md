@@ -87,7 +87,6 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [catalogue agent](../../../../libs/agents/catalogue/src/discover.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/registry/src/registry-search.ts) check its reply. |
 | [Remote checks](../../../agent-gateway/src/discovery/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
-| [hosted-capture.ts](../../../../libs/tools/hosted/capture/src/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [Tool grants](../../../../libs/admin/permissions/src/integrations/README.md) | Admin checks membership and asks Tools to validate targets and save a change. |
 | [Personal sign-in](personal/README.md) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/oauth/consent/src/personal-oauth-actions.ts) to finish sign-in. |
 | [Personal key route](personal/personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/credentials/personal/README.md) to verify and save a member’s key. |

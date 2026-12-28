@@ -98,15 +98,6 @@ requested override. The browser default grants no access.
 Session creation and subchat request review use the shared payer comparison and
 select their assistant fields from `sessionAssistantSchema`, keeping their earlier validation.
 
-## Hosted catalogue capture
-
-[Tools](../../libs/tools/hosted/capture/src/hosted-capture.ts) takes an admitted pinned image and exact observed
-Pod run from a trusted checked discovery transport. It records the start before
-requesting `server/discover` and every `tools/list` page. It rechecks the workload
-and admission before saving the bounded snapshot. A lost append reply is recovered
-only by the original event reference. No production hosted transport calls this
-function yet; hosted dispatch and fresh-install qualification remain NOT RUN.
-
 ## Standalone desktop fixtures
 
 The screenshot and Kubernetes desktop fixtures share one start command. It opens

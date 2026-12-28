@@ -249,7 +249,6 @@
             "libs/tools/mcp/policy/src/",
             "libs/tools/hosted/admission/src/hosted-request.ts",
             "libs/tools/hosted/admission/src/image-scan.ts",
-            "libs/tools/hosted/capture/src/hosted-capture.ts",
             "libs/tools/catalogue-approval/src/",
             "libs/tools/review/src/",
             "libs/tools/instances/main/src/commands.ts",
