@@ -39,7 +39,7 @@ flowchart TD
 - The release is recorded before the credential is read.
 - Recovering a lost receipt never sends the credential again.
 - Losing access before the send stops the request.
-- Only the prepared call is exported. The broker and the credential stay inside the package.
+- The broker passes the credential only to the remote sender for the approved request.
 
 ## How to run or test it
 

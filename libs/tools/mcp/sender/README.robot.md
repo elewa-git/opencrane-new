@@ -9,6 +9,8 @@
 [tools/mcp/dispatch](../dispatch/README.robot.md). Pass only those operations to Approver.
 The [dependency rules](../../../../.dependency-cruiser.cjs) and
 [service checks](../../../../scripts/ci/service-access.mjs) list who may create a sender.
+The dependency rules also block direct and indirect imports of the local and remote
+senders from other applications. They can still read shared request types.
 
 ## Published remote HTTPS calls (Part of #45)
 

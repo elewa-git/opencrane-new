@@ -131,6 +131,8 @@ const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
 const adapterSource = '/src/|^apps/web/state/';
 const productSource = productRoot + '/src/|^apps/web/state/';
 const runner = '^libs/isolation/protection/src/runner-protection\\.ts$';
+const toolDelivery = '^libs/tools/((mcp/sender|credentials/broker)/' +
+  '|local/src/forward\\.ts$|remote/src/exchange\\.ts$)';
 
 /** Restrict a published path even when another module in the same package tries to import it. */
 function _restrictedEntry(name, target, importers)
@@ -647,7 +649,7 @@ module.exports = {
       to: { path: '^(libs/(admin|routines)|apps/server/src)/', reachable: true } },
     { name: 'only-gateway-reaches-tool-delivery', severity: 'error',
       from: { path: '^apps/(?!agent-gateway/)[^/]+/src/' },
-      to: { path: '^libs/tools/(mcp/sender|credentials/broker)/', reachable: true } },
+      to: { path: toolDelivery, reachable: true } },
     { name: 'no-library-cycles', severity: 'error', scope: 'folder',
       from: { path: librarySource },
       to: { path: librarySource, circular: true } },

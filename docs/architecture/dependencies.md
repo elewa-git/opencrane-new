@@ -240,9 +240,11 @@ checks access. Rebuilding a profile cannot call Models or an account command.
 Tool review checks saved choices and prepares the list of published tools.
 Both Models and the catalogue need that list. Keep review independent of
 Models, account selection, the catalogue worker and approval workflows.
-Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md),
-[local delivery](../../libs/tools/local/README.md) and
-[remote reply checks](../../libs/tools/remote/README.md) during dispatch.
+Only Agent Gateway may reach the [MCP sender](../../libs/tools/mcp/sender/README.md),
+the [personal credential broker](../../libs/tools/credentials/broker/README.md)
+or the code that sends [local](../../libs/tools/local/README.md) and
+[remote](../../libs/tools/remote/README.md) requests.
+Approver uses the permit operations. It cannot send a tool request.
 These packages run without a gateway process or permission store. They cannot
 import Models or the later Tools packages. Catalogue publication and approval
 checks depend on Models. Importing either back into Models would make each

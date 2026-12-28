@@ -107,6 +107,32 @@ function keepToolDeliveryInGateway(folder)
 test.each(['tools/mcp/sender', 'tools/credentials/broker'])(
   'keeps %s out of every service except Agent Gateway', keepToolDeliveryInGateway);
 
+function keepTransportInGateway(folder, entry, source)
+{
+  const name = '@opencrane/tools-' + folder;
+  const target = './src/' + source + '.ts';
+  const exports = { [entry]: target };
+  library('tools/' + folder, name, exports);
+  write('libs/tools/' + folder + target.slice(1), 'export const send = true;');
+  const request = "import '" + name + entry.slice(1) + "';";
+  write('apps/agent-gateway/src/main.ts', request);
+  write('apps/server/src/main.ts', request);
+  write('libs/agents/src/index.ts', request);
+  write('apps/approver/src/main.ts', "import '@opencrane/agents';");
+  const rule = 'only-gateway-reaches-tool-delivery';
+  const gateway = ruleNames(['apps/agent-gateway']);
+  const server = ruleNames(['apps/server']);
+  const approver = ruleNames(['apps/approver']);
+  expect(gateway).toEqual([]);
+  expect(server).toContain(rule);
+  expect(approver).toContain(rule);
+}
+const transports = [
+  ['local', '.', 'forward'],
+  ['remote', './exchange', 'exchange'],
+];
+test.each(transports)('blocks direct and indirect access to the %s transport', keepTransportInGateway);
+
 function keepApproverIndependent()
 {
   library('admin/requests', '@opencrane/admin-requests');
