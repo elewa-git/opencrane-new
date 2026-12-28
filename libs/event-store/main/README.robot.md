@@ -158,8 +158,10 @@ cancellation, including when cancellation arrives during a history read or faile
 Cancellation returns unavailable. It cannot withdraw a publish already sent to NATS.
 It preserves the original expectation: callers reload and revalidate on
 conflict. Unexpected append exceptions return unavailable with the original cause.
-Keep strings and errors unchanged. Wrap any other reason in an `Error` whose
-`cause` holds the original value, without trying to turn it into text.
+Keep strings and native errors unchanged. With no reason, return an internal
+error. For any other value, keep it as the `cause` of that error. Avoid reading
+the value's prototype or converting it to text. Even a revoked proxy must leave
+the caller with a receipt and the original `possiblyPublished` flag.
 Read and provisioning exceptions still throw. The `unavailable.cause` is internal diagnostic data;
 HTTP callers must expose only the status. An unavailable result can be
 ambiguous: retry with the same command key.

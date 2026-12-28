@@ -1,4 +1,6 @@
 /** @file Report what the event log confirmed, keeping retry history out of serialised replies. */
+import { types } from 'node:util';
+
 import { AppendRecovery, AppendStatus } from '@opencrane/event-store-receipts';
 import type {
   AppendFailure,
@@ -33,9 +35,9 @@ export function savedAppend(saved: StoredEvent): AppendResult
 export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
   kind: AppendFailure = AppendRecovery.TransportFailure): AppendResult
 {
-  // An abort reason may have no string representation. Keep it intact for recovery.
+  // A revoked proxy throws if we inspect its prototype or try to convert it to text.
   let reason: Error | string;
-  if (typeof cause === 'string' || cause instanceof Error)
+  if (typeof cause === 'string' || types.isNativeError(cause))
     reason = cause;
   else if (cause === undefined)
     reason = new Error(unavailableMessage);

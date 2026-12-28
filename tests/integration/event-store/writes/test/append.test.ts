@@ -416,23 +416,55 @@ async function preservesUncertainAccessFailure() {
 }
 it('keeps an unavailable access check uncertain without publishing', preservesUncertainAccessFailure);
 
-async function preservesCancellationReason()
+type CancellationReason = Error | string | { code: string };
+
+async function cancelledAppend(reason: CancellationReason)
 {
   fixture = await natsFixture();
-  const reason = { code: 'cancelled', toString: null };
   const signal = AbortSignal.abort(reason);
   const command = { event: event('cancelled'), expectedSequence: 0, signal };
   const result = await fixture.store.append(command);
   expect(result.status).toBe('unavailable');
-  if (!('cause' in result) || !(result.cause instanceof Error))
-    throw new Error('Missing cancellation error');
-  expect(result.cause.cause).toBe(reason);
   expect(result.outcome?.kind).toBe('transport_failure');
   expect(result.outcome).toHaveProperty('possiblyPublished', false);
   const position = await fixture.store.head('member-alice');
   expect(position).toBe(0);
+  if (!('cause' in result))
+    throw new Error('Missing cancellation reason');
+  return result.cause;
+}
+
+async function checkWrappedReason(reason: CancellationReason)
+{
+  const cause = await cancelledAppend(reason);
+  if (!(cause instanceof Error))
+    throw new Error('Missing cancellation error');
+  const retained = Object.is(cause.cause, reason);
+  expect(retained).toBe(true);
+}
+
+async function preservesCancellationReason()
+{
+  const reason = { code: 'cancelled', toString: null };
+  await checkWrappedReason(reason);
 }
 it('keeps the cancellation reason when it cannot be converted to text', preservesCancellationReason);
+
+async function preservesRevokedReason()
+{
+  const reason = Proxy.revocable({ code: 'cancelled' }, {});
+  reason.revoke();
+  await checkWrappedReason(reason.proxy);
+}
+it('returns recovery evidence when a revoked proxy cancels the append', preservesRevokedReason);
+
+async function preservesOrdinaryReason(reason: Error | string)
+{
+  const cause = await cancelledAppend(reason);
+  expect(cause).toBe(reason);
+}
+const ordinaryReasons = [new Error('cancelled'), 'cancelled'];
+it.each(ordinaryReasons)('preserves the original cancellation error or text', preservesOrdinaryReason);
 
 async function checksPublicationPositionAtNats() {
   fixture = await natsFixture();
