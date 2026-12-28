@@ -58,7 +58,7 @@ export type AppendResult = (
   | {
     /** Leave the result uncertain. The event may or may not have been saved. */
     status: typeof AppendStatus.Unavailable;
-    /** Keep the original error for logs, or its text when something else was thrown. */
+    /** Keep errors and text as supplied. Other values are the cause of an internal error. */
     cause: Error | string;
   }
   | {

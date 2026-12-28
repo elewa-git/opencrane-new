@@ -30,7 +30,12 @@ export function savedAppend(saved: StoredEvent): AppendResult
 export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
   kind: AppendFailure = AppendRecovery.TransportFailure): AppendResult
 {
-  const reason = cause instanceof Error ? cause : String(cause);
+  // An abort reason may have no string representation. Keep it intact for recovery.
+  let reason: Error | string;
+  if (typeof cause === 'string' || cause instanceof Error)
+    reason = cause;
+  else
+    reason = new Error('Event append unavailable', { cause });
   const result = { status: AppendStatus.Unavailable, cause: reason };
   const outcome = { kind, possiblyPublished };
   return appendResult(result, outcome);

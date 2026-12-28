@@ -416,6 +416,23 @@ async function preservesUncertainAccessFailure() {
 }
 it('keeps an unavailable access check uncertain without publishing', preservesUncertainAccessFailure);
 
+async function preservesCancellationReason()
+{
+  fixture = await natsFixture();
+  const reason = { code: 'cancelled', toString: null };
+  const signal = AbortSignal.abort(reason);
+  const command = { event: event('cancelled'), expectedSequence: 0, signal };
+  const result = await fixture.store.append(command);
+  expect(result.status).toBe('unavailable');
+  if (result.status !== 'unavailable' || !(result.cause instanceof Error))
+    throw new Error('Missing cancellation error');
+  expect(result.cause.cause).toBe(reason);
+  expect(result.outcome).toEqual({ kind: 'transport_failure', possiblyPublished: false });
+  const position = await fixture.store.head('member-alice');
+  expect(position).toBe(0);
+}
+it('keeps the cancellation reason when it cannot be converted to text', preservesCancellationReason);
+
 async function checksPublicationPositionAtNats() {
   fixture = await natsFixture();
   const client = jetstream(fixture.connection);

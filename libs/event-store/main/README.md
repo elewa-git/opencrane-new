@@ -77,6 +77,7 @@ to choose NATS identities.
 - Accept hosted image scan claims and results only from the models system writer.
 - Read saved ranges and single events at their recorded positions.
 - Stop retrying when the caller cancels or its access time limit runs out.
+  Keep the cancellation reason for diagnosis even if it cannot be read as text.
   Repeat the caller's access check before saving when requested.
 - Distinguish a saved change, a definite refusal and an uncertain reply. Keep earlier
   uncertainty when a later attempt is refused.
