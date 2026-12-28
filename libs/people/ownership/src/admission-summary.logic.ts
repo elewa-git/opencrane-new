@@ -52,7 +52,7 @@ function emptyAdmission(): Admission
 /** Start the ownership index before its first seed. */
 function emptyOwnership(): OwnershipChanges
 {
-  return { byMember: new Map(), size: 0 };
+  return { byMember: new Map<string, StoredEvent[]>(), size: 0 };
 }
 
 /** Count confirmations separately from the two fixed member records. */
