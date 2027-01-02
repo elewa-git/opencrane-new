@@ -30,6 +30,7 @@ import { createLogger } from '@opencrane/observability';
 import { completeWelcome } from '../../support/onboarding/completed-welcome.ts';
 import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
+import { Reply } from '../children/wire-examples.ts';
 import {
   AccessRole, ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SessionFrame,
   SharedEvent, WorkStatus,
@@ -160,17 +161,25 @@ async function close()
 }
 afterAll(close);
 
+const inputCheckConversation = 'input-check';
+const inputCheckSubject = `conversation-${inputCheckConversation}`;
+const inputCheckPath = `/api/conversations/${inputCheckConversation}`;
+
+async function expectInputRefusal(url: string)
+{
+  const response = await request(HttpMethod.Read, url, undefined, ActorId.Alice);
+  expect(response.statusCode).toBe(400);
+  const body = response.json<{ status: string }>();
+  expect(body).toEqual({ status: Reply.Refused });
+}
+
 async function invalidHistoryInput()
 {
   assert(chat);
   const lookup = vi.spyOn(chat.feed, 'memberId');
   try {
     lookup.mockRejectedValueOnce(new z.ZodError([]));
-    const url = '/api/conversations/input-check/messages';
-    const response = await request(HttpMethod.Read, url, undefined, 'alice');
-    expect(response.statusCode).toBe(400);
-    const body = response.json<{ status: string }>();
-    expect(body).toEqual({ status: 'refused' });
+    await expectInputRefusal(`${inputCheckPath}/messages`);
   } finally {
     lookup.mockRestore();
   }
@@ -183,18 +192,14 @@ async function invalidChildInput()
   const readStream = nats.store.readStream.bind(nats.store);
   function rejectGroupRead(...args: Parameters<typeof readStream>)
   {
-    if (args[0] === 'conversation-input-check')
+    if (args[0] === inputCheckSubject)
       throw new z.ZodError([]);
     return readStream(...args);
   }
   const reads = vi.spyOn(nats.store, 'readStream');
   try {
     reads.mockImplementation(rejectGroupRead);
-    const url = '/api/conversations/input-check/children/child-check';
-    const response = await request(HttpMethod.Read, url, undefined, 'alice');
-    expect(response.statusCode).toBe(400);
-    const body = response.json<{ status: string }>();
-    expect(body).toEqual({ status: 'refused' });
+    await expectInputRefusal(`${inputCheckPath}/children/child-check`);
   } finally {
     reads.mockRestore();
   }
