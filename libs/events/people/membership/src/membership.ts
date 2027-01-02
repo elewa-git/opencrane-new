@@ -104,12 +104,23 @@ export const memberRemovedDataSchema = z.strictObject({
 /** Recognise the event that establishes a team and its original name. */
 export const teamCreated = 'team.created';
 
+/** Recognise a change to a team’s members when indexing or reading their access. */
+export const teamMembershipEventPrefix = 'team.member_';
+
+/** Name the streams used to check a person’s current membership. */
+export const MembershipStream = {
+  /** Read a person’s membership of the organisation. */
+  Member: 'member',
+  /** Read changes to a team and the people who belong to it. */
+  Team: 'team',
+} as const;
+
 /** Distinguish the two records that change an existing team’s membership. */
 export const TeamMembershipEvent = {
   /** Grant the named member a place on this team. */
-  Added: 'team.member_added',
+  Added: `${teamMembershipEventPrefix}added`,
   /** End the named member’s current membership of this team. */
-  Removed: 'team.member_removed',
+  Removed: `${teamMembershipEventPrefix}removed`,
 } as const;
 
 /** Check whether access depends on the affected member as well as the team. */

@@ -29,6 +29,9 @@ export const DecisionOutcome = {
   Deny: 'deny',
 } as const;
 
+/** Tell a chat participant that the available allowance could not cover the model request. */
+export const budgetExhausted = 'budget_exhausted';
+
 /** Record why the gateway must wait for a person to approve a tool call. */
 export const approvalRequired = 'approval_required';
 

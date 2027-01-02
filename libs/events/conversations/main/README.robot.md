@@ -19,6 +19,10 @@ Import `ConversationEventType` from `@opencrane/events-conversations/names`.
 The [event names](src/chat-event-type.ts) identify creation, changes to
 participation, posted messages, stop requests and closure. They also distinguish
 a member's archive choice from an advance in that member's read position.
+Use `closeCleanupPrincipal` from the same module to recognise when Server
+recorded a turn ending during chat closure.
+Use `ChatStream` from `@opencrane/events-conversations/identity` to distinguish
+messages from changes in participation when appending or replaying events.
 Import `conversationEventId` from `@opencrane/events-conversations/identity`
 to check the recorded ID against a current or earlier conversation subject.
 [Identity cases](test/identity.test.ts) pin both formats and the preference author.

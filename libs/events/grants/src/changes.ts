@@ -1,12 +1,15 @@
 /** @file Distinguish the change recorded on a resource from its effect on a grant. */
 import { z } from 'zod';
 
+/** Identify permission changes when reading the history of a resource. */
+export const grantEventPrefix = 'grant.';
+
 /** Identify which change to a shared resource the event store recorded. */
 export const GrantEventType = {
   /** Record the recipient who received permission. */
-  Given: 'grant.given',
+  Given: `${grantEventPrefix}given`,
   /** Record the withdrawal of a previously granted permission. */
-  Revoked: 'grant.revoked',
+  Revoked: `${grantEventPrefix}revoked`,
 } as const;
 
 /** Check which grant operation an access change receipt confirms. */

@@ -10,6 +10,9 @@ const text = z.string();
 const tokenReferenceRequired = 'tokenId must be a reference, never a token value';
 const tokenId = text.regex(/^token:[A-Za-z0-9_-]+$/, tokenReferenceRequired);
 
+/** Identify the stream of lifecycle and turn events for one assistant’s Computer. */
+export const computerStream = 'computer';
+
 /** Identify the first claim and the token reference issued for it. */
 export const computerClaimed = 'computer.claimed';
 
