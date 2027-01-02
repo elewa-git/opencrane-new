@@ -8,7 +8,9 @@
   "exports": {
     ".": "./src/commands.ts",
     "./confirmation": "./src/ownership-confirmation.ts",
-    "./state": "./src/ownership.ts"
+    "./state": "./src/ownership.ts",
+    "./access": "./src/ownership-access.procedure-step.ts",
+    "./request": "./src/ownership-request.schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -19,11 +21,13 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",
     "@opencrane/handlers": "0.1.0",
+    "@opencrane/protocol-people-ownership": "0.1.0",
     "zod": "4.6.6"
   }
 }

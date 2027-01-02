@@ -27,8 +27,8 @@ import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { forgetTool } from '@opencrane/events-memory-catalogue';
-import * as forgetCommands from '@opencrane/memory-changes/forget';
-import { readAgentChange } from '@opencrane/memory-changes/forget';
+import * as agentReceipts from '@opencrane/memory-changes/agent-change-receipt';
+import { readAgentChange } from '@opencrane/memory-changes/agent-change-receipt';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
@@ -500,7 +500,7 @@ async function checksRecoveryRoutePermission()
   const accessCheck = expect(access);
   accessCheck.toMatchObject(expectedAccess);
   // Let the helper succeed so its separate owner check cannot hide a missing route check.
-  const helper = vi.spyOn(forgetCommands, 'readAgentChange');
+  const helper = vi.spyOn(agentReceipts, 'readAgentChange');
   const unconfirmed = { outcome: DeliveryExample.Unconfirmed };
   helper.mockResolvedValue(unconfirmed);
   const control = await recover(ActorId.Alice);

@@ -11,6 +11,10 @@
 | `@opencrane/conversations-children-requests` | [src/child-requests.ts](src/child-requests.ts) |
 | `@opencrane/conversations-children-requests/types` | [src/child-requests.types.ts](src/child-requests.types.ts) |
 | `@opencrane/conversations-children-requests/root` | [src/child-root.ts](src/child-root.ts) |
+| `@opencrane/conversations-children-requests/refusals` | [src/child-request-refusals.logic.ts](src/child-request-refusals.logic.ts) |
+| `@opencrane/conversations-children-requests/saved-request` | [src/saved-child-request.logic.ts](src/saved-child-request.logic.ts) |
+| `@opencrane/conversations-children-requests/first-input` | [src/child-first-input.procedure-step.ts](src/child-first-input.procedure-step.ts) |
+| `@opencrane/conversations-children-requests/retry` | [src/child-retry.procedure.ts](src/child-retry.procedure.ts) |
 
 ## Contract
 

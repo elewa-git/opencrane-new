@@ -1,4 +1,6 @@
 /** @file Report what the event log confirmed, keeping retry history out of serialised replies. */
+import { types } from 'node:util';
+
 import { AppendRecovery, AppendStatus } from '@opencrane/event-store-receipts';
 import type {
   AppendFailure,
@@ -7,7 +9,11 @@ import type {
 } from '@opencrane/event-store-receipts/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-import { sameCommand, type AppendOutcome, type AppendResult, type StoredEvent } from './contract.ts';
+import { sameCommand, type StoredEvent } from './contract.ts';
+import type { AppendOutcome, AppendResult } from './models/append-result.model.ts';
+
+/** Describe an uncertain write without converting arbitrary cancellation data to text. */
+const unavailableMessage = 'Event append unavailable';
 
 /** Confirm the new position acknowledged by the event log. */
 export function confirmedAppend(sequence: number): AppendResult
@@ -29,7 +35,15 @@ export function savedAppend(saved: StoredEvent): AppendResult
 export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
   kind: AppendFailure = AppendRecovery.TransportFailure): AppendResult
 {
-  const result = { status: AppendStatus.Unavailable, cause };
+  // A revoked proxy throws if we inspect its prototype or try to convert it to text.
+  let reason: Error | string;
+  if (typeof cause === 'string' || types.isNativeError(cause))
+    reason = cause;
+  else if (cause === undefined)
+    reason = new Error(unavailableMessage);
+  else
+    reason = new Error(unavailableMessage, { cause });
+  const result = { status: AppendStatus.Unavailable, cause: reason };
   const outcome = { kind, possiblyPublished };
   return appendResult(result, outcome);
 }

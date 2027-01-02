@@ -6,7 +6,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { snapshotPositions } from '@opencrane/event-store-reads-summary/positions';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { permissionAllowed } from '@opencrane/authz-checks/authority';
+import { permissionAllowed } from '@opencrane/authz-checks/permission-refusals';
 import { grantStream, memberAuthorisation, ResourceSubject } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -21,7 +21,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   mcpOAuthConfigurationDataSchema, OAuthConfigurationStatus, OAuthEventType,
 } from '@opencrane/events-connections/oauth';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts-company/profile';
 import { companySelectionFacts } from '@opencrane/tools-credentials-company/selection';
 import { foldCompanyConnection } from '@opencrane/tools-credentials-company/bearer';

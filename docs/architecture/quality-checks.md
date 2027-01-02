@@ -28,14 +28,12 @@ main compares with the commit before the push. For local work, the
 describe the merge base and the first inventory for this migration.
 
 The job summary shows **Outstanding** and **Blocking** counts for architecture,
-Angular, types, domain values, syntax and public JSDoc. A library with eight
-files counts as one oversized library. Expand **Oversized app folders and
-libraries** to see all groups over five files, largest first. Split app
-folders by responsibility. Review each listed library with its callers.
-New or growing groups block the change. Run
+Angular, types, domain values, syntax and public JSDoc. Expand
+**Oversized app folders** to see all folders over five files, largest first. Split
+them by responsibility. Libraries have no file limit.
+New or growing folders block the change. Run
 `nice -n 10 npm run lint:architecture` to see the same table locally.
-The [library review](library-reviews.md) separates tests from production code
-and shows why an existing finding can still need a split.
+The [library review](library-reviews.md) lists boundaries that still need work.
 
 Some rules compare each new finding with its previous location and owner.
 Deleting a problem in one module cannot pay for a new one elsewhere. The
@@ -48,7 +46,7 @@ Web and Protocol must pass all their compiler checks without exceptions.
 
 | Question | Automated checks | What to verify in review |
 | --- | --- | --- |
-| Can a reader find the owner? | `lint:architecture` counts each library and each registry test package recursively. It counts app folders separately. It flags a sixth file, further growth and forwarded exports. `lint:deps` checks package entry points, import order and cycles. | Check the [domain map](areas.md). Split an oversized app folder. Review a library above five files with its responsibilities and callers. Keep a domain's main package beside its subdomains. |
+| Can a reader find the owner? | `lint:architecture` counts the files in each app folder. It flags a sixth file, further growth and forwarded exports. `lint:deps` checks package entry points, import order and cycles. | Check the [domain map](areas.md). Split an oversized app folder. Check that each library has one purpose and that each of its files has one job. Keep a domain's main package beside its subdomains. |
 | Does the graph match the code? | `lint:architecture` checks that each OpenCrane package loaded at runtime appears in its caller's dependencies. `lint:workspaces` compares the [saved graph](workspaces.md) with npm manifests. `lint:deps` checks dependency rules and cycles. | Review computed imports by hand. Run `npm run docs:workspaces` after a manifest change. Review the diff and update the [runtime diagrams](../../ARCHITECTURE.md) when traffic changes. |
 | Who can start a service or call it? | `lint:architecture` checks listener and worker starts, process control, child processes, static npm launch commands, known private URLs, launch functions, MCP calls, signed Memory preparation and the owners of personal key checks. `lint:deps` restricts permission handlers and Approver imports. | Trace wrappers and dynamic addresses. Test refusal from an unauthorised caller and prove separate scaling with the [deployment checks](migration-plan.md#cross-replica-checks). |
 | Does a component own state or make requests? | `lint:angular` inspects component names, resources, features, elements, store locations and signal use. `lint:web-requests` checks request APIs. | Keep UI in Web, local state in a domain store and response validators in Protocol. Test stale replies, refusals and lost responses. |

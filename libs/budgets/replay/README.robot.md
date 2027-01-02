@@ -19,6 +19,14 @@ Pass the mutable state, saved event and its stream sequence to `applyBudget`.
 The caller must process events from one silo in order and discard the state
 if replay fails. Non-budget events have no effect.
 
+## Limits and stops
+
+Import `budgetStopId`, `scopeStopId` and `exceededReasons` from
+`@opencrane/budgets-replay/active-stops` to decide whether a call may start. Import
+`budgetStopMessage` from `@opencrane/budgets-replay/stop-message` to explain a refusal.
+Import `matchesScope` from `@opencrane/budgets-replay/limit-coverage` to check whether
+a limit covers a payer or assistant. None of these functions change the state.
+
 ## Holds and charges
 
 Use `@opencrane/budgets-reservations` to read the call, reservation,

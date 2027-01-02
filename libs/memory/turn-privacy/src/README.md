@@ -25,6 +25,9 @@ not by itself prove that someone lost access.
 - [invalidation.ts](invalidation.ts) checks corrections, deletions and expiry.
   It records withdrawal and recovers a receipt after a lost reply.
   [Receipt choices](../README.robot.md#receipts) explain when the watcher can advance.
+- [withdrawal-evidence.logic.ts](withdrawal-evidence.logic.ts) decides whether a change affects the turn.
+- [withdrawal-request.schema.ts](withdrawal-request.schema.ts) checks the request.
+- [models](models/README.md) describes the request and the services that check it.
 
 ## How it connects
 
@@ -33,7 +36,7 @@ seeing the saved withdrawal.
 
 [Server](../../../../apps/server/src/memory/README.md) asks for a check
 while a private reply can still be shown. [Conversations](../../../conversations/main/README.md)
-supplies the saved turn. [Models](../../../models/main/README.md) checks
+supplies the saved turn. [Models](../../../models/README.md) checks
 the revisions and permissions. Server sends Stop to the matching computer
 after it sees the saved withdrawal.
 

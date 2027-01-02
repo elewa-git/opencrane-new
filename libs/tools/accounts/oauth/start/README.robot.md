@@ -10,6 +10,8 @@
 | `@opencrane/tools-accounts-oauth-start/callback` | [src/oauth-callback.ts](src/oauth-callback.ts) |
 | `@opencrane/tools-accounts-oauth-start/failure` | [src/oauth-failure.ts](src/oauth-failure.ts) |
 | `@opencrane/tools-accounts-oauth-start` | [src/oauth-start.ts](src/oauth-start.ts) |
+| `@opencrane/tools-accounts-oauth-start/request` | [src/oauth-request.schema.ts](src/oauth-request.schema.ts) |
+| `@opencrane/tools-accounts-oauth-start/setup` | [src/oauth-setup.logic.ts](src/oauth-setup.logic.ts) |
 
 ## Contract
 
@@ -23,6 +25,8 @@
 - `oauthFailureSchema` wraps failed start, callback, exchange or save outcomes so Server
   handlers can inspect diagnostic errors without copying provider details into JSON or object
   spreads.
+- `matchesOAuthSetup` and `personalOAuthConfigured` check settings only. They create no
+  private values and do not contact the provider.
 
 ## Verification
 

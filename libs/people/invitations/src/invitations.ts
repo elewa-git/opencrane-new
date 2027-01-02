@@ -1,3 +1,8 @@
+/**
+ * @file Issue and renew invitations, and report what became of them.
+ *
+ * Only an owner or admin can invite. A repeated request returns the original invitation.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { z } from 'zod';
@@ -7,56 +12,18 @@ import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { activeMember, readActiveMember } from '@opencrane/people-access/member-authority';
 import { currentMembership } from '@opencrane/people-ownership/state';
-import {
-  invitationCommandSchema, invitationChangeSchema,
-} from '@opencrane/protocol-people-members';
+import { invitationChangeSchema } from '@opencrane/protocol-people-members';
 import { refusalDigest, refusalHistory } from './refusals.ts';
 import type { Query } from '@opencrane/projections/db';
+import { InvitationConflict, checkHistory, previous, receipt } from './saved-invitation.logic.ts';
+import type { Input } from './models/invitation-input.model.ts';
 
-type Input = z.infer<typeof invitationCommandSchema>;
 const newInvitationId = z.uuid({ version: 'v4' });
 const memberFields = z.object({ memberId: z.string(), email: z.string().optional() });
-export class InvitationConflict extends Error {}
-
-/** Return the original invitation and expiry when a request is repeated. */
-function receipt(row: StoredEvent) {
-  const data = memberInvitedDataSchema.parse(row.event.data);
-  return {
-    status: 'appended' as const,
-    memberId: data.memberId,
-    invitationId: data.invitationId,
-    sequence: row.sequence,
-    createdAt: row.event.time,
-    expiresAt: data.expiresAt,
-  };
-}
-
-/** Distinguish a retry from a different invitation using the same command ID. */
-function previous(rows: StoredEvent[], input: Input, actor: string) {
-  /** Identify a saved change for this command. */
-  function matches(row: StoredEvent) {
-    return row.event.commandId === input.commandId;
-  }
-  const index = rows.findIndex(matches);
-  const row = rows[index];
-  if (!row) {
-    return undefined;
-  }
-  if (row.event.type !== 'member.invited') {
-    throw new InvitationConflict('command_id_reused');
-  }
-  const data = memberInvitedDataSchema.parse(row.event.data);
-  if (row.event.principal?.kind !== 'human'
-    || row.event.principal.id !== actor || data.email !== input.email
-    || data.role !== input.role || data.personalAssistant !== input.personalAssistant
-    || (rows[index - 1]?.sequence ?? 0) !== input.expectedSequence) {
-    throw new InvitationConflict('command_id_reused');
-  }
-  return receipt(row);
-}
 
 /** Check every member event before relying on a previous invitation. */
 async function invitationHistory(store: EventStore, subject: string, silo: string,
@@ -121,23 +88,6 @@ async function checkTargets(store: EventStore, db: Query, silo: string,
     subjects.push(subject);
   }
   return subjects;
-}
-
-/** Allow a renewal only for the same pending email invitation. */
-function checkHistory(rows: StoredEvent[], input: Input) {
-  for (const row of rows) {
-    if (row.event.type === 'member.removed') {
-      throw new InvitationConflict('access_removed');
-    }
-    if (legacyMemberRole(row.event)) {
-      throw new InvitationConflict('already_member');
-    }
-    const data = memberInvitedDataSchema.parse(row.event.data);
-    if (row.event.type !== 'member.invited' || data.memberId !== input.memberId
-      || data.email !== input.email || data.invitedIdentity) {
-      throw new InvitationConflict('identity_mismatch');
-    }
-  }
 }
 
 /** Bind the invitation to the caller, command and member for seven days. */

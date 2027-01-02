@@ -10,7 +10,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
 import { refusalDigest } from '@opencrane/people-invitations/refusals';
-import type { joinInputSchema } from '@opencrane/people-invitations/join';
+import type { joinInputSchema } from '@opencrane/people-invitations/join-request';
 import type { Query } from '@opencrane/projections/db';
 import { groups } from '@opencrane/projections-people-groups';
 import { pgDb } from '@opencrane/projections-database/postgres';

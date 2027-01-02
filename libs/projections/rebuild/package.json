@@ -6,7 +6,9 @@
   "description": "Replay and verify the member directory, tool register and Computer records before replacing live tables.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/rebuild.ts"
+    "./members": "./src/member-rebuild.procedure.ts",
+    "./tool-register": "./src/tool-register-rebuild.procedure.ts",
+    "./computers": "./src/computer-rebuild.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

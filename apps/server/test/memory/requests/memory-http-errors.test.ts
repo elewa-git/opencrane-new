@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
-import { changeParams } from '@opencrane/memory-changes/commands';
-import { MemoryConflict } from '@opencrane/memory-history';
+import { changeParams } from '@opencrane/memory-changes/command-status';
+import { MemoryConflict } from '@opencrane/memory-history/conflict';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { PayingGroupRefused } from '@opencrane/people-access/paying-group';
 

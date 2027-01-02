@@ -22,8 +22,7 @@ The [installation worker](../../../apps/agent-gateway/src/discovery/install-work
 and the [catalogue monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) supply
 a registered address. [Isolation](../../isolation/README.md) checks the address
 and opens the HTTPS connection. [Egress](../../events/egress/README.md)
-names the failures that can stop discovery. A [hosted run](../hosted/capture/src/hosted-capture.ts)
-supplies its own transport. The [catalogue agent](../../agents/catalogue/README.md)
+names the failures that can stop discovery. The [catalogue agent](../../agents/catalogue/README.md)
 decides when to request each page. Only the caller can save the resulting list.
 
 ```mermaid

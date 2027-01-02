@@ -1,7 +1,7 @@
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { TimeoutError } from '@nats-io/transport-node';
 import { EventStore } from '@opencrane/event-store/jetstream';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { afterEach, expect, it } from "vitest";
 import { setTimeout as delay } from "node:timers/promises";
 import { JetStreamApiError, jetstream, jetstreamManager } from "@nats-io/jetstream";
@@ -415,6 +415,56 @@ async function preservesUncertainAccessFailure() {
   expect(await fixture.store.head('member-alice')).toBe(0);
 }
 it('keeps an unavailable access check uncertain without publishing', preservesUncertainAccessFailure);
+
+type CancellationReason = Error | string | { code: string };
+
+async function cancelledAppend(reason: CancellationReason)
+{
+  fixture = await natsFixture();
+  const signal = AbortSignal.abort(reason);
+  const command = { event: event('cancelled'), expectedSequence: 0, signal };
+  const result = await fixture.store.append(command);
+  expect(result.status).toBe('unavailable');
+  expect(result.outcome?.kind).toBe('transport_failure');
+  expect(result.outcome).toHaveProperty('possiblyPublished', false);
+  const position = await fixture.store.head('member-alice');
+  expect(position).toBe(0);
+  if (!('cause' in result))
+    throw new Error('Missing cancellation reason');
+  return result.cause;
+}
+
+async function checkWrappedReason(reason: CancellationReason)
+{
+  const cause = await cancelledAppend(reason);
+  if (!(cause instanceof Error))
+    throw new Error('Missing cancellation error');
+  const retained = Object.is(cause.cause, reason);
+  expect(retained).toBe(true);
+}
+
+async function preservesCancellationReason()
+{
+  const reason = { code: 'cancelled', toString: null };
+  await checkWrappedReason(reason);
+}
+it('keeps the cancellation reason when it cannot be converted to text', preservesCancellationReason);
+
+async function preservesRevokedReason()
+{
+  const reason = Proxy.revocable({ code: 'cancelled' }, {});
+  reason.revoke();
+  await checkWrappedReason(reason.proxy);
+}
+it('returns recovery evidence when a revoked proxy cancels the append', preservesRevokedReason);
+
+async function preservesOrdinaryReason(reason: Error | string)
+{
+  const cause = await cancelledAppend(reason);
+  expect(cause).toBe(reason);
+}
+const ordinaryReasons = [new Error('cancelled'), 'cancelled'];
+it.each(ordinaryReasons)('preserves the original cancellation error or text', preservesOrdinaryReason);
 
 async function checksPublicationPositionAtNats() {
   fixture = await natsFixture();

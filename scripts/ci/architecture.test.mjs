@@ -28,12 +28,12 @@ function sizeLimits()
   tree.set('apps/web/src/app/features/people/members.component.spec.ts', 'test();');
   tree.set('libs/agents/personal/onboarding/test/retry.test.ts', 'test();');
   const findings = inspectArchitecture(tree);
-  assert.equal(findings.length, 2);
-  assert.ok(findings.some(issue => issue.rule === 'library-review' && issue.count === 6));
-  assert.ok(findings.some(issue => issue.rule === 'app-folder' && issue.count === 6));
+  assert.deepEqual(findings, [
+    { rule: 'app-folder', path: 'apps/web/src/app/features/people', count: 6 },
+  ]);
 }
 
-test('count nested library files together and each app folder independently', sizeLimits);
+test('count each app folder independently and let a library grow by responsibility', sizeLimits);
 
 function importOwners()
 {
@@ -340,7 +340,7 @@ test('detect Node command launchers even when prepared through promisify', wrapp
 
 function showSizeReviews()
 {
-  const group = { path: 'libs/people/main', count: 8, rule: 'library-review' };
+  const group = { path: 'libs/people/main', count: 8, rule: 'barrel' };
   const app = { path: 'apps/server/src', count: 12, rule: 'app-folder' };
   const other = { ...app, path: 'apps/ops/src' };
   const differentRule = { path: 'libs/people/main/other.ts', rule: 'barrel', detail: 'private' };
@@ -352,11 +352,10 @@ function showSizeReviews()
   const expected = [
     '| `apps/ops/src` | 12 | Split folder | Existing |',
     '| `apps/server/src` | 12 | Split folder | Blocking |',
-    '| `libs/people/main` | 8 | Review library | Existing |',
   ];
   const start = rows.indexOf(expected[0]);
   assert.deepEqual(rows.slice(start, start + expected.length), expected);
-  assert.doesNotMatch(result, /other\.ts|private|srv/u);
+  assert.doesNotMatch(result, /other\.ts|private|srv|libs/u);
   assert.equal(current[0], group);
 }
 
@@ -374,27 +373,6 @@ function keepReviewPathsInCells()
 }
 
 test('keep unusual paths inside table cells and omit empty review lists', keepReviewPathsInCells);
-
-function integrationSuiteLimit(folder)
-{
-  const tree = files(folder + '/test', 4);
-  tree.set(folder + '/package.json', '{}');
-  tree.set(folder + '/test/examples/source.ts', 'export const source = "example";');
-  assert.deepEqual(inspectArchitecture(tree), []);
-  tree.set(folder + '/test/failure.test.ts', '');
-  const findings = inspectArchitecture(tree);
-  assert.deepEqual(findings, [{ rule: 'library-review', path: folder, count: 6 }]);
-  const review = sizeReview(findings, findings);
-  assert.ok(review.includes(folder));
-}
-
-function checkTestPackages()
-{
-  integrationSuiteLimit('tests/events/children');
-  integrationSuiteLimit('tests/integration/event-store/recovery');
-}
-
-test('count helpers with their registry or integration suite', checkTestPackages);
 
 /** Include every workspace that a production import can load in the deployment graph. */
 function runtimeWorkspaceImports()

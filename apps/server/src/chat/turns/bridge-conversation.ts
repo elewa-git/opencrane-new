@@ -13,7 +13,7 @@ import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUp
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations-bridge/input/types';
 import { childRequestHeld } from '@opencrane/conversations-children-recovery/hold';
 import { chatHistory } from '@opencrane/conversations-writes';
-import { chatMembership } from '@opencrane/conversations-participation';
+import { chatMembership } from '@opencrane/conversations-participation/membership';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations-tools';
 import { TurnAdmissionRejected } from '@opencrane/conversations-admission-authority';
 import { stopFrame } from '@opencrane/conversations-frames';
@@ -37,7 +37,8 @@ import { createLogger } from '@opencrane/observability';
 import { logCauseSchema } from '@opencrane/observability-sanitisation';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
-import { buildTurnTools, turnToolLogTag } from '@opencrane/tools-offers/turn-tools';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { turnToolLogTag } from '@opencrane/tools-offers/log';
 
 import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
 import { cleanClosedConversation, recoverTerminalTurns } from '../commands/close-cleanup.ts';

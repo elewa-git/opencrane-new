@@ -19,7 +19,7 @@ request on a redirect, timeout or failed connection.
 ## Verification and recovery
 
 [Local tests](test/agent.test.ts) capture the exact request and reject missing inputs.
-[Provider admission](../../models/providers/verification/src/provider-verification.ts)
+[Provider admission](../../models/providers/verification/src/provider-check-admission.procedure.ts)
 checks the signed command, request, current permission, unused attempt and
 matching reservation. [Server tests](../../../apps/server/test/models/providers/verification/charges.test.ts)
 check the upstream send count, settlement and redaction of internal headers.

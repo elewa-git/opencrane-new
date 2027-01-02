@@ -1,4 +1,9 @@
-/** @file Save conditional writes and read ordered events through NATS JetStream. */
+/**
+ * @file Save conditional writes and read ordered events through NATS JetStream.
+ *
+ * This is the only file in the package that uses the NATS client. The server and ops open the
+ * store here, and everything else works through EventStore.
+ */
 import {
   jetstream,
   jetstreamManager,
@@ -24,28 +29,13 @@ import {
   decodeEvent,
   matchesConversationRead,
   sameCommand,
-  validateCommand,
   wireSubject,
-  type AppendCommand,
-  type AppendResult,
   type StoredEvent,
 } from "./contract.ts";
-
-function readSubject(subject: string): string {
-  const category = /^(chat-state|[a-z]+)-\*$/u.exec(subject);
-  return category ? `ev.${category[1]}.*` : wireSubject(subject);
-}
-
-function conversationReadSubject(subject: string, includeConversationCloses: boolean): string {
-  const wire = readSubject(subject);
-  if (!includeConversationCloses) return wire;
-  if (!subject.startsWith('conversation-') || subject.endsWith('-*')) {
-    throw new Error('Closing activity requires one conversation');
-  }
-  const conversationId = subject.slice('conversation-'.length);
-  // Use one indexed query for both close formats. Filter other categories before returning rows.
-  return `ev.*.${conversationId}`;
-}
+import { validateCommand } from "./append-checks.logic.ts";
+import type { AppendCommand } from "./models/append-command.model.ts";
+import type { AppendResult } from "./models/append-result.model.ts";
+import { readSubject, conversationReadSubject } from './read-subjects.logic.ts';
 
 const streamName = "EVENTS";
 const requestMs = 250;
@@ -155,6 +145,10 @@ async function retryRead<Value>(read: () => Promise<Value>, callerDeadline = Inf
   throw cause;
 }
 
+/**
+ * Stop waiting for a read at the deadline or when the caller cancels. The read itself may still
+ * finish, but its late answer is never used.
+ */
 export async function readBeforeDeadline<Value>(read: () => Promise<Value>, deadline: number,
   signal?: AbortSignal, clock: Clock = systemClock) {
   const expired = Promise.withResolvers<never>();
@@ -212,11 +206,17 @@ export async function connectEventStore(env: NodeJS.ProcessEnv = process.env) {
   }
 }
 
+/**
+ * Give the rest of the system its only way to save and read events in NATS. Opening and closing the
+ * connection remains the caller's job.
+ */
 export class EventStore {
+  /** Share the clock used for deadlines, so tests can advance time. */
   readonly clock: Clock;
   private readonly client: JetStreamClient;
   private readonly manager: JetStreamManager;
   private readonly provisioningManager: JetStreamManager;
+  /** Keep a separate manager for creating the stream, which may take longer than an event read. */
   constructor(
     client: JetStreamClient,
     manager: JetStreamManager,

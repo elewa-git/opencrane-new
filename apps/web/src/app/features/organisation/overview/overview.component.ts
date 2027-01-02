@@ -1,3 +1,4 @@
+/** @file Show an administrator the tasks that need attention across the organisation. */
 import {
   ChangeDetectionStrategy, Component, output, type OnDestroy, type OnInit,
 } from '@angular/core';

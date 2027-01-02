@@ -1,3 +1,4 @@
+/** @file Describe the overview's states and how it talks to the page around it. */
 import type { OrganisationPage } from '../navigation/organisation/organisation-pages.types';
 
 /** Choose the overview shown to the member during this visit. */

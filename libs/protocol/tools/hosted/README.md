@@ -2,17 +2,17 @@
 
 [OpenCrane](../../../../README.md) › [Shared libraries](../../../README.md) › [Protocol](../../README.md) › [Tool messages](../README.md) › Hosted tool admission protocol
 
-Check hosted image -> **Validate admission record** -> Serve or capture hosted tool
+Check hosted image -> **Validate admission record** -> Show the checked result
 
 ## What this is
 
 Hosted tool integrations move through admission checks before running, and several services read, inspect, and return the resulting admission record. Sharing one strict Zod schema keeps status names, the `queuedAt` timestamp, and accepted keys consistent across every caller.
 
-`apps/server/src/integrations/routes.ts` imports `hostedAdmissionSchema` from `@opencrane/protocol-tools-hosted` to parse an admission payload before sending an HTTP reply. `libs/tools/hosted/admission`, `libs/tools/hosted/capture`, and `apps/ops/src/dispatcher/images/image-walk.ts` import the same schema to read status literals and infer the TypeScript admission type.
+`apps/server/src/integrations/routes.ts` imports `hostedAdmissionSchema` from `@opencrane/protocol-tools-hosted` to parse an admission payload before sending an HTTP reply. `libs/tools/hosted/admission` and `apps/ops/src/dispatcher/images/image-walk.ts` import the same schema to read status literals and infer the TypeScript admission type.
 
 ## Where it fits
 
-This package sits between the hosted image check event schema and the services that track, serve, or capture admitted hosted tools.
+This package sits between the hosted image check event schema and the services that check and report which hosted images may run.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,6 @@ flowchart LR
   ops["apps/ops image walk"]
   admission["libs/tools/hosted/admission"]
   admissionTypes["hosted-admission.types.ts"]
-  capture["libs/tools/hosted/capture"]
   pkg["@opencrane/protocol-tools-hosted"]
   events["@opencrane/events-tools-images"]
   zod["zod"]
@@ -28,7 +27,6 @@ flowchart LR
   server -->|"parse reply"| pkg
   ops -->|"read checking status"| pkg
   admission -->|"read status enum"| pkg
-  capture -->|"read admitted status"| pkg
   admissionTypes -.-> pkg
   pkg -.-> events
   pkg -.-> zod
@@ -75,7 +73,7 @@ flowchart TD
 ## Processes it handles
 
 - Validating hosted admission payloads before `apps/server/src/integrations/routes.ts` returns an HTTP reply.
-- Supplying the `checking`, `admitted`, and full status enum literals used by `apps/ops/src/dispatcher/images/image-walk.ts`, `libs/tools/hosted/admission`, and `libs/tools/hosted/capture`.
+- Supplying the status names used by `apps/ops/src/dispatcher/images/image-walk.ts` and `libs/tools/hosted/admission`.
 - Supplying the schema shape used for TypeScript type inference in `libs/tools/hosted/admission/src/hosted-admission.types.ts` and `apps/ops/src/dispatcher/images/image-walk.ts`.
 
 ## How to run or test it

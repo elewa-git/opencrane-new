@@ -15,7 +15,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild/members';
 import { testAuthConfig } from '@opencrane/auth-fixture';
 
 import type { GrantFixtureEvent } from './support/grants.types.ts';

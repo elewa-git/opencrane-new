@@ -1,6 +1,12 @@
+/**
+ * @file Check that only the service account can read the stored member keys.
+ *
+ * The readiness check runs this before a service accepts work.
+ */
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** Check one key file. Ignore a temporary file that a writer has just removed. */
 function checkMemberKey(directory: string, name: string, owner: number | undefined) {
   let details: ReturnType<typeof lstatSync>;
   try {
@@ -21,6 +27,7 @@ function checkMemberKey(directory: string, name: string, owner: number | undefin
   }
 }
 
+/** Throw if any key belongs to another account, can be read by others or is not a regular file. */
 export function checkMemberKeyFiles(directory: string, owner = process.getuid?.()) {
   const names = readdirSync(directory);
   for (const name of names) {

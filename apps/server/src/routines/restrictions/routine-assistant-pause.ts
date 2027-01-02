@@ -5,16 +5,16 @@ import type { z } from 'zod';
 
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineDeactivation } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
-import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';
+import { RoutineEventType, routineControlSchema } from '@opencrane/events-routines-records';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 
 import { restrictRoutineInput } from '../command-inputs.ts';

@@ -295,7 +295,7 @@ async function checkComputerReadability(tag) {
     }
     await import('@opencrane/events-tools-calls/text');
     await import('@opencrane/isolation-protection/service');
-    await import('/app/libs/models/src/selection/routing.ts');`;
+    await import('@opencrane/models-routing');`;
   await run('docker', ['run', '--rm', '--network', 'none', '--read-only', '--user', '1000:1000',
     '--entrypoint', 'node', tag, '--experimental-strip-types', '--input-type=module', '-e', script]);
 }

@@ -15,7 +15,7 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { createLogger } from '@opencrane/observability';
 import { childRequests } from '@opencrane/projections-conversations-children';
-import { listConversations } from '@opencrane/projections-conversations-feed';
+import { listConversations } from '@opencrane/projections-conversations-feed/reading';
 import { conversations } from '@opencrane/projections-conversations-feed';
 import { childReviewResponseSchema } from '@opencrane/protocol-conversations-children';
 import { messageJsonSchema } from '@opencrane/protocol-json';

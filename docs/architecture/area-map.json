@@ -186,8 +186,7 @@
         {
           "name": "Viewing and control",
           "paths": [
-            "libs/computers/control/main/src/takeover.ts",
-            "libs/computers/control/main/src/takeover-refusals.ts",
+            "libs/computers/control/main/src/",
             "libs/computers/control/leases/src/writer-lease.ts",
             "libs/computers/control/pausing/src/bridge-pausing.ts"
           ]
@@ -246,10 +245,10 @@
             "libs/tools/hosted/registration/src/",
             "libs/tools/catalogue-authority/src/",
             "libs/tools/gateway/publication/src/",
+            "libs/tools/mcp/sender/src/",
             "libs/tools/mcp/policy/src/",
             "libs/tools/hosted/admission/src/hosted-request.ts",
             "libs/tools/hosted/admission/src/image-scan.ts",
-            "libs/tools/hosted/capture/src/hosted-capture.ts",
             "libs/tools/catalogue-approval/src/",
             "libs/tools/review/src/",
             "libs/tools/instances/main/src/commands.ts",
@@ -371,7 +370,6 @@
             "libs/models/decisions/egress/src/",
             "libs/models/decisions/memory/src/",
             "libs/models/decisions/tool-preparation/src/",
-            "libs/models/decisions/internal-routes/src/",
             "libs/models/chatgpt/account-routes/src/",
             "libs/models/chatgpt/stand-in-replies/src/",
             "libs/models/gateway/routes/src/",
@@ -557,6 +555,7 @@
           "name": "Run history",
           "paths": [
             "libs/routines/run-history/src/",
+            "libs/routines/company-approval/src/",
             "apps/server/src/routines/reads/routine-list.ts",
             "apps/server/src/routines/reads/routine-read.ts",
             "apps/server/src/routines/reads/routine-runs.ts",
@@ -674,6 +673,9 @@
             "libs/events/audit/src/",
             "libs/events/computers/bridge/src/",
             "libs/events/memory/records/src/",
+            "libs/events/routines/records/src/",
+            "libs/events/routines/schedule/src/",
+            "libs/events/routines/state/src/",
             "libs/events/tools/records/src/",
             "libs/events/conversations/session/src/",
             "libs/events/memory/catalogue/src/",
@@ -712,6 +714,7 @@
             "libs/projections/people/members/src/",
             "libs/projections/people/settings/src/",
             "libs/projections/rebuild/src/",
+            "libs/projections/routines/src/",
             "libs/projections/tools/addons/src/",
             "libs/projections/tools/catalogue/src/",
             "libs/projections/tools/instances/src/",
@@ -748,6 +751,9 @@
         {
           "name": "Credential release",
           "paths": [
+            "libs/tools/credentials/broker/src/",
+            "libs/tools/credentials/release/src/",
+            "libs/tools/credentials/routine-release/src/",
             "libs/tools/accounts/oauth/retention/src/",
             "libs/tools/accounts/oauth/revocation/src/oauth-revoke-material.ts",
             "libs/tools/accounts/oauth/settings/src/oauth-configuration-file.ts"

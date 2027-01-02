@@ -15,11 +15,12 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-conversations-session": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-routines-records": "0.1.0",
+    "@opencrane/events-routines-state": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

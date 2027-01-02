@@ -1,3 +1,9 @@
+/**
+ * @file Renew a member's ChatGPT sign-in before it runs out.
+ *
+ * Several requests can need the same sign-in at once. They share one renewal, because a refresh
+ * token works only once.
+ */
 import { reportFailure, requireFresh } from '@opencrane/models-chatgpt-plan/diagnostics';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { credentialStore } from '@opencrane/secrets-chatgpt';
@@ -22,7 +28,12 @@ const renewalMarginMs = 5 * 60 * 1000;
  * - `refused`: current membership no longer allows it. `unavailable`: try again later.
  */
 export type ChatGptRenewal =
-  | { status: 'renewed' | 'current'; expiresAt: number }
+  | {
+    /** Say whether a new sign-in was saved or the existing one still has time left. */
+    status: 'renewed' | 'current';
+    /** Give the time when the sign-in runs out. */
+    expiresAt: number;
+  }
   | FailedRenewal;
 
 /** Decide what a stored grant needs before anything is sent to OpenAI. */

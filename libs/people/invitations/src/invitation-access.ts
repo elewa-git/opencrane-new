@@ -1,3 +1,9 @@
+/**
+ * @file Let the first owner invite colleagues while their own access is still being set up.
+ *
+ * A new owner can reach the invitation page before every service has applied their claim. These
+ * checks wait briefly for that owner only.
+ */
 import { setTimeout as delay } from 'node:timers/promises';
 import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -14,19 +20,26 @@ const pollIntervalMs = 100;
 
 /** Supply the inviter lookup even when the route needs no projection or test clock. */
 export type InvitationEmailOptions = Omit<GroupOptions, 'db'> & {
+  /** Search the read tables when issuing an invitation. The first-owner check works without it. */
   db?: Query;
+  /** Replace the clock in tests. */
   now?: () => Date;
 };
 
+/** Identify the signed-in account that wants to send an invitation. */
 export interface InvitationAccount {
+  /** Name the sign-in service that checked the person. */
   issuer: string;
+  /** Give that service's own id for the person. */
   sub: string;
 }
 
 type ClaimDependency = 'members_projection' | 'ownership_worker' | 'openfga';
 type InvitationAccessOptions = Omit<GroupOptions, 'db'>;
 
+/** Report that the first owner's access could not be confirmed in time. */
 export class InvitationAccessUnavailable extends Error {
+  /** Name the service that was still behind, so that the log shows where to look. */
   readonly dependency: ClaimDependency;
 
   /** Identify the service that prevented confirmation of the first owner. */

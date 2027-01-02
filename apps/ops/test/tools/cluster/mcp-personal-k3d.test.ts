@@ -9,7 +9,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema }
   from '@opencrane/events-tools-instances';

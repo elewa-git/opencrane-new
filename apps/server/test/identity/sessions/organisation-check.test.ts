@@ -13,6 +13,7 @@ const signInRoutes = 'auth/routes.ts';
 const spending = join(source, 'models', 'spending');
 const spendingHandlerFile = join(spending, 'report.ts');
 const spendingRouteFile = join(spending, 'spending.ts');
+const profileRequestFile = join(source, 'integrations', 'profiles', 'profile-request.ts');
 const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-requests'));
 const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations-participation/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
@@ -147,19 +148,44 @@ async function guardChecksOrganisation(): Promise<boolean>
     && candidate.has('isOrganisationSession');
 }
 
-/** Accept a direct organisation check or the complete shared session check. */
-function checksSessionOrganisation(routeChecks: SourceChecks, guardChecks: boolean): boolean
+/** Check the shared start of every tool profile request, for reads and for changes. */
+async function profileRequestChecksOrganisation(): Promise<boolean>
 {
-  if (routeChecks.calls.has('isOrganisationSession')) {
-    return true;
+  const text = await readFile(profileRequestFile, 'utf8');
+  const session = callsInside(profileRequestFile, text, 'profileSession');
+  const change = callsInside(profileRequestFile, text, 'readProfileChange');
+  return session.has('isOrganisationSession') && change.has('profileSession');
+}
+
+/** Name the shared checks that were themselves found to check the organisation. */
+async function organisationChecks(): Promise<Set<string>>
+{
+  const checks = new Set(['isOrganisationSession']);
+  if (await guardChecksOrganisation()) {
+    checks.add('requireMember');
   }
-  return routeChecks.calls.has('requireMember') && guardChecks;
+  if (await profileRequestChecksOrganisation()) {
+    checks.add('profileSession');
+    checks.add('readProfileChange');
+  }
+  return checks;
+}
+
+/** Accept a direct organisation check or one of the complete shared checks. */
+function checksSessionOrganisation(routeChecks: SourceChecks, trusted: Set<string>): boolean
+{
+  for (const name of trusted) {
+    if (routeChecks.calls.has(name)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Report protected routes that skip organisation checks. */
 async function checksApiRouteFiles(): Promise<void>
 {
-  const guardChecks = await guardChecksOrganisation();
+  const trusted = await organisationChecks();
   const spendingHandler = await readFile(spendingHandlerFile, 'utf8');
   const offenders: string[] = [];
   const files = await sourceFiles(source);
@@ -174,7 +200,7 @@ async function checksApiRouteFiles(): Promise<void>
       continue;
     const checksOrganisation = dirname(file) === spending
       ? checks.registrations === 1 && guardedSpendingRoute(text, spendingHandler)
-      : checksSessionOrganisation(checks, guardChecks);
+      : checksSessionOrganisation(checks, trusted);
     if (!checksOrganisation)
       offenders.push(name);
   }

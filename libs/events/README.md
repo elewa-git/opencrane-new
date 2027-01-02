@@ -108,6 +108,7 @@ Use [Definitions](definitions/README.md) to pair an event with its data check an
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
 Use [File events](files/README.md) for uploads, file reports and Computer receipts.
 Use [Digests](digest/README.md) to identify file bytes or a signed command in Node.
+Use [Routine records](routines/README.md) to read saved routines while new scheduling is switched off.
 Use [Lossless JSON](json/README.md) to compare tool arguments without rounding their numbers.
 Use [Audit records](audit/README.md) for the audit event definitions that the registry collects.
 Use [Envelope](envelope/README.md) to check the fields shared by every record.

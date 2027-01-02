@@ -54,9 +54,12 @@ const example = {
   contentType: MessageContentType.Text,
 } as const;
 
+/** Identify a child result that a person published to the parent conversation. */
+export const childResultPublished = 'conversation.child_result_published';
+
 /** Register a reviewed, plain text update on the immediate parent. */
 export const childPublicationEvent = event(
-  'conversation.child_result_published',
+  childResultPublished,
   'conversation',
   'A person published reviewed child text to its immediate parent.',
   childResultPublishedDataSchema,

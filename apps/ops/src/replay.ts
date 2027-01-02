@@ -1,3 +1,4 @@
+/** @file Rebuild the read tables or OpenFGA permissions when an operator asks. */
 import { parseArgs } from "node:util";
 import { rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
 import { deleteStoreById, listRebuildStores, type Binding } from "@opencrane/authz/client";
@@ -5,13 +6,15 @@ import { rebuildMembers } from "@opencrane/authz/rebuild";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { createLogger } from "@opencrane/observability";
 import { connectProjectionDb } from "@opencrane/projections-database/postgres";
-import { readEvents, ProjectionRunner, type EventSource } from "@opencrane/projections/runner";
+import { ProjectionRunner } from "@opencrane/projections/runner";
+import { readEvents } from "@opencrane/projections/event-range";
+import type { EventSource } from "@opencrane/projections/models/event-source";
 import { rebuildAuditProjection } from "@opencrane/projections-audit-history/rebuild";
-import { rebuildRoutineProjection } from "@opencrane/projections/routine-rebuild";
-import { rebuildConversationsProjection } from "@opencrane/projections-conversations-feed";
-import {
-  rebuildMemberProjection, rebuildMcpCatalogueProjection, rebuildComputersProjection,
-} from "@opencrane/projections-rebuild";
+import { rebuildRoutineProjection } from "@opencrane/projections-routines/rebuild";
+import { rebuildConversationsProjection } from "@opencrane/projections-conversations-feed/rebuild";
+import { rebuildMemberProjection } from "@opencrane/projections-rebuild/members";
+import { rebuildMcpCatalogueProjection } from "@opencrane/projections-rebuild/tool-register";
+import { rebuildComputersProjection } from "@opencrane/projections-rebuild/computers";
 import { rebuildGroupProjection } from "@opencrane/projections-people-groups/rebuild";
 import { rebuildProviderProjection } from "@opencrane/projections-models-providers/rebuild";
 import { rebuildModelAccessProjection } from "@opencrane/projections-models-access/rebuild";
@@ -214,6 +217,10 @@ async function replayPostgres(
   }
 }
 
+/**
+ * Run one rebuild chosen on the command line. Memory, conversations, routines and OpenFGA need the
+ * operator to confirm that their services are stopped. A dry run only counts the events to read.
+ */
 export async function replay(
   argv: string[],
   env: NodeJS.ProcessEnv = process.env,

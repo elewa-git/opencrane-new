@@ -1,26 +1,25 @@
-/** @file Check assistant computer ownership and prepare the commands Server and Ops run. */
+/** @file Create, pause, resume and upgrade computers in Kubernetes for Server and Ops. */
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { IssuedToken } from '@opencrane/auth-tokens';
 
 import {
-  _PodOwnerReferences, _ReadinessConditions, isResource, kubernetesField,
-  readResource, resourceItems,
+  assertComputerLabels, assertHomeOwnership, computerPod, resourceOfKind,
+} from './computer-ownership.logic.ts';
+import { isFullySuspended, reportsReady } from './computer-readiness.logic.ts';
+import { checkedComputerTemplate, computerClaim } from './computer-template.logic.ts';
+import {
+  isResource, kubernetesField, readResource, resourceItems,
 } from './kubernetes-field.ts';
-import { namespacePattern, pollIntervalMs, ResourceKind, SandboxMode } from './kubernetes-values.ts';
+import {
+  assistantLabel, claimApiVersion, namespacePattern, pollIntervalMs, ResourceKind, SandboxMode,
+} from './kubernetes-values.ts';
 import type {
   InputProcess, KubernetesResource, KubernetesValue, OperatingMode, QueryResult, SandboxState,
 } from './kubernetes.types.ts';
 
 const defaultPool = 'computer';
 const defaultStorage = '10Gi';
-const claimApiVersion = 'extensions.agents.x-k8s.io/v1beta1';
-const assistantLabel = 'sandbox.users.io/assistant';
-const computerLabel = 'sandbox.users.io/computer';
-const homeVolume = 'home';
-const readyCondition = 'Ready';
-const confirmed = 'True';
-const podTerminated = 'PodTerminated';
 const claimTimeoutMs = 60_000;
 const refreshLeadMs = 60_000;
 const commandTimeoutMs = 30_000;
@@ -31,26 +30,6 @@ function inputOptions(signal?: AbortSignal)
 {
   const stdio: ['pipe', 'ignore', 'pipe'] = ['pipe', 'ignore', 'pipe'];
   return { stdio, signal, timeout: commandTimeoutMs, killSignal: 'SIGKILL' } as const;
-}
-
-/**
- * Keep identity labels on both the claim and the Pod.
- * Retain a separate home volume when the Pod stops.
- */
-function computerClaim(name: string, assistantId: string, pool: string, storage: string)
-{
-  const labels = { [computerLabel]: name, [assistantLabel]: assistantId };
-  const volume = {
-    metadata: { name: homeVolume, labels: { [computerLabel]: name } },
-    spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage } } },
-  };
-  const spec = {
-    warmPoolRef: { name: pool },
-    lifecycle: { shutdownPolicy: 'Retain' },
-    additionalPodMetadata: { labels },
-    volumeClaimTemplates: [volume],
-  };
-  return { apiVersion: claimApiVersion, kind: ResourceKind.Claim, metadata: { name, labels }, spec };
 }
 
 /** Read computer identity and deliver short-lived grants through authenticated Pod exec. */
@@ -334,131 +313,4 @@ export abstract class SandboxClient
     // Remember only successful patches so a failed request is retried.
     this.modes.set(name, operatingMode);
   }
-}
-
-/** Find a binding by kind because missing resources change the order of the results. */
-function resourceOfKind(items: KubernetesValue[], kind: string): KubernetesResource | undefined
-{
-  for (const item of items)
-  {
-    if (isResource(item) && item['kind'] === kind)
-      return item;
-  }
-  return undefined;
-}
-
-/** Match the exec target and its owner even when a replacement reuses the same Pod name. */
-function computerPod(items: KubernetesValue[], name: string,
-  sandboxUid: string): KubernetesResource | undefined
-{
-  for (const item of items)
-  {
-    if (!isResource(item) || item['kind'] !== ResourceKind.Pod)
-      continue;
-    if (kubernetesField(item, 'metadata', 'name') !== name)
-      continue;
-    const owners = _PodOwnerReferences.parse(kubernetesField(item, 'metadata', 'ownerReferences'));
-    for (const owner of owners)
-    {
-      if (owner.uid === sandboxUid)
-        return item;
-    }
-  }
-  return undefined;
-}
-
-/** Keep a terminating Pod's identity for the old Pod check, but never mark it ready. */
-function reportsReady(resource: KubernetesResource | undefined): boolean
-{
-  if (kubernetesField(resource, 'metadata', 'deletionTimestamp'))
-    return false;
-  const conditions = _ReadinessConditions.parse(kubernetesField(resource, 'status', 'conditions'));
-  for (const condition of conditions)
-  {
-    if (condition.type === readyCondition)
-      return condition.status === confirmed;
-  }
-  return false;
-}
-
-/** Check the assistant and computer together before reusing a retained sandbox. */
-export function assertComputerLabels(sandbox: KubernetesResource, name: string,
-  assistantId: string): void
-{
-  const labels = kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata', 'labels');
-  if (kubernetesField(labels, assistantLabel) !== assistantId
-    || kubernetesField(labels, computerLabel) !== name)
-  {
-    throw new Error('Retained Sandbox belongs to another computer or assistant');
-  }
-}
-
-/** Wait for observed termination before allowing a template replacement. */
-export function isFullySuspended(sandbox: KubernetesResource): boolean
-{
-  if (kubernetesField(sandbox, 'spec', 'operatingMode') !== SandboxMode.Suspended)
-    return false;
-  const conditions = kubernetesField(sandbox, 'status', 'conditions');
-  if (!Array.isArray(conditions))
-    return false;
-  const generation = kubernetesField(sandbox, 'metadata', 'generation');
-  /** Ignore termination reports left over from an earlier sandbox generation. */
-  function confirmsNoPod(condition: KubernetesValue): boolean
-  {
-    return kubernetesField(condition, 'type') === SandboxMode.Suspended
-      && kubernetesField(condition, 'status') === confirmed
-      && kubernetesField(condition, 'reason') === podTerminated
-      && kubernetesField(condition, 'observedGeneration') === generation;
-  }
-  return conditions.some(confirmsNoPod);
-}
-
-/** Refuse to reuse a home volume controlled by any other resource. */
-export function assertHomeOwnership(pvc: KubernetesResource | undefined,
-  sandbox: KubernetesResource, name: string): void
-{
-  if (!pvc || kubernetesField(pvc, 'metadata', 'labels', computerLabel) !== name)
-  {
-    throw new Error('Retained computer has no matching home volume');
-  }
-  const owners = kubernetesField(pvc, 'metadata', 'ownerReferences');
-  /** Match the controller UID as well as its name in case a sandbox was recreated. */
-  function ownsHome(owner: KubernetesValue): boolean
-  {
-    return kubernetesField(owner, 'kind') === ResourceKind.Sandbox
-      && kubernetesField(owner, 'name') === name
-      && kubernetesField(owner, 'uid') === kubernetesField(sandbox, 'metadata', 'uid')
-      && kubernetesField(owner, 'controller') === true;
-  }
-  if (!Array.isArray(owners) || owners.length !== 1 || !owners.every(ownsHome))
-  {
-    throw new Error('Retained home volume belongs to another resource');
-  }
-}
-
-/** Carry identity labels and the existing home volume into the new pod template. */
-function checkedComputerTemplate(template: KubernetesResource | undefined,
-  sandbox: KubernetesResource, name: string): KubernetesResource
-{
-  const podTemplate = structuredClone(kubernetesField(template, 'spec', 'podTemplate'));
-  const spec = kubernetesField(podTemplate, 'spec');
-  const volumes = kubernetesField(spec, 'volumes');
-  const labels = kubernetesField(podTemplate, 'metadata', 'labels');
-  if (!isResource(podTemplate) || !Array.isArray(volumes)
-    || typeof labels !== 'object' || labels === null)
-  {
-    throw new Error('Checked computer template is missing');
-  }
-  // Preserve the controller's identity labels as well as the computer and assistant labels.
-  const metadata = structuredClone(kubernetesField(sandbox, 'spec', 'podTemplate', 'metadata'));
-  if (metadata !== undefined)
-    podTemplate['metadata'] = metadata;
-  for (let index = 0; index < volumes.length; index++)
-  {
-    if (kubernetesField(volumes[index], 'name') === homeVolume)
-    {
-      volumes[index] = { name: homeVolume, persistentVolumeClaim: { claimName: `home-${name}` } };
-    }
-  }
-  return podTemplate;
 }

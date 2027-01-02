@@ -1,8 +1,11 @@
+/**
+ * @file Record that a member started signing in and return the provider's sign-in address.
+ * The callback and exchange steps reuse the same checks, so a change to the member, server or
+ * settings stops the sign-in at any point.
+ */
 import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
@@ -21,14 +24,10 @@ import { connectionServer } from '@opencrane/tools-credentials-registration/serv
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
+import { sessionSchema, inputSchema } from './oauth-request.schema.ts';
+import { PreparationStatus } from './models/oauth-preparation.model.ts';
+import type { Session, Input } from './models/oauth-input.model.ts';
 
-const id = recordIdSchema;
-export const sessionSchema = z.strictObject({ siloId: id, userId: id,
-  sessionDigest: z.string().regex(/^[a-f0-9]{64}$/u), memberRevision: z.int().positive() });
-export const inputSchema = z.strictObject({ userId: id, serverId: id, connectionId: id, profileId: id,
-  changeRef: id, expectedSequence: z.literal(0) });
-type Session = z.infer<typeof sessionSchema>;
-type Input = z.infer<typeof inputSchema>;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt' | 'readAttempt'>;
 
 /** Accept session and configuration only from trusted server code. No public route calls this. */
@@ -108,7 +107,7 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
   const context = { ...session, serverId: input.serverId, connectionId: input.connectionId,
     profileId: input.profileId, changeRef: input.changeRef, expectedSequence: 0 };
   const prepared = await prepareOAuthAttempt(custody, context, configuration, serverRows);
-  if (prepared.status !== 'prepared') {
+  if (prepared.status !== PreparationStatus.Prepared) {
     throw new Error('OAuth custody unavailable');
   }
   const data = connectionOAuthStartedDataSchema.parse({ userId: session.userId,
@@ -171,10 +170,17 @@ export async function checkPersonalOAuthStart(store: EventStore, binding: Bindin
   return { original, event, configuration, prepared, checkCurrent, expiresAt: appendUntil };
 }
 
+/** Hold the checked position and the access check that the store repeats before saving. */
+type StartChecks = {
+  categorySequence: number;
+  deadline: number;
+  checkAccess: () => Promise<void>;
+};
+
 /** Append once. Custody preparation and URL construction belong to the surrounding process. */
 async function appendStart(store: EventStore, event: EventEnvelope,
-  checked: { categorySequence: number; deadline: number; checkAccess: () => Promise<unknown> },
-  original?: StoredEvent) {
+  checked: StartChecks, original?: StoredEvent)
+{
   let saved = original;
   if (!saved) {
     // Bind membership and server policy to publication, keeping the original access deadline.

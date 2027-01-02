@@ -6,8 +6,9 @@
 
 | Import | Source |
 | --- | --- |
-| `@opencrane/projections-memory-facts/revision` | [src/memory-revision.ts](src/memory-revision.ts) |
 | `@opencrane/projections-memory-facts` | [src/memory.ts](src/memory.ts) |
+| `@opencrane/projections-memory-facts/revision` | [src/memory-revision.ts](src/memory-revision.ts) |
+| `@opencrane/projections-memory-facts/search` | [src/memory-search.logic.ts](src/memory-search.logic.ts) |
 
 ## Contract
 

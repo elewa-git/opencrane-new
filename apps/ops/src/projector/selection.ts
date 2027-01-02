@@ -8,8 +8,8 @@ import { mcpCatalogue } from '@opencrane/projections-tools-register';
 import { members } from '@opencrane/projections-people-members';
 import { memoryProjection } from '@opencrane/projections-memory-facts';
 import { memoryKeys } from '@opencrane/projections-memory-key-custody';
-import { routines } from '@opencrane/projections/routines';
-import type { Projection } from '@opencrane/projections/runner';
+import { routines } from '@opencrane/projections-routines';
+import type { Projection } from '@opencrane/projections/models/projection';
 
 import { WorkerMode } from '../worker/modes.ts';
 import type { ProjectionSelection } from './selection.types.ts';

@@ -17,11 +17,19 @@ when a person or assistant retries.
 
 ## Main files
 
-- [commands.ts](commands.ts) saves facts and checks receipts.
+- [commands.ts](commands.ts) saves a new fact once.
+- [save-input.logic.ts](save-input.logic.ts) checks a new fact, its sources and its dependencies.
+- [save-receipt.logic.ts](save-receipt.logic.ts) returns the receipt for a saved fact.
+- [command-status.procedure.ts](command-status.procedure.ts) reports what became of an earlier command.
 - [recovery.ts](recovery.ts) checks interrupted writes without repeating a command.
 - [commands.types.ts](commands.types.ts) keeps each command tied to its requester, revision and deadline.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.
-- [forget.ts](forget.ts) hides a fact and reads the outcome of a correction or deletion.
+- [correction-target.procedure-step.ts](correction-target.procedure-step.ts) finds the fact to correct.
+- [correction-record.logic.ts](correction-record.logic.ts) prepares the correction event and matches retries.
+- [forget.ts](forget.ts) hides a fact.
+- [forget-target.procedure-step.ts](forget-target.procedure-step.ts) confirms the revision that the requester reviewed.
+- [change-receipt.logic.ts](change-receipt.logic.ts) reads the outcome of a correction or deletion.
+- [agent-change-receipt.procedure.ts](agent-change-receipt.procedure.ts) finds the result for an assistant.
 
 ## How it connects
 

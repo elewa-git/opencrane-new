@@ -6,7 +6,8 @@
   "description": "Rebuild each member’s welcome progress from saved answers and approvals.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/personal-settings.ts"
+    ".": "./src/personal-settings.ts",
+    "./survey-progress": "./src/survey-progress.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -15,7 +16,8 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents-onboarding": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/projections": "0.1.0"
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-agents-onboarding": "0.1.0"
   },
   "devDependencies": {
     "@opencrane/nats-broker-fixture": "0.1.0",

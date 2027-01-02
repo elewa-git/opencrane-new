@@ -5,10 +5,10 @@
   "type": "module",
   "description": "Let owners and admins choose which web domains assistants may visit.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./src/allowed-websites.ts",
+  "types": "./src/allowed-websites.ts",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./src/allowed-websites.ts",
     "./types": "./src/destinations.types.ts"
   },
   "scripts": {

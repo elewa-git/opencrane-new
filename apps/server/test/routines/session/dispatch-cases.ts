@@ -16,7 +16,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revis
 import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { tokenVerifier } from '@opencrane/auth-tokens';
 import { createLogger } from '@opencrane/observability';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { grantStream } from '@opencrane/authz/members';
 

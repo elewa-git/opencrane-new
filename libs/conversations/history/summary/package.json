@@ -15,7 +15,9 @@
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-memory-context": "0.1.0",
     "@opencrane/memory-recorded-facts": "0.1.0",

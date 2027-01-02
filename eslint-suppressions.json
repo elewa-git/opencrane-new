@@ -215,11 +215,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/budget-turn.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/decisions/retries/src/call-retry.ts": {
     "max-params": {
       "count": 1
@@ -283,7 +278,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/mcp-dispatch.ts": {
+  "libs/tools/mcp/sender/src/mcp-dispatch.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -376,16 +371,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/routine-company-release.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/models/main/src/routine-dispatch.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/pricing/src/pricing.ts": {
     "max-params": {
       "count": 1
@@ -411,7 +396,7 @@
       "count": 1
     }
   },
-  "libs/projections/main/src/routines.ts": {
+  "libs/projections/routines/src/routines.ts": {
     "max-params": {
       "count": 2
     }

@@ -116,7 +116,7 @@ replacement, refusal and shutdown with the [process tests](test/personal-main.te
 ## Request handling and shutdown
 
 Import the handler from `@opencrane/models-decisions-handler`. The listener reads prices
-from `@opencrane/models/pricing` and reports failures through
+from `@opencrane/models-pricing` and reports failures through
 `@opencrane/observability`. The shared listener types are available from
 `@opencrane/models-decisions-contracts`.
 

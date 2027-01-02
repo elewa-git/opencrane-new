@@ -1,3 +1,9 @@
+/**
+ * @file Stop the turns that a new spending stop affects.
+ *
+ * The worker runs this when a limit changes or runs out. It finds open assistant
+ * sessions whose queued or running turns the stop covers, then asks each of those turns to end.
+ */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { computerSummary } from '@opencrane/auth-computers/summary';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
@@ -6,13 +12,14 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { listOpenConversations } from '@opencrane/projections-conversations-feed';
+import { listOpenConversations } from '@opencrane/projections-conversations-feed/reading';
 import type { Query } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { queuedPersonalPayer } from '@opencrane/models-providers-turns';
-import { applyBudget, budgetStopId } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { budgetStopId } from '@opencrane/budgets-replay/active-stops';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events-envelope/fields';

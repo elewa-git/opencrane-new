@@ -1,31 +1,52 @@
+/**
+ * @file Choose which facts nightly Memory maintenance should review next.
+ *
+ * The choice uses only details about the facts. It never opens a key or reads their text.
+ */
 import type { z } from 'zod';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events-memory-records';
 
+/** Describe one saved maintenance run. */
 type Run = z.infer<typeof memoryMaintenanceRecordedDataSchema>;
 
+/** Describe a fact without its text. */
 export type MaintenanceFact = {
+  /** Identify the memory within its scope. */
   memoryId: string;
+  /** Name the current version. */
   revision: number;
+  /** Say when the fact expires, or null when it does not. */
   expiresAt: string | null;
+  /** Keep a pinned fact out of review once it has expired. */
   pinned: boolean;
+  /** Locate the event that saved this version. */
   position: number;
+  /** Say whether the text can still be read. Only available and unavailable facts are reviewed. */
   status: string;
+  /** Give the size of the encrypted text, used to estimate the size of the review. */
   encryptedBytes: number;
 };
 
+/** Identify the exact version of a fact that a review covers. */
 export type MaintenanceReference = {
+  /** Identify the memory within its scope. */
   memoryId: string;
+  /** Name the version that was chosen. */
   revision: number;
+  /** Keep the expiry, because a changed expiry needs another review. */
   expiresAt: string | null;
+  /** Locate the event that saved this version. */
   position: number;
 };
 
+/** Put facts that have waited longest first, with the id deciding ties. */
 function oldest(first: MaintenanceFact, second: MaintenanceFact): number {
   const firstId = Buffer.from(first.memoryId);
   const secondId = Buffer.from(second.memoryId);
   return first.position - second.position || Buffer.compare(firstId, secondId);
 }
 
+/** Find when this exact version of a fact was last reviewed. */
 function reviewedAt(fact: MaintenanceFact, runs: Run[]): string | null {
   let latest: string | null = null;
   for (const run of runs) {
@@ -45,6 +66,7 @@ function reviewedAt(fact: MaintenanceFact, runs: Run[]): string | null {
   return latest;
 }
 
+/** Review a new version, and review a fact again once it has expired. */
 function isDirty(fact: MaintenanceFact, runs: Run[], intendedAt: string): boolean {
   const reviewed = reviewedAt(fact, runs);
   if (reviewed === null) {
@@ -57,11 +79,13 @@ function isDirty(fact: MaintenanceFact, runs: Run[], intendedAt: string): boolea
   return expiry <= Date.parse(intendedAt) && Date.parse(reviewed) < expiry;
 }
 
+/** Keep only the details that identify the reviewed version. */
 function inputReference(fact: MaintenanceFact): MaintenanceReference {
   return { memoryId: fact.memoryId, revision: fact.revision,
     expiresAt: fact.expiresAt, position: fact.position };
 }
 
+/** Estimate how much of the review size limit a fact will use. */
 function escapedBlockBytes(fact: MaintenanceFact, reference: MaintenanceReference,
   intendedAt: string): number {
   const emptyEntry = { reference, value: '' };
@@ -74,6 +98,7 @@ function escapedBlockBytes(fact: MaintenanceFact, reference: MaintenanceReferenc
   return metadataBytes + escapedBytes + 1;
 }
 
+/** Leave out hidden facts, facts already reviewed and pinned facts that have expired. */
 function eligibleFact(fact: MaintenanceFact, runs: Run[], intendedAt: string): boolean {
   if ((fact.status !== 'available' && fact.status !== 'unavailable') ||
       !isDirty(fact, runs, intendedAt)) {

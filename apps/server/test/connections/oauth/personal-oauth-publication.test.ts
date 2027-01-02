@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { parseEventByType } from '@opencrane/events/parse';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { envelope } from '@opencrane/event-store/model-event';

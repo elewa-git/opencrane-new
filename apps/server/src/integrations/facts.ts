@@ -1,3 +1,4 @@
+/** @file Show an admin what is saved about one tool server without calling the server. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
@@ -6,6 +7,10 @@ import { parameters, loadFacts } from '@opencrane/tools-catalogue-access/integra
 
 const emptyQuery = z.strictObject({});
 
+/**
+ * Reply with the saved facts within ten seconds. Check admin access after loading them, so
+ * someone who loses access during the read sees nothing.
+ */
 export async function readIntegrationFacts(request: FastifyRequest, reply: FastifyReply,
   options: GroupOptions, memberId: string) {
   const { serverId } = parameters.parse(request.params);

@@ -15,19 +15,23 @@
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-audit-links": "0.1.0",
     "@opencrane/projections-audit-outcomes": "0.1.0",
-    "zod": "4.6.6",
-    "@opencrane/protocol-record-history": "0.1.0"
+    "@opencrane/protocol-record-history": "0.1.0",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@opencrane/events-definitions": "0.1.0",

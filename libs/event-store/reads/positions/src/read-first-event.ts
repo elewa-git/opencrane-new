@@ -1,23 +1,40 @@
+/**
+ * @file Read the event that created an item and check that it has not changed.
+ *
+ * Conversation and grant checks rely on it. Remembering the position keeps later checks quick.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
+/** Refuse an item whose creation event is missing, changed or of the wrong kind. */
 export class FirstEventRefused extends Error {
+  /** Give one message for every cause, so callers reveal nothing about the item. */
   constructor() {
     super('Creation history unavailable');
   }
 }
 
+/** Name the creation event that the caller expects to find. */
 export type FirstEventRead = {
+  /** Refuse an event saved for any other silo. */
   silo: string;
+  /** Name the item's stream, such as conversation-chat. */
   subject: string;
+  /** Name the event type that must come first. */
   type: string;
+  /** Stop reading at this time on the store's clock. */
   deadline: number;
+  /**
+   * Require the only event up to this position to be the creation. Leave it out when the position
+   * is not known.
+   */
   position?: number;
 };
 
 type FirstPosition = { sequence: number; eventId: string };
 const positions = new WeakMap<object, Map<string, FirstPosition>>();
 
+/** Give each store its own saved first positions, so stores never share them. */
 function firstPositions(store: object) {
   let entries = positions.get(store);
   if (!entries) {
@@ -27,6 +44,7 @@ function firstPositions(store: object) {
   return entries;
 }
 
+/** Save this position as the newest and drop the oldest once 64 are held. */
 function remember(entries: Map<string, FirstPosition>, key: string, row: StoredEvent) {
   entries.delete(key);
   const position = { sequence: row.sequence, eventId: row.event.id };
@@ -68,6 +86,7 @@ export async function readFirstEvent(store: Pick<EventStore, 'readStream'>,
   return creation;
 }
 
+/** Refuse a row that is not the creation event this request expects. */
 function requireCreation(row: StoredEvent, request: FirstEventRead,
   saved: FirstPosition | undefined, through: number | undefined) {
   if (row.event.silo !== request.silo || row.event.subject !== request.subject ||

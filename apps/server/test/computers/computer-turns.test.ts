@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   event as fixtureEvent, countReads, expectNoWholeReads, natsFixture,
 } from '@opencrane/nats-broker-fixture';

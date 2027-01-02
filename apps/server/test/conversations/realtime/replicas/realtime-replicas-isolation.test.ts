@@ -9,7 +9,7 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections-people-members';
 import { pgDb } from '@opencrane/projections-database/postgres';
-import { rebuildMemberProjection } from '@opencrane/projections-rebuild';
+import { rebuildMemberProjection } from '@opencrane/projections-rebuild/members';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
 import { AccessRole, ActorId, SessionFrame, SharedEvent, WorkStatus } from '../../examples.ts';

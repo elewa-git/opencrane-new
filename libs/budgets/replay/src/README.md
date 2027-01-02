@@ -19,6 +19,13 @@ identify spending stops. Leave storage and permission checks to the caller.
 
 - [snapshot.ts](snapshot.ts) checks a saved budget or starts with zero authority.
 - [state.ts](state.ts) applies each event in order.
+- [limit-changes.logic.ts](limit-changes.logic.ts) replays a changed limit and decides whether it stops
+  existing work.
+- [recorded-stops.logic.ts](recorded-stops.logic.ts) replays saved stops and the turns they closed.
+- [active-stops.logic.ts](active-stops.logic.ts) decides whether a stop still prevents a call.
+- [limit-coverage.logic.ts](limit-coverage.logic.ts) works out which calls a limit covers and what they cost.
+- [stop-message.logic.ts](stop-message.logic.ts) explains a stop to the person whose call was refused.
+- [models](models/README.md) describes a stop and the work it covers.
 - [totals.ts](totals.ts) prices each receipt and sums charges by UTC day, month and payer.
 - [state.types.ts](state.types.ts) relates each charge to the call and usage report behind it.
 - [Reservations](../../reservations/README.md) checks which call and payer a hold covers.

@@ -1,9 +1,11 @@
+/** @file Keep a signed-in session in an encrypted cookie and check it on each request. */
 // Copied from OpenCrane 1 (10abd0ef6); sessions keep the ID token for provider logout.
 import { z } from 'zod';
 import { createEnvelopeCodec, EnvelopeError } from '@opencrane/auth/codec';
 import { cookieValues } from '@opencrane/auth-cookies';
 import type { AuthConfig } from '@opencrane/auth/config';
 
+/** Check every field of the session cookie, so that a changed or older format is refused. */
 export const sessionSchema = z
   .object({
     /** Used only for provider logout; optional for existing and dev-only sessions. */
@@ -27,10 +29,17 @@ export const sessionSchema = z
   })
   .strict();
 
+/**
+ * Carry the checked identity of a signed-in person. Membership and permissions are checked
+ * separately.
+ */
 export type SessionData = z.infer<typeof sessionSchema>;
 
+/** Pair a session with the cookie it came from. */
 export interface SessionCookie {
+  /** Give the checked session. */
   session: SessionData;
+  /** Keep the original cookie value, so that a repeated sign-in can be tied to this session. */
   cookie: string;
 }
 
@@ -42,6 +51,7 @@ export class SessionExpiredError extends Error {}
 // Include the issuer, client, redirect URI and cookie name in the key. A
 // provider or client change must invalidate old sessions even if the secret
 // is reused.
+/** Tie the encryption key to this provider, client and cookie. */
 function codecFor(config: AuthConfig) {
   const purpose = ['session', config.issuerUrl, config.clientId, config.redirectUri, config.cookieName].join('|');
   return createEnvelopeCodec(config.cookieSecret, purpose, sessionSchema);
@@ -76,6 +86,10 @@ export function decodeSession(config: AuthConfig, cookieValue: string, now = new
   return session;
 }
 
+/**
+ * Find a valid session when the browser sends several cookies with the same name. Return nothing
+ * when none is usable.
+ */
 export function readSessionCookie(
   config: AuthConfig, header: string | undefined, now = new Date(),
 ): SessionCookie | undefined {

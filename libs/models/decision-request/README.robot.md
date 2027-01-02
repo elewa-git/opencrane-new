@@ -19,7 +19,7 @@ environment variables or persistent state are required.
   before the function returns the original text. Signature verification,
   validation of command fields and access checks belong to the route.
 - `requireConnectedClient(req, res)` throws if the request socket or response
-  is already destroyed. The [decision handler](../decisions/handler/src/decision.ts)
+  is already destroyed. The [model decision](../decisions/handler/src/model-decision.procedure-step.ts)
   calls it before placing a hold. This check grants no permission.
 
 ## Signed values
@@ -29,7 +29,7 @@ on a value from `JSON.parse`. Its [UnverifiedCommand](src/signed-value.types.ts)
 type is available from `@opencrane/models-decision-request/types` for handlers
 that have not yet checked the fields. It keeps object references, field order, arrays
 and scalar values intact, including numeric overflow. It neither authenticates
-the caller nor checks command fields. The [budget route](../decisions/internal-routes/src/decision-internal.ts)
+the caller nor checks command fields. The [budget route](../decisions/handler/src/decision-internal.ts)
 and [provider route](../providers/verification/src/provider-routes.ts) verify
 the signature before validating the requested operation.
 

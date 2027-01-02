@@ -6,8 +6,8 @@ import { findingsTable, regressions } from './quality-files.mjs';
 
 function distinguishRegressions()
 {
-  const unchanged = { path: 'libs/previews/main', count: 6, rule: 'library-review' };
-  const earlier = { path: 'libs/tools/main', count: 8, rule: 'library-review' };
+  const unchanged = { path: 'apps/web/src/previews', count: 6, rule: 'app-folder' };
+  const earlier = { path: 'apps/server/src/tools', count: 8, rule: 'app-folder' };
   const larger = { ...earlier, count: 9 };
   const existing = { path: 'apps/web/example.ts', rule: 'literal case', detail: 'private example' };
   const previous = [unchanged, earlier, existing];
@@ -15,7 +15,7 @@ function distinguishRegressions()
   const blocked = regressions(previous, current);
   const result = findingsTable('Architecture', current, blocked);
   assert.match(result, /Rule \| Outstanding \| Blocking/u);
-  assert.match(result, /library-review \| 2 \| 1/u);
+  assert.match(result, /app-folder \| 2 \| 1/u);
   assert.match(result, /literal case \| 1 \| 0/u);
   assert.doesNotMatch(result, /private example|libs\/|apps\//u);
 }

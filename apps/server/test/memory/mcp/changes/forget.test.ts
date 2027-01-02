@@ -67,7 +67,7 @@ async function recordCleanup(changeId: string,
 async function checkForgetReplay(scope: Pick<MemoryIdentity, 'scopeId' | 'scopeKind' | 'ownerId'>,
   files: string[])
 {
-  const { readAgentChange } = await import('@opencrane/memory-changes/forget');
+  const { readAgentChange } = await import('@opencrane/memory-changes/agent-change-receipt');
   const decrypts = vi.spyOn(crypto, 'createDecipheriv');
   const writes = vi.spyOn(setup.nats.store, 'append');
   await readAgentChange(correctionOptions(), ActorId.Alice, scope, 'change');

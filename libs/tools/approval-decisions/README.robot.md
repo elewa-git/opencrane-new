@@ -7,6 +7,8 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/tools-approval-decisions` | [src/approvals.ts](src/approvals.ts) |
+| `@opencrane/tools-approval-decisions/cards` | [src/approval-cards.procedure.ts](src/approval-cards.procedure.ts) |
+| `@opencrane/tools-approval-decisions/review` | [src/approval-review.logic.ts](src/approval-review.logic.ts) |
 
 ## Contract
 
@@ -15,6 +17,7 @@
 - `readApproval` rebuilds a request from its history and records expiry or cancellation unless
   the caller defers writes. `ApprovalNotFound` does not expose the approval id, tool or
   arguments.
+- `approvalCards` refuses a card whose saved review no longer matches its digest.
 
 ## Verification
 

@@ -1,3 +1,7 @@
+/**
+ * @file Renew the requester's accounts before a chat turn is offered any tools.
+ * One account that cannot be renewed only removes its own server from the turn.
+ */
 import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
 import { createLogger } from '@opencrane/observability';
 

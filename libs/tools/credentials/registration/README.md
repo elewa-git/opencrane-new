@@ -20,7 +20,7 @@ its answer to decide whether to continue.
 [Personal keys](../personal/README.md) identifies the tool approved for a key
 check. [Agent Gateway](../../../../apps/agent-gateway/src/credentials/README.md)
 runs that tool after checking permission. [Tool accounts](../../accounts/README.md)
-and [Models](../../../models/main/README.md) compare the server and profile
+and [Models](../../../models/README.md) compare the server and profile
 when a member signs in, selects an account or asks an assistant to use it.
 
 ```mermaid

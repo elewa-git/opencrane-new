@@ -6,10 +6,10 @@ import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz-fixture';
-import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
 import { chatHistory, ChatConflict } from '@opencrane/conversations-writes';
-import { ParticipationApplying } from '@opencrane/conversations-participation';
+import { ParticipationApplying } from '@opencrane/conversations-participation/refusals';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';

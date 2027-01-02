@@ -15,10 +15,12 @@ import type {
 // Leave time for socket teardown inside the two-second outage limit.
 const proofLifetimeMs = 1900;
 
+/** Tell the relay why access was lost, so its close record gives the correct reason. */
 export class EgressRecheckFailure<Cause> extends Error
 {
-  // Keep Error's original, non-enumerable cause without adding another property.
+  /** Keep Error's original, non-enumerable cause without adding another property. */
   declare readonly cause: Cause;
+  /** Tell a withdrawn permission apart from a check that could not finish. */
   readonly reason: RecheckReason;
   /** Preserve why an access check ended a connection. */
   constructor(reason: RecheckReason, cause: Cause)

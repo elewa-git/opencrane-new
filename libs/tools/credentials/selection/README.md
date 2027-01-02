@@ -18,7 +18,7 @@ The accounts service asks when the member makes a choice, and the credential bro
 again when an agent wants to use it.
 
 [Accounts](../../accounts/README.md) and the
-[credential broker](../../../models/main/src/credential-broker.ts) need the
+[credential broker](../broker/src/credential-broker.ts) need the
 same answer when the member makes a choice and when an agent asks to use it.
 The [credential checks](../README.md) use the ordered events and OAuth settings
 that the caller supplies.
@@ -77,7 +77,7 @@ const account = await selectedPersonalAccount(profileRows, serverRows, choice, l
 ```
 
 Run the account checks at the repository root. The first suite uses saved
-events in memory. The second uses the [local test services](../../../models/main/README.robot.md#run-and-test).
+events in memory. The second uses the [local test services](../../../models/README.robot.md#run-and-test).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-credentials-selection

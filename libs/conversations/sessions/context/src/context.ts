@@ -1,3 +1,4 @@
+/** @file Tell the browser who is signed in and which personal assistant they may use. */
 import type { ChatContext } from '@opencrane/protocol-chat-context/types';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';

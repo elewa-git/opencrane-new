@@ -6,7 +6,7 @@ import * as crypto from 'node:crypto';
 import * as processes from 'node:child_process';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { TurnSummary } from '@opencrane/auth-computers/summary';
+import type { TurnSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';

@@ -43,7 +43,7 @@ flowchart LR
 <summary>Technical details</summary>
 
 The [current launcher](../../infra/dev-stack/private-services.ts) checks ordinary
-tool permits in the same process as the budget writer. [Models](../../libs/models/main/README.md)
+tool permits in the same process as the budget writer. [Models](../../libs/models/README.md)
 checks permissions and spending. The [budget leader](../server/src/models-main.ts)
 supplies the writer and starts the gateway after the listener is ready.
 

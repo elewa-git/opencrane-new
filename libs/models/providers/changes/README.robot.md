@@ -10,6 +10,7 @@
 | `@opencrane/models-providers-changes/change` | [src/provider-change.ts](src/provider-change.ts) |
 | `@opencrane/models-providers-changes/retirement` | [src/provider-retirement-preview.ts](src/provider-retirement-preview.ts) |
 | `@opencrane/models-providers-changes/switch-on` | [src/provider-switch-on.ts](src/provider-switch-on.ts) |
+| `@opencrane/models-providers-changes/provider-dependencies` | [src/provider-dependencies.procedure-step.ts](src/provider-dependencies.procedure-step.ts) |
 
 ## Contract
 
@@ -21,7 +22,7 @@
 - Replacement checks in `providerRetirementPreview` are bounded by count and elapsed time and
   detect changes to the reviewed payer or spending limits.
 
-See the [Models contracts](../../main/README.robot.md) for related topics and [test setup](../../main/README.robot.md#run-and-test).
+See the [Models contracts](../../README.robot.md) for related topics and [test setup](../../README.robot.md#run-and-test).
 
 ## Reading a saved provider change
 

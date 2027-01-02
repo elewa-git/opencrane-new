@@ -1,3 +1,8 @@
+/**
+ * @file Prepare a sign-in for an account that the whole company will share.
+ * The administrator must still have access and the server, company choice and settings must not
+ * have changed. The result is a private attempt. It saves no account and lets nobody use a tool.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';

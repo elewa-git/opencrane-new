@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { routineControlSchema } from '@opencrane/events/routines';
+import { routineControlSchema } from '@opencrane/events-routines-records';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 
 const id = z.string().min(1).max(300);

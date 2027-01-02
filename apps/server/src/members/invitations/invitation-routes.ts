@@ -13,8 +13,9 @@ import {
   invitationActor, InvitationAccessUnavailable, type InvitationAccount, type InvitationEmailOptions,
 } from '@opencrane/people-invitations/access';
 import {
-  invitationCommand, invitationStatus, invitationChange, InvitationConflict,
+  invitationCommand, invitationStatus, invitationChange,
 } from '@opencrane/people-invitations';
+import { InvitationConflict } from '@opencrane/people-invitations/saved-invitation';
 import {
   invitationCommandSchema, invitationStatusParamsSchema, MemberChangeResult,
 } from '@opencrane/protocol-people-members';

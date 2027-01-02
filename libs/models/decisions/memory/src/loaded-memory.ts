@@ -1,10 +1,17 @@
+/**
+ * @file Recheck notes that a conversation has already loaded.
+ *
+ * A turn may hold notes that were changed, forgotten or closed to the member since. Every later
+ * call checks them again and stops when one is no longer valid.
+ */
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { measureMemoryStep } from '@opencrane/memory-operations/timing';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
-import type { AuthorityPermissions, authorityFence } from '@opencrane/authz-checks/authority';
+import type { authorityFence } from '@opencrane/authz-checks/authority';
+import type { AuthorityPermissions } from '@opencrane/authz-checks/models/authority-permissions';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
@@ -16,7 +23,6 @@ import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineag
 
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
-// Keep a single error class for Decisions and the deployment checks.
 /** Refuse changed turn details before relying on any facts already loaded into the conversation. */
 function loadedContext(conversation: StoredEvent[], claims: ThreadIdentity) {
   let state: MemoryContextState | undefined;
@@ -39,6 +45,7 @@ function loadedContext(conversation: StoredEvent[], claims: ThreadIdentity) {
   return state;
 }
 
+/** Add newly saved changes to one set of notes. Return whether there were any. */
 async function readChanges(store: EventStore, scope: Scope, deadline: number) {
   const subject = `scope-${scope.scopeId}`;
   const position = await store.head(subject, deadline);
@@ -53,6 +60,7 @@ async function readChanges(store: EventStore, scope: Scope, deadline: number) {
   return true;
 }
 
+/** Bring every loaded set of notes up to date. Return whether any of them changed. */
 async function readScopeChanges(store: EventStore, scopes: Iterable<Scope>, deadline: number) {
   let changed = false;
   for (const scope of scopes) {
@@ -62,6 +70,7 @@ async function readScopeChanges(store: EventStore, scopes: Iterable<Scope>, dead
   return changed;
 }
 
+/** Read one set of notes with the position reached. */
 async function savedScope(store: EventStore, silo: string, scopeId: string, deadline: number) {
   const rows = await memoryHistory(store, `scope-${scopeId}`, silo, deadline);
   const position = rows.at(-1)?.sequence ?? 0;
@@ -135,6 +144,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
         throw loadedMemoryFailure(error);
       }
     }
+    /** Include this check in the turn's Memory timing. */
     function measuredConfirm(fresh: Parameters<typeof confirm>[0], recheckRights = false) {
       const check = confirm.bind(undefined, fresh, recheckRights);
       return measureMemoryStep('loaded_confirmation', check);
@@ -145,6 +155,7 @@ export async function prepareLoadedMemory(store: EventStore, binding: Binding | 
   }
 }
 
+/** Refuse the call when any loaded note is no longer current. */
 function confirmReferences(scopes: Iterable<Scope>,
   references: MemoryContextState['references'], silo: string) {
   const checkedAt = Date.now();

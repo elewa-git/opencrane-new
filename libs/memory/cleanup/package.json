@@ -6,7 +6,8 @@
   "description": "Verify the removal of old Memory keys and search results after a correction or deletion.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./memory-cleanup": "./src/memory-cleanup.ts"
+    "./memory-cleanup": "./src/memory-cleanup.ts",
+    "./cleanup-recovery": "./src/cleanup-recovery.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

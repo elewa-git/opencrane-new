@@ -11,7 +11,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz-fixture';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { routineDueSchema } from '@opencrane/events/routines';
+import { routineDueSchema } from '@opencrane/events-routines-records';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
@@ -841,8 +841,12 @@ async function changedCompanyStreamBeforeWrite()
         expectedGlobalSequence: snapshot });
       assert.equal(result.status, 'conflict', `stream ${streamIndex}`);
     } else {
+      async function confirmAccess()
+      {
+        await company.confirmCurrent();
+      }
       const result = await nats.store.append({ event, expectedSequence: 0,
-        expectedGlobalSequence: snapshot, checkAccess: company.confirmCurrent });
+        expectedGlobalSequence: snapshot, checkAccess: confirmAccess });
       assert.equal(result.status, 'unavailable', 'OAuth configuration');
     }
   }
@@ -932,7 +936,11 @@ async function custodyChangedAfterRecover(kind: typeof deletedCredential | typeo
     definition: current.definition }, 1);
   preflightComplete = true;
   const event = independentWrite(current);
-  const command = { event, expectedSequence: 0, checkAccess: company.confirmCurrent };
+  async function confirmAccess()
+  {
+    await company.confirmCurrent();
+  }
+  const command = { event, expectedSequence: 0, checkAccess: confirmAccess };
   const result = await nats.store.append(command);
   assert.equal(result.status, 'unavailable');
   assert.equal(await nats.store.head(event.subject), 0);

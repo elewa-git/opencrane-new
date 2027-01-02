@@ -4,7 +4,8 @@ import { expect, it } from 'vitest';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event as fixtureEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 

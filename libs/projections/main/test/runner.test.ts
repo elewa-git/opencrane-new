@@ -3,7 +3,9 @@ import { Pool } from "pg";
 import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { createLogger } from "@opencrane/observability";
 import { parseEventByType } from "@opencrane/events/parse";
-import { ProjectionRunner, type Projection, type EventSource } from "../src/runner.ts";
+import { ProjectionRunner } from "../src/runner.ts";
+import type { Projection } from "../src/models/projection.model.ts";
+import type { EventSource } from "../src/models/event-source.model.ts";
 import { members } from "@opencrane/projections-people-members";
 import { database } from "@opencrane/projections-database/testing";
 

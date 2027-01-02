@@ -1,7 +1,7 @@
 # Personal ChatGPT accounts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../main/README.robot.md) for related topics and [test setup](../main/README.robot.md#run-and-test).
+See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
 ## ChatGPT account linking
 
@@ -144,7 +144,7 @@ as JSON even when supplied directly. Keep the full item until its completion
 event, then check the status, tool kind and allowed fields. The reader and
 [stand-in](stand-in-replies/src/stand-in.ts) use the same [event names](../requests/src/response-values.ts).
 
-[The reply reader](link/src/responses.ts) accepts up to 1 MiB of server-sent events
+[The reply reader](link/src/completed-reply.infra.ts) accepts up to 1 MiB of server-sent events
 from the stand-in. It joins text deltas and accepts completed function and custom calls
 only for tools offered in this request. It checks names, namespaces, call ids and exposed
 credentials. The final event must confirm completion for the requested model. A request
@@ -211,7 +211,7 @@ match the returned grant. A personal turn cannot
 obtain an organisation permit even before its first dispatch. A monthly limit reached by
 reported usage stops the next paid request. Administrative stops still apply to both payers.
 
-[`modelAdmission`](../decisions/model-admission/src/decision-context.ts) checks the model route, request, verified turn,
+[`modelAdmission`](../decisions/model-admission/src/model-admission.procedure.ts) checks the model route, request, verified turn,
 requester, assistant and recorded paying group. Linking an account and adding client metadata
 cannot switch the payer. Only the organisation routes can release a company credential
 and authorise a paid send.

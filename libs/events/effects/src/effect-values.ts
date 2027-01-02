@@ -37,3 +37,21 @@ export const EffectResolution = {
   /** Release the reservation for a call that was never sent. */
   Released: 'released',
 } as const;
+
+/** Name what the gateway can say about a request that produced no usage. */
+export const GatewayRefusalOutcome = {
+  /** The gateway refused the request. */
+  Error: ObservationOutcome.Error,
+  /** Nothing shows whether the request ran. */
+  Unknown: 'unknown',
+} as const;
+
+/** Explain why the gateway recorded a request that produced no usage. */
+export const GatewayRefusalReason = {
+  /** The computer's token was not accepted. */
+  TokenRefused: 'jwt_failed',
+  /** The gateway refused to send the request. */
+  DispatchDenied: 'dispatch_denied',
+  /** The request was accepted but left no evidence of what happened. */
+  ObservationMissing: 'observation_missing',
+} as const;

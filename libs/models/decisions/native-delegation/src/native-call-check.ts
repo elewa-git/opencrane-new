@@ -15,9 +15,12 @@ import {
 import { priceTableId } from '@opencrane/models-pricing';
 
 import {
-  admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
-  requireRootActivity, requireSavedAdmission,
+  descendantAccess,
+  readDescendantAgreement,
+  requireSavedAdmission,
 } from './descendant-admission.ts';
+import { admissions } from './descendant-history.logic.ts';
+import { requireParent, requireRoot, requireRootActivity } from './descendant.logic.ts';
 import { decisionActivity } from '@opencrane/models-decisions-activity';
 import type {
   Computer, Descendant, NativeReservation, NativeTurn, SignedTurn,

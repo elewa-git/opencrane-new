@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { appendCheckedState } from '../src/append-checked-state.ts';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 
 function request() {
   return {

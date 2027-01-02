@@ -1,20 +1,37 @@
+/**
+ * @file Keep small summaries of event streams in memory and add only new events to them.
+ *
+ * Access checks and commands use these on every request. Each summary can be rebuilt from the log,
+ * so dropping one loses nothing.
+ */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { debuglog } from 'node:util';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
 
+/** Define one summary and how it grows. Each kind needs its own name and one shape. */
 export interface SummaryKind<Summary> {
+  /** Separate this kind from others. Reusing a name for another shape would mix their facts. */
   name: string;
+  /** Hold at most this many streams, dropping the least recently used. */
   keep: number;
   /** Include both closing formats in one conversation activity read. */
   includeConversationCloses?: true;
   /** Limit the total size of cached streams of this kind, as well as their count. */
-  budget?: { limit: number; size(summary: Summary): number };
+  budget?: {
+    /** Give the total allowed, in the same unit that size returns. */
+    limit: number;
+    /** Measure one summary. The unit can be bytes or a count of entries. */
+    size(summary: Summary): number;
+  };
+  /** Start a new summary before any event is read. */
   empty(): Summary;
   /** Check each row before changing the summary; leave it unchanged on error. */
   add(summary: Summary, row: StoredEvent): void;
 }
 
+/** Report an event from another silo, so callers can refuse without revealing it. */
 export class WrongSiloError extends Error {
+  /** Give the error a name that survives logging. */
   constructor() {
     super('Stream silo mismatch');
     this.name = 'WrongSiloError';
@@ -32,6 +49,7 @@ type KindEntries = Map<string, Entry<unknown>>;
 const stores = new WeakMap<object, Map<string, KindEntries>>();
 const logRebuild = debuglog('opencrane-summary');
 
+/** Give each store and kind of summary its own saved entries. */
 function entriesFor(store: object, name: string): KindEntries {
   let kinds = stores.get(store);
   if (!kinds) {
@@ -46,6 +64,7 @@ function entriesFor(store: object, name: string): KindEntries {
   return entries;
 }
 
+/** Find or start the summary for one stream and mark it as the most recently used. */
 function entryFor<Summary>(store: object, silo: string, subject: string,
   kind: SummaryKind<Summary>): Entry<Summary> {
   const entries = entriesFor(store, kind.name);
@@ -67,6 +86,7 @@ function entryFor<Summary>(store: object, silo: string, subject: string,
   return entry;
 }
 
+/** Drop old summaries when this kind holds more than its size limit. */
 function applyBudget<Summary>(store: object, kind: SummaryKind<Summary>, entry: Entry<Summary>) {
   if (!kind.budget) return;
   entry.size = kind.budget.size(entry.summary);
@@ -89,16 +109,23 @@ function applyBudget<Summary>(store: object, kind: SummaryKind<Summary>, entry: 
   }
 }
 
+/** Let the next read start even when this one fails. */
 function finished(): void {
   // Always release the queue, and let the caller receive the original error.
 }
 
+/**
+ * Bring the summary up to date and return the facts chosen by the caller. Reads of the same stream
+ * wait their turn. A caller that runs out of time is refused, while the catch-up may continue for
+ * the next one.
+ */
 export function readStreamSummary<Summary, Result>(
   store: Pick<EventStore, 'readStream' | 'clock'>, silo: string, subject: string,
   kind: SummaryKind<Summary>, deadline: number,
   take: (summary: Summary, sequence: number) => Result,
 ): Promise<Result> {
   const entry = entryFor(store, silo, subject, kind);
+  /** Read the events saved since the last call and add them to the summary. */
   async function catchUp() {
     if (entry.sequence === 0) {
       logRebuild('Rebuilding %s summary for %s in silo %s', kind.name, subject, silo);
@@ -122,6 +149,7 @@ export function readStreamSummary<Summary, Result>(
   const result = entry.queue.then(catchUp);
   entry.queue = result.then(finished, finished);
   if (deadline === Infinity) return result;
+  /** Return the facts already chosen by the caller. */
   function readResult() {
     return result;
   }

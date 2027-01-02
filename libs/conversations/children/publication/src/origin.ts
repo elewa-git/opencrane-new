@@ -1,13 +1,18 @@
+/**
+ * @file Link a side conversation back to the parent message it came from.
+ *
+ * The chat route shows the link only when the member may also read the parent. Otherwise it says
+ * the origin is restricted without naming it.
+ */
 import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { chatOriginSchema } from '@opencrane/protocol-conversations-children/origin';
+import { ChatRefused, isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
+import { conversationParticipation } from '@opencrane/conversations-participation/access';
 import {
-  ChatRefused,
-  isChatRefused,
-  conversationParticipation,
-} from '@opencrane/conversations-participation/access';
-import { ParticipationApplying as ChatAccessApplying } from '@opencrane/conversations-participation';
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations-participation/refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { summary } from '@opencrane/conversations-history-public/list-summary';
 

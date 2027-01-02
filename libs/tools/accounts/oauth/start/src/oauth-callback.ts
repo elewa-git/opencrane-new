@@ -1,3 +1,8 @@
+/**
+ * @file Accept a member's return from the provider and let one worker exchange the code.
+ * The code goes straight to private storage. The claim works once and only in this process, so a
+ * restart or a copied record cannot use it.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
@@ -15,7 +20,8 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
-import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
+import { checkPersonalOAuthStart } from './oauth-start.ts';
+import { inputSchema, sessionSchema } from './oauth-request.schema.ts';
 
 const liveClaims = new WeakMap<object, LiveClaim>();
 type LiveClaim = { status: 'claimed'; claimId: string; sequence: number; workerId: string };

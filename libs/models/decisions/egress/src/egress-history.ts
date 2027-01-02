@@ -1,8 +1,12 @@
+/**
+ * @file Remember the access history behind one open web connection.
+ *
+ * Retain only the small access streams checked for this permit. Read later events from their saved
+ * positions, so repeated checks never replay an entire stream.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
-// Retain only the small access streams checked for this permit. Read later events
-// from their saved positions, so repeated checks never replay an entire stream.
 /** Keep the access history for one permit separate from other connections. */
 export function egressHistory(store: EventStore, silo: string) {
   const histories = new Map<string, StoredEvent[]>();

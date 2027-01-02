@@ -7,7 +7,8 @@ import { validChatSession } from '@opencrane/conversations-sessions-access/authe
 import { chatMessageSchema } from '@opencrane/protocol-chat-feed';
 import type { ChatRow } from '@opencrane/protocol-chat-feed/types';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
-import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations-participation/access';
+import { chatSubscriptionAccess } from '@opencrane/conversations-participation/subscription';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { chatRows } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 import type { ChatOptions } from '../options.ts';

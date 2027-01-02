@@ -1,3 +1,9 @@
+/**
+ * @file Give each member a fixed id for their personal assistant.
+ *
+ * Services can work out the same id without asking each other. Changing the calculation would
+ * disconnect existing assistants.
+ */
 import { sha256Hex } from '@opencrane/events-digest';
 
 /** Identify the same personal assistant for a member across welcome, grants and provisioning. */

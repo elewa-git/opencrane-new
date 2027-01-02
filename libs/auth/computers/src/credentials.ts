@@ -1,9 +1,16 @@
+/**
+ * @file Issue and check the passes a Computer needs to make calls during a turn.
+ *
+ * A pass counts only while its Computer is ready and has not been replaced. A takeover also stops
+ * it.
+ */
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { providerTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import type { IncomingHttpHeaders } from 'node:http';
 import { readStreamSummary, WrongSiloError } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { computerSummary, type ComputerSummary } from './computer-summary.ts';
+import { computerSummary } from './computer-summary.ts';
+import type { ComputerSummary } from './models/computer-summary.model.ts';
 import { z } from 'zod';
 import { computerTokenAudience, turnTokenAudience, type tokenIssuer, type tokenVerifier,
   type PersonalTurnSelection } from '@opencrane/auth-tokens';
@@ -19,7 +26,9 @@ const grant = state.extend({ generation: z.int().positive().optional(), tokenId:
 
 /** Current event-backed computer grant; shared by lifecycle issuance and model admission. */
 export function computerCredentials(store: Pick<EventStore, 'readStream' | 'clock'>, tokens: Verifier, silo: string) {
+  /** Find the current Computer grant. Throw while the Computer is not ready or under takeover. */
   async function active(assistantId: string, deadline = Infinity) {
+    /** Copy out only the records that decide whether the Computer is current. */
     function take(summary: ComputerSummary) {
       return { control: summary.control, lifecycle: summary.lifecycle,
         claim: summary.claim, grant: summary.grant };
@@ -49,6 +58,7 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
     }
     return { ...current, sequence: latest.sequence };
   }
+  /** Require both passes to name the same current Computer, assistant and thread. */
   function checkBinding(computer: Awaited<ReturnType<Verifier['verify']>>,
     turn: Awaited<ReturnType<Verifier['verify']>>, current: Awaited<ReturnType<typeof active>>,
     sessionId: IncomingHttpHeaders['session-id']) {
@@ -78,6 +88,7 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
       const turn = { ...input, silo, computerTokenId: computer.tokenId, useChatGptPlan };
       return tokens.turn(turn);
     },
+    /** Verify the Computer and turn passes on a request against the current Computer. */
     async check(
       headers: IncomingHttpHeaders, activeTurnId?: string, deadline = Infinity,
     ) {

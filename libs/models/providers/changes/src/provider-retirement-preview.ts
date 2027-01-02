@@ -1,57 +1,39 @@
+/**
+ * @file
+ * Show an administrator what retiring a provider would affect and what could replace it.
+ *
+ * The preview records nothing. It checks a limited number of replacements and says so when it could
+ * not check them all.
+ */
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
-import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
-import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ProviderState } from '@opencrane/projections-models-providers';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import type { Query } from '@opencrane/projections/db';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from '@opencrane/models-providers-registry';
-import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';
+import { choiceKey } from './provider-bindings.ts';
+import type { Choice } from './models/provider-choice.model.ts';
+import type {
+  Inventory,
+  PreviewSource,
+  RoutinePresence,
+} from './models/retirement-source.model.ts';
+import { type assistantOwners, retirementRows } from './retirement-dependants.logic.ts';
+import type { BudgetStatus } from './models/retirement-budget.model.ts';
+import { loadSources, readUnresolvedRoutines } from './retirement-sources.procedure-step.ts';
+import { readBudgetStatus, sameBudget } from './retirement-budget.infra.ts';
 
 const sequence = z.int().nonnegative();
-type Inventory = Awaited<ReturnType<typeof inventory>>;
 type WorkLimit = { remaining: number; deadline: number; incomplete: boolean };
-type BudgetStatus = { configured: boolean; defaultPayer: string | undefined;
-  dailyCents: number; monthlyCents: number };
-type BudgetConfiguration = { defaultPayer?: string; dailyCents: number; monthlyCents: number };
-
-/** Start with no configured payer or spending limits. */
-function emptyBudgetConfiguration(): BudgetConfiguration {
-  return { dailyCents: 0, monthlyCents: 0 };
-}
-
-/** Update only the budget settings that affect replacement choices. */
-function addBudgetConfiguration(summary: BudgetConfiguration, row: StoredEvent) {
-  // Keep spending activity out of the review; only changed settings can alter eligibility.
-  if (row.event.type !== 'budget.ceiling_set') return;
-  const ceiling = budgetCeilingSetDataSchema.parse(row.event.data);
-  if (ceiling.scope !== 'global') return;
-  summary.monthlyCents = ceiling.ceilingCents;
-  if (ceiling.dailyCeilingCents !== undefined) summary.dailyCents = ceiling.dailyCeilingCents;
-  if (ceiling.defaultPayingGroupId !== undefined) {
-    summary.defaultPayer = ceiling.defaultPayingGroupId;
-  }
-}
-
-const previewBudget: SummaryKind<BudgetConfiguration> = {
-  name: 'provider-retirement-budget', keep: 4,
-  empty: emptyBudgetConfiguration, add: addBudgetConfiguration,
-};
-/** Recognise the creation record that identifies each assistant's owner. */
-function isAssistantCreation(row: StoredEvent) {
-  return row.event.type === 'assistant.created';
-}
 
 const previewChoiceSchema = z.discriminatedUnion('action', [
   z.object({ kind: z.enum(['assistant', 'silo_default']), dependantId: providerIdSchema,
@@ -66,43 +48,6 @@ const previewInputSchema = z.object({ expectedProviderSequence: sequence,
   choices: z.array(previewChoiceSchema).max(200) }).strict();
 type PreviewChoice = z.infer<typeof previewChoiceSchema>;
 
-/** Find the owners affected by retiring the connection. */
-function assistantOwners(rows: StoredEvent[]) {
-  const owners = new Map<string, { ownerId: string; kind: string; name: string | undefined }>();
-  for (const row of rows) {
-    if (!isAssistantCreation(row)) continue;
-    const created = assistantCreatedDataSchema.parse(row.event.data);
-    owners.set(created.assistantId, { ownerId: created.ownerId,
-      kind: created.kind, name: created.name });
-  }
-  return owners;
-}
-
-/** List the choices that still depend on the retiring connection. */
-function retirementRows(current: Inventory, assistants: StoredEvent[], providerId: string) {
-  const owners = assistantOwners(assistants);
-  const rows: Array<Choice & { assistantCount: number; name: string }> = [];
-  for (const choice of current.bindings.values()) {
-    if (choice.providerId !== providerId) continue;
-    let assistantCount = choice.kind === 'assistant' ? 1 : 0;
-    if (choice.kind === 'silo_default') {
-      for (const assistantId of owners.keys()) {
-        const own = { kind: 'assistant' as const, dependantId: assistantId, task: choice.task };
-        if (!current.bindings.has(choiceKey(own))) assistantCount++;
-      }
-    }
-    const name = choice.kind === 'assistant'
-      ? owners.get(choice.dependantId)?.name ?? choice.dependantId : 'Installation default';
-    rows.push({ ...choice, assistantCount, name });
-  }
-  /** Give each preview a consistent order for its affected choices. */
-  function compareChoices(left: (typeof rows)[number], right: (typeof rows)[number]) {
-    return choiceKey(left).localeCompare(choiceKey(right));
-  }
-  rows.sort(compareChoices);
-  return { rows, owners };
-}
-
 /** Bound the checks for replacement models by count and elapsed time. */
 function takeWork(limit: WorkLimit) {
   if (limit.remaining === 0 || performance.now() >= limit.deadline) {
@@ -111,26 +56,6 @@ function takeWork(limit: WorkLimit) {
   }
   limit.remaining--;
   return true;
-}
-
-/** Read the payer and limits that determine whether replacements are usable. */
-async function readBudgetStatus(store: EventStore, silo: string): Promise<BudgetStatus> {
-  const subject = `budget-${silo}`;
-  const deadline = performance.now() + 10_000;
-  /** Copy only the budget settings needed for this review. */
-  function take(summary: BudgetConfiguration) {
-    const configured = Boolean(summary.defaultPayer) &&
-      summary.dailyCents > 0 && summary.monthlyCents > 0;
-    return { configured, defaultPayer: summary.defaultPayer,
-      dailyCents: summary.dailyCents, monthlyCents: summary.monthlyCents };
-  }
-  return readStreamSummary(store, silo, subject, previewBudget, deadline, take);
-}
-
-/** Detect changes to the reviewed payer or spending limits. */
-function sameBudget(left: BudgetStatus, right: BudgetStatus) {
-  return left.defaultPayer === right.defaultPayer &&
-    left.dailyCents === right.dailyCents && left.monthlyCents === right.monthlyCents;
 }
 
 /** Check the proposed model for the owners affected by this choice. */
@@ -286,78 +211,6 @@ function validateChoices(choices: PreviewChoice[], rows: ReturnType<typeof retir
     if (!saved || saved.position !== choice.expectedBindingSequence ||
       !matchesReplacement(choice, pairs.get(key) ?? [])) throw new ProviderConflict();
   }
-}
-
-type RoutinePresence = Awaited<ReturnType<typeof providerRoutinePresence>>;
-type PreviewSource = { assistants: string; routines: string };
-
-/** Report which sources prevent a complete retirement review. */
-function sourceStatus(providerReady: boolean, assistantReady: boolean,
-  routine?: RoutinePresence) {
-  const source: PreviewSource = { assistants: 'complete', routines: 'complete' };
-  const blockers: string[] = [];
-  if (!providerReady || !assistantReady) {
-    source.assistants = 'unavailable';
-    blockers.push('Could not load assistant dependencies');
-  }
-  if (!routine) {
-    source.routines = 'unavailable';
-    blockers.push('Could not load routine dependencies');
-  } else if (routine.status === 'unsupported') {
-    source.routines = 'not_available';
-    blockers.push('Routine model bindings are not available yet');
-  }
-  return { source, blockers };
-}
-
-/** Gather the sources and check current rights before disclosing the results. */
-async function loadSources(store: EventStore, binding: Binding, memberId: string,
-  providerId: string, db: Query) {
-  const prepared = await Promise.allSettled([
-    inventory(store, binding.silo),
-    checkedHistory(store, binding.silo, 'assistant-*', performance.now() + 10_000),
-    providerRoutinePresence(store, db, binding.silo, performance.now() + 10_000),
-    providerCreation(store, binding.silo, providerId),
-  ]);
-  // Check current rights after loading so a late reply cannot reveal dependencies.
-  await readActiveMember(store, binding, memberId, 'admin');
-  const creation = prepared[3];
-  if (creation?.status !== 'fulfilled') throw new Error('Provider unavailable');
-  await providerPermission(binding, memberId, creation.value);
-  const providerRead = prepared[0];
-  const assistantRead = prepared[1];
-  const routineRead = prepared[2];
-  const current = providerRead?.status === 'fulfilled' ? providerRead.value : undefined;
-  const assistants = assistantRead?.status === 'fulfilled' ? assistantRead.value : [];
-  let routine: RoutinePresence | undefined;
-  if (routineRead?.status === 'fulfilled') routine = routineRead.value;
-  const { source, blockers } = sourceStatus(Boolean(current),
-    assistantRead?.status === 'fulfilled', routine);
-  if (!current) throw new Error('Provider dependencies unavailable');
-  if (!current.providers.has(providerId)) throw new ProviderRefused();
-  return { current, assistants, routine, source, blockers };
-}
-
-/** Read one page of routines whose dependencies still need review. */
-async function readUnresolvedRoutines(db: Query, silo: string, after: number,
-  routine: RoutinePresence) {
-  const result = await db.query<{ routine_id: string; name: string | null;
-    position: string }>(`SELECT routine_id,
-      state #>> '{definition,definition,name}' AS name, position FROM routines
-      WHERE silo = $1 ORDER BY routine_id LIMIT 51 OFFSET $2`,
-  [silo, after], { deadline: performance.now() + 10_000 });
-  const page = result.rows.slice(0, 50);
-  /** Select the routine details needed for the review page. */
-  function routineRow(row: (typeof page)[number]) {
-    return { routineId: row.routine_id, name: row.name,
-      position: Number(row.position) };
-  }
-  const rows = page.map(routineRow);
-  if (!await routine.checkCurrent(performance.now() + 10_000)) {
-    throw new Error('Routine projection changed');
-  }
-  const nextCursor = result.rows.length > 50 ? after + 50 : null;
-  return { rows, nextCursor };
 }
 
 /** Collect eligible replacements separately for each affected choice. */

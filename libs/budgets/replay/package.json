@@ -9,7 +9,10 @@
     ".": "./src/state.ts",
     "./snapshot": "./src/snapshot.ts",
     "./types": "./src/state.types.ts",
-    "./totals": "./src/totals.ts"
+    "./totals": "./src/totals.ts",
+    "./limit-coverage": "./src/limit-coverage.logic.ts",
+    "./active-stops": "./src/active-stops.logic.ts",
+    "./stop-message": "./src/stop-message.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

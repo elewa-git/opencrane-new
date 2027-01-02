@@ -1,13 +1,19 @@
+/**
+ * @file
+ * Give new members and assistants their first access to models and Memory.
+ *
+ * It runs when someone joins, an assistant is created or a member finishes the welcome steps. An
+ * earlier grant or removal always stays in force.
+ */
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { z } from 'zod';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 import { currentMembership } from '@opencrane/people-ownership/state';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
@@ -20,7 +26,9 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events-envelope/fields';
+import { completedMemoryOnboarding, memoryOnboarding } from './memory-onboarding.logic.ts';
 
+/** Give model access to the member who joined or the assistant that was created. */
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';
   const field = member ? 'memberId' : 'assistantId';
@@ -37,6 +45,7 @@ async function seedGrant(store: EventStore, trigger: EventEnvelope, resourceId: 
   if (typeof granteeId !== 'string') throw new Error('Missing model grantee');
   const subject = grantStream(resourceType, resourceId);
   const rows = await history(store, subject, trigger.silo);
+  /** Find any earlier decision about this person or assistant, including a removal. */
   function matchesGrantee(row: typeof rows[number]) {
     const previous = data(row.event);
     if (previous['granteeId'] !== granteeId) return false;
@@ -74,6 +83,7 @@ export function modelGrantHandler(store: EventStore) {
     }
     if (memberId) {
       const membership = await history(store, `member-${memberId}`, event.silo);
+      /** Recognise events that show whether the member has joined or left. */
       function changesMembership(row: typeof membership[number]) {
         return ['member.joined', 'silo.owner_bootstrapped', 'member.role_changed',
           'member.removed'].includes(row.event.type);
@@ -96,6 +106,7 @@ export function modelGrantHandler(store: EventStore) {
       }
       return;
     }
+    /** Leave out models that can no longer be used. */
     function activeModel(model: typeof models[number]) {
       return !model.retired;
     }
@@ -131,6 +142,7 @@ export async function migrateModelGrants(store: EventStore, silo: string) {
     }
   }
   const handler = modelGrantHandler(store);
+  /** Prove that the upgrade changes access only by saving events. */
   function refuseSql() {
     return Promise.reject(new Error('Model grants cannot write SQL'));
   }
@@ -139,36 +151,6 @@ export async function migrateModelGrants(store: EventStore, silo: string) {
     await handler.handle(event, noSql);
   }
 }
-
-type MemoryOnboarding = { completed: boolean };
-
-function emptyMemoryOnboarding(): MemoryOnboarding {
-  return { completed: false };
-}
-
-/** Count completion only when the saved event belongs to this member's own stream. */
-function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
-  if (row.event.type !== OnboardingEventType.Completed) {
-    return;
-  }
-  if (!parseEventByType(row.event).success) {
-    throw new Error('Invalid onboarding completion');
-  }
-  const completed = onboardingCompletedDataSchema.parse(row.event.data);
-  if (row.event.subject !== `personal-${completed.memberId}`) {
-    throw new Error('Memory onboarding member mismatch');
-  }
-  state.completed = true;
-}
-
-function completedMemoryOnboarding(state: MemoryOnboarding) {
-  return state.completed;
-}
-
-const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
-  name: 'memory-onboarding', keep: 64,
-  empty: emptyMemoryOnboarding, add: addMemoryOnboarding,
-};
 
 /**
  * Grant personal Memory access after welcome. Check both events because the member

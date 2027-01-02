@@ -2,13 +2,17 @@
 
 [OpenCrane](../../../../README.md) › [Libraries](../../../README.md) › [Auth](../../README.md) › [Computer access and control](../README.md) › Computer state and credentials
 
-Start with the summary, because it defines the Computer, turn and control state used in access
-checks.
+Start with the summary, because it combines the Computer, turn and control records used in
+access checks.
 
 ## Main files
 
+- [models](models/README.md) — Describe what is remembered about a Computer
 - [computer-summary.ts](computer-summary.ts) — Rebuild Computer, turn and takeover state from
   saved events
+- [takeover-history.logic.ts](takeover-history.logic.ts) — Accept a takeover record only when it follows the
+  earlier ones
+- [turn-history.logic.ts](turn-history.logic.ts) — Record when turns start and close
 - [credentials.ts](credentials.ts) — Issue and check credentials against the current Computer
   grant
 

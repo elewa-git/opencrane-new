@@ -9,7 +9,8 @@
     "./bindings": "./src/provider-bindings.ts",
     "./retirement": "./src/provider-retirement-preview.ts",
     "./switch-on": "./src/provider-switch-on.ts",
-    "./change": "./src/provider-change.ts"
+    "./change": "./src/provider-change.ts",
+    "./provider-dependencies": "./src/provider-dependencies.procedure-step.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -36,6 +37,7 @@
     "@opencrane/people-groups": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/projections-models-providers": "0.1.0",
+    "@opencrane/projections-routines": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-models-chat-default": "0.1.0",
     "@opencrane/protocol-models-providers": "0.1.0",

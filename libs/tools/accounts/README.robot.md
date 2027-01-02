@@ -101,7 +101,7 @@ the signed-in member and the requested profile.
 The [profile tests](../../../apps/server/test/connections/access/connection-profile-read.test.ts) use
 local NATS and OpenFGA. Use the [account checks](../credentials/profiles/README.robot.md#identity)
 for the saved activation and [profile history](../credentials/history/README.robot.md)
-to replay its changes. The [Models readers](../../models/main/src/README.robot.md#shared-account-checks)
+to replay its changes. The [Models readers](../credentials/README.robot.md#shared-account-checks)
 check the registered server.
 
 `readOwnConnectionProfile` accepts the authenticated member separately from strict
@@ -221,7 +221,7 @@ It grants no permission to use the account or release credentials.
 The [command tests](../../../tests/integration/models/accounts/test/company-opt-in.test.ts) and
 [route tests](../../../apps/server/test/routines/delivery/company-opt-in-write.test.ts) cover changed
 admin access, conflicting retries and a new installation of the server.
-Use the [Models test services](../../models/main/README.robot.md#run-and-test).
+Use the [Models test services](../../models/README.robot.md#run-and-test).
 
 ## Company profiles
 
@@ -620,7 +620,7 @@ position and append conditionally.
 tests import only their synthetic setup via `@opencrane/tools-accounts-oauth-renewal/testing`.
 This entry excludes raw token readers and production code cannot import it.
 
-The package exceeds five files. The renewal worker stays beside revocation because
+The renewal worker stays beside revocation because
 both check a recovered reply against its original claim. Moving only renewal would
 make the packages depend on one another. The tests share setup and the compiler
 checks both the renewal cases and their fixtures. Check the
@@ -734,7 +734,7 @@ The [attempt entry](oauth/start/src/oauth-attempt.ts) lets the
 [custody tests](../../../tests/integration/models/credential-custody/test/connection-custody.test.ts) call preparation
 directly.
 Run `nice -n 10 npx vitest run tests/integration/models/credential-custody/test/connection-custody.test.ts -t 'prepares OAuth scopes'`
-with the [Models test services](../../models/main/README.robot.md#run-and-test).
+with the [Models test services](../../models/README.robot.md#run-and-test).
 
 ## Personal sign-in request
 
@@ -886,6 +886,6 @@ and [key tests](../../../tests/integration/models/credential-custody/test/bearer
 use the test entry point `@opencrane/tools-accounts-maintenance/testing/reconciliation`
 for individual stages and pages. The dependency checks limit the source to
 these tests, the cleanup handler and the scanner.
-Use the [Models test services](../../models/main/README.robot.md#run-and-test).
+Use the [Models test services](../../models/README.robot.md#run-and-test).
 The [worker tests](../../../apps/ops/test/workers/dispatch/worker-subscriptions.test.ts)
 check startup and shutdown when scanning is enabled.

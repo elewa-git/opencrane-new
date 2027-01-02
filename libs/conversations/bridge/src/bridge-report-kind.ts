@@ -1,3 +1,9 @@
+/**
+ * @file Tell the bridge how to treat a computer's report about a turn.
+ *
+ * Private work ends only after its isolated process exits, and routine starts follow their own
+ * checks.
+ */
 import type { SessionConfigurationInput } from '@opencrane/events-conversations-session/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';

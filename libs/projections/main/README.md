@@ -10,8 +10,7 @@ A worker receives a saved change → **The runner updates the table and position
 
 Opening a chat or member list would be slow if every past change had to be read first. This
 package gives workers a shared runner that applies saved events to tables screens can load
-quickly. It also defines the database operations a projection can use and keeps the Routine
-read tables. The original event log remains the record of what happened.
+quickly. It also defines the database operations a projection can use. The original event log remains the record of what happened.
 
 ## Where it fits
 
@@ -20,9 +19,8 @@ checks access before returning private information.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|runs updates| projections["libs/projections/main<br/>runner and Routine tables"]
+  ops["apps/ops<br/>background workers"] -.->|runs updates| projections["libs/projections/main<br/>runner and database operations"]
   topics["Topic packages<br/>table definitions"] -.->|supply projections| ops
-  models["libs/models<br/>AI access rules"] -.->|checks routines| projections
   projections -.->|records attempts| attempts["Observability<br/>Handler attempts"]
   projections -.->|reads events| store["libs/event-store<br/>saved event log"]
   projections -.->|checks event definitions| events["libs/events<br/>event definitions"]
@@ -44,7 +42,7 @@ flowchart TD
 - Live workers can resume an interrupted read, but a missing event stops them. A manual
   rebuild stops on either problem.
 - Rebuilding restores tables without sending messages, changing permissions or starting
-  work. Routine readers and workers stay stopped until the entire rebuild has committed.
+  work.
 
 <details>
 <summary>Technical details</summary>
@@ -80,15 +78,12 @@ its own table without loading unrelated database adapters and rebuild commands.
 - Apply saved events in order and commit each worker's position with its table changes.
 - Resume interrupted live reads and stop when an event is missing.
 - Define the database operations and lock key shared by projections.
-- Build the Routine read tables and list routines in their original event order.
-- Tell member and provider reviews whether a silo has any saved routines.
-  Check that the table is up to date before reporting that there are none.
-- Rebuild the Routine tables without sending messages, changing permissions or starting a routine.
 
 Other tables and their queries belong to topic packages. Start with
 [members](../people/members/README.md), [conversations](../conversations/feed/README.md),
 [memory facts](../memory/facts/README.md), [tool policy](../tools/policy/README.md),
-[budgets](../budgets/README.md) or [audit history](../audit/history/README.md).
+[budgets](../budgets/README.md), [routines](../routines/README.md) or
+[audit history](../audit/history/README.md).
 The [Projections guide](../README.md) introduces the wider domain.
 
 ## Processes it handles
@@ -98,13 +93,10 @@ The [Projections guide](../README.md) introduces the wider domain.
    the event available to try again. Live workers can resume an interrupted read.
    A missing event stops the worker. A manual rebuild stops on either problem.
 2. **A person opens a chat.** The server reads the newest visible messages and can
-2. **A review checks for routines.** The caller asks whether a silo has any saved routines.
-   The answer includes a check that the table is up to date. The caller can check
-   again after preparing a review or a removal.
-3. **An operator rebuilds the Routine tables.** Replay reads saved events and restores the tables.
-   Readers and workers stay stopped until the entire rebuild has committed.
-   An interrupted rebuild is rolled back. Rebuilding never repeats outside actions.
-   The [rebuild package](../rebuild/README.md) explains how other live tables are replaced together.
+3. **An operator rebuilds a table.** Replay reads saved events and restores the rows.
+   Rebuilding never repeats outside actions. The [rebuild package](../rebuild/README.md)
+   explains how live tables are replaced together. [Routine tables](../routines/README.md)
+   have their own rebuild.
 
 ## How to run or test it
 

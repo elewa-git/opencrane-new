@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
 
-import { AuthorityRefused } from '@opencrane/authz-checks/authority';
+import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { MemoryRefused } from '@opencrane/memory';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 

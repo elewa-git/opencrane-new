@@ -1,3 +1,9 @@
+/**
+ * @file Describe the gateway routes that let a computer reach approved websites.
+ *
+ * Models checks each connection and names the private relay to use. The computer never chooses the
+ * relay, and no pass travels on to the website.
+ */
 /** Select only the private relay supplied by the decision service after its final check. */
 export function egressGatewayRoute(decisionUrl: string, issuer: string) {
   const endpoint = new URL(decisionUrl);

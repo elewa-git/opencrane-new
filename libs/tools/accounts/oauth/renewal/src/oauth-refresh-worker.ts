@@ -1,3 +1,7 @@
+/**
+ * @file Send one renewal request to the provider and check that the reply is for the same account.
+ * A restarted worker can recover a reply that was already stored, but cannot send again.
+ */
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -13,10 +17,10 @@ import { withConnectionStage } from '@opencrane/secrets-connections-staging/lock
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthProviderTransport } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';
-import { prepareRefresh, refreshAccess, refreshInput,
-  takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
+import { prepareRefresh, refreshAccess, takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
+import { refreshInput } from './refresh-request.schema.ts';
 import type { claimPersonalOAuthRefresh } from './oauth-refresh.ts';
-import { sessionSchema } from '@opencrane/tools-accounts-oauth-start';
+import { sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
 
 type Input = z.input<typeof refreshInput>;

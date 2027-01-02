@@ -13,5 +13,10 @@ following the provider exchange and save steps.
   and verify the private reply against the original account
 - [oauth-refresh.ts](oauth-refresh.ts) — Start or join a renewal attempt and issue the single
   live worker claim
+- [models](models/README.md) — Describes the claim that lets one worker renew an account
+- [refresh-request.schema.ts](refresh-request.schema.ts) — Check what a caller supplies to renew or revoke
+  an account
+- [refresh-conditions.logic.ts](refresh-conditions.logic.ts) — Refuse a renewal when the account or its
+  service has changed
 
 [Verification](../README.robot.md#verification)

@@ -2,7 +2,7 @@
 
 import { onTestFinished, vi } from 'vitest';
 
-import type { TurnSummary } from '@opencrane/auth-computers/summary';
+import type { TurnSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { losslessJson } from '@opencrane/events-json';
 import { envelope } from '@opencrane/event-store/model-event';
 import { privateCallers } from '@opencrane/computers-private-callers';

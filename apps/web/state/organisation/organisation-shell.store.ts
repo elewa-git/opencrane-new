@@ -1,3 +1,4 @@
+/** @file Decide which organisation settings pages the menus may offer. */
 import { computed, effect, type Signal } from '@angular/core';
 import { PhoneMenuStore } from '../navigation/phone-menu.store';
 import { organisationPages } from '../navigation/organisation/organisation-pages';

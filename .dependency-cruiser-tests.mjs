@@ -17,6 +17,12 @@ function _checksRestrictedOperations(rule)
     rule.name === 'audit-events-only-in-registry' ||
     rule.name === 'bridge-events-only-in-registry' ||
     rule.name === 'mcp-events-only-in-registry' ||
+    rule.name === 'routine-events-only-in-registry' ||
+    rule.name === 'mcp-sender-only-in-gateway-and-launchers' ||
+    rule.name === 'credential-delivery-only-in-mcp-sender' ||
+    rule.name === 'credential-broker-only-in-delivery-and-tests' ||
+    rule.name === 'credential-release-only-in-broker-and-tests' ||
+    rule.name === 'routine-release-only-in-credential-release' ||
     rule.name === 'image-part-client-only-in-walk' ||
     rule.name === 'image-walk-only-in-worker-and-proof' ||
     rule.name === 'hosted-image-scan-only-in-worker-and-writer' ||

@@ -18,7 +18,7 @@ producers and readers.
 
 ## Main files
 
-- [Routines](routines.ts) names the changes a routine can record and checks their fields.
+- [Routine records](../../routines/records/README.md) name the changes a routine can record and check their fields.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Membership](../../conversations/membership/README.md) identifies who joined and left.
 - [Conversation checks](../../conversations/main/README.md) match a record to its chat or member.

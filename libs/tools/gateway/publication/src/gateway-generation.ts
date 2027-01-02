@@ -1,3 +1,8 @@
+/**
+ * @file Prepare the next version of the tool list that the gateway should load.
+ * It combines the reviewed tools of every published server and saves them as one numbered version.
+ * Delivery later installs that version.
+ */
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -10,6 +15,7 @@ type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type PreparationLimits = { signal: AbortSignal; deadline: number };
 type ConfigurationStore = Pick<EventStore, 'append' | 'head' | 'readEvent' | 'readStream'>;
 
+/** Tell the caller that a server's reviewed tools can no longer be published as requested. */
 export class PublicationUnavailable extends Error {
   /** Report a missing or changed publication without exposing the saved settings. */
   constructor() {

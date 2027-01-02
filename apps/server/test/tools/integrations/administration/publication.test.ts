@@ -5,7 +5,7 @@ import { Writable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import {
   prepareGatewayConfiguration, gatewayConfigurationCurrent,
 } from '@opencrane/tools-gateway-publication/generation';

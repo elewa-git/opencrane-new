@@ -19,7 +19,7 @@ facts again before another call, Recall checks them while reading, and the night
 checks saved events before choosing facts.
 
 [Conversations](../../conversations/main/README.md) rebuilds the list of
-facts supplied to a turn. [Models](../../models/main/README.md) checks those
+facts supplied to a turn. [Models](../../models/README.md) checks those
 facts again before another call. [Recall](../recall/README.md) uses the same
 checks when it reads from PostgreSQL. The [nightly worker](../../../apps/ops/README.md)
 checks saved events before choosing facts for a night.

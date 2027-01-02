@@ -1,41 +1,27 @@
 /** @file Check changes to the signed turn's computer, grants and conversation before admission. */
-
-import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
-import { FileEventType } from '@opencrane/events-files/names';
-import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
-import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
-import { invalidatesApproval } from '@opencrane/tools-approval-withdrawal/invalidation';
-import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz-checks/authority';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
+import type { decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import { managedProviderCallsEnabled } from '@opencrane/models-providers-turns';
 import { chatModelPolicy, decisionProvider } from '@opencrane/models-providers-policy';
-import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { decisionChatSummary } from '@opencrane/models-decisions-conversation/summary';
+import type { ActivityReadOptions, TurnActivityRequest } from './models/turn-activity.model.ts';
+import { changesDecisionActivity } from './activity-changes.logic.ts';
 
-export type ActivityReadOptions = { deadline: number; personalReply?: boolean;
-  conversationHistory?: DecisionConversationReader | undefined };
-
-export type TurnActivityRequest = { assistantId: string; conversationId: string; turnId: string;
-  head: number; options: ActivityReadOptions };
-
+/** Accept a plain deadline from callers that need no other option. */
 export function activityReadOptions(value: number | ActivityReadOptions): ActivityReadOptions {
   if (typeof value === 'number') return { deadline: value };
   return value;
 }
 
-const harmlessConversationTypes = [
-  FileEventType.Uploaded,
-  FileEventType.Rejected,
-  FileEventType.Delivered,
-  'message.posted',
-  'agent.turn_started',
-  ...outputReportTypes,
-];
-
+/**
+ * Confirm that neither the turn nor the member's access changed. Repeat until one pass finds
+ * nothing new. Throw when a change ends the decision.
+ */
 export async function confirmDecisionAccess(
   activity: Pick<Awaited<ReturnType<typeof decisionActivity>>, 'confirm'>,
   authority: Awaited<ReturnType<typeof decisionAuthorityFence>>, needsApproval: boolean,
@@ -84,6 +70,7 @@ export async function decisionActivity(store: EventStore, silo: string, assistan
   return { ...activity, confirm, managedCallsEnabled, ...providerFacts };
 }
 
+/** Load the turn for a person's approval or a web request, without checking its provider. */
 export async function approvalActivity(store: EventStore, silo: string, assistantId: string,
   conversationId: string, turnId: string, value: number | ActivityReadOptions) {
   const options = activityReadOptions(value);
@@ -94,18 +81,22 @@ export async function approvalActivity(store: EventStore, silo: string, assistan
   return readTurnActivity(store, silo, request);
 }
 
+/** Read the conversation and computer together, then return a check for events saved afterwards. */
 async function readTurnActivity(store: EventStore, silo: string, request: TurnActivityRequest) {
   const { assistantId, conversationId, turnId, head, options } = request;
   const { deadline, conversationHistory } = options;
   const conversationSubject = `conversation-${conversationId}`;
   const computerSubject = `computer-${assistantId}`;
+  /** Leave out events saved after this decision began. */
   function capturedBeforeCheck(row: StoredEvent) {
     return row.sequence <= head;
   }
+  /** Copy the conversation events that this decision may use. */
   function takeConversation(rows: StoredEvent[], sequence: number) {
     const conversation = rows.filter(capturedBeforeCheck);
     return { conversation, sequence };
   }
+  /** Copy only this turn and the computer's state, so later events cannot alter them. */
   function takeComputer(summary: ComputerSummary, sequence: number) {
     const turn = summary.turns.get(turnId);
     const firstClose = turn?.firstClose;
@@ -132,6 +123,7 @@ async function readTurnActivity(store: EventStore, silo: string, request: TurnAc
   const positions = new Map<string, number>();
   const subjects = [conversationSubject, computerSubject];
 
+/** Read the events saved since the last check. Throw when one of them ends this decision. */
   async function confirm(deadline: number, needsApproval: boolean, refuseMemoryLoads = false) {
     // Read only activity saved since the histories above. Never replay a long chat
     // inside the short access check. Keep these positions within this request only.
@@ -154,55 +146,6 @@ async function readTurnActivity(store: EventStore, silo: string, request: TurnAc
   return { conversation, computer, confirm };
 }
 
-const memoryAction = memoryContextRecordedDataSchema.shape.action;
-const memoryTurn = turnIdSchema.extend({
-  // A pass that forbids new loads still checks this turn when the action is missing.
-  action: memoryAction.optional().catch(undefined),
-});
-
-/** Never coerce another turn's identifier into a match. */
-function savedTurnId(event: EventEnvelope)
-{
-  const turn = readEventFields(event, turnIdSchema);
-  return turn.data?.turnId;
-}
-
-/** Refuse old passes when a recall adds references after their history was read. */
-function memoryChanged(event: EventEnvelope, turnId: string, refuseMemoryLoads: boolean)
-{
-  const saved = readEventFields(event, memoryTurn);
-  if (!saved.success)
-    return false;
-  const { action } = saved.data;
-  const terminal = action === memoryAction.enum.invalidated || action === memoryAction.enum.ended;
-  return (terminal || refuseMemoryLoads) && saved.data.turnId === turnId;
-}
-
-/** Stop a decision when a later event invalidates the facts checked for this turn. */
-export function changesDecisionActivity(event: EventEnvelope, turnId: string, needsApproval: boolean,
-  refuseMemoryLoads = false)
-{
-  if (event.subject.startsWith('computer-'))
-  {
-    const turnActivity = ['computer.turn_started', 'computer.turn_closed'].includes(event.type);
-    return !turnActivity || savedTurnId(event) === turnId;
-  }
-  if (event.subject.startsWith('participation-'))
-    return event.type === 'conversation.closed';
-  if (needsApproval && invalidatesApproval(event, turnId))
-    return true;
-  if (closesDecisionTurn(event, turnId))
-    return true;
-  if (event.type === 'agent.memory_context_recorded')
-    return memoryChanged(event, turnId, refuseMemoryLoads);
-  if (harmlessConversationTypes.includes(event.type))
-    return false;
-  const olderTurnEnded = [
-    'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
-  ].includes(event.type);
-  return !olderTurnEnded;
-}
-
 const historyWindowMs = 10_000;
 
 /** Load managed or scheduled history before starting the short access deadline. */
@@ -215,26 +158,9 @@ export function decisionHistoryDeadline(
   return decisionDeadline;
 }
 
-/** Find the original message in the history already loaded for this turn. */
-export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent)
-{
-  const turnId = savedTurnId(turn.event);
-
-  /** Match this turn in the conversation already read before checking access. */
-  function requestedTurn(row: StoredEvent)
-  {
-    return row.event.type === 'message.posted' && row.event.id === turnId;
-  }
-  return conversation.find(requestedTurn);
-}
-
-/** Use the original message position for spending stops. Older turns may have no message. */
-export function queuedPosition(conversation: StoredEvent[], turn: StoredEvent) {
-  const queued = queuedMessage(conversation, turn);
-  return queued?.sequence ?? turn.sequence;
-}
-
+/** Refuse a turn that the conversation has already closed. */
 export function requireActiveConversationTurn(conversation: StoredEvent[], turnId: string) {
+  /** Recognise any event that ends this turn. */
   function closesCurrentTurn(row: StoredEvent) {
     return closesDecisionTurn(row.event, turnId);
   }

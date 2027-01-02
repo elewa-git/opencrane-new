@@ -12,11 +12,11 @@ import {
 } from '@opencrane/memory';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
-import {
-  detailFact, listFacts, memorySnapshot, readInput, readParams, scopeInput, limits,
-} from '@opencrane/memory-history';
+import { detailFact, listFacts, memorySnapshot } from '@opencrane/memory-history';
+import { readInput, readParams, scopeInput, limits } from '@opencrane/memory-history/page-request';
 import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-maintenance-history';
-import { previewParams, turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
+import { previewParams } from '@opencrane/memory-initial-delivery/preview-schemas';
+import { turnMemoryPreview } from '@opencrane/memory-initial-delivery/preview';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { RevisionStatus } from '@opencrane/memory-recorded-facts/memory-lineage.types';
 import { readActiveMember } from '@opencrane/people-access/member-authority';

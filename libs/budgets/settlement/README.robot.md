@@ -60,7 +60,7 @@ checks the administrator’s permission before recording a resolution.
 
 ## Verification
 
-Use [the local test services](../../models/main/README.robot.md#run-and-test).
+Use [the local test services](../../models/README.robot.md#run-and-test).
 Run from the repository root with a disposable PostgreSQL database in
 `PG_TEST_URL`. The transport tests use local certificates.
 

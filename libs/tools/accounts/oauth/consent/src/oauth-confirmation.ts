@@ -1,3 +1,8 @@
+/**
+ * @file Turn a verified sign-in into the member's first saved account.
+ * This is the last step after the provider has replied. It stores the credential privately, then
+ * records the account. A repeated request returns the first receipt and stores nothing new.
+ */
 import { oauthFailureSchema } from '@opencrane/tools-accounts-oauth-start/failure';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
@@ -18,7 +23,7 @@ import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { verifyOAuthIdentity } from '@opencrane/tools-accounts-oauth-identity';
 import { oauthProviderReplySchema } from '@opencrane/tools-accounts-oauth-provider/exchange';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
-import { inputSchema, sessionSchema } from '@opencrane/tools-accounts-oauth-start';
+import { inputSchema, sessionSchema } from '@opencrane/tools-accounts-oauth-start/request';
 import { personalOAuthEvidence } from './oauth-worker.ts';
 
 type Custody = Pick<PersonalOAuthDependencies['custody'],

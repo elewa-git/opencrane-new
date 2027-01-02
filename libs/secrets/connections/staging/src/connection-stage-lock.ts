@@ -1,3 +1,4 @@
+/** @file Stop two operations from changing the same saved connection at once. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { Db } from '@opencrane/projections/db';
 import type { ConnectionStage, CompanyConnectionStage } from '@opencrane/secrets-stages/types';

@@ -153,8 +153,10 @@ const rowDecisions = [...decisions, 'not_recorded'] as const;
 const outcomes = ['success', 'error', 'unknown', 'not_dispatched', 'recorded'] as const;
 /** A record with evidence may describe either an explicit decision or a result. */
 const evidenceStates = [...decisions, ...outcomes] as const;
+/** Stand in for a reason that administrators may not see. */
+export const withheldAuditText = 'Recorded reason withheld';
 /** Accept only public descriptions, including the fallback used for hidden reasons. */
-const publicReasons = [...Object.values(auditReasons), 'Recorded reason withheld'] as const;
+const publicReasons = [...Object.values(auditReasons), withheldAuditText] as const;
 /** Narrow a search to the prefix of one recorded event type. */
 const eventPrefixes = [
   'decision', 'effect', 'approval', 'mcp', 'connection', 'egress', 'takeover', 'team',

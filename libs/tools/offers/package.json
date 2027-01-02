@@ -9,7 +9,8 @@
     "./types": "./src/turn-tools.types.ts",
     "./turn-tools": "./src/turn-tools.ts",
     "./turn-readers": "./src/turn-tool-readers.ts",
-    "./recall-qualification": "./src/recall-qualification.ts"
+    "./recall-qualification": "./src/recall-qualification.ts",
+    "./log": "./src/offer-log.infra.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

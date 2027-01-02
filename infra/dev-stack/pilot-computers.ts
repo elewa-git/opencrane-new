@@ -2,8 +2,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import {
   assertComputerLabels,
   assertHomeOwnership,
-  isFullySuspended,
-} from '@opencrane/isolation-workloads-kubernetes';
+} from '@opencrane/isolation-workloads-kubernetes/ownership';
+import { isFullySuspended } from '@opencrane/isolation-workloads-kubernetes/readiness';
 import { ownedKubectl } from './packaged.ts';
 import type { PackageOwner } from './packaged.types.ts';
 

@@ -7,26 +7,25 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth-sessions';
 import { sessionFor } from '@opencrane/auth-sessions/request';
 import { currentAuthority } from '@opencrane/authz-checks/authority';
-import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations-participation';
+import {
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations-participation/refusals';
 import {
   conversationParticipation,
-  isChatRefused,
   writeChatAccess,
 } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { approvalActivity } from '@opencrane/models-decisions-activity';
+import { approvalCards } from '@opencrane/tools-approval-decisions/cards';
 import {
-  approvalCards,
-  ApprovalNotFound,
-  decideApproval,
-  readApproval,
-  readStoredApprovalReview,
+  ApprovalNotFound, decideApproval, readApproval,
 } from '@opencrane/tools-approval-decisions';
+import { readStoredApprovalReview } from '@opencrane/tools-approval-decisions/review';
 import { decisionConversationReader } from '@opencrane/models-decisions-conversation';
 import { approvalDecisionSchema, approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';

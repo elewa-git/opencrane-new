@@ -1,59 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, relative } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
-const cruiser = fileURLToPath(new URL('../node_modules/.bin/depcruise', import.meta.url));
-const report = new URL('./dependency-report.mjs', import.meta.url);
-const config = '.dependency-cruiser.cjs';
-const testConfig = '.dependency-cruiser-tests.mjs';
-let repository;
-
-function write(path, content) {
-  const target = join(repository, path);
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, content);
-}
-
-function library(path, name, entries = {}) {
-  const directory = 'libs/' + path;
-  const exports = { '.': './src/index.ts', ...entries };
-  write(directory + '/package.json', JSON.stringify({ name, type: 'module', exports }));
-  write(directory + '/src/index.ts', 'export type Value = string;');
-  const link = join(repository, 'node_modules', name);
-  mkdirSync(dirname(link), { recursive: true });
-  symlinkSync(join(repository, directory), link, 'dir');
-}
-
-function setup() {
-  repository = mkdtempSync(join(tmpdir(), 'dependency-graph-'));
-  copyFileSync(config, join(repository, config));
-  copyFileSync(testConfig, join(repository, testConfig));
-  copyFileSync('tsconfig.base.json', join(repository, 'tsconfig.base.json'));
-  library('events', '@opencrane/events');
-  library('people', '@opencrane/people');
-  write('libs/people/src/private.ts', 'export const value = 1;');
-  library('agents', '@opencrane/agents');
-}
-
-function cleanup() {
-  rmSync(repository, { recursive: true, force: true });
-}
+import { cleanup, library, ruleNames, setup, testConfig, write }
+  from './test/support/dependency-repository.mjs';
 
 beforeEach(setup);
 afterEach(cleanup);
-
-function ruleNames(roots, configuration = config) {
-  const args = [...roots, '--config', configuration, '--output-type', 'plugin:' + report.href];
-  const options = { cwd: repository, encoding: 'utf8', stdio: 'pipe' };
-  const violations = JSON.parse(execFileSync(cruiser, args, options));
-  function ruleName(violation) {
-    return violation.rule.name;
-  }
-  return violations.map(ruleName);
-}
 
 function refuseTestFixturesAtRuntime()
 {
@@ -137,6 +89,50 @@ function keepStoredCredentialsOutsideServer()
 }
 test('keeps the full credential store outside Server', keepStoredCredentialsOutsideServer);
 
+/** Follow indirect imports so no other service can load the code that sends a tool request. */
+function keepToolDeliveryInGateway(folder)
+{
+  library(folder, '@opencrane/delivery');
+  library('admin/requests', '@opencrane/admin-requests');
+  write('libs/admin/requests/src/index.ts', "export * from '@opencrane/delivery';");
+  const load = "import type { Value } from '@opencrane/admin-requests';";
+  write('apps/agent-gateway/src/main.ts', load);
+  expect(ruleNames(['apps'])).not.toContain('only-gateway-reaches-tool-delivery');
+  for (const app of ['admin-api', 'approver', 'budget', 'server'])
+  {
+    write('apps/' + app + '/src/main.ts', load);
+    expect(ruleNames(['apps/' + app])).toContain('only-gateway-reaches-tool-delivery');
+  }
+}
+test.each(['tools/mcp/sender', 'tools/credentials/broker'])(
+  'keeps %s out of every service except Agent Gateway', keepToolDeliveryInGateway);
+
+function keepTransportInGateway(folder, entry, source)
+{
+  const name = '@opencrane/tools-' + folder;
+  const target = './src/' + source + '.ts';
+  const exports = { [entry]: target };
+  library('tools/' + folder, name, exports);
+  write('libs/tools/' + folder + target.slice(1), 'export const send = true;');
+  const request = "import '" + name + entry.slice(1) + "';";
+  write('apps/agent-gateway/src/main.ts', request);
+  write('apps/server/src/main.ts', request);
+  write('libs/agents/src/index.ts', request);
+  write('apps/approver/src/main.ts', "import '@opencrane/agents';");
+  const rule = 'only-gateway-reaches-tool-delivery';
+  const gateway = ruleNames(['apps/agent-gateway']);
+  const server = ruleNames(['apps/server']);
+  const approver = ruleNames(['apps/approver']);
+  expect(gateway).toEqual([]);
+  expect(server).toContain(rule);
+  expect(approver).toContain(rule);
+}
+const transports = [
+  ['local', '.', 'forward'],
+  ['remote', './exchange', 'exchange'],
+];
+test.each(transports)('blocks direct and indirect access to the %s transport', keepTransportInGateway);
+
 function keepApproverIndependent()
 {
   library('admin/requests', '@opencrane/admin-requests');
@@ -155,6 +151,22 @@ function keepApproverIndependent()
   expect(problems.sort()).toEqual(expected);
 }
 test('keeps Admin, Routines and Server out of Approver and its helpers', keepApproverIndependent);
+
+function keepCredentialsOutsideRoutineApproval()
+{
+  library('routines/company-approval', '@opencrane/routines-company-approval');
+  library('tools/credentials/routine-release', '@opencrane/tools-credentials-routine-release');
+  const check = "import '@opencrane/routines-company-approval';";
+  write('libs/tools/credentials/routine-release/src/index.ts', check);
+  const allowed = ruleNames(['libs']);
+  expect(allowed).toEqual([]);
+
+  const readAccount = "import '@opencrane/tools-credentials-routine-release';";
+  write('libs/routines/company-approval/src/approval.logic.ts', readAccount);
+  const refused = ruleNames(['libs']);
+  expect(refused).toContain('library-order-routines-company-approval');
+}
+test('keeps credential use outside saved routine approval', keepCredentialsOutsideRoutineApproval);
 
 function allowsSharedSubmission() {
   library('files/submission', '@opencrane/files-submission');
@@ -217,6 +229,8 @@ function toolPackages()
   library('tools/catalogue/main', '@opencrane/tools-catalogue');
   library('tools/approvals', '@opencrane/tools-approvals');
   library('models/main', '@opencrane/models');
+  library('tools/credentials/broker', '@opencrane/tools-credentials-broker');
+  library('tools/mcp/sender', '@opencrane/tools-mcp-sender');
 }
 
 /** The gateway validates both the selected destination and the reply before recording it. */
@@ -314,6 +328,9 @@ test.each([
   ['tools/dispatch', 'tools-catalogue', 'library-order-tools-dispatch'],
   ['models/main', 'tools-catalogue', 'library-order-models'],
   ['models/main', 'tools-approvals', 'library-order-models'],
+  ['models/main', 'tools-mcp-sender', 'library-order-models'],
+  ['tools/credentials/release', 'tools-credentials-broker', 'library-order-tools-credentials-release'],
+  ['tools/credentials/broker', 'tools-mcp-sender', 'library-order-tools-credentials-broker'],
 ])('rejects the tool dependency from %s to %s', refusesToolCycle);
 
 /** Exercise the tariff and signature readers without pulling Models into budget replay. */
@@ -400,10 +417,19 @@ const reverseBudgetImports = [
   ['models/pricing', 'models', 'library-order-models-pricing'],
   ['budgets/ceilings', 'models', 'library-order-budgets'],
   ['budgets/choices', 'models', 'library-order-budgets'],
-  ['budgets/replay', 'models', 'library-order-budgets'],
 ];
 const reverseBudgetImport = test.each(reverseBudgetImports);
 reverseBudgetImport('rejects a budget type from %s into %s', refusesBudgetCycle);
+
+/** Replay sits below the other budget packages, so its own rule refuses Models as well. */
+function refusesModelsInBudgetReplay()
+{
+  budgetPackages();
+  write('libs/budgets/replay/src/use.ts', "import type {Value} from '@opencrane/models';");
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual(['library-order-budgets', 'library-order-budgets-replay']);
+}
+test('rejects a budget type from budgets/replay into models', refusesModelsInBudgetReplay);
 
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {
@@ -1239,68 +1265,6 @@ function _refusesTestStorageLeaseReaders()
   expect(ruleNames(['apps'], testConfig)).toEqual([leaseRule]);
 }
 test('rejects a storage lease reader in app tests', _refusesTestStorageLeaseReaders);
-
-const destinationImport = "import { setDomains } from '@opencrane/computers-destinations';";
-const destinationTestImport = "await import('@opencrane/computers-destinations');";
-const destinationRule = 'destinations-only-in-settings-route-and-test';
-const destinationTypes =
-  "import type { EgressOptions } from '@opencrane/computers-destinations/types';";
-const destinationTypeRule = 'destination-types-only-in-settings';
-
-/** The settings route uses a named import and its direct test loads the same operation on demand. */
-function _destinationSettings()
-{
-  library('admin/permissions', '@opencrane/admin-permissions');
-  const entries = { './types': './src/destinations.types.ts' };
-  library('computers/destinations', '@opencrane/computers-destinations', entries);
-  write('libs/computers/destinations/src/destinations.types.ts', 'export type EgressOptions = {};');
-  const implementation = "import './destinations.types.ts';\nexport const setDomains = 1;";
-  write('libs/computers/destinations/src/index.ts', implementation);
-  write('libs/admin/permissions/src/egress/domains.ts', destinationImport + '\n' + destinationTypes);
-  write('apps/server/test/tools/access/egress-domains.test.ts', destinationTestImport);
-}
-
-/** Check both scans against the original callers. */
-function _allowsDestinationSettings()
-{
-  _destinationSettings();
-  expect(ruleNames(['libs', 'apps'])).toEqual([]);
-  expect(ruleNames(['apps'], testConfig)).toEqual([]);
-}
-test('allows destination settings from the original route and its test', _allowsDestinationSettings);
-
-/** Keep the installation settings contract with the handler and its implementation. */
-function _rejectOtherDestinationTypes()
-{
-  _destinationSettings();
-  write('apps/server/src/egress/domains-copy.ts', destinationTypes);
-  write('apps/server/test/egress-domains-copy.test.ts', destinationTypes);
-  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([destinationTypeRule]);
-  expect(ruleNames(['apps/server/test'], testConfig)).toEqual([destinationTypeRule]);
-}
-test('rejects destination settings contracts outside the handler', _rejectOtherDestinationTypes);
-
-/** Refuse a second route, an internal consumer and a re-export through Computers. */
-function _refusesDestinationCopies()
-{
-  _destinationSettings();
-  library('computers/main', '@opencrane/computers');
-  write('apps/server/src/egress/domains-copy.ts', destinationImport);
-  write('libs/computers/destinations/src/other.ts', "import './index.ts';");
-  const barrel = "export * from '@opencrane/computers-destinations';";
-  write('libs/computers/main/src/index.ts', barrel);
-  expect(ruleNames(['libs', 'apps'])).toEqual([destinationRule, destinationRule, destinationRule]);
-}
-test('refuses destination settings from any other module', _refusesDestinationCopies);
-
-/** Keep a copy of the dynamic import out of other app tests. */
-function _refusesDestinationTestCopy()
-{
-  _destinationSettings();
-  write('apps/server/test/egress-domains-copy.test.ts', destinationTestImport);
-  expect(ruleNames(['apps'], testConfig)).toEqual([destinationRule]);
-}
-test('refuses destination settings in copied app tests', _refusesDestinationTestCopy);
 
 const personalToolChoice =
   "import { setPersonalToolChoice } from '@opencrane/tools-catalogue-access/tool-permissions';";

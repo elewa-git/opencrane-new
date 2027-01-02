@@ -89,7 +89,8 @@ async function rebuildChatFromEvents()
   const { databases } = await import('@opencrane/authz-fixture');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
-  const { conversations, readConversation } = await import('@opencrane/projections-conversations-feed');
+  const { conversations } = await import('@opencrane/projections-conversations-feed');
+  const { readConversation } = await import('@opencrane/projections-conversations-feed/reading');
   const { createLogger } = await import('@opencrane/observability');
   const nats = await natsFixture(), dbs = await databases(), directory = await mkdtemp(`${tmpdir()}/chat-keys-`);
   try {
@@ -289,7 +290,7 @@ async function bindPayingGroup()
   const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { openfga, databases } = await import('@opencrane/authz-fixture');
   const { pgDb } = await import('@opencrane/projections-database/postgres');
-  const { readEvents } = await import('@opencrane/projections/runner');
+  const { readEvents } = await import('@opencrane/projections/event-range');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-budget-`);
   const fga = await openfga();
   const dbs = await databases();

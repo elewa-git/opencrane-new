@@ -16,7 +16,7 @@ Owns the hosted admission schema definition and its status enum values. Image in
 
 ## Callers
 
-Consumed via `@opencrane/protocol-tools-hosted` by `apps/server/src/integrations/routes.ts` for reply parsing, and by `apps/ops/src/dispatcher/images/image-walk.ts`, `libs/tools/hosted/admission`, and `libs/tools/hosted/capture` for status literals and inferred types.
+Consumed via `@opencrane/protocol-tools-hosted` by `apps/server/src/integrations/routes.ts` for reply parsing, and by `apps/ops/src/dispatcher/images/image-walk.ts` and `libs/tools/hosted/admission` for status literals and inferred types.
 
 ## Verification
 

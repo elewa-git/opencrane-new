@@ -1,3 +1,4 @@
+/** @file Show administrators who may use a model and whether recent changes are in force. */
 import type { Query } from '@opencrane/projections/db';
 import type { ModelGrantState } from '@opencrane/projections-models-access';
 

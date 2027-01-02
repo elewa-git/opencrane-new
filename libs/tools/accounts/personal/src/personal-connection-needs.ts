@@ -1,3 +1,8 @@
+/**
+ * @file Tell a member which tools their assistant could use if they connected an account.
+ * It uses the same tool selection as a chat turn, so it never suggests an account that would not
+ * help.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type {

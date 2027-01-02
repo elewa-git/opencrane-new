@@ -140,7 +140,8 @@ interface TokenOptions {
 
 /** Public-key verification shared by the issuer and gateway decision process. */
 export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
-  now = () => Math.floor(Date.now() / 1000), scannerServices: ScannerServices = {}) {
+  now = /** Read the time in whole seconds, as token claims do. */
+    () => Math.floor(Date.now() / 1000), scannerServices: ScannerServices = {}) {
   const keys = createLocalJWKSet(jwks);
   const trustedServices = { ...scannerServices };
 

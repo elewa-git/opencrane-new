@@ -26,7 +26,7 @@ Budget and Models decide what each migration records, and the running service re
 event store afterwards.
 
 [Budget](../../../../libs/budgets/ceilings/README.md) and
-[Models](../../../../libs/models/main/README.md) use the same
+[Models](../../../../libs/models/README.md) use the same
 [event store](../../../../libs/event-store/main/README.md) as the running service.
 
 ### Business logic

@@ -7,8 +7,11 @@ This guide lists the public entries, identity rules and limits of the package. S
 | Import | Source | Access |
 | --- | --- | --- |
 | `@opencrane/isolation-workloads-kubernetes` | [src/kubernetes.ts](src/kubernetes.ts) | Public |
+| `@opencrane/isolation-workloads-kubernetes/ownership` | [src/computer-ownership.logic.ts](src/computer-ownership.logic.ts) | Public |
+| `@opencrane/isolation-workloads-kubernetes/readiness` | [src/computer-readiness.logic.ts](src/computer-readiness.logic.ts) | Public |
 | `@opencrane/isolation-workloads-kubernetes/mcp` | [src/mcp-kubernetes.ts](src/mcp-kubernetes.ts) | Public |
 | `@opencrane/isolation-workloads-kubernetes/types` | [src/kubernetes.types.ts](src/kubernetes.types.ts) | Public (type-only) |
+| None | [src/computer-template.logic.ts](src/computer-template.logic.ts) | Private |
 | None | [src/kubernetes-field.ts](src/kubernetes-field.ts) | Private |
 | None | [src/kubernetes-values.ts](src/kubernetes-values.ts) | Private |
 
@@ -74,6 +77,10 @@ Shared private constants live in [src/kubernetes-values.ts](src/kubernetes-value
 - `ResourceKind`: resource kind names matched against cluster replies before using their contents.
 - `SandboxMode`: Sandbox operating modes used when requesting a mode change or comparing with the observed setting.
 - `namespacePattern`: namespace format check applied consistently to command arguments and deletion paths.
+- `assistantLabel` and `computerLabel`: labels that tie a claim, Pod or home volume to its computer.
+- `homeVolume`: name of the volume kept while the Pod is stopped.
+- `claimApiVersion`: claim version sent to the Sandbox controller.
+- `confirmed`: text Kubernetes uses for a true condition.
 - `pollIntervalMs`: wait time (`100` ms) between successive checks while a claim starts or a tool server stops.
 
 ## Limitations

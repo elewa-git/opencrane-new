@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { envelope } from '@opencrane/event-store/model-event';

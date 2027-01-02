@@ -3,16 +3,16 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { readApproval } from '@opencrane/tools-approval-decisions';
 import { readRoutineApproval } from '@opencrane/budgets-stop-evidence/routine-approval';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { RoutineEventType } from '@opencrane/events/routines';
+import { RoutineEventType } from '@opencrane/events-routines-records';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import { ApprovalSettlement } from '@opencrane/protocol-tools-call-status/frames';
 import { AppendStatus } from '@opencrane/event-store-receipts';

@@ -1,6 +1,7 @@
 /** @file End a takeover request that does not pause the Computer in time. */
 import { setTimeout as delay } from 'node:timers/promises';
-import { readComputerControl, type ComputerControl } from '@opencrane/auth-computers/summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
+import type { ComputerControl } from '@opencrane/auth-computers/models/computer-control';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-control-pausing/observation';

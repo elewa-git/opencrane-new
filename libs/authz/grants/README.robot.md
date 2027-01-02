@@ -8,6 +8,8 @@
 | --- | --- |
 | `@opencrane/authz-grants/catalogue-renewal` | [src/catalogue-renewal.ts](src/catalogue-renewal.ts) |
 | `@opencrane/authz-grants/decisions` | [src/decision-grants.ts](src/decision-grants.ts) |
+| `@opencrane/authz-grants/grant-recipients` | [src/grant-recipients.logic.ts](src/grant-recipients.logic.ts) |
+| `@opencrane/authz-grants/models/decision-grant-row` | [src/models/decision-grant-row.model.ts](src/models/decision-grant-row.model.ts) |
 
 ## Contract
 

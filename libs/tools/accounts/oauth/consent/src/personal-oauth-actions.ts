@@ -2,15 +2,13 @@
 import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { prepareRemote } from '@opencrane/isolation-network-https';
 import {
-  changeConnectionSelection,
-  ConnectionSelectionStatus,
-  readConnectionSelection,
-  requirePersonalConnectionAccess,
+  changeConnectionSelection, readConnectionSelection, requirePersonalConnectionAccess,
 } from '@opencrane/tools-credentials-choice';
+import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice/status';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { PersonalOAuthOutcome } from '@opencrane/protocol-tools-personal';
 
-import { matchesOAuthSetup } from '@opencrane/tools-accounts-oauth-start/attempt';
+import { matchesOAuthSetup } from '@opencrane/tools-accounts-oauth-start/setup';
 import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts-oauth-start/callback';
 import { confirmPersonalOAuth } from './oauth-confirmation.ts';
 import { startPersonalOAuth } from '@opencrane/tools-accounts-oauth-start';

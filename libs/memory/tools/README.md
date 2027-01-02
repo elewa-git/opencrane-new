@@ -19,7 +19,7 @@ continue to the live turn and permission checks.
 
 The [Agent Gateway](../../../apps/agent-gateway/README.md) sends the authorised
 call to [Server](../../../apps/server/src/memory/README.md). Server checks
-the signature here. [Models](../../models/main/README.md) still checks
+the signature here. [Models](../../models/README.md) still checks
 the live turn and the member’s rights. The [Computer](../../../apps/computer/README.md)
 uses the same turn identifiers when it receives facts.
 

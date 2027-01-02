@@ -23,6 +23,7 @@ flowchart TD
 ```
 
 - The computer must be current and its turn open before private context is read
+- Gateway can fetch the public verification keys and ask for a final provider check here
 - A Memory request needs a named payer even though it incurs no model charge
 
 [Decision handler](src/README.md) · [Technical guide](README.robot.md)

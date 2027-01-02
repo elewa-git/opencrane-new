@@ -15,14 +15,14 @@ import { decodeEvent } from "@opencrane/event-store/contract";
 import { isEventStoreUnavailable } from "@opencrane/event-store-nats-connection";
 import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
 import { checkHandlers } from '@opencrane/handlers-subscriptions/registration';
-import { HandlerRuntime } from "@opencrane/handlers-queue";
+import type { HandlerRuntime } from '@opencrane/handlers-queue';
 import { subscriptionChanges } from '@opencrane/handlers-subscriptions/changes';
-import type { DispatcherState } from './dispatcher.types.ts';
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
-import type {
-  JetStreamRecoveryOptions, JetStreamRecoveryReporter,
-} from '@opencrane/handlers-recovery/types';
+import type { JetStreamRecoveryOptions } from '@opencrane/handlers-recovery/types';
 import type { Db, Query } from "@opencrane/projections/db";
+
+import type { DispatcherState } from './dispatcher.types.ts';
+import type { DispatchHooks } from './models/dispatch-hooks.model.ts';
 
 /** Use the same durable consumer and exclusive database lock on every worker restart. */
 export const dispatcherName = 'handler-dispatcher';
@@ -43,6 +43,10 @@ export async function provisionDispatcher(connection: NatsConnection) {
   await manager.consumers.add("EVENTS", configuration);
 }
 
+/**
+ * Refuse to dispatch when the saved consumer settings differ, because events could be skipped or
+ * delivered out of order.
+ */
 async function durableConsumer(connection: NatsConnection) {
   const manager = await jetstreamManager(connection);
   const info = await manager.consumers.info("EVENTS", configuration.durable_name);
@@ -60,12 +64,6 @@ async function durableConsumer(connection: NatsConnection) {
   );
 }
 
-export type DispatchHooks = {
-  ready?: () => Promise<void>;
-  failed?: () => void;
-  reportRecovery?: JetStreamRecoveryReporter;
-};
-
 /** Keep one lasting dispatcher per silo; the SQL checkpoint blocks overlapping copies. */
 export async function dispatch(
   connection: NatsConnection,
@@ -77,6 +75,9 @@ export async function dispatch(
   if (!db.lock) {
     throw new Error("Dispatcher requires a database lock");
   }
+  /**
+   * Dispatch on the connection that holds the lock, so a second dispatcher cannot run alongside.
+   */
   async function run(locked: Db) {
     try {
       // Use the connection already reserved for dispatch, even while workers fill the pool.
@@ -129,6 +130,10 @@ export async function prepareDispatcher(runtime: HandlerRuntime,
   return true;
 }
 
+/**
+ * Move events into the job queue one at a time until the worker stops. If the subscriptions need
+ * an upgrade, wait without taking any event.
+ */
 async function dispatchLocked(
   connection: NatsConnection,
   runtime: HandlerRuntime,
@@ -194,18 +199,22 @@ function isPullUnavailable(error: Error)
   return error.code === 503 || (error.code === 409 && error.message === 'server shutdown');
 }
 
+/** Stop dispatching once the connection is closed for good, and keep the original reason. */
 async function requireConnection(connection: NatsConnection) {
   if (connection.isClosed()) {
     throw new Error('Dispatcher NATS connection closed', { cause: await connection.closed() });
   }
 }
 
+/** Name the stream of connection changes reported by the NATS client. */
 type ConnectionStatuses = ReturnType<NatsConnection['status']>;
 
+/** Confirm that the status listener can be stopped, because the client does not declare this. */
 function canStop(statuses: ConnectionStatuses): statuses is ConnectionStatuses & { stop(): void } {
   return 'stop' in statuses && typeof statuses.stop === 'function';
 }
 
+/** Fetch events safely across a lost connection. The caller must call `close` when it stops. */
 function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal: AbortSignal) {
   const statuses = connection.status();
   // The SDK returns a queued iterator. Stop it even if the caller keeps the connection open.
@@ -215,6 +224,7 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
   const stopStatuses = statuses.stop.bind(statuses);
   let connected = new AbortController();
   let reconnecting: PromiseWithResolvers<void> | undefined;
+  /** Cancel a fetch when the connection changes and note when a new fetch may start. */
   async function trackConnection() {
     try {
       for await (const status of statuses) {
@@ -236,9 +246,11 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
     }
   }
   const tracking = trackConnection();
+  /** Wait for the reconnection in progress, or return at once when there is none. */
   function waitForReconnect() {
     return reconnecting?.promise ?? Promise.resolve();
   }
+  /** Fetch the next event, or return null when none has arrived or the worker is stopping. */
   async function next() {
     await requireConnection(connection);
     if (signal.aborted) {
@@ -260,6 +272,7 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
     }
     return message;
   }
+  /** Stop listening for connection changes and wait for the listener to finish. */
   async function close() {
     stopStatuses();
     await tracking;
@@ -267,10 +280,12 @@ function dispatcherPulls(connection: NatsConnection, consumer: Consumer, signal:
   return { next, close };
 }
 
+/** Ask for one event and always close the request, even when the worker stops halfway. */
 async function fetchMessage(consumer: Consumer, signal: AbortSignal, connectionSignal: AbortSignal) {
   const cancel = AbortSignal.any([signal, connectionSignal]);
   const fetchOptions = { max_messages: 1, expires: pullExpiryMs, bind: true };
   const messages = await consumer.fetch(fetchOptions);
+  /** End the request early when the worker stops or the connection changes. */
   function closePull() {
     void messages.close();
   }
@@ -297,9 +312,14 @@ async function fetchMessage(consumer: Consumer, signal: AbortSignal, connectionS
   }
 }
 
+/**
+ * Tell the event store that the event is saved. After a lost reply, check whether it was received
+ * before moving on. Return the next event if one arrives during that check.
+ */
 async function acknowledgeMessage(message: JsMsg, consumer: Consumer,
   pull: () => Promise<JsMsg | null>, recovery: JetStreamRecoveryOptions) {
   let firstDelivery: JsMsg | null = message;
+  /** Acknowledge this delivery once, or find out whether an earlier acknowledgement arrived. */
   async function confirm() {
     // Call ackAck only once for each delivered message. After losing its reply,
     // ask the same saved consumer whether it will send the committed event again.
@@ -328,12 +348,17 @@ async function acknowledgeMessage(message: JsMsg, consumer: Consumer,
   return recoverJetStreamOperation(confirm, recovery);
 }
 
+/**
+ * Queue every job for an event and record its position together, so a restart cannot lose or
+ * repeat a job.
+ */
 async function commitMessage(runtime: HandlerRuntime, db: Db, manifest: string, message: JsMsg) {
   const { silo, handlers } = runtime.options;
   const event = decodeEvent(message.data, message.subject);
   if (event.silo !== silo) {
     throw new Error("Dispatcher silo mismatch");
   }
+  /** Skip an event that is already queued and refuse one that would leave a gap. */
   async function enqueueAndSaveCheckpoint(tx: Query) {
     const state = await tx.query<DispatcherState>(
       "SELECT silo, manifest, sequence FROM handler_dispatcher WHERE id = 1 FOR UPDATE",

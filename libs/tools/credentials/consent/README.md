@@ -19,7 +19,7 @@ include or withhold the account.
 
 [Server](../../../../apps/server/src/integrations/personal/README.md) shows the saved
 choice to its owner. [Tool offers](../../offers/README.md) checks that choice when
-preparing a turn. [Models](../../../models/main/src/credential-release.ts) checks
+preparing a turn. [Models](../release/src/credential-release.ts) checks
 again before releasing a credential for a call through Agent Gateway.
 
 ```mermaid

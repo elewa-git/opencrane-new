@@ -8,7 +8,7 @@ import { isEventStoreUnavailable } from '@opencrane/event-store-nats-connection'
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { TurnOriginRefused } from '@opencrane/authz-turns/origin';
-import { ModelAccessRefused } from '@opencrane/authz-checks/authority';
+import { ModelAccessRefused } from '@opencrane/authz-checks/permission-refusals';
 import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';

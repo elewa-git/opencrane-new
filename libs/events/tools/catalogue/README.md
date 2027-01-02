@@ -49,8 +49,9 @@ flowchart TD
 ## What it is responsible for
 
 - Check the identifiers, counts, tool definitions and rejection codes.
-- Bind a hosted run to one container, one workload generation and a
-  [supported image platform](../registration/src/platform.ts).
+- Match saved hosted runs to one container, one workload generation and a
+  [supported image platform](../registration/src/platform.ts) during replay.
+  No service records new hosted starts.
 - Accept an inspection lasting at most five minutes. A failed check records
   a reason and cannot extend the previous expiry.
 - Define the [account and access modes](src/modes.ts) used during review and replay.
@@ -72,13 +73,13 @@ no member permission to run a tool.
 ## How to run or test it
 
 Run from the repository root. The [local examples](test/README.md) exercise both
-publication formats. The [registry tests](../../main/test/README.md)
+publication formats. The [registry tests](../../../../tests/events/tools/README.md)
 check the stored records and the browser contract checks the settings reply.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-catalogue
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/tools/catalogue/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test libs/protocol/tools/policy/test
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/tools/test libs/protocol/tools/policy/test
 ```
 
 ```ts
@@ -90,5 +91,5 @@ const catalogue = mcpServerDiscoveredDataSchema.parse(record.data);
 ## Where to read more
 
 - [Accepted fields and limits](README.robot.md) explains compatibility with older records.
-- [Saved policy](../../../projections/tools/policy/src/tool-policy.ts) checks the evidence during replay.
+- [Saved policy](../../../projections/tools/policy/src/tool-review.logic.ts) checks the evidence during replay.
 - [Event catalogue](../../../../docs/architecture/events.md) describes the follow-up work.

@@ -2,7 +2,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/nats-broker-fixture';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineDefinitionSchema } from '@opencrane/events/routines';
+import { routineDefinitionSchema } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 export function routine(type: string, ownerId = 'alice', id = type): EventEnvelope {

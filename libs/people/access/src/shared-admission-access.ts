@@ -1,3 +1,9 @@
+/**
+ * @file Confirm that a person may work in a side chat that shares an assistant.
+ *
+ * The full history is read once. Later confirmations read only new events, so they fit inside the
+ * short access check.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationEventId } from '@opencrane/events-conversations/identity';

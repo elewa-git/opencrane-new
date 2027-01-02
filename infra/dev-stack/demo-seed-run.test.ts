@@ -19,6 +19,10 @@ async function cliFixture() {
   for (const file of files) {
     await copyFile(`infra/dev-stack/${file}`, `${scripts}/${file}`);
   }
+  // The settings loader imports this file to make certificates, so the copy needs it too.
+  const provisioning = 'apps/ops/src/provisioning';
+  await mkdir(`${directory}/${provisioning}`, { recursive: true });
+  await copyFile(`${provisioning}/openssl.ts`, `${directory}/${provisioning}/openssl.ts`);
   const identities = { extraIdentities: [{ subject: 'synthetic-owner' }] };
   await writeFile(`${scripts}/zitadel.json`, JSON.stringify(identities));
   async function prepare(id: string, origin: string, marker?: string) {

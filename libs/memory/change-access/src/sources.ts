@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { memoryWrittenDataSchema } from '@opencrane/events-memory-records';
-import { isChatRefused } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { messageAccess } from '@opencrane/memory-history/message-source';

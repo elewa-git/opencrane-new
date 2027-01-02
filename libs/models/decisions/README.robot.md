@@ -1,7 +1,7 @@
 # Model admission contracts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../main/README.robot.md) for related topics and [test setup](../main/README.robot.md#run-and-test).
+See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
 - Start with [gateway decisions](#conversation-records-for-gateway-decisions)
   and [refusal diagnostics](#private-gateway-refusal-diagnostics).
@@ -39,7 +39,7 @@ requests and wait for the server to stop.
 
 [Gateway commands](../gateway/service-commands/src/gateway-commands.ts) handle the four signed operations on a
 [separate listener](../../../apps/agent-gateway/README.robot.md#signed-service-commands).
-[Approver](internal-routes/src/decision-internal.ts) serves public keys and final provider permissions.
+[Approver](handler/src/decision-internal.ts) serves public keys and final provider permissions.
 It returns `404` for the signed command paths.
 
 The [handler](handler/src/decision.ts) can ask the local gateway to issue permits.
@@ -54,7 +54,7 @@ before starting the final access check. A failed reply uses the same
 Run it before checking a personal account and again before issuing the permit.
 The prefix still routes a malformed tool request through the refusal handler.
 
-After checking access, Approver passes [the issuer](../main/src/mcp-dispatch.ts) one
+After checking access, Approver passes [the issuer](../../tools/mcp/sender/src/mcp-dispatch.ts) one
 [`McpPermitRequest`](../../tools/mcp/dispatch/src/mcp-dispatch.types.ts) with the original request body,
 policy, deadline and spending checks. A Memory call includes the prepared signer.
 A personal call can carry a release reference. Only an allowed decision can set
@@ -220,11 +220,11 @@ so approval confirmation cannot replay those reports inside the short write chec
 The [decision summary](conversation/src/decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
-[The payer check](model-admission/src/decision-context.ts) compares the message and turn
+[The payer check](model-admission/src/saved-plan.logic.ts) compares the message and turn
 references before checking the requester and validating the reference. An
 [admission test](../../../tests/integration/models/chatgpt/test/decision-payer.test.ts) covers mismatched references,
 a changed requester and a missing paying group.
-[Activity checks](activity/src/decision-activity.ts) compare turn ids without converting
+[Activity checks](activity/src/activity-changes.logic.ts) compare turn ids without converting
 them. Ending or invalidating Memory stops the current turn's decision. A pass
 that excludes new loads also stops on other Memory changes for that turn.
 
@@ -288,7 +288,7 @@ existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
 
-The [request handler](handler/src/decision.ts) and [tool dispatcher](../main/src/mcp-dispatch.ts)
+The [request handler](handler/src/decision.ts) and [tool dispatcher](../../tools/mcp/sender/src/mcp-dispatch.ts)
 use the same [private reason codes](refusals/src/decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,
@@ -804,9 +804,9 @@ and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.
 [Provider bindings](../providers/changes/src/provider-bindings.ts) read history before the two-second authority check and make one category-conditional append with `historyChecked`. Moves require both creation receipts, manage permissions and reviewed revisions. The default reaction never replaces a recorded choice or pause. Ordinary-call activation remains unavailable.
 
 `providerDependencies` receives the read database from the provider route.
-It shares [the routine presence check](../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
+It shares [the routine presence check](../../projections/routines/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
-`providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`. Provider replies expose
+`providerRoutinePresence` from `@opencrane/projections-routines/presence`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's
 position unchanged. The reader saves the requested provider's creation record
 separately for its permission check. Failed or expired provider inventory and
@@ -986,10 +986,10 @@ before verifying the signature. `descendantAccess` checks the original
 to confirm shared participation and loads the model grants within that deadline.
 Private work skips the shared check.
 
-[Authz](../../authz/checks/src/authority.ts) uses the earlier of the
+[Authz](../../authz/checks/src/authority-deadline.logic.ts) uses the earlier of the
 caller's deadline and two seconds after the start of the authority check.
 [`checkNativeCall`](native-delegation/src/native-call-check.ts) already has the original start
-and [two-second deadline](handler/src/decision.ts) for preparation. The native call
+and [two-second deadline](handler/src/turn-verification.procedure-step.ts) for preparation. The native call
 stays disabled after checking access.
 
 Each confirmation checks activity, shared participation, the allowance and

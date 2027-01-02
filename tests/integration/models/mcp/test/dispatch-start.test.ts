@@ -4,13 +4,14 @@ import { request } from 'node:http';
 import { assert, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 
 import { decisionHandler } from '@opencrane/models-decisions-handler';
-import { mcpDispatch, toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import { mcpDispatch, toolDispatchServices } from '@opencrane/tools-mcp-sender';
 import { toolReceiver } from '@opencrane/tools-mcp-dispatch/request';
 
 import { body, catalogue, permit, publishedFixture, send }

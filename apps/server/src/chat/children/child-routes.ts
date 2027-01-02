@@ -20,25 +20,29 @@ import {
   staleChildReviewSchema,
 } from '@opencrane/protocol-conversations-children';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
-import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
-import { chatAccess, isChatRefused } from '@opencrane/conversations-participation/access';
-import { ParticipationApplying as ChatAccessApplying }
-  from '@opencrane/conversations-participation';
+import { chatAccess } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
+import {
+  ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations-participation/refusals';
 import type { ChatOptions } from '../options.ts';
 import { chatHistory } from '@opencrane/conversations-writes';
 import {
   reviewChildRequest,
   requestChild,
   createRequestedChild,
-  addChildFirstInput,
+} from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import {
   ChildRequestRefused,
   ChildRequestClosed,
   ChildRequestChanged,
   ChildRequestFailed,
-  retryChildRequest,
-} from '@opencrane/conversations-children-requests';
+} from '@opencrane/conversations-children-requests/refusals';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
 import { childStartFailure } from '@opencrane/conversations-children-requests/failure';
 import type { ChildRequestInput } from '@opencrane/conversations-children-requests/types';
 

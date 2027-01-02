@@ -9,10 +9,10 @@ import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
 import * as projections from '@opencrane/projections-database/postgres';
-import * as gateway from '@opencrane/models-gateway-runtime';
-import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
-import * as broker from '../../../libs/models/main/src/credential-broker.ts';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import * as gateway from '@opencrane/models-gateway-runtime/gateway-process';
+import * as tools from '../../../libs/tools/mcp/sender/src/mcp-dispatch.ts';
+import * as broker from '../../../libs/tools/credentials/broker/src/credential-broker.ts';
+import { foldRoutine } from '@opencrane/events-routines-state';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { natsFixture, event } from '@opencrane/nats-broker-fixture';

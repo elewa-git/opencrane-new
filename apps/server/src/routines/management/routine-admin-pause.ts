@@ -2,16 +2,16 @@
 import type { z } from 'zod';
 
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
-import { RoutineEventType, routineControlSchema } from '@opencrane/events/routines';
+import { RoutineEventType, routineControlSchema } from '@opencrane/events-routines-records';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import { AppendStatus } from '@opencrane/event-store-receipts';

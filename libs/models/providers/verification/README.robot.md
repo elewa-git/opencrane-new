@@ -11,6 +11,8 @@
 | `@opencrane/models-providers-verification/routes.types` | [src/provider-routes.types.ts](src/provider-routes.types.ts) |
 | `@opencrane/models-providers-verification` | [src/provider-verification.ts](src/provider-verification.ts) |
 | `@opencrane/models-providers-verification/types` | [src/provider-verification.types.ts](src/provider-verification.types.ts) |
+| `@opencrane/models-providers-verification/provider-check-request` | [src/provider-check-request.procedure.ts](src/provider-check-request.procedure.ts) |
+| `@opencrane/models-providers-verification/provider-check-admission` | [src/provider-check-admission.procedure.ts](src/provider-check-admission.procedure.ts) |
 
 ## Contract
 

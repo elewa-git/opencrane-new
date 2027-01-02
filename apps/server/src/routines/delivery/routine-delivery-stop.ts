@@ -1,11 +1,11 @@
 /** @file Record a stop when a routine delivery may have reached the Computer. */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { routineActivationSchema, routineStopSchema } from '@opencrane/events/routines';
-import type { RoutineState } from '@opencrane/events/routine-fold';
+import { routineActivationSchema, routineStopSchema } from '@opencrane/events-routines-records';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import { readRootStopEvidence } from '@opencrane/budgets-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
 

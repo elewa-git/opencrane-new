@@ -20,7 +20,7 @@ the saved withdrawal to the original turn.
 [Server](../../../apps/server/src/memory/turns/README.md) asks this part of
 [Memory](../README.md) whether an assistant can still use the facts it
 received. [Conversations](../../conversations/main/README.md) supplies
-the original turn. [Models](../../models/main/README.md) checks the grants
+the original turn. [Models](../../models/README.md) checks the grants
 used to deliver those facts. Server owns the polling interval and the
 connection to the Computer.
 

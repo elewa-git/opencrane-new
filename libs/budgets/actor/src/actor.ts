@@ -25,24 +25,35 @@ import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { checkedManagedReservation } from '@opencrane/budgets-reservations';
-import { budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
+import { budgetStopId, exceededReasons } from '@opencrane/budgets-replay/active-stops';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { settledUnits } from '@opencrane/budgets-replay/totals';
 import type { ReportedUsage, BudgetState, ModelCall, ModelUsage }
   from '@opencrane/budgets-replay/types';
 import { models } from '@opencrane/models-pricing';
 
-import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
-  wasAdmitted, checkDispatchBinding,
-  checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
-  stopRootAtCeiling } from '@opencrane/budgets-root';
-import { readRootStopEvidence, saveRootStop, type RootStopReason } from '@opencrane/budgets-stop-evidence';
+import {
+  hasCallEvidence, requireOrganisationTurn, retryReservation, wasAdmitted, checkDispatchBinding,
+  checkRootDispatch, checkRootGrant, checkRootReservation,
+} from '@opencrane/budgets-root';
+import type { CallRetry } from '@opencrane/budgets-root/models/call-retry';
+import { setRootAllowance, stopRootAtCeiling } from '@opencrane/budgets-root/allowance';
+import { readRootStopEvidence, saveRootStop } from '@opencrane/budgets-stop-evidence';
+import type { RootStopReason } from '@opencrane/budgets-stop-evidence/models/root-stop';
 import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from '@opencrane/budgets-root/refusal';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;
 
+/**
+ * Make every spending decision for one silo in turn, so two calls cannot both use the last of a
+ * budget. Only the process that holds the leadership lease may start it.
+ */
 export class BudgetActor {
+  /**
+   * Give the limits, calls and stops known from confirmed events. Change them only by saving
+   * another event.
+   */
   readonly state = emptyBudget();
   private readonly writer: BudgetWriter;
   private commandDeadline = Infinity;
@@ -50,8 +61,11 @@ export class BudgetActor {
   private queue = Promise.resolve();
   private reservationsStopped = false;
   private readonly timedOut = new Set<string>();
+  /** Let callers check that they use the same event store before they ask for an allowance. */
   readonly store: EventStore;
+  /** Name the installation whose spending this actor controls. */
   readonly silo: string;
+  /** Supply the time used for budget events and period limits. Tests can replace it. */
   readonly now: () => Date;
   /** Bind one writer to its silo, event store and clock. */
   constructor(store: EventStore, silo: string, now = /** Date each budget event at the time of use. */

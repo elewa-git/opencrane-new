@@ -90,7 +90,7 @@ sequenceDiagram
 ```
 
 [Approver](apps/approver/src/permissions/websites.ts) also checks the current
-role in OpenFGA. [Admin API](libs/computers/destinations/src/index.ts) refuses
+role in OpenFGA. [Admin API](libs/computers/destinations/src/allowed-websites.ts) refuses
 a late answer, a different request or a changed position. Removing and restoring
 the same role changes the position, so the administrator must try again.
 An exact replay on another Admin API listener returns the saved result only
@@ -571,7 +571,7 @@ the original clock, two event reads and a conditional append. The launcher keeps
 the budget writer, database queries and stream administration out of
 [personal dispatch startup](apps/agent-gateway/README.robot.md#personal-dispatch-startup).
 
-The [credential broker](libs/models/main/src/credential-broker.ts)
+The [credential broker](libs/tools/credentials/broker/src/credential-broker.ts)
 checks release and passes the remaining access time to the
 [MCP adapter](libs/tools/remote/src/exchange.ts). For both bearer keys and OAuth
 tokens, the [HTTPS sender](libs/isolation/network/https/src/remote-https.ts) waits
@@ -622,7 +622,7 @@ permission. If a revocation is newer than the policy it has read, it must catch
 up and recheck. If it cannot establish freshness, it refuses the request. The
 event log remains authoritative. The split requires no additional database.
 
-The [Gateway that issued the permit](libs/models/main/src/mcp-dispatch.ts) holds it
+The [Gateway that issued the permit](libs/tools/mcp/sender/src/mcp-dispatch.ts) holds it
 in memory. The [receiver](libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts) asks
 the issuer to spend it before reading the upload. When two receivers share a
 live issuer, only the first can get the permit. A broken upload still consumes
@@ -713,12 +713,13 @@ flowchart LR
   handler -.-> contracts["models/decisions/contracts"]
   contracts -.-> permit["tools/mcp/dispatch<br/>permit operations"]
   gateway["apps/agent-gateway"] -.-> contracts
-  gateway --> sender["models/main<br/>MCP sender"]
+  gateway --> sender["tools/mcp/sender<br/>sends permitted calls"]
   sender --> records["tools/mcp/dispatch<br/>request checks and records"]
   sender -.-> permit
-  sender --> personal["Private personal dispatch"]
-  personal --> broker["Private credential broker"]
-  broker --> release["Credential release checks"]
+  sender --> broker["tools/credentials/broker<br/>one delivery"]
+  broker --> release["tools/credentials/release<br/>evidence and receipt"]
+  release --> routine["tools/credentials/routine-release<br/>company account and tool"]
+  routine --> approval["routines/company-approval<br/>saved run and owner's decision"]
 ```
 
 The [contract test](tests/integration/models/mcp/test/permit-contract.test.ts) checks
@@ -727,14 +728,26 @@ that the permit methods used by Approver still match Gateway. The
 every package. The [service checks](scripts/ci/service-access.mjs) restrict who can
 create a sender.
 
-Three libraries still exceed the five-file review threshold. Count tests alongside
-production files when reviewing them.
+The broker exports a prepared call and never the credential. The
+[dependency rules](.dependency-cruiser.cjs) list who may import each step, and they refuse any
+path from Approver, Web Server, Admin API or Budget Writer source to the sender, the broker
+or the functions that send local and remote MCP requests.
 
-| Package | Contents | What keeps the files together |
-| --- | --- | --- |
-| [Models main](libs/models/main/README.md) | Six source files and two tests | Only `./mcp-dispatch` is public. Moving just the sender would require exposing private credential operations. Review the sender and the broker together before moving them to Tools. |
-| [Events main](libs/events/main/README.md) | Five registry files and seven Routines files | The registry still recognises saved routine events. Preserve replay when separating the parked feature. |
-| [Projections main](libs/projections/main/README.md) | Three database and runner files and five Routines files | Rebuilding projections still has to account for saved routines. Scheduling stays off. |
+Saved routines remain readable while scheduling is switched off. The event registry needs the
+record definitions, and rebuilding a routine needs the registry's parser, so they stay apart.
+
+```mermaid
+flowchart LR
+  tables["projections/routines<br/>tables and rebuild"] --> state["events/routines/state<br/>rebuilt routine"]
+  tables --> runner["projections/main<br/>database and runner"]
+  state --> registry["events/main<br/>registry and parser"]
+  registry --> records["events/routines/records<br/>names and checks"]
+  schedule["events/routines/schedule<br/>calendar dates"] --> records
+```
+
+A library has no file limit. A new package needs its own purpose and callers, while a large file
+can be split inside its package. Data shapes go in `src/models`, away from the rules that change
+them and the code that saves them.
 
 ## Backend migration
 
@@ -982,22 +995,20 @@ libs/models/spending/
     spending-calls-page.ts
     spending-effects-page.ts
     spending-page.ts
-libs/models/main/src/
-  call-retry.ts
-  selection/
-    routing.ts
-    providers/
-  admission/
-    private-callers.ts
-    providers/
-    chatgpt/
-  budgets/
-    actor.ts
-    budget-config.ts
-    settlement/
-      effect-access.ts
-      effect-access.types.ts
-      reconciliation.ts
+libs/tools/mcp/sender/src/
+  mcp-dispatch.ts
+libs/tools/credentials/broker/src/
+  personal-mcp-dispatch.ts
+  credential-broker.ts
+  credential-broker.types.ts
+libs/tools/credentials/release/src/
+  credential-release.ts
+  credential-release.types.ts
+  account.ts
+  decision.ts
+  refusal.ts
+libs/tools/credentials/routine-release/src/
+  routine-company-release.ts
 ```
 
 | Starting point in `libs/models/src` | Proposed owner |

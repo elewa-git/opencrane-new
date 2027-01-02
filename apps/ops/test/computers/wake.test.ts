@@ -10,7 +10,8 @@ import { until } from '@opencrane/authz-fixture';
 import { SandboxClient } from '../../src/worker/sandbox.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { history, resumeComputer, watchComputers } from '@opencrane/computers-lifecycle';
+import { history, resumeComputer } from '@opencrane/computers-lifecycle';
+import { watchComputers } from '@opencrane/computers-lifecycle/watch';
 
 const privateKeyEncoding = 'pkcs8';
 const publicKeyEncoding = 'spki';

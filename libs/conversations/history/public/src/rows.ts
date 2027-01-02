@@ -1,6 +1,14 @@
+/**
+ * @file Prepare one page of messages that a member may see.
+ *
+ * The server's history route must check access again after loading the page and before sending it.
+ */
 import { z } from 'zod';
-import { readConversation, readConversationWindow } from '@opencrane/projections-conversations-feed';
-import { legacyParticipation, participation } from '@opencrane/conversations-participation';
+import {
+  readConversation, readConversationWindow,
+} from '@opencrane/projections-conversations-feed/reading';
+import { legacyParticipation } from '@opencrane/conversations-participation/legacy';
+import { participation } from '@opencrane/conversations-participation';
 import { chatDisplayData } from './display.ts';
 import { requirePublicHistory } from './public-history.ts';
 import type { HistoryOptions } from './rows.types.ts';
@@ -20,6 +28,10 @@ function validHistoryPaging(value: {
   if (value.before !== undefined) return value.since === undefined;
   return value.limit === undefined;
 }
+/**
+ * Check the paging choices in a history request. A page starts from the newest messages, before a
+ * position or after one, never a mixture.
+ */
 export const historyQuery = z.object({
   since: z.coerce.number().int().nonnegative().optional(),
   tail: z.coerce.number().int().min(1).max(100).optional(),

@@ -1,3 +1,8 @@
+/**
+ * @file Create the spending tables used by both the live budget records and a rebuild.
+ *
+ * Callers pass a fixed table name, because the name becomes part of the SQL.
+ */
 import type { Query } from '@opencrane/projections/db';
 
 /** Index the original reservation time for each spending filter. */

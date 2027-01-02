@@ -1,31 +1,20 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
-
-import { z } from 'zod';
-
 import { digestSchema } from '@opencrane/events-fields';
-import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { effectResolvedDataSchema } from '@opencrane/events-effects';
 import { DelegationEventType } from '@opencrane/events-computers/delegation';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { MemberRole, memberRoleSchema, teamCreated } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
-import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
-
+import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
+import type {
+  AuditRow, AuditFilter, AuditDetailFilter,
+} from '@opencrane/protocol-record-history/types';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
-import { publicationAuditData, publicationMetadata } from '@opencrane/projections-audit-links/publication';
-import { createDelegationAuditIndexes, delegationMetadata, delegationPublicId,
-  modernDelegationData, saveDelegationStart } from '@opencrane/projections-audit-links/delegation';
-import { auditIdentifier as identifier, auditLinks, isDispatchEvent,
-  dispatchStatus, safeAuditId as safeId, commandRef, verifiedActorId, visibleEventId }
-  from '@opencrane/projections-audit-links';
-import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
-  maintenanceStatus } from '@opencrane/projections-audit-outcomes/maintenance';
-import { maintenanceOutcome, observedOutcome, reportedSettlement } from '@opencrane/projections-audit-outcomes';
-import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
-  routineReference } from '@opencrane/projections-audit-links/routines';
+import type { Projection } from '@opencrane/projections/models/projection';
+import {
+  createDelegationAuditIndexes, delegationMetadata, modernDelegationData, saveDelegationStart,
+} from '@opencrane/projections-audit-links/delegation';
+import { auditLinks, verifiedActorId } from '@opencrane/projections-audit-links';
+import { maintenanceAnchor } from '@opencrane/projections-audit-outcomes/maintenance';
+import { routineIsAnchor } from '@opencrane/projections-audit-links/routines';
+
 import {
   checkedAuditLimit,
   evidenceCondition,
@@ -34,223 +23,9 @@ import {
   isDestinationRule,
   prefixCondition,
 } from './audit-filters.ts';
-
-/** Check each event family and omit private command previews before indexing. */
-function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
-  const dataSchema = z.record(z.string(), z.unknown());
-  if (event.type === 'agent.command_ran') {
-    const data = dataSchema.parse(event.data);
-    const { view: _view, ...safeData } = data;
-    return safeData;
-  }
-  if (event.type === 'memory.maintenance_recorded') {
-    return maintenanceAuditData(event);
-  }
-  if (event.type.startsWith('routine.')) {
-    return routineAuditData(event);
-  }
-  if (event.type.startsWith('delegation.')) {
-    // Earlier delegation formats have no verified link to a child turn.
-    return;
-  }
-  if (event.type === 'conversation.child_result_published') {
-    return publicationAuditData(event);
-  }
-  if (event.type === 'effect.resolved') {
-    return resolutionData(event);
-  }
-  if (isDispatchEvent(event.type)) {
-    const definition = getEventDefinition(event.type)!;
-    const dispatchSchema = definition.dataSchema;
-    const parseResult = dispatchSchema.safeParse(event.data);
-    if (!parseResult.success) {
-      // Keep rejected arguments, replies and credentials out of projection errors.
-      throw new Error('Invalid dispatch audit event');
-    }
-    return dataSchema.parse(parseResult.data);
-  }
-  return dataSchema.parse(event.data);
-}
-
-/** Reject a resolution if its actor or reservation does not match the recorded effect. */
-function resolutionData(event: EventEnvelope): Record<string, unknown> {
-  const parsed = effectResolvedDataSchema.safeParse(event.data);
-  if (!parsed.success) {
-    // Keep private evidence and rejected fields out of projection errors.
-    throw new Error('Invalid resolution audit event');
-  }
-  const data = parsed.data;
-  if (event.source !== 'opencrane-server' || event.subject !== `effect-${data.permitId}` ||
-      data.reservationId !== data.permitId || event.principal?.kind !== 'human' ||
-      event.principal.id !== data.resolvedBy || !recordIdSchema.safeParse(data.resolvedBy).success ||
-      !recordIdSchema.safeParse(data.permitId).success) {
-    throw new Error('Invalid resolution audit event');
-  }
-  return data;
-}
-
-/** Keep only non-negative whole cents that JavaScript can represent exactly. */
-const amount = (value: unknown) => z.number().int().nonnegative().safe().safeParse(value).data;
-interface Entry extends Record<string, unknown> {
-  event_id: string; position: string | number; request_id: string | null; permit_id: string | null; approval_id: string | null;
-  conversation_id: string | null; turn_id: string | null; requester_id: string | null; metadata: unknown;
-}
-const verifiedActorFields: Record<string, string> = {
-  'effect.resolved': 'resolvedBy',
-  'budget.ceiling_set': 'setBy',
-  [ToolReviewEventType.ModeSet]: 'setBy',
-  'member.invited': 'invitedBy',
-  'member.role_changed': 'changedBy',
-  'member.removed': 'removedBy',
-  [teamCreated]: 'createdBy',
-  'ownership.transferred': 'transferredBy',
-  'ownership.stepped_down': 'memberId',
-  'takeover.requested': 'requestedBy',
-  'takeover.refused': 'actorId',
-  'conversation.child_result_published': 'publishedBy',
-  'routine.run_stop_requested': 'actorId',
-};
-
-/** Identify a person only when the recorded principal matches the verified field. */
-function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['actor'] {
-  const principal = event.principal;
-  if (!principal) return { kind: 'unverified' };
-  const principalId = safeId(principal.id);
-  if (principal.kind === 'system') return { kind: 'system', ...(principalId ? { id: principalId } : {}) };
-  if (principal.kind === 'agent') return { kind: 'agent', ...(principalId ? { id: principalId } : {}) };
-  const fieldName = verifiedActorFields[event.type];
-  const verifiedField = fieldName ? data[fieldName] : undefined;
-  if (principalId && verifiedField === principalId) return { kind: 'person', id: principalId };
-  return { kind: 'unverified' };
-}
-
-/** Choose a safe reference when a history entry needs to conceal its internal event id. */
-function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
-  anchor: boolean): string | null {
-  if (event.type === DelegationEventType.Completed)
-    return delegationPublicId(event.id);
-  if (event.type === 'memory.maintenance_recorded' && anchor) {
-    return String(data['publicReference']);
-  }
-  if (routineIsAnchor(event.type) && anchor) return routineReference(event.id);
-  return null;
-}
-/** Include the invitation operation without copying the address or submitted details. */
-function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>) {
-  if (!['member.invited', 'member.command_refused'].includes(event.type)) {
-    return {};
-  }
-  const operation = z.enum(['invite', 'join']).safeParse(data['operation']).data;
-  const role = memberRoleSchema.safeParse(data['role']).data;
-  return {
-    memberId: safeId(data['memberId']), invitationId: safeId(data['invitationId']),
-    operation, role,
-  };
-}
-/** Select the member and role changes an administrator may see in history. */
-function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>): Partial<AuditRecord> {
-  const memberId = safeId(data['memberId']);
-  switch (event.type) {
-    case 'member.joined':
-      return { operation: 'join', memberId, role: memberRoleSchema.safeParse(data['role']).data,
-        invitationId: safeId(data['invitationId']) };
-    case 'member.removed':
-      return { operation: 'remove', memberId };
-    case 'member.role_changed':
-      return { operation: 'role_change', memberId,
-        previousRole: memberRoleSchema.safeParse(data['previousRole']).data,
-        newRole: memberRoleSchema.safeParse(data['newRole']).data };
-    case 'ownership.transferred': {
-      if (data['awaitingConfirmation'] === true) {
-        return { operation: 'transfer_intent', memberId };
-      }
-      return { operation: 'appointment', memberId, newRole: MemberRole.Owner };
-    }
-    case 'member.ownership_confirmed':
-      return { operation: 'ownership_confirmation', memberId, newRole: MemberRole.Owner,
-        appointmentId: safeId(data['appointmentId']) };
-    case 'ownership.stepped_down':
-      return {
-        operation: 'step_down',
-        memberId,
-        previousRole: MemberRole.Owner,
-        newRole: MemberRole.Admin,
-      };
-    default:
-      return {};
-  }
-}
-
-/** Distinguish a policy decision from an observation by the gateway or Computer. */
-function auditSource(event: EventEnvelope): AuditRecord['source'] {
-  if (event.type === 'decision.recorded') return 'decision';
-  if (event.type === 'effect.resolved') {
-    return 'authoritative';
-  }
-  if (event.type === 'tool.dispatch_recorded') {
-    return 'gateway';
-  }
-  if (isDestinationRule(event)) return 'authoritative';
-  if (/^(effect|gateway|egress)\./u.test(event.type)) return 'gateway';
-  if (event.type.startsWith('agent.')) return 'computer';
-  return 'authoritative';
-}
-
-/** Report the affected turn count without listing the turns in the history. */
-function takeoverMetadata(event: EventEnvelope, data: Record<string, unknown>) {
-  if (!event.type.startsWith('takeover.')) return {};
-  const turns = z.array(identifier).safeParse(data['affectedTurnIds']).data;
-  const generation = z.int().positive().safeParse(data['generation']).data;
-  return { computerId: safeId(data['computerId']), generation,
-    takeoverId: safeId(data['takeoverId']), leaseId: safeId(data['leaseId']),
-    requesterEventId: safeId(data['requesterEventId']), affectedTurnCount: turns?.length };
-}
-
-/** Choose the visible status using the recorded outcome and any dispatch evidence. */
-function eventStatus(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['status'] {
-  let status: AuditRecord['status'] | undefined = z.enum([
-    'allow', 'ask', 'deny', 'success', 'error', 'unknown', 'not_dispatched',
-  ]).safeParse(data['outcome']).data;
-  if (isDispatchEvent(event.type)) status = dispatchStatus(data['outcome']);
-  if (event.type === 'memory.maintenance_recorded') status = maintenanceStatus(data);
-  if (event.type === 'routine.occurrence_skipped' ||
-      event.type === 'routine.occurrences_missed') return 'not_dispatched';
-  if (event.type === 'routine.run_finished' && data['outcome'] === 'failed') return 'error';
-  if (event.type === 'routine.run_finished' && data['outcome'] === 'succeeded' &&
-      data['resultReference'] !== undefined && Number.isSafeInteger(data['settledCents'])) {
-    return 'success';
-  }
-  if (event.type.startsWith('routine.')) status = 'unknown';
-  if (event.type === 'effect.uncertain') return 'unknown';
-  return status ?? 'recorded';
-}
-
-/** Select the fields an administrator may see, leaving private contents out of the row. */
-function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord {
-  let reason: AuditRecord['reason'];
-  if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
-    reason = Object.entries(auditReasons).find(([code]) => code === d['reason'])?.[1] ??
-      'Recorded reason withheld';
-  }
-  const cents = amount(d['amountCents'] ?? d['settledCents']);
-  const digest = commandRef(event);
-  let savedOutcome: AuditRecord['savedOutcome'];
-  if (event.type === 'effect.resolved') {
-    savedOutcome = z.enum(['settled', 'released']).parse(d['outcome']);
-  }
-  return { ...invitationMetadata(event, d), ...takeoverMetadata(event, d),
-    ...membershipMetadata(event, d), ...publicationMetadata(event, d),
-    ...(event.type === 'memory.maintenance_recorded' ? maintenanceMetadata(d) : {}),
-    ...(event.type.startsWith('routine.') ? routineMetadata(event, d) : {}),
-    // Keep a saved money choice separate from observations and budget settlement.
-    savedOutcome,
-    eventId: visibleEventId(event, d),
-    type: event.type, position, recordedAt: event.time,
-    actor: actor(event, d), ...(digest ? { commandRef: digest } : {}),
-    source: auditSource(event),
-    status: eventStatus(event, d),
-    ...(reason ? { reason } : {}), ...(cents !== undefined ? { amountCents: cents } : {}) };
-}
+import { auditData, publicAuditId, metadata } from './audit-record.logic.ts';
+import type { Entry } from './models/audit-entry.model.ts';
+import { explain } from './audit-summary.logic.ts';
 
 /** Rebuild searchable history and its supporting records by replaying saved events. */
 export const auditTrail: Projection = {
@@ -516,38 +291,4 @@ export async function readAuditDetail(db: Query, silo: string, auditId: string,
   const nextBefore = page.length > filter.limit ? Number(page[filter.limit - 1]!.position) : undefined;
   return auditDetailSchema.parse({ id: anchor['public_id'] ?? anchor.event_id, records,
     ...(nextBefore ? { nextBefore } : {}) });
-}
-
-/**
- * Build the history summary from all available signals so paginating the supporting records
- * cannot change the reported outcome.
- */
-function explain(anchor: Entry, entries: Entry[], signals: Entry[],
-  hasMoreEvidence: boolean): AuditRow {
-  const records = [anchor, ...entries].map(entry => auditResponseSchema.shape.rows.element
-    .shape.records.element.parse(entry.metadata)).sort((left, right) => left.position - right.position);
-  const summaryEntries = new Map<string, Entry>();
-  for (const entry of [anchor, ...signals]) summaryEntries.set(entry.event_id, entry);
-  const summaryRecords = [...summaryEntries.values()].map(entry => auditResponseSchema.shape.rows
-    .element.shape.records.element.parse(entry.metadata))
-    .sort((left, right) => left.position - right.position);
-  const decision = z.enum(['allow', 'ask', 'deny']).safeParse(anchor['decision']).data ?? 'not_recorded';
-  const effect = summaryRecords.findLast(r => r.type === 'effect.observed' || r.type === 'egress.observed');
-  const settlement = summaryRecords.findLast(r => r.type === 'budget.settled');
-  const reservation = summaryRecords.find(r => r.type === 'budget.reserved');
-  const outcome = observedOutcome(decision, summaryRecords, effect, settlement);
-  let safeOutcome = anchor['event_type'] === 'memory.maintenance_recorded'
-    ? maintenanceOutcome(records[0]!) : outcome;
-  if (routineIsAnchor(String(anchor['event_type']))) {
-    const state = routineOutcome(summaryRecords);
-    safeOutcome = state.outcome;
-    records[0] = { ...records[0]!, routineState: state.state };
-  }
-  return auditResponseSchema.shape.rows.element.parse({
-    id: anchor['public_id'] ?? anchor.event_id, decision, outcome: safeOutcome, records,
-    ...(hasMoreEvidence ? { hasMoreEvidence } : {}),
-    requestId: anchor.request_id ?? undefined, permitId: anchor.permit_id ?? undefined,
-    conversationId: anchor.conversation_id ?? undefined, turnId: anchor.turn_id ?? undefined,
-    requesterId: anchor.requester_id ?? undefined, contextDigest: anchor['context_digest'] ?? undefined,
-    reservedCents: reservation ? 0 : undefined, settledCents: reportedSettlement(settlement) });
 }

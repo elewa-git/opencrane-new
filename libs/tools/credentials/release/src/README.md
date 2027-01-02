@@ -12,20 +12,20 @@ decision and chosen account still belong to that request before a credential is 
 ## What it is responsible for
 
 Reject a different caller, tool, release, selection or saved profile.
-Leave permission checks and the final write to the caller.
+Record the receipt after the caller's live access check passes.
 
 ## Main files
 
+- [credential-release.ts](credential-release.ts) reads the saved evidence and records the receipt.
+- [credential-release.types.ts](credential-release.types.ts) describes the live checks the caller supplies.
 - [decision.ts](decision.ts) checks the time limit, tool decision and company approval.
 - [account.ts](account.ts) checks the selection, connection and account details.
 - [refusal.ts](refusal.ts) stops the request without exposing private account data.
 
 ## How it connects
 
-The model service supplies the saved events, then handles permission checks and the final
-record itself.
-
-[Models](../../../../models/main/src/credential-release.ts) supplies the events.
+The [credential broker](../../broker/README.md) supplies the live access check and delivers the
+credential.
 [History](../../history/README.md) rebuilds the member’s choice.
 [Registration](../../registration/README.md) identifies the reviewed server.
 

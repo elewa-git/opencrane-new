@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 
 import { TimeoutError } from '@nats-io/transport-node';
 import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
-import { EventReadTimeoutError } from '@opencrane/projections/runner';
+import { EventReadTimeoutError } from '@opencrane/projections/event-range';
 
 function recognisesInterruptedReads()
 {

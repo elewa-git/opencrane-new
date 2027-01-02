@@ -1,7 +1,8 @@
 /** @file Match the saved desktop session to the Computer, requester and lease in a command. */
-import {
-  ComputerControlPhase, computerSummary, type ComputerControl, type ComputerSummary,
-} from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
+import type { ComputerControl } from '@opencrane/auth-computers/models/computer-control';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { computerReady } from '@opencrane/events-computers/lifecycle';

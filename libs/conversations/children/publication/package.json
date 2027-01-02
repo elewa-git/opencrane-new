@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/publications.ts",
     "./checks": "./src/publication.validators.ts",
-    "./origin": "./src/origin.ts"
+    "./origin": "./src/origin.ts",
+    "./refusal": "./src/publication-refusal.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -21,10 +22,12 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
     "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/people-groups": "0.1.0",

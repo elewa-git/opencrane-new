@@ -1,11 +1,7 @@
 /** @file Recover conditional writes for one silo before accepting another spending change. */
-import {
-  sameCommand,
-  type AppendCommand,
-  type AppendOutcome,
-  type AppendResult,
-  type StoredEvent,
-} from '@opencrane/event-store/contract';
+import { sameCommand, type StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendOutcome, AppendResult } from '@opencrane/event-store/models/append-result';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { type Clock, systemClock } from '@opencrane/event-store-nats-connection/clock';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

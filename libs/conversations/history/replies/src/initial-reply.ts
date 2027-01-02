@@ -1,3 +1,9 @@
+/**
+ * @file Prepare the first private input and signed pass sent to a computer.
+ *
+ * The bridge uses this for turns that begin with personal memory. An oversized reply is refused
+ * before anything is sent.
+ */
 import { LoadedMemoryRefused } from '@opencrane/isolation-workloads-readiness/refusal';
 import type { AdmittedTurnInput, InitialReplyTurn } from './initial-reply.types.ts';
 

@@ -1,3 +1,9 @@
+/**
+ * @file Let a computer start the turn that opens a side conversation.
+ *
+ * The request names only the conversation, turn and thread. The assistant and generation come from
+ * the computer's signed pass, so it cannot start work for another assistant.
+ */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerTokenAudience, tokenVerifier } from '@opencrane/auth-tokens';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

@@ -1,3 +1,8 @@
+/**
+ * @file Show an administrator who has been granted a tool server.
+ * Each grant is checked against its original event, so a stale table cannot show a grant as
+ * current.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
@@ -9,6 +14,7 @@ import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 
 const id = recordIdSchema;
+/** Accept only a valid tool server id from the web address. */
 const parameters = z.strictObject({ serverId: id });
 const registration = z.object({ serverId: id });
 const sources = { member: 'direct', team: 'group', assistant: 'assistant' } as const;

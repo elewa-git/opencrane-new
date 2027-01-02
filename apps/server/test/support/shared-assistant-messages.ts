@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 
 // Keep all returned fields so a privacy check can detect an unexpected disclosure.

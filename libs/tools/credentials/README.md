@@ -30,7 +30,10 @@ Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 [Personal tool history](history/README.md) rebuilds the saved profile and the member’s choice.
 [Personal profiles](profiles/README.md) check the account identity and save profile changes.
 [Account selection](selection/README.md) checks the chosen profile against its saved review.
-[Release checks](release/README.md) match the approved call to that choice before use.
+[Release checks](release/README.md) match the approved call to that choice and record the release.
+[Personal credential delivery](broker/README.md) sends the credential once for that call.
+[Company release](routine-release/README.md) checks the selected account and tool against the
+[run and approval](../../routines/company-approval/README.md) that Routines verified.
 [Assistant consent](consent/README.md) checks which assistants can use the selected account.
 [OAuth checks](oauth/README.md) validate settings and replay a recorded renewal.
 [Private verification](verification/README.md) protects the candidate during the account check.
@@ -81,3 +84,5 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/agent-gateway/test/credentials
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/selection/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/installation/startup-mcp.test.ts
 ```
+
+The [technical guide](README.robot.md) covers account selection, custody, commands and cleanup.

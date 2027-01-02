@@ -1,3 +1,4 @@
+/** @file Describe the history screen's states, filters and links to the page around it. */
 import type { Signal } from '@angular/core';
 
 /** Track list and detail reads independently throughout this visit. */

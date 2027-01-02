@@ -37,6 +37,7 @@ response changes, then follow the caller to the library that decides which value
 - [models](models/README.md) selects an AI service and checks when a call may run.
 - [budgets](budgets/README.md) rebuilds spending limits and holds from the silo's saved events.
 - [people](people/README.md) matches accounts to members and checks membership changes.
+- [routines](routines/README.md) checks a saved run and its owner's approval for a company tool call.
 - [secrets](secrets/README.md) stores provider keys and credentials for connected accounts.
 - [tools](tools/README.md) discovers remote tools and prepares accounts and gateway settings.
 - [protocol](protocol/README.md) defines messages the browser and server exchange.

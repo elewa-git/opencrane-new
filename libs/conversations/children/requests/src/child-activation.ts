@@ -1,8 +1,17 @@
+/**
+ * @file Confirm that a side conversation is ready for its assistant to begin.
+ *
+ * The recovery worker saves the activation. Allowance and computer start checks read it again
+ * before any money is spent.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import { childStartState } from './child-failure.ts';
-import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,
-  save, stageId, verifySaved } from './child-requests.ts';
+import { checkedChildInput } from './child-first-input.procedure-step.ts';
+import { ChildRequestChanged, ChildRequestClosed } from './child-request-refusals.logic.ts';
+import { save } from './child-requests.ts';
+import { stageId } from './child-request-source.procedure-step.ts';
+import { verifySaved } from './saved-child-request.logic.ts';
 
 import type { ChildRequestInput, ChildRequestOptions as Options, ChildWrite }
   from './child-requests.types.ts';

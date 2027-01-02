@@ -16,7 +16,8 @@ import {
 } from '@opencrane/models-providers-registry';
 import { verifyProviderCapability } from './provider-permission.ts';
 import type { ProviderRouteOptions } from './provider-routes.types.ts';
-import { admitProviderVerification, runProviderVerification } from './provider-verification.ts';
+import { runProviderVerification } from './provider-verification.ts';
+import { admitProviderVerification } from './provider-check-admission.procedure.ts';
 
 const commandHeaderLimit = 8192;
 const textField = z.string();

@@ -75,8 +75,8 @@ use [signed cursors](spending/cursors/README.md) to keep the same filters on lat
 [Conversations](../conversations/admission/main/src/admission.ts) checks whether a turn can
 start using [Model decisions](decisions/README.md). [Approver](../../apps/approver/README.md) uses
 the [permission handler](decisions/handler/README.md) to check gateway requests.
-[Models](main/README.md) supplies credential release and the code Agent Gateway uses to send
-permitted tool requests. [Gateway](gateway/README.md) builds the provider and
+[MCP sending](../tools/mcp/sender/README.md) in Tools sends permitted tool requests for Agent
+Gateway. [Gateway](gateway/README.md) builds the provider and
 web relay routes. [Budgets](../budgets/README.md) covers spending limits and requests to stop
 spending. Model decisions use
 [saved conversation evidence](decisions/conversation/README.md) to check the payer and past
@@ -138,7 +138,7 @@ Run from the repository root. The [routing tests](routing/test/routing.test.ts)
 check model choices and rejection of unknown tasks without a provider account.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/models
+nice -n 10 npm run typecheck -w @opencrane/models-routing
 nice -n 10 npx vitest run libs/models/routing/test/routing.test.ts
 ```
 
@@ -154,6 +154,6 @@ const summaryModel = modelForTask('summary');
 ## Where to read more
 
 - [Why requests pass through AgentGateway](../../docs/adr/0002-gateway-agentgateway.md) explains the gateway choice.
-- [Model request contracts](main/README.robot.md) cover prices and recovery.
+- [Model request contracts](README.robot.md) cover prices and recovery.
 - The technical guides for [providers](providers/README.robot.md), [ChatGPT](chatgpt/README.robot.md) and [budgets](../budgets/README.robot.md) include complete examples.
 - [Conversations](../conversations/README.md) explains how a chat records a refused turn.

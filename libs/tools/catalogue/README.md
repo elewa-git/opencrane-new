@@ -62,7 +62,7 @@ Within [Tools and accounts](../README.md), the catalogue packages use
 asks for descriptions using the HTTPS client from [Isolation](../../isolation/network/https/src/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
-checks the catalogue and arranges delivery. [Models](../../models/main/README.md)
+checks the catalogue and arranges delivery. [Models](../../models/README.md)
 checks the publication against the choices saved by [Tool review](../review/README.md).
 A shared PostgreSQL lock
 keeps [preparation](../gateway/configuration/README.md) and
@@ -116,7 +116,6 @@ Related packages cover gateway updates, hosted images and tool runs.
 - [Hosted registration](../hosted/registration/README.md) registers a hosted image and matches
   the result to the same installation and scan. It verifies the image and checks its licence
   review and vulnerability report.
-- [Hosted capture](../hosted/capture/README.md) needs those image checks for one run.
 - The [startup credential check](../credentials/startup/README.md) shows the administrator why
   a hosted tool requires a different credential. The installer uses the same check.
 - [Hosted instance commands](../instances/main/README.robot.md) check the member, administrator

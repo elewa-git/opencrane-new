@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { budgetStopId } from '@opencrane/budgets-replay';
+import type { budgetStopId } from '@opencrane/budgets-replay/active-stops';
 import type { TurnStopReason } from '@opencrane/events-conversations-turns/fields';
 import type {
   agentTurnStopRequestedDataSchema,

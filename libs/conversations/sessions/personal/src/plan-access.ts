@@ -1,3 +1,8 @@
+/**
+ * @file Check model access again when a member chooses to pay with their own plan.
+ *
+ * The chat route calls this before it confirms the plan offered during setup.
+ */
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { chatModel, modelAccess } from './personal-chat.ts';
 import type { PersonalPlanAccess } from './personal-chat.types.ts';

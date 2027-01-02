@@ -10,7 +10,11 @@
     ".": "./src/invitations.ts",
     "./join": "./src/join.ts",
     "./access": "./src/invitation-access.ts",
-    "./refusals": "./src/refusals.ts"
+    "./refusals": "./src/refusals.ts",
+    "./account-membership": "./src/account-membership.logic.ts",
+    "./join-request": "./src/join-request.schema.ts",
+    "./models/join-result": "./src/models/join-result.model.ts",
+    "./saved-invitation": "./src/saved-invitation.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -20,8 +24,10 @@
     "@opencrane/authz-checks": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/people-access": "0.1.0",

@@ -13,5 +13,12 @@ into one decision.
   selected account
 - [connection-selection.types.ts](connection-selection.types.ts) — Define the evidence and
   results used by selection checks
+- [saved-tool-grants.logic.ts](saved-tool-grants.logic.ts) — Work out from saved events whether a member
+  was granted a server
+- [saved-selection.logic.ts](saved-selection.logic.ts) — Compare a requested choice with what was already
+  saved
+- [selection-status.logic.ts](selection-status.logic.ts) — Describe an account to the member and to a turn
+- [selection-refusals.logic.ts](selection-refusals.logic.ts) — Tell callers why a choice was not read or
+  saved
 
 [Verification](../README.robot.md#verification)

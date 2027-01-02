@@ -81,7 +81,7 @@ with evidence from the original call.
 
 ## How to run or test it
 
-Run from the repository root with the [test services](../../models/main/README.robot.md#run-and-test)
+Run from the repository root with the [test services](../../models/README.robot.md#run-and-test)
 available.
 
 ```sh

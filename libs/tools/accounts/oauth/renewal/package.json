@@ -9,7 +9,8 @@
     ".": "./src/oauth-refresh.ts",
     "./save": "./src/oauth-refresh-save.ts",
     "./worker": "./src/oauth-refresh-worker.ts",
-    "./testing": "./test/steps.ts"
+    "./testing": "./test/steps.ts",
+    "./request": "./src/refresh-request.schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

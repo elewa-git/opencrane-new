@@ -107,7 +107,8 @@ command before [Groups](../groups/README.md) checks the actor and the saved grou
    is still clearing permissions and computer access. During
    [cleanup](src/membership/departure/README.md), People checks the saved removal
    and identifies the grants to revoke. If a reply is lost, the next attempt
-   recognises the saved change.
+   recognises the saved change. The [removal checks](src/membership/removal-review.logic.ts)
+   match the actor, review and membership position before returning that receipt.
 
 ## How to run or test it
 

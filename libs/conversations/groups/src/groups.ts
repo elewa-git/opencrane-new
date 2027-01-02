@@ -21,7 +21,8 @@ import {
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
-import { activeChatMember, ChatRefused, isChatRefused } from '@opencrane/conversations-participation/access';
+import { activeChatMember } from '@opencrane/conversations-participation/active-member';
+import { ChatRefused, isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { ChatConflict } from '@opencrane/conversations-writes';
 
 /** Refuse a group that cannot be added in a single permission update. */

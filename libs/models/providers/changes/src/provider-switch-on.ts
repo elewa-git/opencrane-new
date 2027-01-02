@@ -1,184 +1,32 @@
+/**
+ * @file
+ * Turn on calls through the providers that an administrator set up.
+ *
+ * This moves the installation off its earlier shared key. It is refused while old work or an
+ * unknown charge is still open, because that spending could no longer be matched to its call.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
-import type { z } from 'zod';
 import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
 import { type ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 import type { Binding } from '@opencrane/authz/client';
-import {
-  budgetCallDispatchAdmittedDataSchema,
-  budgetReservedDataSchema,
-} from '@opencrane/events-budgets-records/reservations';
-import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
-import {
-  computerTurnStartedDataSchema,
-  computerTurnClosedDataSchema,
-} from '@opencrane/events-computers-turns';
-import {
-  providerBindingSchema,
-  providerDrainSchema,
-  providerRetiredSchema,
-} from '@opencrane/events-models-providers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
+import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections-models-providers';
-import { models } from '@opencrane/models-pricing';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from '@opencrane/models-providers-registry';
+import { budget, requireSettledSpending, takeMarker } from './switch-on-spending.logic.ts';
+import {
+  configuration,
+  requirePositions,
+  takeConfiguration,
+  validChoices,
+} from './switch-on-configuration.logic.ts';
+import type { Budget } from './models/switch-on.model.ts';
+import { hasLegacy, legacy } from './switch-on-legacy-turns.logic.ts';
 
-type Choice = z.infer<typeof providerBindingSchema> & { automatic: boolean };
-type Configuration = {
-  providers: Map<string, ProviderState>; creations: Map<string, StoredEvent>; ids: Set<string>;
-  choices: Map<string, Choice>; draining: boolean; drainSequence: number;
-};
-/** Keep separate initial settings for each provider summary. */
-function emptyConfiguration(): Configuration {
-  return { providers: new Map<string, ProviderState>(), creations: new Map<string, StoredEvent>(), ids: new Set(), choices: new Map<string, Choice>(),
-    draining: false, drainSequence: 0 };
-}
-/** Track the provider choices that switch-on would activate. */
-function addConfiguration(summary: Configuration, row: StoredEvent) {
-  const event = row.event;
-  const changeIdentity = JSON.stringify([event.subject, event.commandId]);
-  summary.ids.add(changeIdentity);
-  const providerId = event.subject.slice('provider-'.length);
-  const state = applyProvider(summary.providers.get(providerId), event, row.sequence);
-  summary.providers.set(providerId, state);
-  if (event.type === 'provider.created') {
-    summary.creations.set(providerId, row);
-  }
-  if (event.type === 'provider.managed_calls_drain_set') {
-    summary.draining = providerDrainSchema.parse(event.data).draining;
-    summary.drainSequence = row.sequence;
-  }
-  if (event.type === 'provider.model_binding_set') {
-    const data = providerBindingSchema.parse(event.data);
-    const identity = JSON.stringify([data.kind, data.dependantId]);
-    const choice = { ...data, automatic: event.commandId === 'system:seed-provider-default' };
-    summary.choices.set(identity, choice);
-  }
-  if (event.type === 'provider.retired') {
-    const retirement = providerRetiredSchema.parse(event.data);
-    for (const reviewed of retirement.choices) {
-      const identity = JSON.stringify([reviewed.kind, reviewed.dependantId]);
-      const binding = retirementBinding(retirement, reviewed, row.sequence);
-      summary.choices.set(identity, { ...binding, automatic: false });
-    }
-  }
-}
-const configuration: SummaryKind<Configuration> = {
-  name: 'provider-switch-configuration', keep: 4, empty: emptyConfiguration, add: addConfiguration,
-};
-type Legacy = Map<string, Map<string, boolean>>;
-/** Begin with no known work on the previous route. */
-function emptyLegacy(): Legacy {
-  return new Map<string, Map<string, boolean>>();
-}
-/** Track active work without reopening a turn that has already ended. */
-function addLegacy(summary: Legacy, row: StoredEvent) {
-  const event = row.event;
-  let turns = summary.get(event.subject);
-  if (!turns) {
-    turns = new Map<string, boolean>();
-    summary.set(event.subject, turns);
-  }
-  if (['computer.lost', 'computer.retired', 'computer.claimed'].includes(event.type)) {
-    for (const turnId of turns.keys()) {
-      turns.set(turnId, false);
-    }
-  }
-  if (event.type === 'computer.turn_closed') {
-    turns.set(computerTurnClosedDataSchema.parse(event.data).turnId, false);
-  }
-  if (event.type === 'computer.turn_started') {
-    const data = computerTurnStartedDataSchema.parse(event.data);
-    // Keep a close terminal even if an old start arrives after it.
-    if (data.task === 'chat_turn' && !data.providerId && !turns.has(data.turnId)) {
-      turns.set(data.turnId, true);
-    }
-  }
-}
-/** Detect unfinished turns that still rely on the previous route. */
-function hasLegacy(summary: Legacy) {
-  for (const turns of summary.values()) {
-    for (const active of turns.values()) {
-      if (active) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-const legacy: SummaryKind<Legacy> = {
-  name: 'provider-switch-legacy', keep: 4, empty: emptyLegacy, add: addLegacy,
-};
-// An unknown result leaves a possible charge against the reservation.
-const settlementOutcomes = budgetSettledDataSchema.shape.outcome.unwrap().enum;
-
-type Budget = {
-  marker?: StoredEvent; ids: Set<string>; reservations: Set<string>; dispatches: Set<string>;
-};
-/** Start the spending check without assuming any reservation is settled. */
-function emptyBudget(): Budget {
-  return { ids: new Set(), reservations: new Set(), dispatches: new Set() };
-}
-/** Track switch-on, outstanding reservations and dispatches through settlement. */
-function addBudget(summary: Budget, row: StoredEvent)
-{
-  if (row.event.commandId)
-    summary.ids.add(row.event.commandId);
-  if (row.event.type === 'provider.managed_calls_enabled')
-    summary.marker = row;
-  const parsed = parseEventByType(row.event);
-  if (!parsed.success)
-    throw new Error('Invalid spending event');
-  const event = parsed.event;
-  if (event.type === 'budget.reserved')
-  {
-    const hold = budgetReservedDataSchema.parse(event.data);
-    summary.reservations.add(hold.reservationId);
-  }
-  if (event.type === 'budget.call_dispatch_admitted')
-  {
-    const dispatch = budgetCallDispatchAdmittedDataSchema.parse(event.data);
-    // Keep free reachability admissions for access and single-use checks, not spending.
-    if (dispatch.reservationId === undefined &&
-        dispatch.modelCall.model === 'provider-reachability')
-      return;
-    summary.dispatches.add(dispatch.reservationId ?? dispatch.callId);
-  }
-  // Keep expired holds and unknown outcomes open even after their computer or turn ends.
-  if (event.type === 'budget.settled')
-  {
-    const { reservationId, outcome } = budgetSettledDataSchema.parse(event.data);
-    if (outcome === settlementOutcomes.unknown)
-    {
-      summary.reservations.add(reservationId);
-    }
-    else
-    {
-      summary.reservations.delete(reservationId);
-      summary.dispatches.delete(reservationId);
-    }
-  }
-}
-const budget: SummaryKind<Budget> = {
-  name: 'provider-switch-budget', keep: 4, empty: emptyBudget, add: addBudget,
-};
-/** Refuse switch-on while a charge could still arrive. */
-function requireSettledSpending(openSpending: boolean) {
-  if (openSpending) {
-    throw new ProviderRefused();
-  }
-}
-/** Select the saved switch-on marker for a status read. */
-function takeMarker(summary: Budget) {
-  return structuredClone(summary.marker);
-}
 /** Look up the recorded result of a switch-on request. */
 export async function providerSwitchOnChange(store: EventStore, silo: string,
   providerId: string, commandId: string, deadline: number) {
@@ -187,44 +35,6 @@ export async function providerSwitchOnChange(store: EventStore, silo: string,
     return marker;
   }
   return undefined;
-}
-/** Copy the configuration facts used to validate the active choices. */
-function takeConfiguration(summary: Configuration, sequence: number) {
-  return { ...structuredClone(summary), sequence };
-}
-/** Check that active bindings can still use their selected provider and model. */
-function validChoices(current: Configuration, silo: string, providerId: string) {
-  const fallback = current.choices.get(JSON.stringify(['silo_default', silo]));
-  if (!fallback || fallback.state !== 'active' || fallback.providerId !== providerId ||
-    fallback.automatic) {
-    return false;
-  }
-  for (const choice of current.choices.values()) {
-    if (choice.state === 'paused') {
-      continue;
-    }
-    const connection = current.providers.get(choice.providerId);
-    /** Match a model that the connection still supports. */
-    function supported(model: (typeof models)[number]) {
-      return model.id === choice.model && !model.retired;
-    }
-    if (!connection || connection.retired || connection.provider !== 'openai' ||
-      !connection.saved ||
-      !connection.secretRef || !connection.lastReachable ||
-      !connection.enabledModels.includes(choice.model) || !models.some(supported)) {
-      return false;
-    }
-  }
-  return true;
-}
-/** Require the reviewed provider and spending positions. */
-function requirePositions(current: Configuration & { sequence: number },
-  input: ProviderSwitchOnCommand, providerId: string) {
-  if (current.sequence !== input.expectedProviderSequence ||
-    current.drainSequence !== input.expectedDrainSequence ||
-    current.providers.get(providerId)?.revision !== input.expectedRevision) {
-    throw new ProviderConflict();
-  }
 }
 
 /** Check later events for changes that would make switch-on unsafe. */

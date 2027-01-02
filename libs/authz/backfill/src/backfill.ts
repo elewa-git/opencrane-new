@@ -1,3 +1,10 @@
+/**
+ * @file Decide whether an older event may still change permissions when it is applied late or
+ * again.
+ *
+ * Jobs can be delivered out of order. The permission handler asks these questions of the saved
+ * history first, so that an old event cannot undo a newer change.
+ */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationEventId } from '@opencrane/events-conversations/identity';
@@ -9,6 +16,7 @@ import {
 } from '@opencrane/events-people-ownership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
+/** Read one field from an event whose data has not been checked yet. */
 function value(event: EventEnvelope, name: string): unknown {
   if (typeof event.data !== 'object' || event.data === null) {
     return undefined;
@@ -16,6 +24,7 @@ function value(event: EventEnvelope, name: string): unknown {
   return Reflect.get(event.data, name);
 }
 
+/** Decide whether the later event replaces the permission set by the earlier one. */
 function sameTarget(previous: EventEnvelope, later: EventEnvelope): boolean {
   if (previous.type.startsWith('routine.')) {
     const changes = ['routine.created', 'routine.reassigned', 'routine.retired'];
@@ -39,6 +48,7 @@ function sameTarget(previous: EventEnvelope, later: EventEnvelope): boolean {
   return previous.type.startsWith('member.') || previous.type === 'silo.owner_bootstrapped';
 }
 
+/** Name the members whose later removal cancels this ownership event. */
 function relatedOwners(event: EventEnvelope): string[] {
   if (event.type === 'ownership.seeded') {
     return ownershipSeededSchema.parse(event.data).ownerIds;
@@ -52,6 +62,7 @@ function relatedOwners(event: EventEnvelope): string[] {
   return [];
 }
 
+/** Check whether the member's latest change is a removal that has already been applied. */
 async function appliedRemoval(store: Pick<EventStore, 'readStream'>, silo: string,
   memberId: string, applied: (eventId: string) => Promise<boolean>): Promise<boolean> {
   let latest: EventEnvelope | undefined;
@@ -67,11 +78,13 @@ async function appliedRemoval(store: Pick<EventStore, 'readStream'>, silo: strin
   return latest?.type === 'member.removed' && await applied(latest.id);
 }
 
+/** Recognise events that give a member a role. */
 function changesMemberRole(event: EventEnvelope): boolean {
   return ['member.joined', 'silo.owner_bootstrapped', 'member.role_changed',
     'member.ownership_confirmed'].includes(event.type);
 }
 
+/** Find the position of the event in the log, if it was saved. */
 async function savedSequence(store: Pick<EventStore, 'readStream'>,
   event: EventEnvelope): Promise<number | undefined> {
   for await (const row of store.readStream(event.subject)) {
@@ -114,6 +127,10 @@ export async function requireEarlierRoleChanges(store: Pick<EventStore, 'readStr
   }
 }
 
+/**
+ * Check whether a later ownership change for this member has already been applied. Transfers that
+ * await confirmation do not count.
+ */
 async function laterOwnershipApplied(store: Pick<EventStore, 'readStream'>,
   event: EventEnvelope, sequence: number,
   applied: (eventId: string) => Promise<boolean>): Promise<boolean> {
@@ -210,6 +227,7 @@ export async function supersededEvent(
   return false;
 }
 
+/** Find the newest applied join or removal of this participant after the given event. */
 async function laterParticipantChange(
   store: Pick<EventStore, 'readStream'>,
   event: EventEnvelope,
@@ -256,6 +274,7 @@ async function laterParticipantChange(
   return latest;
 }
 
+/** Check that a later removal has been applied, so a replay does not add the person back. */
 export async function removedParticipant(
   store: Pick<EventStore, 'readStream'>,
   event: EventEnvelope,

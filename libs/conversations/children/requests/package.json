@@ -10,7 +10,11 @@
     "./types": "./src/child-requests.types.ts",
     "./activation": "./src/child-activation.ts",
     "./failure": "./src/child-failure.ts",
-    "./root": "./src/child-root.ts"
+    "./root": "./src/child-root.ts",
+    "./refusals": "./src/child-request-refusals.logic.ts",
+    "./saved-request": "./src/saved-child-request.logic.ts",
+    "./first-input": "./src/child-first-input.procedure-step.ts",
+    "./retry": "./src/child-retry.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -35,6 +39,7 @@
     "@opencrane/events-conversations-session": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",
     "@opencrane/models-providers-turns": "0.1.0",
     "@opencrane/models-routing": "0.1.0",

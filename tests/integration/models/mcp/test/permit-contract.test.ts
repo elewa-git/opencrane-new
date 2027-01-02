@@ -2,7 +2,7 @@
 import { expectTypeOf, it } from 'vitest';
 
 import type { ToolPermitIssuer } from '@opencrane/models-decisions-contracts';
-import type { mcpDispatch } from '@opencrane/models/mcp-dispatch';
+import type { mcpDispatch } from '@opencrane/tools-mcp-sender';
 import type { McpPermitOperations } from '@opencrane/tools-mcp-dispatch/types';
 
 type GatewayPermits = ReturnType<typeof mcpDispatch>['permits'];

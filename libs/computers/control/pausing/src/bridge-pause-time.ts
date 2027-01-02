@@ -1,5 +1,5 @@
 /** @file Share the first observed deadline between the pause writer and bridge checks. */
-import { ComputerControlPhase } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
 import type { Control, ObservedDeadline } from './pause.types.ts';

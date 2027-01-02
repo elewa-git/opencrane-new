@@ -15,6 +15,9 @@
 - Private context is prepared before the final access checks, which share one deadline. Logs
   identify the last check reached and omit credentials and request bodies.
 
+- `internalRoutes` shares only the public keys used to verify capabilities. It leaves other agent
+  requests to the turn checks and never runs a service command on this port.
+
 ## Verification
 
 ```sh

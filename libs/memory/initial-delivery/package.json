@@ -8,7 +8,8 @@
   "exports": {
     "./access": "./src/access.ts",
     "./preview": "./src/preview.ts",
-    "./delivery": "./src/delivery.ts"
+    "./delivery": "./src/delivery.ts",
+    "./preview-schemas": "./src/preview.schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

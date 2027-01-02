@@ -14,7 +14,7 @@ separately.
 ## What it is responsible for
 
 Accept a host and port for a named connection. Leave access checks and the
-decision to send to the [dispatcher](../../../models/main/src/mcp-dispatch.ts).
+decision to send to the [dispatcher](../../mcp/sender/src/mcp-dispatch.ts).
 
 ## Main files
 

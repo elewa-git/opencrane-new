@@ -1,29 +1,22 @@
-import type { AppendCommand } from '@opencrane/event-store/contract';
+/**
+ * @file Keep checking that remote tool servers still offer the tools an administrator reviewed.
+ * Agent Gateway asks this watch before every remote call. Calls stay closed when a check fails, the
+ * list expires or a server changes its tools. The failure is saved, so old approvals end too.
+ */
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { revisionContract, validateMcpCatalogue } from '@opencrane/events-tools-revisions';
-import {
-  ToolDiscoveryEventType,
-  ToolInspectionOutcome,
-  mcpServerDiscoveredDataSchema,
-} from '@opencrane/events-tools-catalogue';
+import { ToolDiscoveryEventType, ToolInspectionOutcome } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
+import type { Options, WatchEvent } from './models/catalogue-watch.model.ts';
+import {
+  newWatch, holdWatch, refreshAt, expiryNeedsFailure, refreshWatchState,
+} from './watch-state.logic.ts';
+import { checkedCapture, catalogueChanged, requireCaptureCurrent } from './captured-catalogue.logic.ts';
 
 /** Leave private network and failure details out of a saved inspection. */
 const catalogueUnavailable = 'catalogue_watch_unavailable';
-
-/** Limit the watch to recording an inspection or a changed catalogue. */
-type WatchEvent =
-  typeof ToolDiscoveryEventType.Checked | typeof ToolDiscoveryEventType.ToolsChanged;
-
-type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
-interface Options {
-  serverIds: string[];
-  capture: (serverId: string, signal: AbortSignal) => Promise<Catalogue>;
-  requireLeader: () => Promise<void>;
-  timeoutMs?: number;
-}
 
 /** Hold tool calls until the remote catalogue has been checked. */
 export function mcpCatalogueWatch(store: EventStore, silo: string, options: Options) {
@@ -297,75 +290,6 @@ async function saveCatalogueCapture(store: EventStore, command: AppendCommand,
   return true;
 }
 
-/** Compare both tool definitions and the declared revision contract. */
-function catalogueChanged(catalogue: Catalogue, previous: Catalogue) {
-  const currentContract = revisionContract(catalogue.discoverResult);
-  const savedContract = revisionContract(previous.discoverResult);
-  // Save withdrawn or changed dispatch promises even when every tool is identical.
-  return catalogue.schemaDigest !== previous.schemaDigest || currentContract !== savedContract;
-}
-
-/** Reject evidence that has already expired. */
-function requireCaptureCurrent(catalogue: Catalogue, serverId: string,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>) {
-  checkedCapture(catalogue, serverId, policy);
-  if (!policy.catalogue || catalogueChanged(catalogue, policy.catalogue)) {
-    throw new Error('Catalogue changed before capture was saved');
-  }
-}
-
-/** Validate each catalogue before using its review information. */
-function checkedCapture(captured: Catalogue, serverId: string,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>) {
-  if (Buffer.byteLength(JSON.stringify(captured)) > 900 * 1024) {
-    throw new Error('Catalogue inventory limit');
-  }
-  const catalogue = mcpServerDiscoveredDataSchema.parse(captured);
-  if (catalogue.serverId !== serverId || catalogue.connectionId !== policy.connectionId ||
-      catalogue.accountMode !== policy.accountMode || !catalogue.checkedAt || !catalogue.expiresAt) {
-    throw new Error('Captured catalogue identity mismatch');
-  }
-  validateMcpCatalogue(catalogue);
-  return catalogue;
-}
-
-/** Update the watch only after the saved evidence is available. */
-function refreshWatchState(state: ReturnType<typeof newWatch>,
-  policy: Awaited<ReturnType<typeof readToolPolicy>>, catalogue: Catalogue) {
-  // Bound local freshness by the saved dates, including when another command won the append.
-  state.expiresAt = Date.parse(policy.expiresAt ?? '1970-01-01T00:00:00.000Z');
-  state.checkedAt = Date.parse(policy.checkedAt ?? '1970-01-01T00:00:00.000Z');
-  const receipt = policy.configurationObservation;
-  if (policy.driftHeld === true) {
-    state.driftHeld = true;
-  } else if (receipt && receipt.sourceSequence > state.driftSequence && policy.published &&
-      policy.catalogue?.schemaDigest === catalogue.schemaDigest) {
-    state.driftHeld = false;
-  }
-  // Keep freshness separate from drift so refreshing a held server preserves its review.
-  state.held = false;
-}
-
-/** Record a gap in coverage before renewing an expired catalogue. */
-function expiryNeedsFailure(state: ReturnType<typeof newWatch>,
-  invalidated: boolean, changed: boolean) {
-  return !invalidated && !changed && state.expiresAt <= Date.now();
-}
-
-/** Prevent calls while review evidence is missing or out of date. */
-function holdWatch(state: ReturnType<typeof newWatch>) {
-  state.held = true;
-  state.holdCount += 1;
-}
-
-/** Keep new servers unavailable until the first successful check. */
-function newWatch() {
-  return { monitored: true, held: true, holdCount: 0, driftHeld: false, driftSequence: 0,
-    checkedAt: 0, expiresAt: 0, nextCheck: 0, failures: 0,
-    active: undefined as Promise<void> | undefined,
-    controller: undefined as AbortController | undefined };
-}
-
 /** Stop waiting for a capture when the caller withdraws permission. */
 async function untilAborted<T>(work: Promise<T>, signal: AbortSignal) {
   const aborted = Promise.withResolvers<never>();
@@ -380,16 +304,4 @@ async function untilAborted<T>(work: Promise<T>, signal: AbortSignal) {
   } finally {
     signal.removeEventListener('abort', refuse);
   }
-}
-
-/** Schedule renewal ahead of expiry without starting a busy loop. */
-function refreshAt(state: ReturnType<typeof newWatch>) {
-  const ttlMs = state.expiresAt - state.checkedAt;
-  if (ttlMs <= 0) {
-    return Date.now() + 1000;
-  }
-  // Leave most of a short TTL for reading and saving the next capture.
-  // Keep the existing margin for longer TTLs.
-  const marginMs = Math.min(30_000, ttlMs * 3 / 4);
-  return Math.max(Date.now() + 1, state.expiresAt - marginMs);
 }

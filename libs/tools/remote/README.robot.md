@@ -12,7 +12,7 @@ After Gateway has consumed a matching permit and checked access, use the
 
 - For a request without a key, call `forwardRemote` with the approved exchange,
   the response and the callback for saving the result.
-- For a personal account, [Models](../../models/main/src/personal-mcp-dispatch.ts)
+- For a personal account, [Models](../credentials/broker/src/personal-mcp-dispatch.ts)
   binds the callback after admission. Only the final broker callback calls
   `forwardPersonal`. Supply a `PersonalDelivery` and pass the released value
   and the broker's time limits separately. Keep the key out of the delivery

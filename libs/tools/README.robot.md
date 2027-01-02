@@ -76,9 +76,7 @@ from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from
 `@opencrane/isolation-network-https/types`.
 To check the returned tool list, import `discoverInventory` directly from
 [`@opencrane/agents-catalogue/discover`](catalogue/README.robot.md#reviewing-a-catalogue).
-Import `captureHostedStart` from [`@opencrane/tools-hosted-capture`](hosted/capture/README.robot.md).
-Only the capture tests supply a trusted `HostedCaptureTransport`. Ops supplies the
-workload client to `stopMcpInstanceHandler`.
+Ops supplies the workload client to `stopMcpInstanceHandler`.
 
 Agent Gateway supplies the monitor to the private launcher.
 Use the [worker](gateway/configuration/src/configuration-worker.ts),

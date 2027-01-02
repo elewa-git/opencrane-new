@@ -1,65 +1,21 @@
+/**
+ * @file Find which member a sign-in account belongs to, or choose an id for a new member.
+ *
+ * The members table can lag behind the log. Lookups therefore read the events it has not applied
+ * yet and confirm each match against saved history.
+ */
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { history } from '@opencrane/event-store/event-history';
 import type { Query } from '@opencrane/projections/db';
-
-const identityFields = z.object({ issuer: z.string(), sub: z.string() });
-const fields = z.object({
-  identity: identityFields.optional(),
-  invitedIdentity: identityFields.optional(),
-  expiresAt: z.string().optional(),
-});
-
-export type MemberAccount = z.infer<typeof identityFields>;
-
-/** Match the issuer and subject that together identify a sign-in account. */
-export function sameAccount(identity: MemberAccount, account: MemberAccount) {
-  return identity.issuer === account.issuer && identity.sub === account.sub;
-}
-
-/** Check whether one membership history belongs to this account or contains a conflict. */
-function admission(rows: StoredEvent[], account: MemberAccount, now: Date) {
-  let bound = false;
-  let conflicting = false;
-  let role: string | undefined;
-  let pending = false;
-  for (const row of rows) {
-    const data = fields.parse(row.event.data);
-    const identity = data.invitedIdentity ?? data.identity;
-    if (identity) {
-      if (sameAccount(identity, account)) {
-        bound = true;
-      } else {
-        conflicting = true;
-      }
-    }
-    const nextRole = legacyMemberRole(row.event);
-    if (nextRole !== undefined) {
-      role = nextRole;
-      pending = false;
-    }
-    if (row.event.type === 'member.invited' && role === undefined) {
-      pending = Boolean(data.expiresAt && Date.parse(data.expiresAt) > now.getTime());
-    }
-  }
-  let membership: 'none' | 'joined' | 'pending' | 'removed' = 'none';
-  if (role === '') {
-    membership = 'removed';
-  } else if (role) {
-    membership = 'joined';
-  } else if (pending) {
-    membership = 'pending';
-  }
-  return { membership, bound, conflicting };
-}
-
-/** Return the last recorded position, using zero before the first event. */
-function memberSequence(rows: StoredEvent[]) {
-  return rows.at(-1)?.sequence ?? 0;
-}
+import {
+  type MemberAccount, admission, fields, memberSequence, sameAccount,
+  MembershipState,
+} from './account-membership.logic.ts';
+import {
+  IdentityStatus, type ActiveIdentity, type IdentityResult,
+} from './models/active-identity.model.ts';
 
 /** Find older account bindings without accepting an incomplete or mixed-silo result. */
 async function memberStreams(store: Pick<EventStore, 'readStream'>, silo: string, deadline: number) {
@@ -196,19 +152,6 @@ async function identityHistory(store: IdentityStore, memberSubject: string, silo
   return rows;
 }
 
-type ActiveIdentity = {
-  status: 'active';
-  memberId: string;
-  memberSequence: number;
-  projectedSequence: number;
-  projectedJoined: boolean;
-};
-
-type IdentityResult = ActiveIdentity | {
-  status: 'none' | 'ambiguous' | 'backlog';
-  memberSequence: number;
-};
-
 /** Check saved membership changes before trusting a match from the read table. */
 export async function readActiveIdentity(store: IdentityStore, db: Query, silo: string,
   account: MemberAccount, now: Date): Promise<IdentityResult> {
@@ -218,7 +161,7 @@ export async function readActiveIdentity(store: IdentityStore, db: Query, silo: 
   const read = { silo, memberSequence, deadline };
   const complete = await includeUnprojectedIdentities(store, account, projected, read);
   if (!complete) {
-    return { status: 'backlog', memberSequence };
+    return { status: IdentityStatus.Backlog, memberSequence };
   }
   let active: ActiveIdentity | undefined;
   for (const [candidate, projectedJoined] of projected.candidates) {
@@ -227,15 +170,15 @@ export async function readActiveIdentity(store: IdentityStore, db: Query, silo: 
     if (state.conflicting && state.bound) {
       throw new Error('Identity history mismatch');
     }
-    if (!state.bound || state.membership !== 'joined') {
+    if (!state.bound || state.membership !== MembershipState.Joined) {
       continue;
     }
     // Refuse a known conflict even if a later table lookup would return one member.
     if (active) {
-      return { status: 'ambiguous', memberSequence };
+      return { status: IdentityStatus.Ambiguous, memberSequence };
     }
-    active = { status: 'active', memberId: candidate.slice('member-'.length), memberSequence,
-      projectedSequence: projected.sequence, projectedJoined };
+    active = { status: IdentityStatus.Active, memberId: candidate.slice('member-'.length),
+      memberSequence, projectedSequence: projected.sequence, projectedJoined };
   }
-  return active ?? { status: 'none', memberSequence };
+  return active ?? { status: IdentityStatus.None, memberSequence };
 }

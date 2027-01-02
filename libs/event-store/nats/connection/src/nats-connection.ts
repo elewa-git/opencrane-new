@@ -1,3 +1,8 @@
+/**
+ * @file Open the encrypted connection to NATS and recognise when NATS cannot answer.
+ *
+ * The event store and the background workers share these rules for deciding what is safe to retry.
+ */
 import { readFile } from "node:fs/promises";
 import {
   connect,
@@ -10,6 +15,7 @@ import {
 import { JetStreamApiError } from "@nats-io/jetstream";
 
 // The SDK does not export JetStreamNotEnabled, so check its name and cause instead.
+/** Tell a temporary NATS fault from a definite error. Callers may retry only the first. */
 export function isEventStoreUnavailable(error: unknown): boolean {
   return (
     error instanceof TimeoutError ||
@@ -26,6 +32,7 @@ export function isEventStoreUnavailable(error: unknown): boolean {
 
 /** Require TLS before starting the NATS connection. */
 export async function connectNats(env: NodeJS.ProcessEnv = process.env) {
+  /** Read a setting that the connection cannot work without. */
   function required(name: string): string {
     const value = env[name]?.trim();
     if (!value) {

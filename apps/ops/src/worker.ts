@@ -30,10 +30,12 @@ import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { openConnectionMaintenance } from './worker/connection-maintenance.ts';
 import { SandboxClient } from './worker/sandbox.ts';
-import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
+import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
+import { watchComputers } from '@opencrane/computers-lifecycle/watch';
 import { personalKeyHandler } from '@opencrane/secrets-onboarding/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
+import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
+import { recoverMemoryCleanup } from '@opencrane/memory-cleanup/cleanup-recovery';
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';

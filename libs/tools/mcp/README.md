@@ -11,14 +11,15 @@ blocked tool could be treated differently from one request to the next.
 
 ## Where it fits
 
-Model dispatch and Memory code use the policy package when they need a decision. They receive the
+MCP sending and Memory code use the policy package when they need a decision. They receive the
 decision and remain responsible for any tool use that follows.
 
-Models uses the dispatch package to check a permit request and save a start that can be used only
-once. A valid request or a saved start does not send anything. Models sends the request as a
-separate step.
+Approver sees only the permit operations in the dispatch package. The sender uses the same package
+to check a permit and save a start that can be used only once, then contacts the tool. Agent
+Gateway creates the sender, so Approver cannot send a request.
 
 ## Packages
 
 - [Decide how a tool request may proceed](policy/README.md)
 - [Check a permit request and record its dispatch](dispatch/README.md)
+- [Send a permitted request](sender/README.md)

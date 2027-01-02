@@ -1,3 +1,4 @@
+/** @file Show administrators whether a recorded membership change has taken effect everywhere. */
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

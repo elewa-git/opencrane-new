@@ -7,9 +7,10 @@ import { jetstream } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { budgets } from '@opencrane/budgets-accounting';
 import {
-  budgets, readCurrentEffects, readSpendingCalls, readSpendingEffects,
-} from '@opencrane/budgets-accounting';
+  readCurrentEffects, readSpendingCalls, readSpendingEffects,
+} from '@opencrane/budgets-accounting/pages';
 import {
   initialiseBudgetProjection, rebuildBudgetProjection,
 } from '@opencrane/budgets-accounting/rebuild';

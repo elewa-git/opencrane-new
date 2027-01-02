@@ -7,6 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/projections-people-settings` | [src/personal-settings.ts](src/personal-settings.ts) |
+| `@opencrane/projections-people-settings/survey-progress` | [src/survey-progress.logic.ts](src/survey-progress.logic.ts) |
 
 ## Contract
 

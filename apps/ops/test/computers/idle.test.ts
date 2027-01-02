@@ -9,7 +9,8 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it, vi } from 'vitest';
 import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
 import { SandboxClient } from '../../src/worker/sandbox.ts';
-import { history, suspendComputer, watchComputers } from '@opencrane/computers-lifecycle';
+import { history, suspendComputer } from '@opencrane/computers-lifecycle';
+import { watchComputers } from '@opencrane/computers-lifecycle/watch';
 
 async function leavesIdleComputerAlone() {
   const fixture = await computerFixture();

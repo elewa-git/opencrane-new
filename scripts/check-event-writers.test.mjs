@@ -332,7 +332,7 @@ test('checks untracked writers in main and nested domain packages', rejectNested
 /** Enforce ownership on the resolved event and keep a shadowed value visible. */
 function checkDecisionOwnership()
 {
-  const writer = 'libs/models/main/src/admission/record.ts';
+  const writer = 'libs/models/decisions/handler/src/record.ts';
   const imports = "import { DecisionEventType as Decision } from '@opencrane/events-decisions';";
   const choice = 'envelope(silo, subject, Decision.Recorded, data);';
   const shadow = 'function nested(Decision) { ' + choice + ' }';

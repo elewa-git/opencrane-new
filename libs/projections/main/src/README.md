@@ -13,19 +13,19 @@ results ready to query. It also tracks progress and supports rebuilding.
 ## What it is responsible for
 
 Apply saved changes in order, track progress and define the database operations projections use.
-Build, read and rebuild the Routine tables.
 
 ## Main files
 
+- [`models`](models/README.md) describes a projection and the source of its events.
 - [`runner.ts`](runner.ts) reads events and advances each projection.
   [Handler recording](../../../observability/handlers/README.md) measures individual attempts.
+- [`event-range.infra.ts`](event-range.infra.ts) reads a fixed range of events and stops if one is missing.
+- [`event-batches.infra.ts`](event-batches.infra.ts) saves events and their position together.
 - [`db.ts`](db.ts) defines the database operations available to projections.
-- [`routines.ts`](routines.ts) builds the Routine tables and reads them in original event order.
-- [`routine-rebuild.ts`](routine-rebuild.ts) rebuilds the Routine tables from saved events.
-- [`provider-routine-presence.ts`](provider-routine-presence.ts) checks whether a silo has any routines.
 
 Workers pass the runner projections from other packages, such as
-[members](../../people/members/README.md) and [conversations](../../conversations/feed/README.md).
+[members](../../people/members/README.md), [conversations](../../conversations/feed/README.md)
+and [routines](../../routines/README.md).
 The [database package](../../database/README.md) connects to PostgreSQL, and the
 [rebuild package](../../rebuild/README.md) replaces live tables after a replay.
 
@@ -44,7 +44,6 @@ See the [projections guide](../README.md) for the wider context.
 - Each saved change is applied in order, with progress recorded as the tables advance.
 - A failed update keeps the last saved position, so the worker can try again.
 - A missing event stops progress, which prevents a change from being skipped.
-- Routine readers and workers stay stopped until the entire rebuild has committed.
 
 <details>
 <summary>Technical details</summary>

@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/mcp-catalogue.ts",
+    "./entries": "./src/register-entries.logic.ts",
     "./publication": "./src/publication-status.ts"
   },
   "scripts": {

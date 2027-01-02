@@ -35,7 +35,7 @@ the proof to confirm what was seen and still checks current access.
 
 [Server](../../../../apps/server/src/memory/README.md) supplies the page and
 turn. [History](../../history/README.md) confirms the saved position.
-[Models](../../../models/main/README.md) checks the links and available keys.
+[Models](../../../models/README.md) checks the links and available keys.
 [Memory read contracts](../../../protocol/memory/reads/README.md) name the
 content states. [Tool requests](../../../protocol/tools/requests/README.md)
 supply the JSON-RPC version used to measure a page.

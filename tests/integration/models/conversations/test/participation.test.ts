@@ -3,9 +3,9 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import {
-  conversations, readConversation, rebuildConversationsProjection,
-} from '@opencrane/projections-conversations-feed';
+import { readConversation } from '@opencrane/projections-conversations-feed/reading';
+import { conversations } from '@opencrane/projections-conversations-feed';
+import { rebuildConversationsProjection } from '@opencrane/projections-conversations-feed/rebuild';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections-database/testing';
 

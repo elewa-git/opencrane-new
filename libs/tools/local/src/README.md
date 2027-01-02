@@ -24,7 +24,7 @@ Build the request headers from the approved fields and stream the reply once.
 The dispatcher calls this sender after checking access, and the receiving tool uses the
 route headers to check its version.
 
-The [dispatcher](../../../models/main/src/mcp-dispatch.ts) checks access before delivery.
+The [dispatcher](../../mcp/sender/src/mcp-dispatch.ts) checks access before delivery.
 [Route headers](../../dispatch/src/route.ts) let the receiver check the tool version.
 
 ### Business logic

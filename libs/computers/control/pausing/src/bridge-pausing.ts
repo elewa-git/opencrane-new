@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
-import { ComputerControlPhase } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';

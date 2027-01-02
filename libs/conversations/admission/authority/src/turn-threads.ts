@@ -1,4 +1,9 @@
-import type { ThreadSummary } from '@opencrane/auth-computers/summary';
+/**
+ * @file Stop one person's work from continuing in a thread that belongs to someone else.
+ *
+ * A thread keeps earlier messages, so reusing the wrong one could reveal private context.
+ */
+import type { ThreadSummary } from '@opencrane/auth-computers/models/computer-summary';
 import type { SessionConfiguration } from '@opencrane/events-conversations-session/types';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { TurnAdmissionRejected } from './turn-authority.ts';

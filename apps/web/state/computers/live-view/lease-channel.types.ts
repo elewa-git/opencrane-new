@@ -1,3 +1,4 @@
+/** @file Describe what the desktop viewer sends, receives and reports on its socket. */
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 
 /** A viewing socket sends text notices or image data. Reject unexpected blobs. */
@@ -10,6 +11,8 @@ export type LeaseSocket = Pick<WebSocket,
 /** Drop the connection if the current notice cannot establish the viewing permission. */
 export interface ChannelEvents
 {
+  /** Pass on a checked notice that extends or pauses permission to view. */
   notice(notice: LeaseNotice): void;
+  /** Report a notice that failed its checks, so the viewer can disconnect. */
   invalid(): void;
 }

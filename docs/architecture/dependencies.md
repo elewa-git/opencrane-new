@@ -157,7 +157,7 @@ The app then supplies an answer or operation.
 
 1. [Certificate issuer](../../libs/secrets/certificates/README.md),
    Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
-2. Projections, Handlers, Authz
+2. Projections, Handlers, Authz and [saved routine approval](../../libs/routines/company-approval/README.md)
 3. Isolation, People, credential storage (`libs/secrets/main`),
    recorded Memory facts (`libs/memory/recorded-facts`),
    [signed Memory requests](../../libs/memory/tools/README.md),
@@ -168,10 +168,12 @@ The app then supplies an answer or operation.
    [personal profile history](../../libs/tools/credentials/history/README.md),
    [tool review](../../libs/tools/review/README.md),
    [connection registration](../../libs/tools/credentials/registration/README.md),
-   [credential release checks](../../libs/tools/credentials/release/README.md),
    [personal account selection](../../libs/tools/credentials/selection/README.md),
    [personal tool request types](../../libs/tools/credentials/personal-preparation/README.md),
-   bearer and company credentials, account choice, catalogue authority, gateway publication,
+   bearer and company credentials, account choice,
+   [company release for routines](../../libs/tools/credentials/routine-release/README.md),
+   [credential release checks](../../libs/tools/credentials/release/README.md),
+   catalogue authority, gateway publication,
    MCP policy, approval records and withdrawals, then tool checks
    (`libs/tools/dispatch`, `libs/tools/local` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
@@ -204,7 +206,7 @@ The app then supplies an answer or operation.
    [Turn privacy](../../libs/memory/turn-privacy/README.md) checks the saved turn,
    later revisions and current grants without importing Changes or Recall.
    Changes reads saved settings
-   receipts from Maintenance. Routines follow when reopened.
+   receipts from Maintenance. Scheduling routines remains switched off.
 
 The certificate issuer uses only Node file and path operations. The caller supplies
 the OpenSSL launcher. NATS setup can sign its peers without loading stored
@@ -240,9 +242,11 @@ checks access. Rebuilding a profile cannot call Models or an account command.
 Tool review checks saved choices and prepares the list of published tools.
 Both Models and the catalogue need that list. Keep review independent of
 Models, account selection, the catalogue worker and approval workflows.
-Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md),
-[local delivery](../../libs/tools/local/README.md) and
-[remote reply checks](../../libs/tools/remote/README.md) during dispatch.
+Only Agent Gateway may reach the [MCP sender](../../libs/tools/mcp/sender/README.md),
+the [personal credential broker](../../libs/tools/credentials/broker/README.md)
+or the code that sends [local](../../libs/tools/local/README.md) and
+[remote](../../libs/tools/remote/README.md) requests.
+Approver uses the permit operations. It cannot send a tool request.
 These packages run without a gateway process or permission store. They cannot
 import Models or the later Tools packages. Catalogue publication and approval
 checks depend on Models. Importing either back into Models would make each

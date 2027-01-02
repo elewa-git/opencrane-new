@@ -1,88 +1,27 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
 
-import { changesTeamMembership, teamCreated } from '@opencrane/events-people-membership';
-import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
+import { teamCreated } from '@opencrane/events-people-membership';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
-import { rememberWriteCheckMs } from '@opencrane/events-memory-catalogue';
-import { FileEventType } from '@opencrane/events-files/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { GrantEventType } from '@opencrane/events-grants/changes';
-import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { data } from '@opencrane/events-envelope/fields';
-
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { memberStateTypes } from './member-state-types.ts';
+import type { DecisionGrants } from '@opencrane/authz-grants/decisions';
+import type { DecisionGrantRow } from '@opencrane/authz-grants/models/decision-grant-row';
 import {
-  authorityTeams,
-  grantReceiptGrantees,
-  matchesGrantKind,
-  type DecisionGrants,
-  type DecisionGrantRow,
-} from '@opencrane/authz-grants/decisions';
+  authorityTeams, grantReceiptGrantees, matchesGrantKind,
+} from '@opencrane/authz-grants/grant-recipients';
 import { confirmCatalogueRenewal } from '@opencrane/authz-grants/catalogue-renewal';
-
-/** Select the access deadline for each Memory operation before checking any grants. */
-export const MemoryAccessWindow = {
-  /** Allow the initial read to wait for the active turn and its saved permissions. */
-  InitialRead: 'initial_memory_read',
-  /** Keep a Remember write within its original access deadline. */
-  Remember: 'remember_write',
-} as const;
-
-/** Record the start of the permission check for the first delivery of saved facts. */
-export type InitialMemoryReadStart = {
-  /** Apply the initial delivery limit. */
-  kind: typeof MemoryAccessWindow.InitialRead;
-  /** Measure elapsed time on the caller’s monotonic clock. */
-  started: number;
-};
-
-/** Identify the short access check that protects a single Remember command. */
-export type RememberWriteStart = {
-  /** Apply the Remember write limit. */
-  kind: typeof MemoryAccessWindow.Remember;
-  /** Measure elapsed time on the caller’s monotonic clock. */
-  started: number;
-};
-type AuthorityStart = number | InitialMemoryReadStart | RememberWriteStart;
-
-const authorityCheckMs = 2_000;
-// Allow the repeated initial Memory read checks to finish on a busy local service.
-// Cover the slow-store test, whose checks exceed two seconds at 150 ms per read.
-// Keep ordinary write checks at two seconds and honour an earlier caller deadline.
-const initialMemoryReadCheckMs = 5_000;
-
-/** Keep the earlier caller deadline when applying the limit for this operation. */
-function authorityDeadline(start: AuthorityStart, callerDeadline: number) {
-  if (typeof start === 'number') {
-    return Math.min(start + authorityCheckMs, callerDeadline);
-  }
-  const checkMs = start.kind === MemoryAccessWindow.Remember
-    ? rememberWriteCheckMs : initialMemoryReadCheckMs;
-  return Math.min(start.started + checkMs, callerDeadline);
-}
-
-export class AuthorityRefused extends Error {}
-export class ModelAccessRefused extends AuthorityRefused {}
-
-type AuthorityPermission = { status: 'ok' | 'unavailable'; allowed: boolean };
-
-export const outputReportTypes: readonly string[] = [
-  'agent.command_ran', FileEventType.Changed, 'agent.reasoning_summarised',
-  'agent.message_delta', 'agent.message_completed', 'agent.output_lost',
-  'agent.tool_call_started', 'agent.tool_call_finished', 'agent.native_consent_refused',
-  'agent.native_request_refused',
-];
-
-export type AuthorityPermissions = Pick<ReturnType<typeof memberAuthorisation>,
-  'check' | 'actsFor' | 'conversation' | 'use'> & {
-  include: (...subjects: string[]) => void;
-  confirm: () => Promise<void>;
-};
+import { changesChatAccess, outputReportTypes, unrelatedDecisionEvent } from './access-changes.logic.ts';
+import { receiptReader, requireReceipts } from './applied-receipts.infra.ts';
+import { authorityDeadline } from './authority-deadline.logic.ts';
+import type { AuthorityPermissions } from './models/authority-permissions.model.ts';
+import type { DecisionAuthoritySnapshot } from './models/decision-authority-snapshot.model.ts';
+import { AuthorityRefused, requirePermissions } from './permission-refusals.logic.ts';
+import type { AuthorityStart } from './models/authority-start.model.ts';
 
 /** Shared by model/MCP decisions; destination checks can use this same resource grant. */
 export async function currentAuthority(store: EventStore, binding: Binding, requester: string, assistant: string,
@@ -103,17 +42,34 @@ export async function currentAuthority(store: EventStore, binding: Binding, requ
   return sha256HexOfJson(input);
 }
 
+/**
+ * Name the person, assistant, conversation and resource for one access check. Optional fields let
+ * the caller reuse reads it has already made within the same check.
+ */
 export interface AuthorityFactsRequest {
+  /** Identify the member who asked for the operation. */
   requester: string;
+  /** Identify the assistant that acts for the requester. */
   assistant: string;
+  /** Identify the conversation in which the requester must be able to post. */
   conversation: string;
+  /** Name the kind of resource, such as a model or a tool server. */
   resourceType: string;
+  /** Identify the resource that both the requester and the assistant must be allowed to use. */
   resourceId: string;
+  /** Record every stream read here, so the caller can detect a later change before the deadline. */
   fresh: Pick<Awaited<ReturnType<typeof authorityFence>>, 'include' | 'head' | 'deadline'>;
+  /**
+   * Reuse an earlier read of the conversation. The caller must then check its later access changes.
+   */
   conversationRows?: StoredEvent[] | undefined;
+  /** Reuse saved grants together with the position at which they were read. */
   grants?: DecisionGrants | undefined;
+  /** Replace the usual lookup of whether the permission service has applied an event. */
   applied?: ((eventId: string) => Promise<boolean>) | undefined;
+  /** Share streams already read at the same starting position. */
   readHistory?: ReturnType<typeof authorityHistoryReader> | undefined;
+  /** Reuse permission answers that can confirm themselves again. */
   permissions?: AuthorityPermissions | undefined;
 }
 
@@ -197,27 +153,6 @@ async function permissionReader(binding: Binding, permissions?: AuthorityPermiss
   return memberAuthorisation(binding);
 }
 
-/** Check each batch and give a confirmed missing receipt priority over a service error. */
-async function requireReceipts(receipts: string[], checkApplied: (id: string) => Promise<boolean>) {
-  const results: PromiseSettledResult<boolean>[] = [];
-  for (let offset = 0; offset < receipts.length; offset += 16) {
-    const batch = receipts.slice(offset, offset + 16);
-    const reads = batch.map(checkApplied);
-    results.push(...await Promise.allSettled(reads));
-  }
-  // Keep a missing receipt decisive even if another batch could not be checked.
-  for (const result of results) {
-    if (result.status === 'fulfilled' && !result.value) {
-      throw new AuthorityRefused('IAM projection behind');
-    }
-  }
-  for (const result of results) {
-    if (result.status === 'rejected') {
-      throw new Error('Current authority unavailable', { cause: result.reason });
-    }
-  }
-}
-
 /** Check both identities and their access to the conversation and resource. */
 export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
   'check' | 'actsFor' | 'conversation' | 'use'>,
@@ -232,56 +167,6 @@ export function checkAuthorityPermissions(auth: Pick<AuthorityPermissions,
     auth.use('assistant', assistant, resourceType, resourceId),
   ];
   return Promise.all(checks);
-}
-
-/** Distinguish a confirmed denial from an unavailable permission check. */
-function permissionDenied(permission: AuthorityPermission) {
-  return permission.status === 'ok' && !permission.allowed;
-}
-
-/** Require an explicit grant from the permission service. */
-export function permissionAllowed(permission: AuthorityPermission)
-{
-  return permission.status === 'ok' && permission.allowed;
-}
-
-/** Identify checks that could not reach a decision. */
-function permissionUnavailable(permission: AuthorityPermission) {
-  return permission.status === 'unavailable';
-}
-
-/** Keep a confirmed denial decisive if another permission check failed. */
-export function requirePermissions(permissions: AuthorityPermission[], resourceType?: string) {
-  // Name a model refusal only when membership, assistant and conversation access were confirmed.
-  const generalPermissions = permissions.slice(0, 3);
-  const resourcePermissions = permissions.slice(3);
-  if (resourceType === 'model' && generalPermissions.every(permissionAllowed)
-    && resourcePermissions.some(permissionDenied)) {
-    throw new ModelAccessRefused('Current authority refused');
-  }
-  // Preserve a confirmed denial even when another permission check is unavailable.
-  if (permissions.some(permissionDenied)) {
-    throw new AuthorityRefused('Current authority refused');
-  }
-  if (permissions.some(permissionUnavailable)) {
-    throw new Error('Current authority unavailable');
-  }
-}
-
-/** Reuse the supplied receipt check when one is available. */
-function receiptReader(auth: ReturnType<typeof memberAuthorisation>,
-  applied: ((eventId: string) => Promise<boolean>) | undefined) {
-  if (applied) return applied;
-  /** Keep the cause when the permission service cannot check a receipt. */
-  async function readReceipt(eventId: string) {
-    const result = await auth.checkApplied(eventId);
-    // Keep a failed service check separate from a confirmed missing receipt.
-    if (result.status === 'unavailable') {
-      throw new Error('Current authority unavailable', { cause: result.error });
-    }
-    return result.allowed;
-  }
-  return readReceipt;
 }
 
 /** Reuse supplied facts only for streams the caller has already checked. */
@@ -477,27 +362,6 @@ async function checkChatAccessChanges(store: Pick<EventStore, 'readStream'>, sub
   }
 }
 
-/** Recognise the existing refusal reported when access changes. */
-export function isAuthorityChanged(error: unknown) {
-  return error instanceof Error && error.message === 'Authority changed';
-}
-
-/** Distinguish membership and participation changes from ordinary chat activity. */
-function changesChatAccess(subject: string, type: string) {
-  if (subject.startsWith('conversation-')) {
-    return ['conversation.created', 'participant.added', 'participant.removed'].includes(type);
-  }
-  if (subject.startsWith('member-')) {
-    return memberStateTypes.includes(type);
-  }
-  return true;
-}
-
-export interface DecisionAuthoritySnapshot {
-  deadline: number;
-  positions: ReadonlyMap<string, number>;
-}
-
 /** Keep other callers strict; only decisions can ignore unrelated access events. */
 export async function decisionAuthorityFence(store: EventStore, started: AuthorityStart,
   subjects: string[], requesterId: string, assistantId: string,
@@ -541,32 +405,6 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
   include(...subjects);
   const snapshot = { include, head: authority.fresh.head, deadline: authority.fresh.deadline };
   return Object.assign(authority.confirm, snapshot);
-}
-
-/** Ignore an event only when it cannot change access for this decision. */
-function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
-  grantees: Set<string>) {
-  const fields = data(event);
-  // Keep another admitted call from changing this call's tool access.
-  if (event.subject.startsWith('mcp-') && event.type === ToolAdmissionEventType.DispatchAdmitted) {
-    return true;
-  }
-  if (event.type === GrantEventType.Given || event.type === GrantEventType.Revoked) {
-    // Refuse team grant changes because they may alter this person's access.
-    return fields['granteeKind'] !== GranteeKind.Team && !matchesGrantKind(fields, grantees);
-  }
-  if (event.subject.startsWith('ownership-')) {
-    const changesOwner = ['ownership.transferred', 'ownership.stepped_down'].includes(event.type);
-    return changesOwner && fields['memberId'] !== requesterId;
-  }
-  if (event.subject.startsWith('member-')) {
-    return event.type === 'member.invited';
-  }
-  if (event.subject.startsWith('team-')) {
-    const changesMembership = changesTeamMembership(event.type);
-    return changesMembership && fields['memberId'] !== requesterId;
-  }
-  return false;
 }
 
 /** Recheck the exact positions used to establish ownership before saving. */

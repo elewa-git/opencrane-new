@@ -9,6 +9,7 @@
 | `@opencrane/tools-accounts-oauth-renewal/save` | [src/oauth-refresh-save.ts](src/oauth-refresh-save.ts) |
 | `@opencrane/tools-accounts-oauth-renewal/worker` | [src/oauth-refresh-worker.ts](src/oauth-refresh-worker.ts) |
 | `@opencrane/tools-accounts-oauth-renewal` | [src/oauth-refresh.ts](src/oauth-refresh.ts) |
+| `@opencrane/tools-accounts-oauth-renewal/request` | [src/refresh-request.schema.ts](src/refresh-request.schema.ts) |
 | `@opencrane/tools-accounts-oauth-renewal/testing` | [test/steps.ts](test/steps.ts) |
 
 ## Contract

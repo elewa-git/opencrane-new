@@ -21,10 +21,13 @@ relationships from saved events when needed.
   Tests import `@opencrane/authz/client` to check access while the test store
   lacks a receipt for a saved change.
 - [`members.ts`](members.ts) applies member relationships and checks access in the bound silo.
-- [`routines.ts`](routines.ts) applies routine changes and checks saved facts before
-  permissions. Its result never authorises execution.
+- [`routines.ts`](routines.ts) checks saved routine facts before permissions. Its result
+  never authorises execution.
+- [`routine-permissions.infra.ts`](routine-permissions.infra.ts) writes a routine's owner to OpenFGA.
+- [`routine-history.logic.ts`](routine-history.logic.ts) replays saved routine events in order.
 - [`rebuild.ts`](rebuild.ts) reconstructs the permission data. Stop access checks and the
   OpenFGA worker before using the binding it returns.
+- [models](models/README.md) — Describe the data these files pass around
 
 ## How it connects
 

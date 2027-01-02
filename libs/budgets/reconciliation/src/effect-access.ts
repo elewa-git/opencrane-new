@@ -1,3 +1,4 @@
+/** @file Confirm that a person may review uncertain charges or decide what one finally cost. */
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz-checks/authority';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';

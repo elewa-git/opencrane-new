@@ -1,3 +1,6 @@
+/**
+ * @file Find every token that must be cancelled at the provider when an account is revoked.
+ */
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';

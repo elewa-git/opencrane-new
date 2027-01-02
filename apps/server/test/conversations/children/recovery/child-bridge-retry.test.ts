@@ -14,8 +14,8 @@ import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns
 import { computerChannel } from '../../../../../computer/test/support/bridge/channel.ts';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
 import { allocateChildRoot } from '@opencrane/conversations-children-requests/root';
-import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';

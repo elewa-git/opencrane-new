@@ -12,7 +12,8 @@ import { createEventStore, type EventStore } from '@opencrane/event-store/jetstr
 import { event, natsFixture } from '@opencrane/nats-broker-fixture';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
 import { databases, until } from '@opencrane/authz-fixture';
-import { conversations, readConversation } from '@opencrane/projections-conversations-feed';
+import { readConversation } from '@opencrane/projections-conversations-feed/reading';
+import { conversations } from '@opencrane/projections-conversations-feed';
 import { pgDb } from '@opencrane/projections-database/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';

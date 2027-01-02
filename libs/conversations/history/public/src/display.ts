@@ -1,3 +1,9 @@
+/**
+ * @file Choose the fields of a saved event that a browser may see.
+ *
+ * Every page of history and live update passes through here. An event type that is not listed
+ * cannot be shown.
+ */
 import { agentCommandRanDataSchema }
   from '@opencrane/events-conversations-activity/command-activity';
 import { z } from 'zod';
@@ -8,7 +14,7 @@ import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol-chat-feed';
-import { ChatRefused } from '@opencrane/conversations-participation/access';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { isPublicChatId } from '@opencrane/conversations-sessions-access/public-id';
 
 const rowDisplayData = chatRowSchema.shape.data.strip();

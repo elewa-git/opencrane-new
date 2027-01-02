@@ -1,3 +1,9 @@
+/**
+ * @file Choose the earlier messages an assistant receives when its turn starts.
+ *
+ * Shared work gets only messages the whole chat can see. Private work gets the requester's own
+ * history.
+ */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { z } from 'zod';
@@ -27,6 +33,9 @@ async function requireOpenConversation(options: TurnHistoryOptions,
   return facts;
 }
 
+/**
+ * Report that the permitted history could not be prepared. The bridge then ends the turn as failed.
+ */
 class TurnContextUnavailable extends Error {}
 
 /** Choose the history allowed by the saved session, even when retrying a start. */

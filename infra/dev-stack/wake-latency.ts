@@ -13,8 +13,9 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '@opencrane/projections-database/testing';
 import { SandboxClient } from '../../apps/server/src/computers/sandbox.ts';
-import { history, field, lifecycleHandlers, suspendComputer, watchComputers }
+import { history, field, lifecycleHandlers, suspendComputer }
   from '@opencrane/computers-lifecycle';
+import { watchComputers } from '@opencrane/computers-lifecycle/watch';
 import { chatCommand, chatHistory } from '@opencrane/conversations-writes';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';

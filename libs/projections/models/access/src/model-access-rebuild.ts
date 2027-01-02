@@ -1,8 +1,16 @@
+/**
+ * @file Rebuild who may use each model from the event log while access checks continue.
+ *
+ * Operators run this when the tables may be wrong. It fills a second set of tables, then swaps the
+ * rows and the saved position in one transaction.
+ */
 import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from '@opencrane/projections/db';
 import { modelAccess, replayModelAccess } from './model-access.ts';
-import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 
+/** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeReplay(db: Query) {
   await replayModelAccess.drop(db);
   await db.query('DELETE FROM projection_events WHERE projection = $1', [replayModelAccess.name]);
@@ -11,6 +19,7 @@ async function removeReplay(db: Query) {
   }
 }
 
+/** Read every row in a fixed order so that live and rebuilt tables can be compared. */
 async function projectionRows(db: Query, suffix: string) {
   const grants = await db.query(`SELECT * FROM model_access_grants${suffix} ORDER BY silo, model_id,
     grantee_kind, grantee_id`);
@@ -19,6 +28,7 @@ async function projectionRows(db: Query, suffix: string) {
   return { grants: grants.rows, assistants: assistants.rows };
 }
 
+/** Replace the live rows and move the position in the caller’s transaction. */
 async function switchTables(db: Query, head: number, changed: boolean) {
   await db.query("SET LOCAL lock_timeout = '250ms'");
   await db.query(`LOCK TABLE model_access_grants, model_access_assistants,
@@ -46,6 +56,7 @@ export async function rebuildModelAccessProjection(db: Db, source: EventSource,
   logger: Logger, { verify = false }: { verify?: boolean } = {}) {
   if (!db.lock) throw new Error('Model access rebuild requires projection locking');
 
+  /** Compare at the live position, catch up with the log, then swap the tables. */
   async function rebuild(locked: Db) {
     const runner = new ProjectionRunner(locked, source, logger);
     await runner.initialise(modelAccess);
@@ -62,6 +73,7 @@ export async function rebuildModelAccessProjection(db: Db, source: EventSource,
       }
       const head = await source.head();
       await runner.run(replayModelAccess, { toSequence: head });
+      /** Pass the caught-up position to the table switch. */
       async function switchReplay(tx: Query) {
         await switchTables(tx, head, !unchanged);
       }

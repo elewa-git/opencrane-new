@@ -1,17 +1,30 @@
+/**
+ * @file Show a member how much of their ChatGPT plan is left.
+ *
+ * Provider replies hold more than members should see. Only the current limits and resets leave this
+ * file, and only when they belong to the same account.
+ */
 import { chatGptUsageSchema, currentChatGptUsage } from '@opencrane/protocol-models-chatgpt';
 import { z } from 'zod';
 import { reportFailure } from './diagnostics.ts';
 
+/** Name the exact account whose usage may be shown. */
 export interface UsageAccount {
+/** Name the member's installation. */
   silo: string;
+/** Name the member who linked the account. */
   memberId: string;
+/** Identify the linked OpenAI account. */
   subject: string;
+/** Identify the sign-in when the reading must belong to that same sign-in. */
   consentId?: string;
 }
 
 /** Read an existing account snapshot inside models. This cannot renew or spend a grant. */
 export type UsageReader = (account: UsageAccount) => UsageAccount & {
+/** Show when the provider was last asked. */
   checkedAt: number;
+/** Hold the provider's own reply, which is checked before anything is shown. */
   limits: unknown;
 } | undefined;
 

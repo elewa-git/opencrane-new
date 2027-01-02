@@ -1,36 +1,30 @@
-/** @file Follow saved Computer changes and reconcile each assistant with its Kubernetes Pod. */
-import { sha256Hex } from '@opencrane/events-digest';
+/** @file Create assistants, claim their computers and move each computer to its saved state. */
 import { randomUUID } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
-import type { IssuedToken, tokenIssuer } from '@opencrane/auth-tokens';
-import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
+
+import type { IssuedToken } from '@opencrane/auth-tokens';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import {
-  containsLifecycleEvent, isComputerLifecycle,
-} from '@opencrane/events-computers/lifecycle';
-import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
+import { containsLifecycleEvent } from '@opencrane/events-computers/lifecycle';
+import { sha256Hex } from '@opencrane/events-digest';
 import {
   computerLifecyclePrincipal,
   EventSource,
   PrincipalKind,
 } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { computerActivity } from './computer-activity.ts';
-import { readEvents } from '@opencrane/projections/runner';
-import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
-import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
-import type { JetStreamRecoveryReporter } from '@opencrane/handlers-recovery/types';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { createLogger } from '@opencrane/observability';
-import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 import type { SandboxState } from '@opencrane/isolation-workloads-kubernetes/types';
+import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
+
+import { containsClaim, generation, readyPodUid } from './computer-identity.logic.ts';
+import type { CredentialSink, Tokens } from './models/computer-credentials.model.ts';
+import type { ExpectedComputer, ResumeControl } from './models/computer-resume.model.ts';
+import type { ComputerState } from './models/computer-state.model.ts';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;
-type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 type IdleCheck = () => Promise<boolean>;
-export type CredentialSink = (computerId: string, token: IssuedToken) => Promise<void>;
 
 /** Reject missing or non-text fields before using a saved identity. */
 export function field(data: unknown, name: string): string {
@@ -59,17 +53,6 @@ export async function history(store: Pick<EventStore, 'readStream'>, subject: st
 function changesMembership(row: StoredEvent): boolean {
   return ['member.joined', 'silo.owner_bootstrapped', 'member.role_changed',
     'member.removed'].includes(row.event.type);
-}
-/** Count each saved claim as a separate computer generation. */
-function containsClaim(row: StoredEvent): boolean {
-  return row.event.type === 'computer.claimed';
-}
-/** Use the generation from the most recent claim and reject incomplete claims. */
-function generation(events: StoredEvent[]): number {
-  const data = events.findLast(({ event }) => event.type === 'computer.claimed')?.event.data;
-  const value: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'generation') : undefined;
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) throw new Error('Missing computer generation');
-  return value;
 }
 /** Append at the checked position and confirm the actual saved outcome. */
 async function append(store: Store, trigger: EventEnvelope, events: StoredEvent[],
@@ -158,59 +141,6 @@ export function lifecycleHandlers(store: Store) {
   return [createAssistant, claimComputer] as const;
 }
 
-export interface ComputerState {
-  assistantId: string; computerId: string; latest: EventEnvelope; ready?: EventEnvelope;
-}
-/** Use the last saved Pod identity to detect a replacement. */
-function readyPodUid(state: ComputerState): string | undefined
-{
-  const data = state.ready?.data;
-  if (typeof data !== 'object' || data === null || !('podUid' in data))
-    return undefined;
-  const podUid = data['podUid'];
-  if (typeof podUid === 'string')
-    return podUid;
-  return undefined;
-}
-interface ComputerWatchState {
-  position: number;
-  computers: Map<string, ComputerState>;
-  activity: ReturnType<typeof computerActivity>;
-  histories: Map<string, StoredEvent[]>;
-}
-const IDLE_CHECK_INTERVAL_MS = 30_000;
-const SUSPENDED_CHECK_INTERVAL_MS = 60_000;
-
-/** Process new events in order and retain completed work across read failures. */
-async function updateComputers(store: EventStore, kube: SandboxClient,
-  silo: string, snapshot: ComputerWatchState, signal: AbortSignal) {
-  const head = await store.head();
-  for await (const row of readEvents(store, snapshot.position + 1, head, signal)) {
-    const { event, sequence } = row;
-    if (event.silo === silo) {
-      snapshot.activity.record(event);
-      if (event.subject.startsWith('computer-')) {
-        const events = snapshot.histories.get(event.subject) ?? [];
-        events.push(row);
-        snapshot.histories.set(event.subject, events);
-      }
-      if (isComputerLifecycle(event.type)) {
-        const assistantId = field(event.data, 'assistantId');
-        const computerId = field(event.data, 'computerId');
-        if (['computer.lost', 'computer.claimed'].includes(event.type)) {
-          kube.forgetMode(computerId);
-        }
-        const previous = snapshot.computers.get(assistantId);
-        const current: ComputerState = { ...previous, assistantId, computerId, latest: event };
-        if (event.type === 'computer.ready') current.ready = event;
-        snapshot.computers.set(assistantId, current);
-      }
-    }
-    // Advance only after processing each event so a failed read can retry the rest.
-    snapshot.position = sequence;
-  }
-}
-
 /** Check for unfinished turns in this generation before pausing or upgrading. */
 function hasOpenComputerTurns(events: StoredEvent[]): boolean {
   const openTurns = new Set<string>();
@@ -236,9 +166,6 @@ export async function suspendComputer(store: Store, state: ComputerState): Promi
   return append(store, current, events, 'computer.suspended', subject,
     { assistantId: state.assistantId, computerId: state.computerId });
 }
-
-type ResumeControl = { deadline: number; signal: AbortSignal };
-type ExpectedComputer = { computerId: string; generation: number };
 
 /** Stop a wake request as soon as it is cancelled or its deadline passes. */
 function requireResumeLive(control?: ResumeControl) {
@@ -327,7 +254,7 @@ async function suspendSandbox(kube: SandboxClient, state: ComputerState,
 }
 
 /** Apply the latest saved state and leave a new change for the next check. */
-async function reconcileComputer(store: EventStore, kube: SandboxClient,
+export async function reconcileComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck, checkSuspended: boolean) {
   const latest = events.findLast(containsLifecycleEvent);
@@ -417,142 +344,4 @@ async function observeReady(store: EventStore, state: ComputerState, events: Sto
     if (!previousPodUid || (typeof state.ready?.data === 'object' && state.ready.data !== null && !('generation' in state.ready.data))) await append(store, state.latest, events, 'computer.ready', subject,
       { ...data, generation: generation(events), podUid: sandbox.podUid, sandboxUid: sandbox.uid });
   }
-}
-
-/** Limit repeated checks of unchanged computers according to their state. */
-function skipComputerCheck(state: ComputerState, stable: boolean, eventsMoved: boolean,
-  lastCheckAt: number, checkedAt: number): boolean {
-  if (!stable) return false;
-  if (['computer.lost', 'computer.retired'].includes(state.latest.type)) return true;
-  const elapsedMs = checkedAt - lastCheckAt;
-  if (state.latest.type === 'computer.suspended') {
-    return elapsedMs < SUSPENDED_CHECK_INTERVAL_MS;
-  }
-  return state.latest.type === 'computer.ready' && !eventsMoved &&
-    elapsedMs < IDLE_CHECK_INTERVAL_MS;
-}
-
-export type ComputerWatchOptions = {
-  silo: string;
-  idleMs: number;
-  signal: AbortSignal;
-  reportRecovery?: JetStreamRecoveryReporter;
-};
-
-/** Share a single refresh while the watcher reads new events and retries brief interruptions. */
-function computerEventUpdates(store: EventStore, kube: SandboxClient,
-  snapshot: ComputerWatchState, options: ComputerWatchOptions, logger: Logger) {
-  const { silo, signal, reportRecovery } = options;
-  const recovery = { operation: 'Computer watcher read' as const, signal, logger,
-    isUnavailable: isEventInputUnavailable, report: reportRecovery };
-  let refresh: Promise<void> | undefined;
-  /** Resume the read after the last event that was applied successfully. */
-  function readNewEvents() {
-    return updateComputers(store, kube, silo, snapshot, signal);
-  }
-  /** Wait for a shared read and let the next caller start a new one when it ends. */
-  return async function refreshComputers() {
-    if (!refresh) {
-      refresh = recoverJetStreamOperation(readNewEvents, recovery);
-    }
-    const currentRefresh = refresh;
-    try {
-      await currentRefresh;
-    } finally {
-      if (refresh === currentRefresh) {
-        refresh = undefined;
-      }
-    }
-  };
-}
-
-/** Follow saved changes and keep each assistant’s computer in the requested state. */
-export function watchComputers(store: EventStore, kube: SandboxClient,
-  tokens: Tokens, sink: CredentialSink, options: ComputerWatchOptions) {
-  const { idleMs, signal } = options;
-  const logger = createLogger('computer-lifecycle');
-  const snapshot: ComputerWatchState = {
-    position: 0, computers: new Map(), activity: computerActivity(), histories: new Map(),
-  };
-  const applied = new Map<string, string>();
-  const idleChecks = new Map<string, number>();
-  const podChecks = new Map<string, number>();
-  const retries = new Map<string, { eventId: string; delayMs: number; nextAttemptAt: number }>();
-  const inFlight = new Map<string, Promise<void>>();
-  const refreshComputers = computerEventUpdates(store, kube, snapshot, options, logger);
-  /** Track failures separately so one slow computer cannot delay another. */
-  async function checkComputer(state: ComputerState, stable: boolean, checkedAt: number) {
-    const retry = retries.get(state.computerId);
-    /** Check for new messages before treating a ready computer as idle. */
-    async function checkIdleness() {
-      const checkedAt = Date.now();
-      const lastCheckAt = idleChecks.get(state.computerId) ?? -Infinity;
-      if (checkedAt - lastCheckAt < IDLE_CHECK_INTERVAL_MS) return false;
-      idleChecks.set(state.computerId, checkedAt);
-      // Read messages that arrived during the Kubernetes call before deciding to suspend.
-      await refreshComputers();
-      const readyAt = state.ready?.time;
-      return Boolean(readyAt && snapshot.activity.isIdle(state.assistantId, readyAt,
-        checkedAt, idleMs));
-    }
-    try {
-      const storedEvents = snapshot.histories.get(`computer-${state.assistantId}`) ?? [];
-      const events = [...storedEvents];
-      const checkSuspended = stable && state.latest.type === 'computer.suspended';
-      const settled = await reconcileComputer(store, kube, state, events, tokens, sink,
-        checkIdleness, checkSuspended);
-      retries.delete(state.computerId);
-      if (settled === false) applied.delete(state.computerId);
-      else applied.set(state.computerId, state.latest.id);
-      podChecks.set(state.computerId, checkedAt);
-    } catch (error) {
-      applied.delete(state.computerId);
-      const retryState = computerRetry(state.latest.id, retry?.delayMs);
-      retries.set(state.computerId, retryState);
-      const logFields = { err: error, computerId: state.computerId, retryInMs: retryState.delayMs };
-      logger.error(logFields, 'Computer reconciliation failed; waiting before retry');
-    } finally {
-      inFlight.delete(state.computerId);
-    }
-  }
-  /** Poll changes, schedule each computer once and finish pending checks on shutdown. */
-  async function pollComputers() {
-    try {
-      while (!signal.aborted) {
-        const previousPosition = snapshot.position;
-        await refreshComputers();
-        const eventsMoved = snapshot.position !== previousPosition;
-        for (const state of snapshot.computers.values()) {
-          if (inFlight.has(state.computerId)) continue;
-          const previous = applied.get(state.computerId);
-          const stable = previous === state.latest.id;
-          const checkedAt = Date.now();
-          const retry = retries.get(state.computerId);
-          if (retry?.eventId === state.latest.id && checkedAt < retry.nextAttemptAt) continue;
-          if (retry && retry.eventId !== state.latest.id) retries.delete(state.computerId);
-          const lastPodCheck = podChecks.get(state.computerId) ?? -Infinity;
-          if (skipComputerCheck(state, stable, eventsMoved, lastPodCheck, checkedAt)) continue;
-          // Run each computer independently. A slow upgrade must not hold up another resume.
-          const work = checkComputer(state, stable, checkedAt);
-          inFlight.set(state.computerId, work);
-        }
-        const delayOptions = { signal };
-        await delay(250, undefined, delayOptions);
-      }
-    } catch (error) {
-      if (!signal.aborted || !(error instanceof Error) || error.name !== 'AbortError') {
-        throw error;
-      }
-    } finally {
-      await Promise.all(inFlight.values());
-    }
-  }
-  return pollComputers();
-}
-
-/** Double the delay after each failed check for up to one minute. */
-function computerRetry(eventId: string, previousDelayMs = 500) {
-  const delayMs = Math.min(previousDelayMs * 2, 60_000);
-  const nextAttemptAt = Date.now() + delayMs;
-  return { eventId, delayMs, nextAttemptAt };
 }

@@ -4,7 +4,7 @@ import { BudgetActor } from '@opencrane/budgets-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import { fixture } from '@opencrane/models-runtime-fixture';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

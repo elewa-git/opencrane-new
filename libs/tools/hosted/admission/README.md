@@ -4,7 +4,7 @@
 
 **Publishing a hosted tool**
 
-Register the tool image → **Decide whether it can run** → Record the tools it offers
+Register the tool image → **Decide whether it can run** → Show the administrator the result
 
 ## What this is
 
@@ -14,24 +14,18 @@ registration and scan evidence, then shows whether the image can run in this sil
 
 ## Where it fits
 
-Server can request a fresh check, and the private worker claims the scan before fetching the
-image. Ops checks the original proof and saves the result, which the capture worker reads
-again before saving a tool list.
-
 This [hosted tools](../README.md) library belongs to
 [Tools and accounts](../../../../docs/architecture/areas.md#tools-and-accounts).
 [Server](../../../../apps/server/src/integrations/routes.ts) can request a fresh check.
 The [private worker](../../../../infra/clamav/image-worker.mjs) claims the scan
 before it fetches any image bytes. [Ops](../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
-checks the original proof and saves the result. The [capture worker](../capture/README.md)
-checks this result again before saving the tools offered by a Pod.
+checks the original proof and saves the result.
 
 ```mermaid
 flowchart LR
   server["Server<br/>administrator request"] -->|request another check| admission["Hosted admission<br/>image and platform"]
   worker["Private worker<br/>scan one image"] -->|claim current attempt| admission
   ops["Ops writer<br/>check original proof"] -->|prepare result| admission
-  capture["Hosted capture<br/>verify running image"] -.-> admission
   admission -.-> review["Tool review<br/>authorise a retry"]
   admission -->|read history and claim scans| log["NATS JetStream<br/>installation history"]
   ops -->|save checked result| log

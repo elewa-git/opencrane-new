@@ -40,7 +40,7 @@ record and has no append operation. Both readers pass their own schemas to
 record distinct from a refusal for a changed signed field.
 The [grant tests](../grants/test/decision-grants.test.ts)
 keep the [older identifier conversion](../../events/grants/src/legacy-identifier.ts).
-[Team access checks](../checks/src/authority.ts) use that same conversion when
+[Team access checks](../grants/src/grant-recipients.logic.ts) use that same conversion when
 looking up a shared assistant's owner and the recipients of earlier grants.
 A revocation without a recipient kind still removes the matching team grant.
 Check the model stream before using the
@@ -60,7 +60,7 @@ Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same
 `catalogueAuthoritySummary` and copy the policy before checking availability.
 
-The [Memory access window](../checks/src/authority.ts) selects the limit for an
+The [Memory access window](../checks/src/models/authority-start.model.ts) selects the limit for an
 initial read or a Remember write. Both keep an earlier caller deadline.
 
 `authorityFence` uses the earlier of the caller deadline and two seconds from the
@@ -187,7 +187,7 @@ P3-1 adds explicit `resource#use` grants for people, assistants and team members
 plus team membership and assistant ownership relations. `use` and `applied` support
 live admission and event-receipt freshness checks. The existing rebuild includes
 these grant/team events; replay only restores recorded access. Initial model
-grants come from the [model-grant reaction and upgrade](../../models/main/README.robot.md#per-tool-policy-p3-1).
+grants come from the [model-grant reaction and upgrade](../../tools/catalogue/README.robot.md#per-tool-policy-p3-1).
 Rebuild into a new OpenFGA store/model binding before switching a running silo.
 
 Use `grantStream(resourceType, resourceId)` for both grant and revoke commands.
@@ -367,8 +367,8 @@ run's terminal record with a different outcome, and requires the same two rows b
 and after a verified projection rebuild. Changed run links and revisions remain
 unavailable to a permitted reader and refused to a non-reader.
 
-`foldRoutineHistory(state, event, completedRuns)` exposes that same ordered history
-check to the internal routine claim command. The caller keeps one map of completed
+`foldRoutineHistory(state, event, completedRuns)` from `@opencrane/authz/routine-history`
+exposes that same ordered history check to the internal routine claim command. The caller keeps one map of completed
 runs for each history read. Repeated terminal records still pass `foldRoutine`
 against the original run before being ignored. No access check is bypassed.
 

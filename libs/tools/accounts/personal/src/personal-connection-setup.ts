@@ -7,7 +7,9 @@ import { PersonalAuthentication } from '@opencrane/protocol-tools-personal';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 
-import { matchesOAuthSetup, personalOAuthConfigured } from '@opencrane/tools-accounts-oauth-start/attempt';
+import {
+  matchesOAuthSetup, personalOAuthConfigured,
+} from '@opencrane/tools-accounts-oauth-start/setup';
 import type {
   ConnectionCatalogue, ConnectionServices, ConnectionSetup, GroupOptions, RenewalEvents, Target,
 } from '@opencrane/tools-accounts/options';

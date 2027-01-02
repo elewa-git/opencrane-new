@@ -14,6 +14,11 @@ keeps a pending appointee out of the active owner list.
 The server's ownership routes use this library to check requests and return a receipt showing
 progress. The operations worker registers the handler that confirms saved appointments.
 
+The welcome process reads [summaries](src/admission-summary.logic.ts) of how a person
+joined and who owns the installation. It can then read only the changes since its last
+check. Both the summaries and a full history use the [same rules](src/member-role.logic.ts)
+to decide whether that person is an owner.
+
 ### Business logic
 
 ```mermaid

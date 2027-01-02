@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { expectTypeOf, it, onTestFinished, vi } from 'vitest';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
+import { toolDispatchServices } from '@opencrane/tools-mcp-sender';
 import { fixture } from '@opencrane/models-runtime-fixture';
 import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import * as mountedStore from '@opencrane/secrets/connection-custody-file';
@@ -120,7 +120,8 @@ function serverOperations()
 {
   const keys = Reflect.ownKeys(installed.gatewayServices);
   keys.sort();
-  assert.deepEqual(keys, ['remoteCatalogueWatch', 'startGateway', 'startRelays']);
+  const expected = ['gatewayUsageReader', 'remoteCatalogueWatch', 'startGateway', 'startRelays'];
+  assert.deepEqual(keys, expected);
 }
 it('keeps the credential loader out of the operations supplied to Server', serverOperations);
 

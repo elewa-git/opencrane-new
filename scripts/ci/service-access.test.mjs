@@ -9,7 +9,7 @@ const permissionPaths = [
   'libs/models/decisions/handler/src/decision.ts',
   'libs/models/decisions/activity/src/decision-activity.ts',
   'libs/models/decisions/egress/src/egress-admission.ts',
-  'libs/models/decisions/internal-routes/src/decision-internal.ts',
+  'libs/models/decisions/handler/src/decision-internal.ts',
   'libs/models/decisions/memory/src/memory-context.ts',
   'libs/models/decisions/model-admission/src/decision-context.ts',
   'libs/models/decisions/native-delegation/src/native-call-check.ts',
@@ -31,7 +31,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
     dependencies: {
       '@opencrane/authz': '0.1.0',
       '@opencrane/authz-turns': '0.1.0',
-      '@opencrane/events': '0.1.0',
+      '@opencrane/events-routines-records': '0.1.0',
       '@opencrane/routines': '0.1.0',
       '@opencrane/routines-schedule': '0.1.0',
     },
@@ -168,6 +168,10 @@ function dispatch()
     'approver-routines', 'mcp-dispatch', 'routine-dispatch',
   ]);
   assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), ['routine-dispatch']);
+  const sender = "import { mcpDispatch } from '@opencrane/tools-mcp-sender'; mcpDispatch(actor);";
+  assert.deepEqual(violations(sender, 'apps/agent-gateway/src/tool-listener.ts'), []);
+  for (const app of ['admin-api', 'approver', 'budget', 'server'])
+    assert.ok(violations(sender, 'apps/' + app + '/src/main.ts').includes('mcp-dispatch'), app);
   const payload = "const body = { method: 'tools/call', params };";
   assert.deepEqual(violations(payload), ['mcp-call']);
   assert.deepEqual(violations(payload, 'apps/computer/src/gateway/mcp-proxy.ts'), []);
@@ -567,8 +571,8 @@ function deniesRoutineDependencies()
     "import { start } from '@opencrane/routines-schedule';",
     "import * as operations from '@opencrane/routines';",
     "const handler = await import('@opencrane/authz/routines');",
-    "type Run = import('@opencrane/events/routine-fold').RoutineState;",
-    "require('@opencrane/events/routines');",
+    "type Run = import('@opencrane/events-routines-state').RoutineState;",
+    "require('@opencrane/events-routines-records');",
   ];
   const paths = [
     'apps/approver/src/main.ts',

@@ -7,6 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/projections-tools-register` | [src/mcp-catalogue.ts](src/mcp-catalogue.ts) |
+| `@opencrane/projections-tools-register/entries` | [src/register-entries.logic.ts](src/register-entries.logic.ts) |
 | `@opencrane/projections-tools-register/publication` | [src/publication-status.ts](src/publication-status.ts) |
 
 ## Contract
@@ -17,6 +18,8 @@
   requests.
 - Publication evidence is saved once per stream position and omits private registration
   addresses.
+- `mapMcpCatalogueRows` works out availability when rows are read, so an expired review stops showing
+  as published without a new event.
 
 ## Verification
 

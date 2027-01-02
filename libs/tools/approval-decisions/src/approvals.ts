@@ -3,20 +3,17 @@
 import { approvalMismatch, approvalUsed, DecisionOutcome } from '@opencrane/events-decisions';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
-import { z } from 'zod';
-import { approvalPersonalChoice } from '@opencrane/tools-personal-permissions';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { principalSchema } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import type { ApprovalDecidedData } from '@opencrane/events-tools-approvals/decision-types';
-import {
-  approvalCardsSchema, approvalDecisionSchema, approvalReviewSchema, approvalStepUpRequired,
-} from '@opencrane/protocol-tools-approvals';
+import { approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -25,106 +22,10 @@ import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
   from '@opencrane/tools-approval-withdrawal/types';
 import { approvalPolicyChange } from '@opencrane/tools-approval-withdrawal/cancellation';
 import { approvalRecord } from '@opencrane/tools-approval-record';
-import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
-import type { mcpPolicy } from '@opencrane/tools-mcp-policy';
-import type { DecisionConversationReader } from '@opencrane/models-decisions-conversation';
-
-const states = approvalCardsSchema.element.shape.state.enum;
-const choices = approvalDecisionSchema.shape.decision.enum;
-
-type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
-type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
-type Binding = Pick<Request, 'requesterId' | 'conversationId' | 'turnId' | 'assistantId' | 'serverId' | 'connectionId'>;
-type FreshAuthority = (() => Promise<void>) & { deadline?: number };
-interface ApprovalReadOptions extends ApprovalConversationSnapshot {
-  deferInvalidation?: boolean;
-  now?: Date;
-  deadline?: number;
-  conversationHistory?: DecisionConversationReader | undefined;
-}
-
-interface ApprovalCardsOptions extends ApprovalReadOptions {
-  approvalRows: StoredEvent[];
-  requesterOnly?: boolean;
-  readOnly?: boolean;
-}
-
-/** Check every argument and bind the approval id before a retry can create another card. */
-function prepareApproval(silo: string, bound: Binding,
-  policy: Policy) {
-  const args = policy.args.value;
-  const review = policy.review;
-  if (!review || !(args instanceof Map) || !policy.revision) {
-    throw new Error('Review unavailable');
-  }
-  const reviewedFields = new Set(review.fields);
-  if (reviewedFields.size !== review.fields.length || !reviewedFields.has(review.targetArgument)) {
-    throw new Error('Unreviewed arguments');
-  }
-  for (const field of args.keys()) {
-    if (!reviewedFields.has(field)) throw new Error('Unreviewed arguments');
-  }
-  const missingFields: string[] = [];
-  for (const field of review.fields) {
-    const argument = args.get(field);
-    if (!argument) {
-      missingFields.push(field);
-      continue;
-    }
-    if (argument.kind === JsonKind.Object || argument.kind === JsonKind.Array) {
-      throw new Error('Unreviewed arguments');
-    }
-  }
-  const targetText = reviewTarget(args, review.targetArgument, missingFields);
-  const reviewDetails = {
-    action: review.action,
-    tool: policy.name,
-    target: targetText,
-    data: policy.args.canonical,
-    destination: policy.destination,
-    account: approvalAccount(policy),
-    consequence: review.consequence,
-  };
-  const details = approvalReviewSchema.parse(reviewDetails);
-  const binding = {
-    ...bound,
-    tool: policy.name,
-    toolRevision: policy.revision,
-    schemaDigest: policy.schemaDigest,
-    connectionId: bound.connectionId,
-    profile: policy.personal?.profileId ?? 'none',
-    policySequence: policy.policy.policyRevision,
-    ...(policy.dispatchBinding ? { dispatchBinding: policy.dispatchBinding } : {}),
-    digestVersion: 'lossless-json-v1' as const,
-    argumentsDigest: sha256Hex(policy.args.canonical),
-  };
-  const text = JSON.stringify(details);
-  const reviewDigest = sha256Hex(text);
-  const approvalId = sha256Hex(JSON.stringify([silo, binding, reviewDigest]));
-  return { binding, text, reviewDigest, approvalId, stepUp: review.stepUp, missingFields };
-}
-
-/** Identify the account the tool will use before the member consents. */
-function approvalAccount(policy: Policy) {
-  if (policy.personal) {
-    return `Personal account · ${policy.personal.accountLabel} (profile: ${policy.personal.profileId})`;
-  }
-  return 'No account · profile: none (credential-free connection)';
-}
-
-/** Show the argument as the caller supplied it and flag a missing or empty target for review. */
-function reviewTarget(args: Map<string, JsonValue>, targetArgument: string,
-  missingFields: string[]): string
-{
-  const target = args.get(targetArgument);
-  let targetText = target?.canonical ?? '';
-  if (target?.kind === JsonKind.String)
-    targetText = target.value;
-  if (targetText === '' && !missingFields.includes(targetArgument)) {
-    missingFields.push(targetArgument);
-  }
-  return targetText;
-}
+import type { Binding, Policy, Request, FreshAuthority } from './models/approval-request.model.ts';
+import { prepareApproval } from './approval-review.logic.ts';
+import type { ApprovalReadOptions } from './models/approval-read.model.ts';
+import { states, choices } from './models/approval-choices.model.ts';
 
 /** Reuse the same request so a retry cannot reopen an ended approval. */
 async function askApproval(store: EventStore, silo: string, bound: Binding,
@@ -386,69 +287,6 @@ async function consumeApproval(store: EventStore, silo: string, current: Awaited
   const command = { event, expectedSequence: current.sequence };
   const result = await store.append(command);
   return result.status === 'appended';
-}
-
-/** Build reviews for this conversation and reject a review whose digest has changed. */
-export async function approvalCards(store: EventStore, silo: string, conversationId: string,
-  memberId: string, options: ApprovalCardsOptions): Promise<ApprovalCard[]> {
-  const now = options.now ?? new Date();
-  const deadline = options.deadline ?? Infinity;
-  const readOptions = { now, deadline, conversationHistory: options.conversationHistory,
-    deferInvalidation: options.readOnly === true };
-  const ids: string[] = [];
-  for (const { event } of options.approvalRows) {
-    if (event.silo !== silo || event.type !== ApprovalEventType.Requested)
-      continue;
-    const request = toolApprovalRequestedDataSchema.parse(event.data);
-    // Withhold other people's reviews when reading a shared child.
-    if (options.requesterOnly && request.requesterId !== memberId) continue;
-    if (request.conversationId === conversationId) ids.push(request.approvalId);
-  }
-  const cards: ApprovalCard[] = [];
-  for (const id of ids) {
-    const current = await readApproval(store, silo, id, readOptions);
-    if (options.readOnly && current.invalidation) {
-      current.state = current.invalidation.type === ApprovalEventType.Expired ? states.expired : states.cancelled;
-      current.canRetry = false;
-    }
-    const { request } = current;
-    const text = request.review;
-    if (sha256Hex(text) !== request.reviewDigest) throw new Error('Review digest mismatch');
-    const card = approvalCard(current, memberId, text);
-    if (card.canDeny) {
-      card.personalChoice = await approvalPersonalChoice(store, silo, request);
-    }
-    cards.push(card);
-  }
-  return cards;
-}
-
-/** Check saved review fields and retain the cause if a damaged review cannot be shown. */
-export function readStoredApprovalReview(text: string) {
-  try {
-    return approvalReviewSchema.parse(JSON.parse(text));
-  } catch (cause) {
-    // Treat malformed saved content as an unavailable review, not invalid browser input.
-    throw new Error('Review unavailable', { cause });
-  }
-}
-
-/** Offer actions only to the requester and withhold approval when details are missing. */
-function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberId: string,
-  text: string): ApprovalCard {
-  const { request, state, canRetry, requestedAt, decidedAt, usedAt, endedAt,
-    cancelReason, uses, toolReplied } = current;
-  const canDeny = memberId === request.requesterId && state === states.requested;
-  const missingFields = request.missingFields ?? [];
-  const canApprove = canDeny && missingFields.length === 0;
-  const review = readStoredApprovalReview(text);
-  const card = { requestedAt, decidedAt, usedAt, endedAt, cancelReason, uses, canApprove,
-    canDeny, canRetry: canRetry && memberId === request.requesterId, toolReplied,
-    missingFields, approvalId: request.approvalId, conversationId: request.conversationId,
-    turnId: request.turnId,
-    requesterId: request.requesterId,
-    expiresAt: request.expiresAt, state, stepUp: request.stepUp, canDecide: canApprove, review };
-  return card;
 }
 
 

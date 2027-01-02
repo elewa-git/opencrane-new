@@ -7,10 +7,16 @@ read the reply handling.
 
 ## Main files
 
+- [models](models/README.md) — Describes the latest result of a member's plan
 - [link.ts](link.ts) — Manage sign-in attempts, connection status and grant files
 - [link.types.ts](link.types.ts) — Define the plan operations and grant results shared with
   callers
-- [responses.ts](responses.ts) — Build personal requests and release completed replies
+- [responses.ts](responses.ts) — Send one request on a personal plan and return its checked
+  reply
+- [completed-reply.infra.ts](completed-reply.infra.ts) — Keep a streamed reply private until it is complete
+- [offered-calls.logic.ts](offered-calls.logic.ts) — Refuse tools that were not offered to the model
+- [usage-refusal.infra.ts](usage-refusal.infra.ts) — Explain why OpenAI refused a request
+- [plan-results.logic.ts](plan-results.logic.ts) — Remember whether each member's plan has answered
 - [responses.types.ts](responses.types.ts) — Define the approval, deadline and receipt details
   for a personal reply
 

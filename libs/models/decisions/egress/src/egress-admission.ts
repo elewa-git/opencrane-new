@@ -1,12 +1,9 @@
 /** @file Check the active turn, access and spending before a computer can reach an external host. */
-
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { JSONWebKeySet } from 'jose';
-import { z } from 'zod';
 
-import { changesTeamMembership } from '@opencrane/events-people-membership';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -14,56 +11,38 @@ import type { Binding } from '@opencrane/authz/client';
 import {
   assistantSettingsChangedDataSchema, sessionAssistantSchema,
 } from '@opencrane/events-agents';
-import type { SessionAssistant } from '@opencrane/events-agents/types';
-import { legacyMemberRole } from '@opencrane/events-people-membership/records';
-import { egressPolicySubject } from '@opencrane/events-egress/domains';
 import { egressObservationId } from '@opencrane/events-egress/observations';
 import { budgetCallDispatchAdmittedDataSchema }
   from '@opencrane/events-budgets-records/reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
-import { authorityFence, isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { priceTableId } from '@opencrane/models-pricing';
 
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '@opencrane/budgets-root/refusal';
-import { BudgetActor } from '@opencrane/budgets-actor';
-import { approvalActivity, requireActiveConversationTurn } from '@opencrane/models-decisions-activity';
-import { turnRootBinding } from '@opencrane/budgets-root';
+import type { BudgetActor } from '@opencrane/budgets-actor';
+import { approvalActivity } from '@opencrane/models-decisions-activity';
+import { turnRootBinding } from '@opencrane/budgets-root/allowance';
 import { EgressRecheckFailure, type EgressRelayRegistry } from '@opencrane/isolation-network-relay';
+import {
+  MissingRule,
+  Revoked,
+  checkMember,
+  checkRules,
+  checkTeam,
+  requireApplied,
+} from './egress-rules.procedure-step.ts';
+import type { Activity, Fresh, Read } from './models/egress-check.model.ts';
+import { activeWork, requireSavedEgressTurn } from './egress-turn.logic.ts';
 
-const conversationAssistant = z.object({ assistantId: z.string() });
-const computerBinding = conversationAssistant.extend({ computerId: z.string() });
-const readyComputer = computerBinding.extend({ generation: z.number() });
-const savedWork = computerBinding.extend({
-  requesterId: z.string(),
-  conversationId: z.string(),
-  threadId: z.string(),
-  // Check the payer only after checking whether the conversation has closed.
-  payingGroupId: z.string().optional().catch(undefined),
-});
-const savedTurn = z.object({
-  task: z.string().optional(),
-  executionMode: z.string().optional(),
-  sharingClass: z.string().optional(),
-  // Any recorded root, including a malformed one, rules out the personal exception.
-  rootId: z.json().optional(),
-});
-const teamMember = z.object({ memberId: z.string() });
 const activeSetting = assistantSettingsChangedDataSchema.pick({ active: true }).strip();
 const admissionIds = budgetCallDispatchAdmittedDataSchema.pick({
   callId: true, decisionId: true,
 }).strip();
-const webUnavailable = 'Web access unavailable for this turn';
-
-class Revoked extends Error {}
-class MissingRule extends Revoked {}
-type Activity = Awaited<ReturnType<typeof approvalActivity>>;
-type Read = ReturnType<typeof egressHistory>['read'];
-type Fresh = Awaited<ReturnType<typeof authorityFence>>;
 
 /** Revoke changed turns and pass the original failure through for every other outage. */
 function turnCheckFailure<Cause>(cause: Cause): Revoked | Cause
@@ -71,120 +50,6 @@ function turnCheckFailure<Cause>(cause: Cause): Revoked | Cause
   if (isAuthorityChanged(cause))
     return new Revoked('Egress refused', { cause });
   return cause;
-}
-
-/** Distinguish a missing permission receipt from an unavailable permission service. */
-async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
-  const result = await auth.checkApplied(eventId);
-  // Record a service outage separately from a confirmed missing receipt.
-  if (result.status === 'unavailable') {
-    throw result.error;
-  }
-  if (!result.allowed) {
-    throw new Revoked('Egress refused');
-  }
-}
-
-/** Match the requested connection to the current computer and active turn. */
-function activeWork(claims: EgressCapability, activity: Activity)
-{
-  const computer = activity.computer.lifecycle;
-  const turn = activity.computer.firstStart;
-  if (!computer || computer.event.type !== 'computer.ready' || !turn ||
-      turn.event.source !== 'opencrane-server' || activity.computer.firstClose ||
-      activity.computer.control || turn.sequence <= computer.sequence)
-    throw new Error('Egress refused');
-
-  const started = requireWorkBinding(computer.event, turn.event, claims);
-  requireActiveConversationTurn(activity.conversation, claims.turn);
-  for (const row of activity.conversation)
-  {
-    if (row.event.type === 'conversation.closed')
-      throw new Error('Egress refused');
-    if (row.event.type === 'conversation.created' &&
-        readEventFields(row.event, conversationAssistant).data?.assistantId !== claims.assistant)
-      throw new Error('Egress refused');
-  }
-  const { payingGroupId } = started;
-  if (payingGroupId === undefined)
-    throw new Error('Egress refused');
-  return { payingGroupId, admittedAt: turn.sequence };
-}
-
-/** Require the saved work to match the computer that accepted it. */
-function requireWorkBinding(computer: EventEnvelope, turn: EventEnvelope, claims: EgressCapability)
-{
-  const ready = readEventFields(computer, readyComputer);
-  const started = readEventFields(turn, savedWork);
-  if (!ready.success || !started.success)
-    throw new Error('Egress refused');
-
-  const work = started.data;
-  if (ready.data.assistantId !== claims.assistant || work.assistantId !== claims.assistant ||
-      ready.data.computerId !== claims.computer || ready.data.generation !== claims.generation ||
-      work.computerId !== claims.computer || work.requesterId !== claims.requester ||
-      work.conversationId !== claims.conversation || work.threadId !== claims.thread)
-    throw new Error('Egress refused');
-  return work;
-}
-
-/** Apply the same saved turn checks when issuing a pass and when opening a connection. */
-export function requireSavedEgressTurn(event: EventEnvelope, assistantKind?: string)
-{
-  const started = readEventFields(event, savedTurn);
-  if (!started.success)
-    throw new Error(webUnavailable);
-  requireEgressTurn(started.data, assistantKind);
-}
-
-/** Check whether this kind of assistant turn may use a web connection. */
-export function requireEgressTurn(started: z.infer<typeof savedTurn>, assistantKind?: string)
-{
-  const { executionMode } = started;
-  // Allow personal Memory work through the ordinary domain and Activity checks.
-  // Read the assistant kind from saved history; a turn token cannot prove it.
-  // Keep turns with a shared spending allowance, including routines, outside this exception.
-  const personalMemory = executionMode === 'restricted' && assistantKind === 'personal'
-    && started.rootId === undefined;
-  if (started.task !== 'chat_turn' || started.sharingClass !== undefined
-    || (executionMode !== undefined && executionMode !== 'memory_free' && !personalMemory))
-    throw new Error(webUnavailable);
-}
-
-/** Check the requester's access to the team named by the turn. */
-async function checkTeam(binding: Binding, requester: string, assistant: SessionAssistant,
-  fresh: Fresh, read: Read)
-{
-  if (assistant.kind !== 'team')
-    return;
-  const subject = `team-${assistant.ownerId}`;
-  fresh.include(subject);
-  const team = await read(subject, fresh.deadline);
-  const auth = memberAuthorisation(binding);
-  for (const change of team)
-  {
-    const membershipChange = changesTeamMembership(change.event.type);
-    // Ignore other members' membership receipts. Keep all team-wide authority checks.
-    if (membershipChange && readEventFields(change.event, teamMember).data?.memberId !== requester)
-      continue;
-    await requireApplied(auth, change.event.id);
-  }
-}
-
-/** Confirm the requester still belongs to the organisation. */
-async function checkMember(actor: BudgetActor, binding: Binding, claims: EgressCapability,
-  fresh: Fresh, read: Read) {
-  const auth = memberAuthorisation(binding);
-  const members = await read(`member-${claims.requester}`, fresh.deadline);
-  let member = false;
-  for (const row of members) {
-    const role = legacyMemberRole(row.event);
-    if (role !== undefined) {
-      member = role !== '';
-      await requireApplied(auth, row.event.id);
-    }
-  }
-  if (!member) throw new Revoked('Egress refused');
 }
 
 /** Check the current member and assistant before allowing the connection. */
@@ -232,18 +97,6 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
     if (!permission.allowed) {
       throw new Revoked('Egress refused');
     }
-  }
-}
-
-/** Check the destination against the organisation's current rules. */
-async function checkRules(actor: BudgetActor, claims: EgressCapability, fresh: Fresh) {
-  fresh.include(egressPolicySubject(actor.silo));
-  const policy = await readEgressDomains(actor.store, actor.silo, fresh.deadline);
-  if (policy.sequence !== claims.siloPosition) {
-    throw new MissingRule('domain_setting_changed');
-  }
-  if (policy.domains.length > 0 && !policy.domains.includes(claims.host)) {
-    throw new MissingRule('domain_not_allowed');
   }
 }
 

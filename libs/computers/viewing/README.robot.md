@@ -12,6 +12,8 @@ screenshots. The earlier of the supplied deadline and 1,200 ms limits the
 check. This leaves time to stop delivery before the 1,500 ms lease expires.
 Read chat access, closure and removal together. A late result cannot extend
 the lease. An ordinary message does not change who can view the desktop.
+Use `sameViewComputer` from `@opencrane/computers-viewing/computer` to detect a replacement
+computer or Pod between two checks.
 [Control](../control/main/README.robot.md) uses the same check before a temporary
 control request. Only Control records requests, refusals and writer leases.
 

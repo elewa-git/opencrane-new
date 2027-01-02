@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/members.ts",
-    "./inventory": "./src/inventory-inputs.ts"
+    "./inventory": "./src/inventory-inputs.ts",
+    "./inventory-categories": "./src/models/inventory-categories.model.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

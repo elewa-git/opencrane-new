@@ -1,3 +1,4 @@
+/** @file Pause a departing member's personal computers so Ops can finish their removal. */
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

@@ -1,3 +1,7 @@
+/**
+ * @file Record when an operator starts and finishes changing a server's sign-in settings.
+ * If the edit fails, the server keeps its "changing" record and another change is refused.
+ */
 import { randomUUID } from 'node:crypto';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

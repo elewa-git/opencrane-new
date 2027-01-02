@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/projections-routines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build, read and rebuild the tables that list routines and their runs.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/routines.ts",
+    "./rebuild": "./src/routine-rebuild.ts",
+    "./presence": "./src/provider-routine-presence.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-routines-records": "0.1.0",
+    "@opencrane/events-routines-state": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

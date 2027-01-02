@@ -7,6 +7,7 @@ import { PersonalSettingsPage } from './personal-pages.types';
 /** Include the settings frame on unknown addresses below Account. */
 export const accountAddress = '/account';
 
+/** List the pages under Account in the order the personal menu shows them. */
 export const personalSettingsPages = [
   { id: PersonalSettingsPage.Account, label: 'Account', href: accountAddress },
   { id: PersonalSettingsPage.Preferences, label: 'Preferences', href: '/account/preferences' },

@@ -4,9 +4,10 @@ import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { event } from '@opencrane/nats-broker-fixture';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
-import { routineMissedSchema } from '@opencrane/events/routines';
-import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
+import { routineMissedSchema } from '@opencrane/events-routines-records';
+import { calculateRoutineOccurrence } from '@opencrane/events-routines-schedule';
 import { openfga } from '@opencrane/authz-fixture';
 import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

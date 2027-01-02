@@ -1,3 +1,4 @@
+/** @file Choose which events a handler must process one after another. */
 import { conversationEventId } from '@opencrane/events-conversations/identity';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';

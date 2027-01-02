@@ -18,7 +18,7 @@ Main checks the saved policy, counts the eligible tools and places the prepared 
 status in the register entry.
 
 In [Tool projections](../README.md), [PostgreSQL](../../database/src/pg.ts)
-returns a row for each server. [Main](../register/src/mcp-catalogue.ts)
+returns a row for each server. [Main](../register/src/register-entries.logic.ts)
 checks the saved policy and counts eligible tools. The catalogue
 formats the source and status for the
 [register entry](../../../protocol/tools/register/README.md).

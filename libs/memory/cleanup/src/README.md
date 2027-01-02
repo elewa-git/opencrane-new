@@ -19,7 +19,10 @@ Recover interrupted work when the dispatcher starts.
 ## Main files
 
 [The cleanup handler](memory-cleanup.ts) records completion on the original
-scope. It can recover a missing job or retry one that failed.
+scope. [Recovery](cleanup-recovery.procedure.ts) restores a missing job or retries one that failed.
+[Key removal](key-removal.procedure-step.ts) chooses the old revisions and destroys their keys.
+[Change checks](cleanup-changes.logic.ts) recognise saved changes and finished cleanup.
+[Models](models/README.md) describe the change being cleaned up.
 
 ## How it connects
 

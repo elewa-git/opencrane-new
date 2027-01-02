@@ -22,7 +22,10 @@ is repeated, and check that a removal still applies before cleanup continues.
 - [roles.ts](roles.ts) checks changes between member and administrator.
 - [Departure](departure/README.md) checks a saved removal and records cleanup changes.
 - [removal.ts](removal.ts) uses [Protocol](../../../../protocol/people/removal/README.md)
-  to check the command, verifies the review before removal and checks cleanup progress.
+  to check the command, reads access records, saves the removal and checks
+  [cleanup progress](../models/removal-cleanup.model.ts).
+- [removal-review.logic.ts](removal-review.logic.ts) checks the reviewed access and decides
+  when a repeated request can return an earlier receipt.
 - [guard.ts](guard.ts) defines the error returned when a member cannot use a route. It tells
   callers whether to stop, wait for access to take effect or try again later.
 

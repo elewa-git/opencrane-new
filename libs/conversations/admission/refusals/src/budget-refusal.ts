@@ -1,6 +1,13 @@
+/**
+ * @file Record why a turn was refused when a spending cap stopped it.
+ *
+ * The bridge calls this when a computer reconnects, so a refusal survives even if the server
+ * stopped before saving it.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

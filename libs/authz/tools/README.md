@@ -17,8 +17,8 @@ the caller whether the approval can still be relied on.
 
 This [Authz](../README.md) package checks the interval between approval and
 use. [Agent Gateway](../../../apps/agent-gateway/README.md) runs the
-[dispatcher](../../models/main/src/mcp-dispatch.ts) and
-[credential broker](../../models/main/src/credential-broker.ts) that use the
+[dispatcher](../../tools/mcp/sender/src/mcp-dispatch.ts) and
+[credential broker](../../tools/credentials/broker/src/credential-broker.ts) that use the
 checks. Both supply the original deadline and a connection to the silo’s
 [event store](../../event-store/main/README.md).
 

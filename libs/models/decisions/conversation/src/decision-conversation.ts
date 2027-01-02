@@ -1,19 +1,37 @@
+/**
+ * @file Read only the conversation events that matter to one turn.
+ *
+ * The database says where those events are, and the event log supplies them. This keeps permission
+ * checks quick in long chats.
+ */
 import { caughtUpConversation } from './decision-conversation-catchup.ts';
-import { outputReportTypes } from '@opencrane/authz-checks/authority';
+import { outputReportTypes } from '@opencrane/authz-checks/access-changes';
 import { decisionConversationPositions } from '@opencrane/projections-conversations-decisions';
 import type { Query } from '@opencrane/projections/db';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
+/** Name the turn being decided and the limits for reading its conversation. */
 export type DecisionConversationRead = {
+  /** Find the conversation that contains the turn. */
   conversationId: string;
+  /** Keep the events that belong to this turn. */
   turnId: string;
+  /** Stop reading at this point on the event store's clock. */
   deadline: number;
+  /** Leave out events saved after this position. */
   head: number;
 };
+
+/** Read the events needed for one turn without replaying the whole conversation. */
 export type DecisionConversationReader = (request: DecisionConversationRead) =>
-  Promise<{ conversation: StoredEvent[]; sequence: number }>;
+  Promise<{
+    /** Give the events that can affect this decision. */
+    conversation: StoredEvent[];
+    /** Give the last position checked, even when its event was left out. */
+    sequence: number;
+  }>;
 
 const metadataTypes = [
   'conversation.created', 'conversation.closed', 'participant.added', 'participant.removed',

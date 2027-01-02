@@ -1,24 +1,24 @@
+/**
+ * @file Decide whether a member may read or post in a conversation.
+ *
+ * Chat routes call this before showing or saving anything. Saved membership is compared with the
+ * permission service, so a slow update there cannot keep a removed person in the chat.
+ */
 import { inheritedChildSubjects, requireInheritedChildAccess } from './child-access.ts';
-import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
-  from './participation.ts';
+import { legacyParticipation } from './legacy-participation.infra.ts';
+import { participation } from './participation.ts';
+import { ParticipationApplying } from './participation-refusals.logic.ts';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversationAccessFence } from '@opencrane/authz-checks/authority';
-import { PayingGroupRefused }
-  from '@opencrane/people-access/paying-group';
-import { readPrivateSession, privateSessionCreation, requirePrivateReader }
-  from '@opencrane/conversations-sessions-access/private';
-import { GroupRefused } from '@opencrane/people-access/member-authority';
+import { readPrivateSession } from '@opencrane/conversations-sessions-access/private';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
-
-export class ChatRefused extends Error {}
-type Fence = Awaited<ReturnType<typeof conversationAccessFence>>;
-interface AccessRequest {
-  memberId: string;
-  conversationId?: string | undefined;
-  relation?: 'read' | 'post';
-  deadline?: number;
-  allowApplying?: boolean;
-}
+import { ChatRefused } from './chat-refusals.logic.ts';
+import { ConversationRelation, type AccessRequest, type Relation } from './models/access-request.model.ts';
+import {
+  requireSavedChatMember,
+  currentChatMemberReader,
+  activeChatMember,
+} from './active-chat-member.procedure-step.ts';
 
 // Keep the access check separate from the time allowed for reading chat content.
 /** Require current membership and permission to read or post in the requested conversation. */
@@ -32,74 +32,6 @@ export async function chatAccess(options: ParticipationOptions, request: AccessR
     await requireSavedChatMember(options, request.memberId, deadline);
   }
   return access;
-}
-
-/** Refuse an inactive member even while the permissions service is catching up. */
-async function requireSavedChatMember(options: ParticipationOptions, memberId: string,
-  deadline?: number) {
-  const active = await chatMembership(options.store, options.silo, memberId, deadline);
-  if (!active) {
-    throw new ChatRefused('Active silo membership required');
-  }
-}
-
-/** Capture the small set of streams that can change this subscriber’s access. */
-async function readChatAccessContext(options: ParticipationOptions, memberId: string,
-  conversationId: string, deadline: number) {
-  const legacy = await legacyParticipation(options.store, options.db, options.silo,
-    conversationId, deadline);
-  const access = await participation(options.store, options.silo, conversationId,
-    memberId, legacy, deadline);
-  const created = access.created;
-  const subjects = [`member-${memberId}`, `participation-${conversationId}`];
-  subjects.push(...inheritedChildSubjects(access));
-  let privateSession: Awaited<ReturnType<typeof privateSessionCreation>> | undefined;
-  if (created.mode === 'agent_session' && !('contextKind' in created)) {
-    privateSession = await privateSessionCreation(options, conversationId);
-    if (privateSession.assistant.kind === 'team') {
-      subjects.push(`team-${privateSession.assistant.ownerId}`);
-    }
-  }
-  return { created, subjects, privateSession, access };
-}
-
-/** Keep creation facts for this socket. Later messages cannot change its owner or assistant. */
-export async function chatSubscriptionAccess(options: ParticipationOptions, memberId: string,
-  conversationId: string, deadline: number) {
-  const context = await readChatAccessContext(options, memberId, conversationId, deadline);
-  const { created, subjects, privateSession } = context;
-  let previousHeads: number[] | undefined;
-  let current = context.access;
-  return check;
-
-  /** Recheck the subscription when a stream that grants access changes. */
-  async function check(checkDeadline: number) {
-    /** Bound each access lookup by the same deadline. */
-    async function readHead(subject: string) {
-      return options.store.head(subject, checkDeadline);
-    }
-    const headReads = subjects.map(readHead);
-    const heads = await Promise.all(headReads);
-    /** Detect a changed position without rereading the conversation. */
-    function headMoved(head: number, index: number) {
-      return head !== previousHeads?.[index];
-    }
-    const changed = !previousHeads || heads.some(headMoved);
-    if (changed) {
-      const checks = [activeChatMember(options, memberId),
-        conversationParticipation(options, memberId, conversationId, checkDeadline)] as const;
-      const [, checked] = await Promise.all(checks);
-      current = checked;
-      if (current.joinPosition !== context.access.joinPosition) {
-        throw new ChatRefused('Conversation participation changed');
-      }
-      if (privateSession) await requirePrivateReader(options, memberId, privateSession);
-    }
-    // Save positions from before the check so a change during it is checked next time.
-    previousHeads = heads;
-    return { mode: created.mode, joinPosition: current.joinPosition,
-      historyPosition: current.historyPosition, accessPosition: current.accessPosition };
-  }
 }
 
 /** Keep the write check short by opening it after command history has loaded. */
@@ -127,7 +59,8 @@ async function requireConversationReader(options: ParticipationOptions, memberId
 /** Resolve who can take part and which streams grant that access. */
 async function conversationAccess(options: ParticipationOptions,
   request: AccessRequest, deadline: number) {
-  const { memberId, conversationId, relation = 'read', allowApplying = false } = request;
+  const { memberId, conversationId, allowApplying = false } = request;
+  const relation = request.relation ?? ConversationRelation.Read;
   let mode: 'agent_session' | 'direct' | 'group' | undefined;
   let contextKind: 'shared_child' | undefined;
   let colleagueId: string | undefined;
@@ -169,26 +102,9 @@ async function conversationAccess(options: ParticipationOptions,
 /** Check one conversation against the current member and permission records. */
 export function conversationParticipation(options: ParticipationOptions,
   memberId: string, conversationId: string, deadline = performance.now() + 2000,
-  relation: 'read' | 'post' = 'read', allowApplying = false) {
+  relation: Relation = ConversationRelation.Read, allowApplying = false) {
   const read = conversationParticipationReader(options, memberId);
   return read(conversationId, deadline, relation, allowApplying);
-}
-
-// Reuse membership facts within one request, then check their position after OpenFGA replies.
-/** Read membership again when a concurrent change invalidates the previous result. */
-function currentChatMemberReader(options: ParticipationOptions, memberId: string) {
-  let checkedPosition: number | undefined;
-  let membershipRead: Promise<void> | undefined;
-  /** Refresh cached membership when the saved member record changes. */
-  async function requireMember(deadline: number) {
-    const position = await options.store.head(`member-${memberId}`, deadline);
-    if (position !== checkedPosition || !membershipRead) {
-      membershipRead = requireSavedChatMember(options, memberId, deadline);
-      checkedPosition = position;
-    }
-    await membershipRead;
-  }
-  return requireMember;
 }
 
 /** Share membership checks across conversations in the same request. */
@@ -198,7 +114,7 @@ export function conversationParticipationReader(options: ParticipationOptions, m
   const auth = memberAuthorisation(options.binding);
   /** Confirm the join still applies after the permission service replies. */
   async function read(conversationId: string, deadline = performance.now() + 2000,
-    relation: 'read' | 'post' = 'read', allowApplying = false) {
+    relation: Relation = ConversationRelation.Read, allowApplying = false) {
     const subject = `participation-${conversationId}`;
     const position = await options.store.head(subject, deadline);
     const legacy = await legacyParticipation(options.store, options.db, options.silo,
@@ -241,24 +157,4 @@ export function conversationParticipationReader(options: ParticipationOptions, m
     return current;
   }
   return read;
-}
-
-/** Check current membership without waiting for role or owner changes to reach OpenFGA.
- * Read removals from the member stream at once, and confirm joins through OpenFGA.
- */
-export async function activeChatMember(options: ParticipationOptions, memberId: string,
-  fresh?: Fence, deadline = fresh?.deadline) {
-  fresh?.include(`member-${memberId}`);
-  await requireSavedChatMember(options, memberId, deadline);
-  const auth = memberAuthorisation(options.binding);
-  const permission = await auth.check(memberId, 'member');
-  if (permission.status === 'unavailable') throw permission.error;
-  if (!permission.allowed) throw new ChatRefused('Membership unavailable');
-}
-
-/** Recognise membership and payer refusals without hiding service failures. */
-export function isChatRefused(error: unknown) {
-  return error instanceof ChatRefused || error instanceof ParticipationRefused ||
-    error instanceof GroupRefused ||
-    error instanceof PayingGroupRefused;
 }

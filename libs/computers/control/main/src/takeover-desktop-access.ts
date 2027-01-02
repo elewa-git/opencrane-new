@@ -10,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   activeSiloMembershipRequiredMessage, payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
 } from '@opencrane/people-access/paying-group';
-import { ChatRefused } from '@opencrane/conversations-participation/access';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { hasSavedGroupMember } from '@opencrane/conversations-groups';
 import type { ViewAccessOptions } from '@opencrane/computers-viewing/options';
 import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';

@@ -5,11 +5,12 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth-sessions';
 import { sessionFor } from '@opencrane/auth-sessions/request';
-import { isAuthorityChanged } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
 import { MemberRefusal } from '@opencrane/events-people-membership/records';
 import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
 import type { GroupOptions } from '@opencrane/people-groups/options';
-import { removalCommand, removalStatus, RemovalConflict } from '@opencrane/people/removal';
+import { removalCommand, removalStatus } from '@opencrane/people/removal';
+import { RemovalConflict } from '@opencrane/people/removal-review';
 import { roleCommand, roleStatus, roleParams, RoleConflict } from '@opencrane/people/roles';
 import { MemberChangeResult } from '@opencrane/protocol-people-members';
 
@@ -17,16 +18,22 @@ import { memberBodyLimitBytes, memberRefused, memberUnavailable } from '../share
 
 const commandReference = z.string();
 
+/** Let each command validate the decoded body before it checks access. */
+type MemberChangeRoute = {
+  /** Fastify leaves the body absent on receipt requests. */
+  Body: z.core.util.JSONType | undefined;
+};
+
 /** Register changes to one member and the route that reads that member’s receipts. */
 export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions)
 {
   const routeOptions = { bodyLimit: memberBodyLimitBytes, errorHandler: invalidBody };
-  app.post('/api/members/:memberId/role', routeOptions, handler);
-  app.post('/api/members/:memberId/remove', routeOptions, handler);
-  app.get('/api/members/:memberId/changes/:commandId', handler);
+  app.post<MemberChangeRoute>('/api/members/:memberId/role', routeOptions, handler);
+  app.post<MemberChangeRoute>('/api/members/:memberId/remove', routeOptions, handler);
+  app.get<MemberChangeRoute>('/api/members/:memberId/changes/:commandId', handler);
   /** Identify the actor before delegating a change or reading its saved result. */
-  async function handler(request: FastifyRequest, reply: FastifyReply)
+  async function handler(request: FastifyRequest<MemberChangeRoute>, reply: FastifyReply)
   {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

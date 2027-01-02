@@ -11,7 +11,7 @@ import { MaintenanceEventType } from '../libs/events/memory/records/src/memory.t
 import { MemoryChangeEventType } from '../libs/events/memory/changes/src/memory-changes.ts';
 import { MemoryContextEventType } from '../libs/events/memory/context/src/values.ts';
 import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
-import { RoutineEventType } from '../libs/events/main/src/routines.ts';
+import { RoutineEventType } from '../libs/events/routines/records/src/routines.ts';
 import {
   ComputerTurnEventType,
   DelegationEventType,
@@ -26,6 +26,8 @@ import {
   TeamMembershipEvent,
   teamCreated,
 } from '../libs/events/people/membership/src/membership.ts';
+import { MemberEvent } from '../libs/events/people/membership/src/records.ts';
+import { OwnershipEventType } from '../libs/events/people/ownership/src/ownership.ts';
 import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
@@ -97,7 +99,7 @@ const eventOwners = new Map([
     symbol: 'MemoryChangeEventType',
     names: MemoryChangeEventType,
   }],
-  ['@opencrane/events/routines', { symbol: 'RoutineEventType', names: RoutineEventType }],
+  ['@opencrane/events-routines-records', { symbol: 'RoutineEventType', names: RoutineEventType }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',
     names: ComputerReportType,
@@ -109,6 +111,14 @@ const eventOwners = new Map([
     symbol: 'TeamMembershipEvent',
     names: TeamMembershipEvent,
     constants: { teamCreated },
+  }],
+  ['@opencrane/events-people-membership/records', {
+    symbol: 'MemberEvent',
+    names: MemberEvent,
+  }],
+  ['@opencrane/events-people-ownership', {
+    symbol: 'OwnershipEventType',
+    names: OwnershipEventType,
   }],
   ['@opencrane/events-models-providers/choices', {
     symbol: 'ProviderEventType',

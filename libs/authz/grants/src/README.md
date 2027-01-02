@@ -9,6 +9,8 @@ tool's availability is in question.
 
 - [catalogue-renewal.ts](catalogue-renewal.ts) — Rebuilds tool policy and confirms catalogue
   renewal
-- [decision-grants.ts](decision-grants.ts) — Recovers model grants and the teams to check
+- [decision-grants.ts](decision-grants.ts) — Recovers the saved grants for a model
+- [grant-recipients.logic.ts](grant-recipients.logic.ts) — Works out whose grants matter to a request
+- [models](models/README.md) — Describes a saved grant
 
 [Verification](../README.robot.md#verification)

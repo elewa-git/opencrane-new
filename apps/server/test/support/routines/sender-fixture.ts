@@ -16,7 +16,7 @@ import {
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import { foldRoutine } from '@opencrane/events-routines-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { history } from '@opencrane/event-store/event-history';

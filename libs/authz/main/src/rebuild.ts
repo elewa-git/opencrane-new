@@ -1,9 +1,16 @@
+/**
+ * @file Recreate the permission data of a silo from its saved events.
+ *
+ * Operators run this when OpenFGA's data is lost or may be wrong. The rebuild uses a new store, so
+ * a failure leaves the live one untouched.
+ */
 import { randomUUID } from "node:crypto";
-import type { EventSource } from "@opencrane/projections/runner";
-import { readEvents } from "@opencrane/projections/runner";
+import type { EventSource } from "@opencrane/projections/models/event-source";
+import { readEvents } from "@opencrane/projections/event-range";
 import { createStore, deleteStore, TupleClient, type Binding } from "./client.ts";
 import { memberAuthorisation } from "./members.ts";
 
+/** List every relationship in a fixed order so that two stores can be compared. */
 async function snapshot(binding: Binding): Promise<string[]> {
   return (await new TupleClient(binding).read({}))
     .map((tuple) => JSON.stringify(tuple))
@@ -22,6 +29,7 @@ export async function rebuildMembers(
   const binding = await createStore(apiUrl, silo, `${prefix}${randomUUID()}`);
   try {
     const projection = memberAuthorisation(binding);
+    /** Read one stream up to the position being rebuilt, within the time the caller has left. */
     async function* readRoutineHistory(subject: string, fromSequence = 1,
       deadline = Infinity) {
       const remainingMs = Math.max(0, Math.ceil(deadline - performance.now()));

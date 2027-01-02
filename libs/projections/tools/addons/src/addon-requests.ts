@@ -6,7 +6,7 @@ import {
   addonRequestedDataSchema,
 } from '@opencrane/events-tools-requests';
 import type { Query } from '@opencrane/projections/db';
-import type { Projection } from '@opencrane/projections/runner';
+import type { Projection } from '@opencrane/projections/models/projection';
 import { addonRequestsSchema } from '@opencrane/protocol-tools-addons';
 import type { AddonRequestRow } from '@opencrane/protocol-tools-addons/types';
 

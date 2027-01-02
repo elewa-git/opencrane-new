@@ -1,11 +1,12 @@
 /** @file Check that a skipped occurrence leaves earlier claims and unrelated schedules intact. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { event } from '@opencrane/nats-broker-fixture';
 import { connectProjectionDb } from '@opencrane/projections-database/postgres';
 import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';

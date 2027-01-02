@@ -16,8 +16,12 @@ Check current access before recording a preference or confirming an earlier comm
 
 ## Main files
 
-[State](state.ts) checks the displayed message against its saved event, keeps
-a summary of completed commands and reports when a choice reaches the list.
+- [state.ts](state.ts) — Saves a choice after checking access and reports when it reaches the list
+- [read-position.procedure-step.ts](read-position.procedure-step.ts) — Checks the displayed message against its saved event
+- [saved-preferences.infra.ts](saved-preferences.infra.ts) — Keeps a summary of completed commands
+- [preference-event.logic.ts](preference-event.logic.ts) — Builds the saved choice and recognises a retry
+- [list-preference.logic.ts](list-preference.logic.ts) — Gives the chat list a complete set of choices
+- [preference.validators.ts](preference.validators.ts) — Checks saved preference fields
 
 [Preference types](state.types.ts) describe the checked command, visible row
 and saved choices used by the summary.

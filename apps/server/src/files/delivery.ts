@@ -1,3 +1,4 @@
+/** @file Send one checked file to a computer and wait for proof that it arrived intact. */
 import { fileDeliveredDataSchema } from '@opencrane/events-files';
 import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';

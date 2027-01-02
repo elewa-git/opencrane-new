@@ -10,7 +10,9 @@ import type { parseMemoryRequest } from '@opencrane/tools-mcp-policy';
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */
 export type MemoryPreparationClaims = Omit<MemoryContext,
   'iat' | 'exp' | 'preparing' | 'preparationId' | 'inputGeneration' | 'operation'> & {
+  /** Name the single Memory operation being prepared. */
   operation: NonNullable<ReturnType<typeof parseMemoryRequest>['input']>['operation'];
+  /** Mark the claims as preparation only, so they cannot be used to run the operation. */
   preparing: true;
 };
 

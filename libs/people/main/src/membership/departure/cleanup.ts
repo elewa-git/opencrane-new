@@ -1,3 +1,9 @@
+/**
+ * @file Withdraw the grants of a member who has left, including those of their personal assistants.
+ *
+ * This runs after a reviewed removal. Each change has a fixed id, so that a retry continues where
+ * the last attempt stopped.
+ */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -12,7 +18,12 @@ import {
 import type { Query } from '@opencrane/projections/db';
 
 const categories = ['team', 'assistant', 'grant'];
+/** Record these changes as made by the background worker instead of a person. */
 const actor = 'opencrane-worker';
+/**
+ * Describe one event to append during cleanup. The type and data become the saved event, and the
+ * resource gives a retry the same event id.
+ */
 type Change = { type: string; resource: string; data: EventPayload };
 
 /** Read one stream within the departure deadline and reject unrelated or excessive history. */

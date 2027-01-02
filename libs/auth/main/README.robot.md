@@ -150,8 +150,8 @@ and records readiness again. Token values never enter events or projections.
 
 ## Computer summary
 
-Import `ComputerControlPhase`, `readComputerControl` and `computerSummary` directly from
-`@opencrane/auth-computers/summary`. The phase describes what the Computer stream confirms.
+Import `readComputerControl` and `computerSummary` from `@opencrane/auth-computers/summary`,
+and `ComputerControlPhase` from `@opencrane/auth-computers/control-phase`. The phase describes what the Computer stream confirms.
 An unverified transition cannot grant control or release an existing pause.
 
 Native descendant start/close records parse but do not enter the authority summary's

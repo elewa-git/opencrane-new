@@ -12,6 +12,7 @@ export async function withinAttempt<T>(
   signal.throwIfAborted();
   const deadline = performance.now() + seconds * 1000;
   let open = true;
+  /** Refuse a query once the attempt has ended or been cancelled. */
   function check() {
     if (!open || signal.aborted) {
       throw new Error("Handler transaction is closed");
@@ -20,6 +21,7 @@ export async function withinAttempt<T>(
   let tail = Promise.resolve();
   let failed = false;
   const query: Query = {
+    /** Run the handler's queries one after another, each within the time left. */
     query<Row extends Record<string, unknown> = Record<string, unknown>>(
       sql: string,
       values?: unknown[],
@@ -49,14 +51,25 @@ export async function withinAttempt<T>(
     },
   };
   let abort!: () => void;
-  const aborted = new Promise<never>((_resolve, reject) => {
-    abort = () =>
-      reject(new Error("Handler attempt aborted", { cause: signal.reason }));
+  /** Reject as soon as the attempt is cancelled, even if that happened before this point. */
+  function waitForAbort(_resolve: (value: never) => void, reject: (reason: Error) => void)
+  {
+    /** Stop waiting for the handler as soon as its attempt is cancelled. */
+    function stopWaiting()
+    {
+      try {
+        signal.throwIfAborted();
+      } catch (cause) {
+        reject(new Error("Handler attempt aborted", { cause }));
+      }
+    }
+    abort = stopWaiting;
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) {
       abort();
     }
-  });
+  }
+  const aborted = new Promise<never>(waitForAbort);
   try {
     const context = { signal, deadline };
     const result = await Promise.race([work(query, context), aborted]);

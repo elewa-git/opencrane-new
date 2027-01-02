@@ -1,3 +1,8 @@
+/**
+ * @file Prove which provider account a sign-in or renewal belongs to.
+ * The signed identity is checked offline with the operator's public key. It is refused if its
+ * public account name would reveal part of a credential, because that name is saved in events.
+ */
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets-redaction';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';

@@ -48,7 +48,7 @@ It does not save events or decide who may act.
 
 [Events](../README.md) defines the records shared across OpenCrane.
 In the [Record domain](../../../docs/architecture/areas.md#record), this
-package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
+package checks data in memory. [Event Store](../../event-store/main/src/append-checks.logic.ts)
 uses those checks when it saves and reads changes.
 
 Choose the [reader for the record](README.robot.md#choose-the-event-reader) you handle.
@@ -124,8 +124,7 @@ uses the same records to build tables for readers.
 - Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
-- Name and check [routine events](src/routines.ts), rebuild definitions and preview
-  scheduled dates without starting work.
+- Register the [saved routine records](../routines/records/README.md) so that earlier history stays readable.
 - Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
 
 ## Processes it handles
@@ -134,10 +133,6 @@ uses the same records to build tables for readers.
    The caller gets either a checked record or a reason for refusal.
 2. **A developer adds an event type.** They update the registry and event catalogue
    together. The catalogue check reports any difference between their event lists.
-3. **A caller rebuilds a routine.** The library reads its saved changes and returns
-   its definition and run facts. It grants no access and starts no work.
-4. **A caller previews a schedule.** The library returns future dates and warnings
-   about clock changes. It saves nothing.
 
 ## How to run or test it
 
@@ -146,7 +141,7 @@ check that event names are unique and each definition describes its data.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/events/main
-nice -n 10 npx vitest run libs/events/main/test --maxWorkers=2
+nice -n 10 npx vitest run tests/events/contracts/test --maxWorkers=2
 nice -n 10 npx vitest run tests/events/contracts/test --maxWorkers=2
 nice -n 10 npm run check:events
 ```
@@ -162,7 +157,7 @@ const result = parseEventByType({ type: 'not.registered' });
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
+- [Implementation](src/README.md), [tests](../../../tests/events/README.md) and [other libraries](../../README.md).
 - [README.robot.md](README.robot.md): exact contracts, limits and test details.
 - [Event catalogue](../../../docs/architecture/events.md): what each event means and triggers.
 - [Event store](../../event-store/README.md): where events are saved.

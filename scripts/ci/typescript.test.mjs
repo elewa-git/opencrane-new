@@ -119,6 +119,9 @@ function contractTypes()
   rejects('public-type', 'type Member = string;\nexport { type Member };');
   assert.deepEqual(issues('type Internal = string;'), []);
   assert.deepEqual(issues('export type Member = string;', file.replace('.ts', '.types.ts')), []);
+  assert.deepEqual(issues('export type Member = string;', file.replace('.ts', '.model.ts')), []);
+  const logic = issues('export type Member = string;', file.replace('.ts', '.logic.ts'));
+  assert.equal(logic[0]?.rule, 'public-type');
   assert.deepEqual(issues('export interface Member {}', file.replace('.ts', '.d.ts')), []);
   const text = "// if (a) return; class Thing {\nconst sample = 'a.map(x => x).filter(y => y)';";
   assert.deepEqual(issues(text), []);

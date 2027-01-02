@@ -1,8 +1,14 @@
+/**
+ * @file Tie each step of a personal plan turn to the tool results it depends on.
+ *
+ * A turn may send several requests when the model asks for tools. Each step gets one fixed id, so a
+ * request can never be sent twice or continue with results that nobody asked for.
+ */
 import { personalToolRequestSchema } from '@opencrane/events-decisions/definitions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { type BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
-import { AuthorityRefused } from '@opencrane/authz-checks/authority';
+import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import type { LocalCall, ModelRequest } from '@opencrane/models-requests/types';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';

@@ -13,7 +13,7 @@ import { conversationPreferenceStream, validPreferenceIdentity }
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from '@opencrane/events-memory-records';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
-import { checkRoutineEvent } from './routines.ts';
+import { checkRoutineEvent } from '@opencrane/events-routines-records';
 import { validMcpInstanceEvent } from '@opencrane/events-tools-instances';
 import { validMcpIdentity } from '@opencrane/events-tools-registration/server';
 // Select the registered schema before handing saved fields to a reader.

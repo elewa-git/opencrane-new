@@ -1,3 +1,7 @@
+/**
+ * @file Tell a member whether an earlier choice of account was saved.
+ * A browser uses this when it lost the reply to its request.
+ */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';

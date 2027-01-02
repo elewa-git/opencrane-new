@@ -5,10 +5,9 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth-sessions/request';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { ConnectionSelectionStatus } from '@opencrane/tools-credentials-choice/status';
 import {
-  ConnectionSelectionStatus,
-  readConnectionSelection,
-  requirePersonalConnectionAccess,
+  readConnectionSelection, requirePersonalConnectionAccess,
 } from '@opencrane/tools-credentials-choice';
 import { SelectionConfigurationUnavailable } from '@opencrane/tools-credentials-selection/oauth';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people-access/member-authority';

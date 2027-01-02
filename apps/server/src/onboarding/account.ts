@@ -15,7 +15,7 @@ import { sessionFor } from '@opencrane/auth-sessions/request';
 import { savedMemberGroups } from '@opencrane/conversations-groups';
 import { memberCandidate } from '@opencrane/conversations-participation/member-session';
 import { AuthorityApplying } from '@opencrane/people-access/paying-group';
-import type { MemberAccount } from '@opencrane/people-invitations/admission';
+import type { MemberAccount } from '@opencrane/people-invitations/account-membership';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import {
   accountResponseSchema, memberAccessApplyingSchema, MemberChangeResult,

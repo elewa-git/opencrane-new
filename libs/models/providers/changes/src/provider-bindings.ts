@@ -1,56 +1,40 @@
+/**
+ * @file
+ * Save which provider and model an assistant or the installation uses for a task.
+ *
+ * It also picks the first chat default when an administrator sets up a provider. Every change is
+ * checked against the current providers and choices before it is saved.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { z } from 'zod';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { providerBindingSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
-import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Binding } from '@opencrane/authz/client';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import {
-  applyProvider, retirementBinding, type ProviderState,
-} from '@opencrane/projections-models-providers';
-import type { Query } from '@opencrane/projections/db';
+import { applyProvider, retirementBinding } from '@opencrane/projections-models-providers/state';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { modelForTask } from '@opencrane/models-routing';
 import { models } from '@opencrane/models-pricing';
-import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, providerSecretRef, providerStatus,
 } from '@opencrane/models-providers-registry';
+import type { BindingIdentity, Choice } from './models/provider-choice.model.ts';
+import {
+  bindingPayload, parseBinding, reconcileBinding,
+} from './binding-request.logic.ts';
+import { commandSchema } from './binding-command.schema.ts';
+import type { BindingInput } from './models/binding-input.model.ts';
 
-const sequence = z.int().nonnegative();
 const automaticDefaultCommandId = 'system:seed-provider-default';
-const positions = {
-  commandId: recordIdSchema,
-  expectedProviderSequence: sequence,
-  expectedRevision: z.int().positive(),
-  expectedSourceRevision: z.int().positive().optional(),
-  expectedBindingSequence: sequence,
-};
-const identity = {
-  kind: z.enum(['assistant', 'silo_default']),
-  dependantId: recordIdSchema,
-  task: z.literal('chat_turn'),
-};
-const common = { ...positions, ...identity };
-const selection = { ...positions, model: providerModelIdSchema };
-const select = { ...selection, ...identity, action: z.literal('select') };
-const selectChatDefault = { ...selection, action: z.literal('select_chat_default') };
-const pause = { ...common, action: z.literal('pause') };
-const commandSchema = z.discriminatedUnion('action', [
-  z.object(select).strict(), z.object(pause).strict(), z.object(selectChatDefault).strict(),
-]);
+/** Hold every provider and model choice at one point in history. */
 type Inventory = Awaited<ReturnType<typeof inventory>>;
-type BindingPayload = z.infer<typeof providerBindingSchema>;
-export type Choice = BindingPayload & { position: number };
-type BindingIdentity = Pick<Choice, 'kind' | 'dependantId' | 'task'>;
-type BindingInput = z.infer<typeof commandSchema> & BindingIdentity;
 
 /** Identify a choice by who depends on it and which task it serves. */
 export function choiceKey(choice: BindingIdentity) {
@@ -58,12 +42,12 @@ export function choiceKey(choice: BindingIdentity) {
 }
 
 /** Find the saved choice for one task and dependant. */
-function bindingChoice(current: Inventory, choice: BindingIdentity) {
+export function bindingChoice(current: Inventory, choice: BindingIdentity) {
   return current.bindings.get(choiceKey(choice));
 }
 
 /** Identify the default chat choice for this installation. */
-function chatDefaultIdentity(silo: string) {
+export function chatDefaultIdentity(silo: string) {
   return { kind: 'silo_default' as const, dependantId: silo, task: 'chat_turn' as const };
 }
 
@@ -199,57 +183,6 @@ async function recordBinding(store: EventStore, binding: Binding, memberId: stri
   return providerReceipt(saved);
 }
 
-/** Validate the fields of a saved binding before comparing choices. */
-function parseBinding(row: StoredEvent): BindingPayload {
-  if (row.event.type !== 'provider.model_binding_set') {
-    throw new ProviderConflict();
-  }
-  const parsed = providerBindingSchema.safeParse(row.event.data);
-  if (!parsed.success) {
-    throw new ProviderConflict();
-  }
-  return parsed.data;
-}
-
-/** Compare the choices recorded for the same binding request. */
-function sameBinding(left: BindingPayload, right: BindingPayload): boolean {
-  return left.providerId === right.providerId && left.revision === right.revision &&
-    left.kind === right.kind &&
-    left.dependantId === right.dependantId && left.task === right.task &&
-    left.expectedProviderSequence === right.expectedProviderSequence &&
-    left.previousBindingSequence === right.previousBindingSequence &&
-    left.sourceRevision === right.sourceRevision && left.state === right.state &&
-    left.model === right.model && left.reason === right.reason;
-}
-
-/** Confirm that the saved event matches the requested change. */
-function reconcileBinding(saved: StoredEvent, silo: string, commandId: string,
-  recorded: BindingPayload, payload: BindingPayload) {
-  const event = saved.event;
-  if (event.silo !== silo || event.subject !== `provider-${payload.providerId}` ||
-    event.commandId !== commandId || event.principal?.kind !== 'human' ||
-    recorded.changedBy !== event.principal.id || event.principal.id !== payload.changedBy ||
-    !sameBinding(recorded, payload)) {
-    throw new ProviderConflict();
-  }
-}
-
-/** Keep the previous model when pausing a binding. */
-function bindingPayload(input: BindingInput, providerId: string, memberId: string,
-  previous: BindingPayload | undefined, hasSourceRevision: boolean) {
-  const model = input.action === 'pause' ? previous?.model : input.model;
-  const payload = {
-    providerId, revision: input.expectedRevision, changedBy: memberId,
-    kind: input.kind, dependantId: input.dependantId, task: input.task,
-    previousBindingSequence: input.expectedBindingSequence,
-    expectedProviderSequence: input.expectedProviderSequence,
-    ...(hasSourceRevision ? { sourceRevision: input.expectedSourceRevision } : {}),
-    state: input.action === 'pause' ? 'paused' : 'active', model,
-    ...(input.action === 'pause' ? { reason: 'Paused by an administrator' } : {}),
-  };
-  return providerBindingSchema.parse(payload);
-}
-
 /** Check the target and any connection that would lose its binding. */
 async function checkBinding(current: Inventory, input: BindingInput, providerId: string,
   binding: Binding, memberId: string) {
@@ -308,7 +241,7 @@ function requireOwnedKey(current: Inventory, providerId: string, silo: string) {
 }
 
 /** Select creation records for assistants that might depend on the provider. */
-function isAssistantCreation(row: StoredEvent) {
+export function isAssistantCreation(row: StoredEvent) {
   return row.event.type === 'assistant.created';
 }
 
@@ -336,78 +269,6 @@ export async function providerCreation(store: EventStore, silo: string, provider
     return [row];
   }
   return [];
-}
-
-/** Gather provider dependencies before the final permission check. */
-async function prepareDependencies(store: EventStore, db: Query, silo: string) {
-  const current = await inventory(store, silo);
-  const deadline = performance.now() + 10_000;
-  const assistants = await checkedHistory(store, silo, 'assistant-*', deadline);
-  const routines = await providerRoutinePresence(store, db, silo, deadline);
-  if (await store.head('provider-*', deadline) !== current.position) {
-    throw new Error('Provider history changed');
-  }
-  return { current, assistants, routines };
-}
-
-/** Check current access before returning dependencies or a failed read. */
-export async function providerDependencies(store: EventStore, binding: Binding,
-  memberId: string, providerId: string, db: Query) {
-  const creation = providerCreation(store, binding.silo, providerId);
-  const [provider] = await Promise.allSettled([creation]);
-  const loading = prepareDependencies(store, db, binding.silo);
-  const [prepared] = await Promise.allSettled([loading]);
-  await readActiveMember(store, binding, memberId, 'admin');
-  if (provider.status === 'rejected') {
-    throw new Error('Provider dependencies unavailable');
-  }
-  await providerPermission(binding, memberId, provider.value);
-  // Check current rights before disclosing any failed dependency preparation.
-  if (prepared.status === 'rejected') {
-    throw new Error('Provider dependencies unavailable');
-  }
-  const { current, assistants, routines } = prepared.value;
-  const assistantIds = new Set<string>();
-  for (const row of assistants) {
-    if (isAssistantCreation(row)) {
-      assistantIds.add(assistantCreatedDataSchema.parse(row.event.data).assistantId);
-    }
-  }
-  const rows = [];
-  for (const choice of current.bindings.values()) {
-    if (choice.providerId !== providerId) {
-      continue;
-    }
-    let assistantCount = choice.kind === 'assistant' ? 1 : 0;
-    if (choice.kind === 'silo_default') {
-      for (const assistantId of assistantIds) {
-        const own = { kind: 'assistant' as const, dependantId: assistantId, task: choice.task };
-        if (!current.bindings.has(choiceKey(own))) {
-          assistantCount++;
-        }
-      }
-    }
-    rows.push({ ...choice, assistantCount });
-  }
-  return {
-    rows, expectedProviderSequence: current.position, ordinaryCallsAvailable: false,
-    chatDefault: chatDefaultPosition(current, binding.silo, providerId),
-    routines: { status: routines.status, position: routines.position },
-  };
-}
-
-/** Include the previous connection revision when moving the default choice. */
-function chatDefaultPosition(current: Inventory, silo: string, providerId: string) {
-  const identity = chatDefaultIdentity(silo);
-  const choice = bindingChoice(current, identity);
-  if (!choice) {
-    return null;
-  }
-  if (choice.providerId === providerId) {
-    return { position: choice.position };
-  }
-  const source = current.providers.get(choice.providerId);
-  return { position: choice.position, sourceRevision: source?.revision };
 }
 
 /** Prepare the handler that sets up the first chat default. */

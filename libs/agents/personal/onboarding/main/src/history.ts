@@ -7,7 +7,7 @@ import {
   WelcomeVariant,
 } from '@opencrane/events-agents-onboarding/names';
 import { onboardingKeyIdentity } from '@opencrane/projections-conversations-key-custody';
-import { surveyCanBeSkipped } from '@opencrane/projections-people-settings';
+import { surveyCanBeSkipped } from '@opencrane/projections-people-settings/survey-progress';
 import type { OnboardingOptions } from './options.types.ts';
 import type { PersonaReference } from './history.types.ts';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -249,8 +249,10 @@ function size(survey: Survey)
 }
 const kind: SummaryKind<Survey> = { name: 'http-survey', keep: 32, empty, add,
   budget: { limit: 16 * 1024 * 1024, size } };
-/** Rebuild the member’s current survey from saved generations and steps. */
-/** Read saved setup progress without opening the member’s private answers. */
+/**
+ * Rebuild the member's current survey from its saved generations and steps, without opening
+ * their private answers.
+ */
 export function surveyHistory(options: HistoryOptions, memberId: string)
 {
   /** Copy the collections so later events cannot change the caller’s view of progress. */
@@ -286,8 +288,7 @@ export function personaReceipt(row: StoredEvent)
   }
   return { ...receipt, revision: data.revision, revisionId: data.revisionId };
 }
-/** Check the recorded command and member before returning a result for a retry. */
-/** Verify the command and member at the recorded position before accepting a retry. */
+/** Check the command and member at the recorded position before returning a result for a retry. */
 export async function savedCommand(options: HistoryOptions, memberId: string, commandId: string,
   history: Awaited<ReturnType<typeof surveyHistory>>)
 {

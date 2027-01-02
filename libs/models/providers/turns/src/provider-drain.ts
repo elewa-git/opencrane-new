@@ -1,3 +1,9 @@
+/**
+ * @file Pause new work before an administrator turns on managed calls.
+ *
+ * Turns that are already running may finish. The administrator can cancel the pause until managed
+ * calls have been turned on.
+ */
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { z } from 'zod';
 import { providerDrainSchema } from '@opencrane/events-models-providers';
@@ -8,7 +14,8 @@ import type { Binding } from '@opencrane/authz/client';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, type ProviderState } from '@opencrane/projections-models-providers';
+import { applyProvider } from '@opencrane/projections-models-providers/state';
+import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { appendCheckedState } from '@opencrane/event-store-commands/append-checked-state';

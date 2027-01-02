@@ -1,12 +1,20 @@
+/**
+ * @file Issue passes for single websites and route web requests to the right check.
+ *
+ * A computer asks for a pass first and then opens the connection with it. The pass alone grants
+ * nothing, because the connection check still looks at the live turn, access and spending.
+ */
 import type { Binding } from '@opencrane/authz/client';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './egress-admission.ts';
+import { authoriseEgress } from './egress-admission.ts';
+import { requireEgressTurn, requireSavedEgressTurn } from './egress-turn.logic.ts';
 import type { EgressRelayRegistry } from '@opencrane/isolation-network-relay';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerCredentials } from '@opencrane/auth-computers/credentials';
 import { tokenVerifier, type tokenIssuer } from '@opencrane/auth-tokens';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events-digest';
@@ -14,12 +22,14 @@ import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { decisionIdentity } from '@opencrane/models-decisions-model-admission';
+import { decisionIdentity } from '@opencrane/models-decisions-model-admission/decision-identity';
 import { readBody } from '@opencrane/models-decision-request';
 import { readEgressDomains } from '@opencrane/isolation-network-egress/domains';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
+/** Supply the keys that verify a computer and sign its web passes. */
 export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {
+  /** Sign passes for one website. Without it, no pass can be issued. */
   egress?: EgressSigner;
 };
 const logger = createLogger('egress-capability');

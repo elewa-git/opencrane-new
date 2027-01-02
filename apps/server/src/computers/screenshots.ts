@@ -14,7 +14,8 @@ import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.types.ts';
-import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
+import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
+import { sameViewComputer } from '@opencrane/computers-viewing/computer';
 import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { captureDesktop } from '@opencrane/computers-rfb/capture';
 

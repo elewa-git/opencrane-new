@@ -1,3 +1,8 @@
+/**
+ * @file Read the sign-in settings and decide which organisation's people may sign in.
+ *
+ * The server loads these at startup and stops when a required setting is missing.
+ */
 // Copied from OpenCrane 1 (10abd0ef6); this package requires real OIDC settings.
 import { z } from 'zod';
 
@@ -40,6 +45,7 @@ const configSchema = z
   })
   .strict();
 
+/** Carry checked sign-in settings, including secrets. Never return them to a browser. */
 export type AuthConfig = z.infer<typeof configSchema>;
 
 const REQUIRED_VARS = ['OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_REDIRECT_URI', 'OIDC_COOKIE_SECRET'] as const;
@@ -102,6 +108,7 @@ export function loadAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig
   });
 }
 
+/** Read the accounts allowed from outside the organisation. Refuse text that is not JSON. */
 function readExtraIdentities(raw: string | undefined): unknown {
   if (!raw?.trim()) return [];
   try {
@@ -140,6 +147,7 @@ const FALSE_VALUES = ['0', 'false', 'no', 'off'];
 // An unset variable gets the default. A variable set to something we do not
 // recognise ("flase") throws: reading it as false would quietly turn a
 // security setting such as cookieSecure off.
+/** Read an on or off setting, and refuse any text that is neither. */
 function readBoolean(raw: string | undefined, fallback: boolean, varName: string): boolean {
   if (raw === undefined || raw.trim() === '') {
     return fallback;
@@ -150,16 +158,22 @@ function readBoolean(raw: string | undefined, fallback: boolean, varName: string
   throw new Error(`${varName} must be one of ${[...TRUE_VALUES, ...FALSE_VALUES].join(', ')} (got "${raw}")`);
 }
 
+/** Use the default when the setting is missing or is not a number. */
 function readNumber(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+/** Treat a missing setting and a blank one the same. */
 function text(env: NodeJS.ProcessEnv, name: string): string {
   return env[name]?.trim() ?? '';
 }
 
+/**
+ * Choose the cookie name. Secure cookies take the `__Host-` prefix, which browsers accept only from
+ * this exact host.
+ */
 function readSessionCookieSettings(env: NodeJS.ProcessEnv) {
   const name = text(env, 'OIDC_COOKIE_NAME') || 'oc_session';
   const cookieSecure = readBoolean(env['OIDC_COOKIE_SECURE'], true, 'OIDC_COOKIE_SECURE');
@@ -172,6 +186,7 @@ function readSessionCookieSettings(env: NodeJS.ProcessEnv) {
   return { cookieName, legacyCookieName: name, cookieSecure };
 }
 
+/** Fill in the optional settings that an installation has not chosen. */
 function readDefaults(env: NodeJS.ProcessEnv) {
   return {
     scopes: text(env, 'OIDC_SCOPES') || 'openid profile email',

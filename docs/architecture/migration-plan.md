@@ -35,9 +35,9 @@ commands for each rule and the evidence that still needs a reviewer.
 1. Inventory every workspace, application folder and export. Count implementation,
    declarations, templates, styles and tests. Count a library recursively across
    its package and an app one folder at a time. Keep required guides, package
-   metadata and build configuration separate. Show each group above five and
-   stop new violations. Split libraries by responsibility or take them to review.
-   Split app folders. Existing findings remain open until resolved.
+   metadata and build configuration separate. Show each app folder above
+   five and stop new violations. Split library files by responsibility, without a limit
+   on how many a package holds. Split app folders. Existing findings remain open until resolved.
 2. Import from the file an operation belongs to through an explicit package export.
    Remove barrels, including type forwarding. Only apps launch live services.
    Keep test servers under shared fixtures. Verify the dependency graph in Git.
@@ -271,7 +271,7 @@ The inventory puts gateway preparation and call checks in Tools.
 [Tool policy](../../libs/tools/mcp/policy/src/mcp.ts) imports
 [`gatewayAdmission`](../../libs/tools/gateway/publication/src/gateway-admission.ts),
 which checks the [saved routes](../../libs/tools/gateway/publication/src/gateway-generation.ts).
-The [dispatcher](../../libs/models/main/src/mcp-dispatch.ts) also checks the
+The [dispatcher](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) also checks the
 acknowledgement before sending. Keep both checks in Models so
 [Tools](../../libs/tools/gateway/README.md) can use the same
 saved routes for delivery without a reverse import.
@@ -287,7 +287,7 @@ for eligibility. The private listener supplies the operation to Models.
 
 The inventory also puts delegated work in Conversations.
 [Native call checks](../../libs/models/decisions/native-delegation/src/native-call-check.ts) in Models
-import [the checks for the root and parent turns](../../libs/models/decisions/native-delegation/src/descendant-admission.ts).
+import [the checks for the root and parent turns](../../libs/models/decisions/native-delegation/src/descendant.logic.ts).
 Keep these checks in Models because Conversations already depends on it.
 [Conversations](backend-moves.csv) still owns the `delegation.started` record.
 Move its writer there when Models can verify the saved start without importing
@@ -415,12 +415,12 @@ this path as qualified.
 The [private request reader](../../libs/models/decision-request/README.md)
 applies the same size limit to the Approver, the gateway tool listener and
 personal provider requests. The [private reason codes](../../libs/models/decisions/refusals/src/decision-refusal.ts)
-also serve the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts).
+also serve the [tool dispatcher](../../libs/tools/mcp/sender/src/mcp-dispatch.ts).
 Only the checks for a public reply decide which reasons a caller may see.
 
 ### Cross-replica checks
 
-The [Gateway issuer](../../libs/models/main/src/mcp-dispatch.ts) owns the
+The [Gateway issuer](../../libs/tools/mcp/sender/src/mcp-dispatch.ts) owns the
 permit and its final checks. The [consumer](../../libs/tools/mcp/dispatch/src/mcp-dispatch-request.ts)
 receives only a function that takes one permit before reading the body.
 The issuer removes it synchronously. Two listeners can share a live issuer

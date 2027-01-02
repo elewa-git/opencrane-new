@@ -10,7 +10,8 @@ import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-p
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations-membership/groups';

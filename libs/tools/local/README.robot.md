@@ -3,7 +3,7 @@
 ## Caller
 
 Import `forward` from `@opencrane/tools-local` and `LocalRoute` and `LocalPermit`
-from `@opencrane/tools-local/types`. The [dispatcher](../../models/main/src/mcp-dispatch.ts)
+from `@opencrane/tools-local/types`. The [dispatcher](../mcp/sender/src/mcp-dispatch.ts)
 must consume the permit once, match the original bytes to its digest, check
 access and confirm the installed route before calling. An address supplied
 by the client cannot select the destination. This library has no listener,

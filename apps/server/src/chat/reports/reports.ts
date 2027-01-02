@@ -2,7 +2,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type {
+  ComputerSummary, TurnSummary,
+} from '@opencrane/auth-computers/models/computer-summary';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
@@ -14,7 +17,8 @@ import { maxReportTextLength, reportSchema } from '@opencrane/conversations-repo
 import type { ComputerReport as Report } from '@opencrane/conversations-reports/types';
 import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
@@ -28,7 +32,7 @@ import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import { sha256Hex } from '@opencrane/events-digest';
 import { FileRefusal, FileRefusalKind } from '@opencrane/files/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-turn-privacy/reports';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 
 import { publishArtifacts } from '../../files/artifacts.ts';
 import {

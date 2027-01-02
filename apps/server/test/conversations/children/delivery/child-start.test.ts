@@ -8,7 +8,7 @@ import { conversationHistoryFixture } from '@opencrane/models-runtime-fixture';
 import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { budgets } from '@opencrane/budgets-accounting';
-import { rootTotals } from '@opencrane/budgets-root';
+import { rootTotals } from '@opencrane/budgets-root/allowance';
 import type { ChildStartRequest } from '@opencrane/models-decisions-commands/types';
 import { startTestDecision } from '@opencrane/models-requests-fixture/decision';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -17,9 +17,8 @@ import { childRequestedDataSchema } from '@opencrane/events-conversations-childr
 import { history } from '@opencrane/event-store/event-history';
 import { activateRequestedChild } from '@opencrane/conversations-children-requests/activation';
 import { allocateChildRoot } from '@opencrane/conversations-children-requests/root';
-import {
-  addChildFirstInput, createRequestedChild, requestChild,
-} from '@opencrane/conversations-children-requests';
+import { addChildFirstInput } from '@opencrane/conversations-children-requests/first-input';
+import { createRequestedChild, requestChild } from '@opencrane/conversations-children-requests';
 import {
   startActivatedChild, startRecordedChild,
 } from '@opencrane/computers-lifecycle/child-start';

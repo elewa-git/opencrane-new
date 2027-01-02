@@ -18,10 +18,18 @@ only if its permission and cost allow it.
 
 ## Main files
 
-- [turn-tools.ts](turn-tools.ts) builds offers and checks the exact private list before use.
+- [turn-tools.ts](turn-tools.ts) starts an offer and checks the exact private list before use.
 - [turn-tools.types.ts](turn-tools.types.ts) describes the review and policy used for a chat.
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks grants, member choices and accounts.
 - [recall-qualification.ts](recall-qualification.ts) checks the installation’s test results.
+- [models](models/README.md) describes what is needed to offer tools for a turn.
+- [offer-assembly.procedure-step.ts](offer-assembly.procedure-step.ts) checks grants and accounts, then builds a list that
+  fits in the message.
+- [tool-review.logic.ts](tool-review.logic.ts) picks the tools that an administrator reviewed and a turn
+  can use.
+- [private-turn-binding.logic.ts](private-turn-binding.logic.ts) checks that a private request comes
+  from the recorded turn.
+- [offer-log.infra.ts](offer-log.infra.ts) reports servers that were left out of a turn.
 
 ## How it connects
 

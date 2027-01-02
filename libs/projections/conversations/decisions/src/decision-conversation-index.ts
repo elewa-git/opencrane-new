@@ -1,8 +1,16 @@
+/**
+ * @file Find the few conversation events that a permission decision needs, without reading the
+ * whole chat.
+ *
+ * The conversation projection fills this index. Before each decision, the reader checks that the
+ * index has every event. A gap stops the decision instead of hiding a refusal.
+ */
 import { matchesConversationRead } from '@opencrane/event-store/contract';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 
+/** Create the index and the separate count that shows whether a chat is missing events. */
 export async function createDecisionConversationIndex(db: Query) {
   await db.query(`CREATE TABLE IF NOT EXISTS decision_conversation_events (
     silo TEXT NOT NULL, conversation_id TEXT NOT NULL, position BIGINT NOT NULL,
@@ -21,6 +29,10 @@ export async function createDecisionConversationIndex(db: Query) {
     ON decision_conversation_events (silo, conversation_id, event_id)`);
 }
 
+/**
+ * Index one event in the same transaction as the chat tables. Call it for every event, including
+ * those outside chats, because the reader checks that no position is missing.
+ */
 export async function indexDecisionConversationEvent(db: Query, event: EventEnvelope,
   position: number) {
   const { conversationId, turnId } = decisionIndexIdentity(event);
@@ -36,6 +48,7 @@ export async function indexDecisionConversationEvent(db: Query, event: EventEnve
   [event.silo, conversationId, position]);
 }
 
+/** Find the chat and turn for an event. Leave both empty if it does not belong to a chat. */
 function decisionIndexIdentity(event: EventEnvelope) {
   // Keep every global position, including events outside conversations, so a
   // checkpoint can prove a complete prefix rather than just a consistent count.
@@ -53,14 +66,23 @@ function decisionIndexIdentity(event: EventEnvelope) {
   return { conversationId, turnId };
 }
 
+/** Say which facts a decision needs and how far back it may rely on them. */
 export type DecisionConversationLookup = {
+  /** Limit the lookup to one installation. */
   silo: string;
+  /** Name the chat in which the decision is needed. */
   conversationId: string;
+  /** Name the turn that asked for the action. */
   turnId: string;
+  /** List the event types to return for the whole chat. */
   metadataTypes: string[];
+  /** List the event types where only the latest one matters. */
   latestTypes: string[];
+  /** Stop the queries at this time, on the `performance.now()` clock. */
   deadline: number;
+  /** Ignore events saved after this position in the event log. */
   head: number;
+  /** List the event types to leave out of the turn, such as its output. */
   ignoredTypes: readonly string[];
 };
 
@@ -98,6 +120,7 @@ export async function decisionConversationPositions(db: Query, lookup: DecisionC
   return { checkpointPosition, position, rows: result.rows };
 }
 
+/** Stop when the chat has fewer indexed events than were counted when they were saved. */
 async function requireCompleteDecisionIndex(db: Query, lookup: DecisionConversationLookup) {
   const result = await db.query<{ expected: string; actual: string; position: string;
     latest: string | null }>(`SELECT coverage.event_count AS expected,
@@ -115,6 +138,7 @@ async function requireCompleteDecisionIndex(db: Query, lookup: DecisionConversat
   }
 }
 
+/** Stop when any event up to this position is missing from the index. */
 async function requireContiguousPositions(db: Query, position: number, deadline: number) {
   const result = await db.query<{ count: string; first: string | null }>(
     `SELECT count(*)::text AS count, min(position)::text AS first

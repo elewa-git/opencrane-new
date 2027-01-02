@@ -1,3 +1,4 @@
+/** @file Agree the private Memory tools with a connected computer before a turn uses them. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';

@@ -2,7 +2,7 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 
 import { readOriginalCallStatus } from './original-call-status.ts';

@@ -22,7 +22,7 @@ same permanent refusal when a turn cannot start or a report is invalid.
 Both writers use the same ordering within one process. Different chats can make
 progress independently.
 
-[Models](../../models/main/README.md) checks whether a turn has ended before a
+[Models](../../models/README.md) checks whether a turn has ended before a
 tool approval, a Memory read or a decision to stop spending. The caller supplies
 an event it has already read. This check needs no service connection or database.
 

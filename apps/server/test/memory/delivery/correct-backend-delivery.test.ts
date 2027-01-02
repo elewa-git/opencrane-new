@@ -19,7 +19,7 @@ import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import type { Db } from '@opencrane/projections/db';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 import { correctTool } from '@opencrane/events-memory-catalogue';
-import { readAgentChange } from '@opencrane/memory-changes/forget';
+import { readAgentChange } from '@opencrane/memory-changes/agent-change-receipt';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 
 import { subscribePrivateOutput } from '../../../src/chat/live/private-output.ts';

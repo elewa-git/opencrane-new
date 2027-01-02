@@ -5,7 +5,7 @@ import { event } from '@opencrane/nats-broker-fixture';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { memoryProjection } from '../src/memory.ts';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections-memory-key-custody';
-import type { EventSource } from '@opencrane/projections/runner';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { database } from '@opencrane/projections-database/testing';
 

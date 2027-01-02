@@ -7,8 +7,10 @@ see how reviews match receipts.
 
 ## Main files
 
-- [mcp-catalogue.ts](mcp-catalogue.ts) — Maintain and rebuild the tool server register
-- [publication-status.ts](publication-status.ts) — Record publication history and look up its
+- [models](models/README.md) — Names the tables behind the register
+- [mcp-catalogue.ts](mcp-catalogue.ts) — Saves each server's policy and stage as events are replayed
+- [register-entries.logic.ts](register-entries.logic.ts) — Turns saved rows into the entries administrators see
+- [publication-status.ts](publication-status.ts) — Records publication history and looks up its
   result
 
 [Verification](../README.robot.md#verification)

@@ -1,3 +1,9 @@
+/**
+ * @file Offer a member's own ChatGPT plan and tie their choice to one message.
+ *
+ * An offer changes when the member signs in again, picks another model or completes a first try. An
+ * old offer can then no longer be confirmed.
+ */
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { chatGptPlanOfferIdSchema } from '@opencrane/protocol-models-chatgpt/plan';
@@ -20,18 +26,24 @@ const confirm = z.strictObject({
   offerId: chatGptPlanOfferIdSchema,
 });
 const availability = z.strictObject({ action: z.literal('availability'), model: confirm.shape.model });
+/** Accept a question about the plan or a confirmed choice for one message. Reject other fields. */
 export const chatGptPlanCommandSchema = z.discriminatedUnion('action', [confirm, availability]);
+/** Hold either plan request after its fields have been checked. */
 export type ChatGptPlanCommand = z.infer<typeof chatGptPlanCommandSchema>;
 
 /** Bind the member's explicit choice to one model request in one private conversation. */
 export interface ChatGptPlanConfirmation extends Omit<z.infer<typeof confirm>, 'action' | 'offerId'> {
+  /** Require the member's explicit yes. Anything else is refused. */
   confirmed: boolean;
+/** Name the installation from the member's signed pass. */
   silo: string;
+/** Name the member whose plan pays, also from the signed pass. */
   memberId: string;
 }
 
 /** Identify the trial or tested offer without disclosing the consent id. */
 export interface ChatGptPlanSelection extends ChatGptPlanConfirmation {
+  /** Match the offer that the member saw when they chose. */
   offerId: string;
 }
 

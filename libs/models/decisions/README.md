@@ -33,7 +33,6 @@ service also use parts of this shared code. Only applications start listeners.
 - [Signed personal tool selection and turn checks](personal-tools/README.md)
 - [Loaded notes, read receipts and Memory requests](memory/README.md)
 - [Outbound web access](egress/README.md)
-- [Verification keys and final provider permission](internal-routes/README.md)
 - [Safe refusals](refusals/README.md)
 
 [Technical guide](README.robot.md)

@@ -10,6 +10,13 @@
 | `@opencrane/conversations-participation/children` | [src/child-access.ts](src/child-access.ts) |
 | `@opencrane/conversations-participation/member-session` | [src/member-session.ts](src/member-session.ts) |
 | `@opencrane/conversations-participation` | [src/participation.ts](src/participation.ts) |
+| `@opencrane/conversations-participation/refusals` | [src/participation-refusals.logic.ts](src/participation-refusals.logic.ts) |
+| `@opencrane/conversations-participation/changes` | [src/participation-changes.infra.ts](src/participation-changes.infra.ts) |
+| `@opencrane/conversations-participation/legacy` | [src/legacy-participation.infra.ts](src/legacy-participation.infra.ts) |
+| `@opencrane/conversations-participation/membership` | [src/chat-membership.infra.ts](src/chat-membership.infra.ts) |
+| `@opencrane/conversations-participation/chat-refusals` | [src/chat-refusals.logic.ts](src/chat-refusals.logic.ts) |
+| `@opencrane/conversations-participation/active-member` | [src/active-chat-member.procedure-step.ts](src/active-chat-member.procedure-step.ts) |
+| `@opencrane/conversations-participation/subscription` | [src/subscription-access.procedure-step.ts](src/subscription-access.procedure-step.ts) |
 
 ## Contract
 

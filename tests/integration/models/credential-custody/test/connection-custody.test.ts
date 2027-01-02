@@ -23,7 +23,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionCleanupHandler } from '@opencrane/tools-accounts-maintenance/cleanup';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { rm, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/nats-broker-fixture';
@@ -63,8 +64,7 @@ import {
   oauthFixture,
 } from '../../../../fixtures/credentials/src/consent.ts';
 import {
-  exchangeFixture,
-  confirmAccount,
+  exchangeFixture, confirmAccount,
 } from '../../../../fixtures/credentials/src/provider.ts';
 import {
   refreshFixture,

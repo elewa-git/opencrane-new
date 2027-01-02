@@ -17,11 +17,9 @@ import { FileEventType } from '@opencrane/events-files/names';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { creationEvent } from '@opencrane/conversations-sessions-access/private';
-import {
-  participation,
-  ParticipationRefused,
-  chatMembership,
-} from '@opencrane/conversations-participation';
+import { participation } from '@opencrane/conversations-participation';
+import { ParticipationRefused } from '@opencrane/conversations-participation/refusals';
+import { chatMembership } from '@opencrane/conversations-participation/membership';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { FileRefusal, FileRefusalKind, parseFileInput } from '@opencrane/files/refusals';
 

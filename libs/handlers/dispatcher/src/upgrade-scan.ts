@@ -3,8 +3,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
 import {
-  EventReadTimeoutError, incompleteHistoryMessage, readEvents, type EventSource,
-} from '@opencrane/projections/runner';
+  EventReadTimeoutError, incompleteHistoryMessage, readEvents,
+} from '@opencrane/projections/event-range';
+import type { EventSource } from '@opencrane/projections/models/event-source';
 import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { SubscriptionChange } from '@opencrane/handlers-subscriptions/types';

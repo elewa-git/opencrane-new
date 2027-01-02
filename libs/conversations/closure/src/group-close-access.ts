@@ -1,12 +1,18 @@
+/**
+ * @file Let an administrator close a group whose creator has left.
+ *
+ * This grants no access to the group's messages.
+ */
 import { activeMember, readActiveMember,
   MemberAccessRefused }
   from '@opencrane/people-access/member-authority';
 import { currentMembership } from '@opencrane/people-ownership/state';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz-checks/authority';
-import { ChatRefused } from '@opencrane/conversations-participation/access';
+import { authorityFence } from '@opencrane/authz-checks/authority';
+import { isAuthorityChanged } from '@opencrane/authz-checks/access-changes';
+import { ChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict } from '@opencrane/conversations-writes';
-import { chatMembership } from '@opencrane/conversations-participation';
+import { chatMembership } from '@opencrane/conversations-participation/membership';
 
 /** Remember the creator’s position before checking that they have left. */
 async function inactiveCreator(options: ChatOptions, createdBy: string) {

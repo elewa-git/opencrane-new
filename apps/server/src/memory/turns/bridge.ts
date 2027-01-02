@@ -2,7 +2,8 @@
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { computerSummary, type ComputerSummary } from '@opencrane/auth-computers/summary';
+import { computerSummary } from '@opencrane/auth-computers/summary';
+import type { ComputerSummary } from '@opencrane/auth-computers/models/computer-summary';
 import {
   readChatFacts, readChatStopRows,
 } from '@opencrane/conversations-history-summary';

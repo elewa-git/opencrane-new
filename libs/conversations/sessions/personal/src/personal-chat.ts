@@ -1,3 +1,8 @@
+/**
+ * @file Decide which model a personal chat may use and who can pay for it.
+ *
+ * Setup offers a member's own ChatGPT plan only when the personal model is allowed.
+ */
 import { chatModelPolicy } from '@opencrane/models-providers-policy';
 import { modelForTask } from '@opencrane/models-routing';
 import { personalBudgetStatus } from '@opencrane/models-providers-turns';

@@ -24,7 +24,7 @@ whether the old key and search results have gone.
 [Maintenance](../../libs/memory/maintenance/README.md) records the member’s
 choice of assistant and payer, then the result of preparing a nightly allowance.
 The ownership check recognises the three files that record these events.
-The Routines paths reserve no workspace or running service.
+[Routines](../../libs/routines/README.md) checks saved runs without starting a scheduler.
 
 ## Event ownership
 
@@ -38,7 +38,8 @@ by event and operation, including builders passed to an append helper. Remove
 each exception when the owner takes over. Keep custody in Secrets. Tools
 coordinates release because it selects the account. Isolation enforces network
 boundaries. Models admits calls and Tools publishes gateway configuration.
-Keep the Routines paths as a design until the owner reopens that work.
+Tools supplies saved records to [company approval](../../libs/routines/company-approval/README.md).
+The routine checks neither read a credential nor send a request.
 
 The [existing Ops schedule checks](../../apps/ops/src/routines/occurrences/README.md)
 own the due, missed and skipped events while scheduling remains parked.
@@ -120,7 +121,7 @@ Review tools, select an account, ask for consent and consume an approval once. D
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/`, [page approval](../../libs/tools/catalogue-approval/README.md), [hosted capture](../../libs/tools/hosted/capture/README.md), [hosted admission](../../libs/tools/hosted/admission/README.md), [review and publication](../../libs/tools/review/README.md), [add-on commands](../../libs/tools/addons/src/addon-requests.ts), [request records](../../libs/events/tools/requests/README.md), [instance commands](../../libs/tools/instances/main/README.md), [results](../../libs/tools/instances/results/README.md), [server runs](../../libs/events/tools/instances/README.md), [scan records](../../libs/events/tools/images/README.md), the [startup credential review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts) and the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts) | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
+| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/`, [page approval](../../libs/tools/catalogue-approval/README.md), [hosted admission](../../libs/tools/hosted/admission/README.md), [review and publication](../../libs/tools/review/README.md), [add-on commands](../../libs/tools/addons/src/addon-requests.ts), [request records](../../libs/events/tools/requests/README.md), [instance commands](../../libs/tools/instances/main/README.md), [results](../../libs/tools/instances/results/README.md), [server runs](../../libs/events/tools/instances/README.md), [scan records](../../libs/events/tools/images/README.md), the [startup credential review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts) and the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts) | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
 | Account selection | Whose account will the tool use? | [Accounts](../../libs/tools/accounts/README.md), [selection](../../libs/tools/credentials/selection/README.md) and [profile history](../../libs/tools/credentials/history/README.md) | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
 | Approval | Who may approve this particular call? | `libs/tools/approvals/src/` and [saved requests](../../libs/events/tools/approval-requests/README.md) | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
 
@@ -134,8 +135,8 @@ Admit a call, choose a model and settle reported usage. A personal subscription 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
 | Model selection | Which model can do this task? | [Routing](../../libs/models/routing/README.md), [providers](../../libs/models/providers/README.md), [access](../../libs/models/access/README.md) and [pricing](../../libs/models/pricing/README.md) | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
-| Call admission | Can this provider accept the turn? | `libs/models/main/src/admission/` and [private requests](../../libs/models/decision-request/README.md) | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
-| Budget and settlement | How much is charged and can the next call run? | [Limits](../../libs/budgets/ceilings/README.md), [choices](../../libs/budgets/choices/README.md), [budget pages](../../libs/budgets/pages/README.md), [accounting](../../libs/budgets/accounting/README.md), [turn stops](../../libs/budgets/stops/README.md), [replay](../../libs/budgets/replay/README.md), [reservations](../../libs/budgets/reservations/README.md), [settlement](../../libs/budgets/settlement/README.md), `libs/models/main/src/budgets/`, [report pages](../../libs/models/spending/pages/README.md) and [report cursors](../../libs/models/spending/cursors/README.md) | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
+| Call admission | Can this provider accept the turn? | [model admission](../../libs/models/decisions/model-admission/README.md), [provider turns](../../libs/models/providers/turns/README.md) and [private requests](../../libs/models/decision-request/README.md) | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
+| Budget and settlement | How much is charged and can the next call run? | [Limits](../../libs/budgets/ceilings/README.md), [choices](../../libs/budgets/choices/README.md), [budget pages](../../libs/budgets/pages/README.md), [accounting](../../libs/budgets/accounting/README.md), [turn stops](../../libs/budgets/stops/README.md), [replay](../../libs/budgets/replay/README.md), [reservations](../../libs/budgets/reservations/README.md), [settlement](../../libs/budgets/settlement/README.md), [budget actor](../../libs/budgets/actor/README.md), [report pages](../../libs/models/spending/pages/README.md) and [report cursors](../../libs/models/spending/cursors/README.md) | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
 
 ### Memory
 
@@ -210,8 +211,8 @@ Append conditionally, preserve ordering and support replay. Keep identity stable
 | File records | Did the Computer receive an upload or keep its existing copy? | `libs/events/files/src/` | [File delivery](../../apps/server/src/files/delivery.ts) |
 | Tool arguments | Which JSON values did the member review? | `libs/events/json/src/` | [Remote replies](../../libs/tools/remote/src/reply.ts) |
 | Tool revisions | Does a saved list match the reviewed definitions? | `libs/events/tools/revisions/src/` | [Tool policy](../../libs/projections/tools/policy/src/tool-policy.ts) |
-| Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/main/src/` and `libs/events/main/src/` | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
-| Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/main/src/`, `libs/projections/memory/installation/src/`, [pagination](../../libs/projections/pagination/README.md), [worker selection](../../libs/handlers/selection/README.md) and `libs/handlers/main/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
+| Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/main/src/`, `libs/events/main/src/` and [saved routine records](../../libs/events/routines/README.md) | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
+| Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/main/src/`, [routine tables](../../libs/projections/routines/README.md), `libs/projections/memory/installation/src/`, [pagination](../../libs/projections/pagination/README.md), [worker selection](../../libs/handlers/selection/README.md) and `libs/handlers/main/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
 
 ### Secrets
 

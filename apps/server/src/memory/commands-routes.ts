@@ -8,13 +8,13 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused } from '@opencrane/memory';
 import { ScopePurpose } from '@opencrane/memory/permissions';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import {
-  remember, readCommand, changeParams,
-} from '@opencrane/memory-changes/commands';
+import { remember } from '@opencrane/memory-changes/commands';
+import { readCommand, changeParams } from '@opencrane/memory-changes/command-status';
 import { reconcileCommands } from '@opencrane/memory-changes/recovery';
 import { correct } from '@opencrane/memory-changes/correct';
-import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
-import { limits, readParams } from '@opencrane/memory-history';
+import { forget } from '@opencrane/memory-changes/forget';
+import { readAgentChange } from '@opencrane/memory-changes/agent-change-receipt';
+import { limits, readParams } from '@opencrane/memory-history/page-request';
 import { bindMaintenance } from '@opencrane/memory-maintenance/binding';
 import { MemoryBusy } from '@opencrane/memory-write-admission/admission';
 import { readActiveMember } from '@opencrane/people-access/member-authority';

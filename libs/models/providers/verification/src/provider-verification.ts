@@ -1,4 +1,4 @@
-/** @file Authorise a provider check and account for its single attempt, including uncertain usage. */
+/** @file Run a provider check once and account for its cost, even when the result is unknown. */
 import type { z } from 'zod';
 
 import { AppendStatus } from '@opencrane/event-store-receipts';
@@ -6,43 +6,52 @@ import { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { EffectEventType } from '@opencrane/events-effects';
 import { EffectReason, ObservationOutcome } from '@opencrane/events-effects/values';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
-  ProviderCheckKind, ProviderCheckOutcome, ProviderEventType, ProviderService,
+  ProviderCheckOutcome,
+  ProviderEventType,
 } from '@opencrane/events-models-providers/choices';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
-import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { EventPayload } from '@opencrane/events-definitions/types';
 import {
   providerModelListSchema, providerResponseSchema,
 } from '@opencrane/protocol-models-verification/reply';
-import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import {
   providerCheckTimeoutMs,
   verificationAgentId,
 } from '@opencrane/protocol-models-verification';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricing';
+import { costCents, priceTableId } from '@opencrane/models-pricing';
 import { data as eventData } from '@opencrane/events-envelope/fields';
 
-import { checkGatewayRequest, checkReservation } from './provider-permission.ts';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import { AnswerField } from '@opencrane/models-requests/values';
 import { BudgetRefused } from '@opencrane/budgets-root/refusal';
 import {
-  appendProvider, providerAuthority, providerHistory, providerReceipt,
-  ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission,
+  appendProvider,
+  ProviderConflict,
+  ProviderRefused,
 } from '@opencrane/models-providers-registry';
 import type {
-  ApprovedCheck, AttemptOutcome, CheckResult, FailureOutcome, PaidOutcome, PricedCheck,
-  ProviderCommand, ProviderDispatch, UnsentOutcome, Verification,
+  ApprovedCheck,
+  AttemptOutcome,
+  CheckResult,
+  FailureOutcome,
+  PaidOutcome,
+  PricedCheck,
+  ProviderCommand,
+  UnsentOutcome,
+  Verification,
 } from './provider-verification.types.ts';
 import type { ProviderVerificationOptions } from './provider-routes.types.ts';
+import {
+  checkRevision,
+  requestProviderVerification,
+  requestedData,
+} from './provider-check-request.procedure.ts';
 
 type ProviderAnswer = z.infer<typeof providerResponseSchema>;
 
@@ -53,138 +62,7 @@ const DecisionReason = {
   /** Allow only the administrator's fixed provider test. */
   ProviderVerification: 'provider_verification',
 } as const;
-const reachabilityModel = 'provider-reachability';
-const emptyContextDigest = '0'.repeat(64);
 const verificationFailure = 'Result append conflicted';
-
-/** Bind a retry to the original member, provider revision and verification action. */
-function requestedData(input: Verification, memberId: string)
-{
-  const kind = input.action === CheckAction.Reachability
-    ? ProviderCheckKind.Reachability
-    : ProviderCheckKind.Model;
-  const base = {
-    providerId: input.providerId, revision: input.expectedRevision,
-    changedBy: memberId, attemptId: input.commandId, kind,
-  };
-  if (input.action === CheckAction.Test) {
-    return { ...base, model: input.model };
-  }
-  return base;
-}
-
-/** Reject a test if permission, provider credentials or the selected tariff have changed. */
-async function checkRevision(store: EventStore, binding: Binding,
-  memberId: string, input: Verification)
-{
-  const fresh = await providerAuthority(store, binding, memberId);
-  fresh.include(`provider-${input.providerId}`);
-  const current = await providerHistory(store, binding.silo, input.providerId, fresh.deadline);
-  if (!current.state?.secretRef || current.state.retired ||
-    current.state.revision !== input.expectedRevision) {
-    throw new ProviderConflict('Configuration changed');
-  }
-  await providerPermission(binding, memberId, current.rows);
-  if (input.action === CheckAction.Test) {
-    if (current.state.provider !== ProviderService.OpenAI || !isActiveModel(input.model)) {
-      throw new ProviderUnpriced('Unknown or unpriced model');
-    }
-    if (priceTableId !== input.priceTableId) {
-      throw new ProviderConflict('Price changed');
-    }
-  }
-  return { ...current, state: current.state, fresh };
-}
-
-/** Save the request once so a retry can return its receipt without resending the check. */
-export async function requestProviderVerification(store: EventStore, binding: Binding,
-  memberId: string, raw: UnverifiedCommand)
-{
-  const input = providerVerificationSchema.parse(raw);
-  const current = await checkRevision(store, binding, memberId, input);
-  const data = requestedData(input, memberId);
-  let type: typeof ProviderEventType.VerificationRequested |
-    typeof ProviderEventType.VerificationRecorded = ProviderEventType.VerificationRequested;
-  let payload: EventPayload = data;
-  if (input.action === CheckAction.Skip) {
-    type = ProviderEventType.VerificationRecorded;
-    payload = { ...data, outcome: ProviderCheckOutcome.Skipped };
-  }
-  /** Find an earlier use of this command ID before appending another request. */
-  function matches(row: (typeof current.rows)[number])
-  {
-    return row.event.commandId === input.commandId;
-  }
-  const previous = current.rows.find(matches);
-  if (previous) {
-    if (previous.event.type !== type ||
-      JSON.stringify(previous.event.data) !== JSON.stringify(payload)) {
-      throw new ProviderConflict();
-    }
-    await current.fresh();
-    return { receipt: providerReceipt(previous), created: false, input };
-  }
-  const receipt = await appendProvider(store, binding.silo, input.providerId, memberId,
-    input.commandId, type, payload, current.rows.at(-1)?.sequence ?? 0, current.fresh);
-  return { receipt, created: true, input };
-}
-
-/** Gateway admission consumes the attempt before any upstream bytes are sent. */
-export async function admitProviderVerification(actor: BudgetActor, binding: Binding,
-  command: ProviderCommand, options: ProviderVerificationOptions, request: ProviderDispatch)
-{
-  const { memberId, raw } = command;
-  const { path, body, reservationId } = request;
-  const input = providerVerificationSchema.parse(raw);
-  if (input.action === CheckAction.Skip) {
-    throw new ProviderRefused();
-  }
-  const current = await checkRevision(actor.store, binding, memberId, input);
-  checkGatewayRequest(input, current.state.provider, path, body);
-  const data = requestedData(input, memberId);
-  /** Require a saved request for this command before releasing the provider key. */
-  function matches(row: (typeof current.rows)[number])
-  {
-    return row.event.commandId === input.commandId;
-  }
-  const requested = current.rows.find(matches);
-  if (requested?.event.type !== ProviderEventType.VerificationRequested ||
-    JSON.stringify(requested.event.data) !== JSON.stringify(data)) {
-    throw new ProviderRefused();
-  }
-  for (const row of current.rows) {
-    if ((row.event.type === ProviderEventType.VerificationDispatched ||
-      row.event.type === ProviderEventType.VerificationRecorded) &&
-      eventData(row.event)['attemptId'] === input.commandId) {
-      throw new ProviderRefused('Attempt already consumed');
-    }
-  }
-  checkReservation(actor, input, requested.event.id, memberId, reservationId);
-  await current.fresh();
-  const key = await options.secrets.read(current.state.secretRef!);
-  /** Use the original paid call in the dispatch record when a permit is present. */
-  function matchesReservation(reservation: (typeof actor.state.reservations)[number])
-  {
-    return reservation.id === reservationId;
-  }
-  const reservation = actor.state.reservations.find(matchesReservation);
-  const modelCall = reservation?.call ?? {
-    requestId: requested.event.id, model: reachabilityModel, priceTableId,
-    computerId: `provider-${input.providerId}`, assistantId: verificationAgentId,
-    requesterId: memberId, conversationId: `provider-${input.providerId}`,
-    turnId: input.commandId, threadId: input.commandId,
-    payingGroupId: actor.state.defaultPayingGroupId, contextDigest: emptyContextDigest,
-  };
-  const decisionId = reservationId ? `${requested.event.id}:allow` : requested.event.id;
-  const dispatch = { callId: requested.event.id, decisionId, bodyDigest: sha256Hex(body),
-    reservationId, modelCall };
-  await actor.admitDispatch(dispatch, current.fresh);
-  const payload = { ...data, ...(reservationId ? { reservationId } : {}) };
-  await appendProvider(actor.store, binding.silo, input.providerId, memberId,
-    `internal:provider:${input.commandId}:dispatch`, ProviderEventType.VerificationDispatched, payload,
-    current.rows.at(-1)?.sequence ?? 0, current.fresh);
-  return key;
-}
 
 /** Keep the result on its original revision even if settings or permissions have changed. */
 async function recordResult(actor: BudgetActor, binding: Binding, memberId: string,

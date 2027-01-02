@@ -6,15 +6,25 @@ import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { systemClock } from '@opencrane/event-store-nats-connection/clock';
-import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { AppendResult } from '@opencrane/event-store/models/append-result';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { grantModelCall } from '@opencrane/models-decisions-retries';
-import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveConversationTurn }
-  from '@opencrane/models-decisions-activity';
-import { decisionIdentity, modelAdmission, type DecisionIdentity } from '@opencrane/models-decisions-model-admission';
+import {
+  confirmDecisionAccess,
+  decisionActivity,
+  requireActiveConversationTurn,
+} from '@opencrane/models-decisions-activity';
+import { queuedPosition } from '@opencrane/models-decisions-activity/queued-message';
+import {
+  decisionIdentity,
+  type DecisionIdentity,
+} from '@opencrane/models-decisions-model-admission/decision-identity';
+import { modelAdmission } from '@opencrane/models-decisions-model-admission/model-admission';
 import { modelPermission } from '@opencrane/models-providers-policy';
 import { providerSecretRef } from '@opencrane/models-providers-registry';
 import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz-turns/binding';

@@ -206,13 +206,16 @@ export const identityEvents = [
     teamMemberRemovedDataSchema, removedFromTeam),
 ];
 
+/** Stand in for the role of someone who has been removed, so that they hold none. */
+export const noMembership = '';
+
 /** Read only changes that set or remove a role. An invitation grants no membership. */
 export function legacyMemberRole(event: EventEnvelope): string | undefined
 {
   if (event.type === OwnershipEventType.Confirmed)
     return MemberRole.Owner;
   if (event.type === MemberEvent.Removed)
-    return '';
+    return noMembership;
   if (event.type === MemberEvent.Joined || event.type === MemberEvent.OwnerBootstrapped)
     return text.parse(data(event)['role']);
   if (event.type === MemberEvent.RoleChanged)

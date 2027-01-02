@@ -18,6 +18,7 @@ and handles the HTTP request.
 
 - [Membership](membership/README.md) handles roles, removals, departure checks and personal
   assistant IDs.
+- [Membership results](models/README.md) describe what an administrator can learn about cleanup.
 
 ## How it connects
 

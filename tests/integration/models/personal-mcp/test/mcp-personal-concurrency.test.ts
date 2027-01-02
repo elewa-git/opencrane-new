@@ -1,4 +1,4 @@
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';

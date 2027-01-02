@@ -3,16 +3,17 @@ import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { foldRoutineHistory } from '@opencrane/authz/routine-history';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
-import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events/routines';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
+import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events-routines-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
-  from '@opencrane/events/routine-schedule';
+  from '@opencrane/events-routines-schedule';
 import type { claimRoutineDue } from './routine-due.ts';
 
 type Worker = Parameters<typeof claimRoutineDue>[1];

@@ -70,8 +70,8 @@ async function unavailableAppend(accepted: boolean) {
   }
   setup.store.readStream = unavailableRead;
   let attempted = 0;
-  async function unavailable(command: import('@opencrane/event-store/contract').AppendCommand)
-    : Promise<import('@opencrane/event-store/contract').AppendResult> {
+  async function unavailable(command: import('@opencrane/event-store/models/append-command').AppendCommand)
+    : Promise<import('@opencrane/event-store/models/append-result').AppendResult> {
     attempted++;
     const cause = new Error('private-outage-canary');
     if (!accepted) return { status: 'unavailable', cause };

@@ -1,7 +1,7 @@
 # Spending contracts
 
 For people, read [README.md](README.md) first.
-See the [Models contracts](../models/main/README.robot.md) for related topics and [test setup](../models/main/README.robot.md#run-and-test).
+See the [Models contracts](../models/README.robot.md) for related topics and [test setup](../models/README.robot.md#run-and-test).
 
 - For a new call, check [budget writes](#budget-writes) and [monthly limits](#monthly-budgets-p3-13).
 - For work stopped by a limit, check [the saved stop](#reading-a-saved-turn-stop).
@@ -642,7 +642,7 @@ changed callers/payloads and unchanged event positions on retries.
 
 ## Spending choices at save (P4-26 PR 3, first part; Part of #108)
 
-For `POST /budgets` the [listener](../models/decisions/internal-routes/src/decision-internal.ts) preserves the
+For `POST /budgets` the [listener](../models/decisions/handler/src/decision-internal.ts) preserves the
 [original JSON value](../models/decision-request/src/signed-value.validator.ts). Check the command
 signature and silo before applying the budget schema. Changing the order or adding
 an ordinary field after signing returns `403`. A correctly signed command with an
@@ -699,7 +699,7 @@ Choice refusals return HTTP 422 with exactly
 Caller membership and OpenFGA permissions are checked before this reply. Lost
 Owner/Admin access still returns 403. A malformed command returns 400. An
 unexpected failure returns 503 even if the actor throws a value that is not
-an Error. [The private route](../models/decisions/internal-routes/src/decision-internal.ts) preserves a
+an Error. [The private route](../models/decisions/handler/src/decision-internal.ts) preserves a
 Zod validation failure and passes the error to [refusal.ts](choices/src/refusal.ts).
 Only a stale choice can add a reason to the refusal body.
 

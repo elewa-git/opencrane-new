@@ -209,10 +209,30 @@ source, tests where needed and its own guides. List individual implementation an
 package exports. Import the operation from the module that owns it. Do not use
 barrels in any package. Create `main` only when it owns domain-wide behaviour.
 
-Keep a library to five files before review. Keep each app folder to five files.
+A library has no limit on files (owner decision, 27 December 2026). Create a package for a separate
+purpose, never to lower a file count. Inside a package, give each file one job. Put data shapes in
+`src/models`, one per file, such as `provider-fact.model.ts` and `provider-state.model.ts`. Keep the
+rules that act on them apart from the code that reads or saves tables. The size limits on files and
+functions still apply. Keep each app folder to five files.
 Use the [quality checks](../architecture/migration-plan.md#repository-quality-checks)
-to find groups that need attention. A move to a deeper library folder does
-not reduce its total.
+to find app folders that need attention.
+
+### File roles
+
+When you split a file, end each new name with the role it plays. A reader can then tell from the
+file list where a rule, a query or a sequence of steps lives.
+
+| Ending | Holds |
+| --- | --- |
+| `.model.ts` | A data shape, with the constants that name its values |
+| `.logic.ts` | Rules and calculations that read and write nothing |
+| `.infra.ts` | Access to a database, the event store, the network or a process |
+| `.procedure.ts` | Several steps in order, using logic and infra files |
+| `.procedure-step.ts` | One step that a larger procedure calls |
+| `.schema.ts` | Checks on incoming or saved data |
+
+Older files keep their names until someone splits them. The public file that a package is named
+after, such as `decision.ts`, needs no ending.
 
 The domain README introduces the problem, the people involved and the boundaries
 with other domains. Link to each package and say when to use it. In each package
@@ -405,7 +425,7 @@ failure, retry or ordering rule when a caller could otherwise use the function
 incorrectly. Describe persisted states and their consequences. Skip redundant
 type annotations and ticket references. Check the behaviour before writing a reason.
 
-For example, the [Kubernetes client](../../libs/isolation/workloads/kubernetes/src/kubernetes.ts) documents
+For example, the [computer readiness check](../../libs/isolation/workloads/kubernetes/src/computer-readiness.logic.ts) documents
 `confirmsNoPod` with `/** Ignore termination reports left over from an earlier sandbox generation. */`.
 This tells a maintainer why comparing the observed generation matters.
 

@@ -7,6 +7,7 @@ import type { ViewOutcome, ViewStage } from './view-timing.ts';
 
 /** Allow the caller to shorten the time available for a desktop access check. */
 export interface ViewAccessOptions extends ParticipationOptions {
+  /** Stop the check at this monotonic time in milliseconds if the usual limit is later. */
   deadline?: number;
 }
 
@@ -17,8 +18,11 @@ export type DesktopTiming = (
   durationMs: number,
 ) => void;
 
+/** Supply what Server needs to check a viewer and connect them to the current desktop. */
 export interface LiveViewOptions extends ViewAccessOptions {
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  /** Connect to the desktop in the exact Pod that was checked. */
   open(
     computer: { computerId: string; generation: number; podUid?: string | undefined },
     observe?: DesktopTiming,

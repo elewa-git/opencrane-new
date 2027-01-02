@@ -8,6 +8,7 @@
 | --- | --- |
 | `@opencrane/models-decisions-egress/admission` | [src/egress-admission.ts](src/egress-admission.ts) |
 | `@opencrane/models-decisions-egress/capability` | [src/egress-capability.ts](src/egress-capability.ts) |
+| `@opencrane/models-decisions-egress/egress-turn` | [src/egress-turn.logic.ts](src/egress-turn.logic.ts) |
 
 ## Contract
 

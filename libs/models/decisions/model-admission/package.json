@@ -6,7 +6,10 @@
   "description": "Match a model call to the turn, payer and saved personal plan steps.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/decision-context.ts"
+    ".": "./src/decision-context.ts",
+    "./model-admission": "./src/model-admission.procedure.ts",
+    "./decision-identity": "./src/decision-identity.schema.ts",
+    "./personal-tool-activity": "./src/personal-tool-activity.procedure.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -22,6 +25,7 @@
     "@opencrane/budgets-root": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
@@ -30,6 +34,7 @@
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/models-chatgpt-link": "0.1.0",
     "@opencrane/models-chatgpt-plan": "0.1.0",
     "@opencrane/models-decisions-activity": "0.1.0",

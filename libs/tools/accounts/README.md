@@ -76,7 +76,7 @@ checks the next page. Tools checks membership before returning the list or
 the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts).
 [Profile history](../credentials/history/README.md) rebuilds the saved generation.
 [Profiles](../credentials/profiles/README.md) checks account identity.
-[Models](../../models/main/src/README.robot.md#shared-account-checks) checks the selected profile.
+[Models](../credentials/README.robot.md#shared-account-checks) checks the selected profile.
 The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 confirms the saved company credential.
 [Ops](../../../apps/ops/src/worker.ts) checks at startup and every 15 minutes.

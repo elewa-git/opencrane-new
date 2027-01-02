@@ -11,9 +11,9 @@ import { recoverChildRequest } from '@opencrane/conversations-children-recovery'
 import { childRequestHeld } from '@opencrane/conversations-children-recovery/hold';
 import { childRequests } from '@opencrane/projections-conversations-children';
 import { conversations } from '@opencrane/projections-conversations-feed';
-import {
-  requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged,
-} from '@opencrane/conversations-children-requests';
+import { requestChild, createRequestedChild } from '@opencrane/conversations-children-requests';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
+import { ChildRequestChanged } from '@opencrane/conversations-children-requests/refusals';
 import { recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';
 import { chatHistory } from '@opencrane/conversations-writes';
 import {

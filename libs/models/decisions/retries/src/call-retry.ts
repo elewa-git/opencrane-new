@@ -12,7 +12,8 @@ import { DecisionEventType, DecisionOutcome } from '@opencrane/events-decisions'
 import { data } from '@opencrane/events-envelope/fields';
 
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import { CallRetryRefused, RootBudgetRefused, turnRootId } from '@opencrane/budgets-root';
+import { CallRetryRefused } from '@opencrane/budgets-root';
+import { RootBudgetRefused, turnRootId } from '@opencrane/budgets-root/allowance';
 import { BudgetRefused, requireBudget } from '@opencrane/budgets-root/refusal';
 
 type NativeCall = {

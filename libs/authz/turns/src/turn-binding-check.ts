@@ -1,3 +1,9 @@
+/**
+ * @file Match a signed turn pass to the turn, Computer and requester saved when it was issued.
+ *
+ * Callers read the records first. These checks then refuse a pass whose turn has ended or whose
+ * Computer has changed.
+ */
 import { z } from 'zod';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';

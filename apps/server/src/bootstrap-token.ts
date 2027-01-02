@@ -1,3 +1,4 @@
+/** @file Create and read the one-day token that lets the first owner claim a new installation. */
 import { sha256Hex } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { mkdir, lstat, open } from 'node:fs/promises';
@@ -32,6 +33,10 @@ export async function readBootstrapToken(path: string) {
   } finally { await file.close(); }
 }
 
+/**
+ * Save only a hash of a new token in a private file, then return the token to show once.
+ * This fails if the file already exists, so an earlier token is never replaced.
+ */
 export async function createBootstrapToken(tokenFile: string, silo: string) {
   const directoryOptions = { recursive: true, mode: 0o700 };
   await mkdir(dirname(tokenFile), directoryOptions);

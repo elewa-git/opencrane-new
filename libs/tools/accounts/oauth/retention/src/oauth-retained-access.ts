@@ -1,3 +1,7 @@
+/**
+ * @file Keep the old access token when a renewal is about to delete the credential that held it.
+ * A later revocation needs that token, because the provider may accept it until it expires.
+ */
 import { z } from 'zod';
 import { retainedAccessStage } from './oauth-access-expiry.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';

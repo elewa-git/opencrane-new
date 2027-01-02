@@ -6,7 +6,7 @@ import * as authz from '@opencrane/authz/members';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations-children-recovery';
 import { recordChildStartFailure } from '@opencrane/conversations-children-requests/failure';
-import { retryChildRequest } from '@opencrane/conversations-children-requests';
+import { retryChildRequest } from '@opencrane/conversations-children-requests/retry';
 import { chatHistory } from '@opencrane/conversations-writes';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { failingPublishStore } from '@opencrane/nats-broker-fixture';

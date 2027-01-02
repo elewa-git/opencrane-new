@@ -72,10 +72,15 @@ Import each operation from the package that owns it.
 The `@opencrane/event-store` root has no runtime or type export. Its separate paths let
 readers use the event contract without loading the NATS connection.
 
-- [`@opencrane/event-store/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+- [`@opencrane/event-store/contract`](src/contract.ts) supplies `StoredEvent` and subject checks.
   `decodeEvent` reports invalid records or a different subject with
   `invalidStoredEventMessage`. Bad JSON still throws `SyntaxError` before validation.
-- [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store.
+- [`@opencrane/event-store/models/append-command`](src/models/append-command.model.ts) supplies
+  `AppendCommand`.
+- [`@opencrane/event-store/models/append-result`](src/models/append-result.model.ts) supplies
+  `AppendResult` and its recovery evidence, `AppendOutcome`.
+- [`@opencrane/event-store/jetstream`](src/jetstream.ts) opens the store. It runs
+  [`validateCommand`](src/append-checks.logic.ts) before each append.
 - [`@opencrane/event-store/model-event`](src/model-event.ts) builds an event from the Models writer.
 - [`@opencrane/event-store/event-history`](src/event-history.ts) reads an entire stream
   and is subject to the whole-stream read check.
@@ -153,6 +158,10 @@ cancellation, including when cancellation arrives during a history read or faile
 Cancellation returns unavailable. It cannot withdraw a publish already sent to NATS.
 It preserves the original expectation: callers reload and revalidate on
 conflict. Unexpected append exceptions return unavailable with the original cause.
+Keep strings and native errors unchanged. With no reason, return an internal
+error. For any other value, keep it as the `cause` of that error. Avoid reading
+the value's prototype or converting it to text. Even a revoked proxy must leave
+the caller with a receipt and the original `possiblyPublished` flag.
 Read and provisioning exceptions still throw. The `unavailable.cause` is internal diagnostic data;
 HTTP callers must expose only the status. An unavailable result can be
 ambiguous: retry with the same command key.
@@ -453,7 +462,7 @@ for trust refusal tests. The test helper generates fresh credentials for each
 direct `certificates(directory, days)` call. The development stack supplies
 the Ops launcher and requests 30-day certificates.
 The [test helper](../../../tests/fixtures/nats-broker/test/testing.ts) offers `shortenDuplicateWindow(connection)`
-for the [OAuth recovery checks](../../models/main/test/README.robot.md#oauth-recovery-tests-under-load).
+for the [OAuth recovery checks](../../../tests/integration/models/README.robot.md#oauth-recovery-tests-under-load).
 Call it only on a fresh fixture before publishing the first event. It changes
 that broker's duplicate window to 100 ms. The [clock test](../nats/connection/test/clock.test.ts)
 verifies the ordinary 120-second window remains on a second broker.

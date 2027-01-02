@@ -1,3 +1,4 @@
+/** @file Load the history list and the evidence behind one entry, and drop both if access ends. */
 import { signal } from '@angular/core';
 import {
   auditDetailSchema, auditResponseSchema,

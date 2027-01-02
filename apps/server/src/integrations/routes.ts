@@ -53,13 +53,21 @@ import {
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import { sessionFor } from '@opencrane/auth-sessions/request';
 
+/** Supply the tool and spending records, and the services that check who may change them. */
 export interface IntegrationOptions {
+  /** Manage tools and spending only for this customer installation. */
   silo: string;
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  /** List registered tool servers and the tools found on them. */
   catalogue: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows' | 'tools'>;
+  /** Save changes in the event log. Without it, changes are unavailable. */
   store?: EventStore;
+  /** Check permissions here. Its silo must match this installation. */
   binding: Binding;
+  /** Replace the system clock in tests. */
   now?: () => Date;
+  /** Read model spending and publication status. Without it, those pages are unavailable. */
   modelDb?: Query;
   /** Leave budget changes disabled when the command port or signer is unavailable. */
   budget?: {

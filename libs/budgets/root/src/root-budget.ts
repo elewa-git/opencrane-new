@@ -1,178 +1,28 @@
+/**
+ * @file Check each model call against the run it belongs to before the call starts or is sent.
+ *
+ * The budget actor uses these checks for every paid call. They also decide whether a repeated
+ * call may continue, because a second send could be charged twice.
+ */
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
-import {
-  budgetRootAllowanceSetDataSchema,
-  type budgetRootStoppedDataSchema,
-} from '@opencrane/events-budgets/roots';
+import type { z } from 'zod';
 import type { budgetCallDispatchAdmittedDataSchema }
   from '@opencrane/events-budgets-records/reservations';
-import { applyBudget, budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
-import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import { budgetStopId, exceededReasons } from '@opencrane/budgets-replay/active-stops';
 import { chatGptPlan, requireDispatchReservation } from '@opencrane/budgets-reservations/dispatch';
-import { settledUnits, wholeCents } from '@opencrane/budgets-replay/totals';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
-import { roundedCents } from '@opencrane/models-pricing';
 
-type Root = BudgetState['roots'][number];
+import type { CallRetry } from './models/call-retry.model.ts';
+import type { Root } from './models/root.model.ts';
+import {
+  requireAllowance, RootBudgetRefused, rootTotals, stopRootAtCeiling, turnRootId,
+} from './root-allowance.procedure.ts';
+
 type Reservation = BudgetState['reservations'][number];
-const allowanceInput = budgetRootAllowanceSetDataSchema.omit({ rootId: true });
-type RefusalReason = z.infer<typeof budgetRootStoppedDataSchema>['reason'];
-export class RootBudgetRefused extends Error {
-  readonly reason: RefusalReason;
-  readonly availableCents: number;
-  /**
-   * Carry the reason and remaining allowance so callers can distinguish an exhausted run from a
-   * wider spending stop.
-   */
-  constructor(reason: RefusalReason, availableCents: number) {
-    super('Root budget refused');
-    this.reason = reason;
-    this.availableCents = availableCents;
-  }
-}
-/**
- * Give repeated attempts for the same installation, conversation and turn one stable run
- * identifier.
- */
-function rootIdentity(silo: string, conversationId: string, turnId: string) {
-  return sha256HexOfJson([silo, conversationId, turnId]);
-}
-/**
- * Add exact charges for the run before rounding the displayed total. Compare the unrounded usage
- * with the allowance.
- */
-export function rootTotals(state: BudgetState, rootId: string) {
-  const root = findRoot(state, rootId);
-  let settled = 0n;
-  for (const reservation of state.reservations) {
-    if (reservation.rootId !== rootId) continue;
-    settled += settledUnits(reservation);
-  }
-  const availableCents = Math.max(0, root.allowanceCents - wholeCents(settled));
-  return { settledCents: roundedCents(settled), heldCents: 0, availableCents };
-}
-/** Require a previously saved run before reading its allowance or recording a stop. */
-function findRoot(state: BudgetState, rootId: string) {
-  /** Select the run whose allowance the caller is asking to inspect or stop. */
-  function matches(root: Root) {
-    return root.rootId === rootId;
-  }
-  const root = state.roots.find(matches);
-  if (!root) throw new Error('Root binding conflict');
-  return root;
-}
-/**
- * Attach one limit to the first turn of a run before any call starts. Accept a retry only if it
- * describes the same run and allowance.
- */
-export async function setRootAllowance(state: BudgetState, silo: string, now: Date,
-  raw: unknown, append: AppendBudgetChange) {
-  const parsed = allowanceInput.safeParse(raw);
-  if (!parsed.success) {
-    throw new Error('Invalid root allowance');
-  }
-  const binding = parsed.data;
-  if (binding.maintenance && binding.allowanceCents !== 100) {
-    throw new Error('Invalid maintenance allowance');
-  }
-  const rootId = rootIdentity(silo, binding.conversationId, binding.turnId);
-  const payload = { ...binding, rootId };
-  /** Find any prior allowance for this turn so a retry cannot replace it with different terms. */
-  function matches(root: Root) {
-    return root.rootId === rootId;
-  }
-  const prior = state.roots.find(matches);
-  if (prior) {
-    const saved = budgetRootAllowanceSetDataSchema.strip().parse(prior);
-    if (!isDeepStrictEqual(saved, payload)) throw new Error('Root binding conflict');
-    return prior;
-  }
-  for (const reservation of state.reservations) {
-    if (reservation.call.conversationId === binding.conversationId &&
-        reservation.call.turnId === binding.turnId) {
-      throw new Error('Root binding conflict');
-    }
-  }
-  if (budgetStopId(state, binding, now) !== undefined ||
-      exceededReasons(state, binding, now).length > 0) {
-    throw new RootBudgetRefused('ceiling_stop', 0);
-  }
-  await append('budget.root_allowance_set', payload);
-  return findRoot(state, rootId);
-}
-/** Refuse the next paid call once earlier usage has consumed the run’s allowance. */
-function requireAllowance(state: BudgetState, root: Root) {
-  if (rootTotals(state, root.rootId).availableCents === 0) {
-    throw new RootBudgetRefused('allowance_exhausted', 0);
-  }
-}
-/** Check both the run’s own stop and the wider spending limits before starting work. */
-export function requireRootStartCapacity(state: BudgetState, rootId: string, now: Date) {
-  const root = findRoot(state, rootId);
-  if (root.stop) {
-    throw new RootBudgetRefused(root.stop.reason, rootTotals(state, rootId).availableCents);
-  }
-  requireAllowance(state, root);
-  if (budgetStopId(state, root, now, root.position) !== undefined ||
-      exceededReasons(state, root, now).length > 0) {
-    throw new RootBudgetRefused('ceiling_stop', 0);
-  }
-}
 
-/**
- * Read the initial budget history before the short access check starts. Apply later changes with
- * the same rules as the running budget writer.
- */
-export function rootStartBudget(rows: StoredEvent[]) {
-  const state = emptyBudget();
-  /** Advance the local budget by one saved change so the next check can use its position. */
-  function apply(row: StoredEvent) {
-    applyBudget(state, row.event, row.sequence);
-  }
-  for (const row of rows) apply(row);
-  /** Check the updated totals at the time of the proposed start, including any period reset. */
-  function requireStart(rootId: string, now: Date) {
-    requireRootStartCapacity(state, rootId, now);
-  }
-  return { apply, requireStart };
-}
-/** Save the first reason a run stopped and report that same reason on repeated attempts. */
-async function stopRoot(state: BudgetState,
-  payload: z.infer<typeof budgetRootStoppedDataSchema>, append: AppendBudgetChange) {
-  const root = findRoot(state, payload.rootId);
-  if (!root.stop) await append('budget.root_stopped', payload);
-  const availableCents = rootTotals(state, root.rootId).availableCents;
-  throw new RootBudgetRefused(root.stop!.reason, availableCents);
-}
-/** Attach a spending stop to the whole run when the call belongs to one. */
-export async function stopRootAtCeiling(state: BudgetState, root: Root | undefined,
-  stopId: string, append: AppendBudgetChange) {
-  if (!root) return;
-  const stop = { rootId: root.rootId, reason: 'ceiling_stop' as const, stopId };
-  await stopRoot(state, stop, append);
-}
-/** Look up the saved run for a turn so callers do not need to trust a supplied identifier. */
-export function turnRootId(state: BudgetState, conversationId: string, turnId: string) {
-  /** Check both the conversation and turn so separate chats cannot share a run by accident. */
-  function matchesTurn(root: Root) {
-    return root.conversationId === conversationId && root.turnId === turnId;
-  }
-  return state.roots.find(matchesTurn)?.rootId;
-}
-/** Include a run identifier in a command only when the turn has a saved allowance. */
-export function turnRootBinding(state: BudgetState, conversationId: string,
-  turnId: string): { rootId?: string } {
-  const rootId = turnRootId(state, conversationId, turnId);
-  if (rootId === undefined) {
-    return {};
-  }
-  return { rootId };
-}
 /**
  * Recover the run from the saved call when an older dispatch request omits its run identifier.
  */
@@ -330,7 +180,7 @@ export function wasAdmitted(state: BudgetState, reservationId: string) {
   return state.dispatches.some(matchesDispatch);
 }
 
-export type CallRetry = { retryDigest: string; bodyDigest: string; accessExpiresAt?: number };
+/** Report that a repeated call may already have reached the provider or differs from the first. */
 export class CallRetryRefused extends Error {
   /**
    * Use one refusal message for invalid retries so private details about the original call stay

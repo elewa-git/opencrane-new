@@ -10,5 +10,10 @@ by the gateway.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) — Check configured services and record
   catalogue changes
 - [registration.ts](registration.ts) — Save remote registrations and read their latest outcome
+- [models](models/README.md) — Describes a reported tool list and the watch settings
+- [watch-state.logic.ts](watch-state.logic.ts) — Decide when a server is open for calls and when to check
+  it again
+- [captured-catalogue.logic.ts](captured-catalogue.logic.ts) — Compare a new tool list with the reviewed
+  one
 
 [Verification](../README.robot.md#verification)

@@ -1,3 +1,9 @@
+/**
+ * @file Summarise the chats and Computers that remain after a member leaves.
+ *
+ * The review shows totals and dates only. It also notices when that content changes while an
+ * administrator is reviewing it.
+ */
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { inventoryHistoryInputs, inventoryIndexState } from '@opencrane/projections-people-members/inventory';

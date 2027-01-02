@@ -1,15 +1,16 @@
 /** @file Check how the worker records missed times without creating a second occurrence. */
 import { HandlerRuntime } from '@opencrane/handlers-queue';
 import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
-import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
+import { calculateRoutineOccurrence } from '@opencrane/events-routines-schedule';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { routineMissedSchema } from '@opencrane/events/routines';
-import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineMissedSchema } from '@opencrane/events-routines-records';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, type Binding } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
 import { event } from '@opencrane/nats-broker-fixture';
 import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
 import { openfga } from '@opencrane/authz-fixture';

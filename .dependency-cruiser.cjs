@@ -6,22 +6,22 @@ const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node
 const libraries = [
   'secrets/certificates',
   'events', 'conversations/turns', 'observability', 'protocol', 'event-store', 'auth',
-  'projections', 'handlers', 'authz',
+  'projections', 'handlers', 'authz', 'routines/company-approval',
   'isolation', 'people', 'secrets',
   'memory/recorded-facts', 'memory/tools', 'memory/operations', 'memory/main',
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
   'tools/credentials/history', 'tools/review', 'tools/credentials/registration',
-  'tools/credentials/release', 'tools/credentials/selection',
-  'tools/credentials/personal-preparation',
+  'tools/credentials/selection', 'tools/credentials/personal-preparation',
   'tools/credentials/bearer', 'tools/credentials/company', 'tools/credentials/choice',
+  'tools/credentials/routine-release', 'tools/credentials/release',
   'tools/catalogue-authority', 'tools/gateway/publication', 'tools/mcp/policy',
   'tools/approval-record', 'tools/approval-withdrawal',
   'tools/dispatch', 'tools/local', 'tools/remote',
   'models/pricing', 'models/decision-request', 'models/decision-audit',
   'models/decisions/commands', 'models/decisions/conversation', 'models/providers/registry',
   'budgets/reservations', 'budgets/replay', 'models/providers/turns', 'budgets',
-  'tools/mcp/dispatch',
-  'tools/personal-permissions', 'tools/approval-decisions', 'models',
+  'tools/mcp/dispatch', 'tools/credentials/broker',
+  'tools/personal-permissions', 'tools/approval-decisions', 'models', 'tools/mcp/sender',
   'conversations', 'tools/discovery', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];
@@ -131,6 +131,8 @@ const productRoot = `^(apps/[^/]+|${libraryPackages.join('|')})`;
 const adapterSource = '/src/|^apps/web/state/';
 const productSource = productRoot + '/src/|^apps/web/state/';
 const runner = '^libs/isolation/protection/src/runner-protection\\.ts$';
+const toolDelivery = '^libs/tools/((mcp/sender|credentials/broker)/' +
+  '|local/src/forward\\.ts$|remote/src/exchange\\.ts$)';
 
 /** Restrict a published path even when another module in the same package tries to import it. */
 function _restrictedEntry(name, target, importers)
@@ -194,6 +196,58 @@ const bridgeEvents = _restrictedEntry('bridge-events-only-in-registry',
   'libs/events/computers/bridge/src/bridge-events.ts', [registry]);
 const mcpEvents = _restrictedEntry('mcp-events-only-in-registry',
   'libs/events/tools/records/src/mcp-events.ts', [registry]);
+const routineEvents = _restrictedEntry('routine-events-only-in-registry',
+  'libs/events/routines/records/src/routine-events.ts', [registry]);
+
+// Only Agent Gateway sends tool requests. The other callers start it locally or test it.
+const toolSender = _restrictedEntry('mcp-sender-only-in-gateway-and-launchers',
+  'libs/tools/mcp/sender/src/mcp-dispatch.ts', [
+    'apps/agent-gateway/src/tool-listener.ts',
+    'apps/agent-gateway/test/credentials/personal-dispatch.test.ts',
+    'apps/agent-gateway/test/tool-listener.test.ts',
+    'apps/ops/test/routine-dispatch.test.ts',
+    'apps/ops/test/routine-leadership.test.ts',
+    'apps/ops/test/routines/dispatch/routine-scan.test.ts',
+    'infra/dev-stack/private-services.ts',
+    'infra/package/upgrade-recovery-files-effects.ts',
+    'tests/fixtures/models-requests/test/test-decision.ts',
+    'tests/integration/models/mcp/test/dispatch-start.test.ts',
+    'tests/integration/models/mcp/test/permit-contract.test.ts',
+  ]);
+
+// Only the sender may ask for a personal credential to be delivered with a tool request.
+const credentialBroker = 'libs/tools/credentials/broker/src/credential-broker.ts';
+const credentialDelivery = 'libs/tools/credentials/broker/src/personal-mcp-dispatch.ts';
+const personalDelivery = _restrictedEntry('credential-delivery-only-in-mcp-sender',
+  credentialDelivery, ['libs/tools/mcp/sender/src/mcp-dispatch.ts']);
+
+// The broker stays unpublished. Two Ops tests watch it to prove that Routines never call it.
+const privateBroker = _restrictedEntry('credential-broker-only-in-delivery-and-tests',
+  credentialBroker, [
+    credentialDelivery,
+    'libs/tools/credentials/broker/test/credential-broker.test.ts',
+    'apps/ops/test/routine-leadership.test.ts',
+    'apps/ops/test/routines/dispatch/routine-scan.test.ts',
+  ]);
+
+// Claiming a release is the last step before custody. Keep it with the broker and its proofs.
+const releaseConfirmation = 'libs/tools/credentials/release/src/credential-release.ts';
+const credentialRelease = _restrictedEntry('credential-release-only-in-broker-and-tests',
+  releaseConfirmation, [
+    credentialBroker,
+    credentialDelivery,
+    'libs/tools/credentials/broker/test/credential-broker.test.ts',
+    'tests/integration/models/account-selection/test/connection-selection.test.ts',
+    'apps/server/test/routines/delivery/routine-company-broker.test.ts',
+  ]);
+
+// Only the release check may match a company routine's saved run to its account.
+const routineRelease = _restrictedEntry('routine-release-only-in-credential-release',
+  'libs/tools/credentials/routine-release/src/routine-company-release.ts', [
+    releaseConfirmation,
+    'libs/tools/credentials/release/src/credential-release.types.ts',
+    'apps/server/test/routines/delivery/routine-company-broker.test.ts',
+  ]);
 
 // Keep the short-lived MinIO keys inside the storage client, readiness probe and pilot tools.
 const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-and-pilot-storage',
@@ -365,7 +419,7 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
 // Keep the destination list behind the original settings route and its direct test.
 const domainHandler = 'libs/admin/permissions/src/egress/domains.ts';
 const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
-  'libs/computers/destinations/src/index.ts', [
+  'libs/computers/destinations/src/allowed-websites.ts', [
     domainHandler,
     'apps/server/test/tools/access/egress-domains.test.ts',
   ]);
@@ -374,7 +428,7 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
 const destinationTypes = _restrictedEntry('destination-types-only-in-settings',
   'libs/computers/destinations/src/destinations.types.ts', [
     domainHandler,
-    'libs/computers/destinations/src/index.ts',
+    'libs/computers/destinations/src/allowed-websites.ts',
   ]);
 
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
@@ -531,6 +585,12 @@ module.exports = {
     auditEvents,
     bridgeEvents,
     mcpEvents,
+    routineEvents,
+    toolSender,
+    personalDelivery,
+    privateBroker,
+    credentialRelease,
+    routineRelease,
     storageLease,
     accountOperations,
     consentStart,
@@ -587,6 +647,9 @@ module.exports = {
     { name: 'approver-does-not-load-admin-routines-or-server', severity: 'error',
       from: { path: '^apps/approver/src/' },
       to: { path: '^(libs/(admin|routines)|apps/server/src)/', reachable: true } },
+    { name: 'only-gateway-reaches-tool-delivery', severity: 'error',
+      from: { path: '^apps/(?!agent-gateway/)[^/]+/src/' },
+      to: { path: toolDelivery, reachable: true } },
     { name: 'no-library-cycles', severity: 'error', scope: 'folder',
       from: { path: librarySource },
       to: { path: librarySource, circular: true } },

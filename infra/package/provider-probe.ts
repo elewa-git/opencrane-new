@@ -26,7 +26,7 @@ console.log(JSON.stringify(counts.modelRequests));`;
 
 export const providerEventDisclosureScript = `
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { readEvents } from '@opencrane/projections/runner';
+import { readEvents } from '@opencrane/projections/event-range';
 let input = '';
 for await (const chunk of process.stdin) {
   input += chunk.toString();

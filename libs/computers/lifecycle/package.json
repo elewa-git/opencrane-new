@@ -9,6 +9,8 @@
   "types": "./src/lifecycle.ts",
   "exports": {
     ".": "./src/lifecycle.ts",
+    "./watch": "./src/computer-watch.procedure.ts",
+    "./models/computer-state": "./src/models/computer-state.model.ts",
     "./activity": "./src/computer-activity.ts",
     "./departure": "./src/departure.ts",
     "./turns": "./src/turns.ts",

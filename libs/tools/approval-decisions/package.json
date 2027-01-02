@@ -6,7 +6,9 @@
   "description": "Show approval cards, verify the deciding member and record the decision and permit use.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/approvals.ts"
+    ".": "./src/approvals.ts",
+    "./cards": "./src/approval-cards.procedure.ts",
+    "./review": "./src/approval-review.logic.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

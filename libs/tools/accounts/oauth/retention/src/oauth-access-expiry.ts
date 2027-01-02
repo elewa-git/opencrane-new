@@ -1,3 +1,6 @@
+/**
+ * @file Remove a kept access token once the saved account history proves that it has expired.
+ */
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';

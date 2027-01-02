@@ -21,58 +21,16 @@ import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import type { Db } from '@opencrane/projections/db';
 
 import { GatewayDeliveryMode, type GatewayDeliveryOptions } from './gateway-delivery.types.ts';
-import { gatewayPort, prepareGatewayRoutes } from './gateway-renderer.ts';
+import { prepareGatewayRoutes } from './gateway-renderer.ts';
+import type { Delivery, Configuration } from './models/gateway-delivery.model.ts';
+import { controlFile, controlSuccess } from './control-route.logic.ts';
 
 const deliveryUnavailable = 'Gateway delivery unavailable';
 const lockTimeoutMs = 1_000;
 const probeTimeoutMs = 1_000;
 const receiptDeadlineMs = 10_000;
-const controlListener = 'control';
-const controlSuccess = 200;
 const privateFile = { mode: 0o600, flag: 'wx' } as const;
 const removeSibling = { force: true } as const;
-
-type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
-
-/** Remember the exact control response expected from the child that loaded this file. */
-interface Delivery
-{
-  /** Identify the approved list and generation that must still be current. */
-  record: Configuration;
-  /** Check the reviewed routes before the process-specific control route was added. */
-  configDigest: string;
-  /** Match the control reply byte for byte. */
-  response: string;
-  /** Challenge this process at its generation-specific path. */
-  path: string;
-}
-
-/** Bind the control response to loopback and keep it outside the repeatable route digest. */
-function controlFile(
-  config: ReturnType<typeof prepareGatewayRoutes>['config'],
-  controlPort: number,
-  path: string,
-  response: string,
-)
-{
-  const { gateways, routes, ...settings } = config;
-  const control = { port: gatewayPort(controlPort) };
-  const controlRoute = {
-    name: 'configuration',
-    gateways: controlListener,
-    matches: [{ path: { exact: path }, method: 'GET' }],
-    policies: {
-      authorization: { rules: ['source.address == "127.0.0.1"'] },
-      directResponse: { status: controlSuccess, body: response },
-    },
-  };
-  const file = {
-    gateways: { ...gateways, [controlListener]: control },
-    routes: [...routes, controlRoute],
-    ...settings,
-  };
-  return JSON.stringify(file);
-}
 
 /** Keep the current file intact until the replacement has been written in full. */
 async function replaceConfiguration(file: string, contents: string,

@@ -1,7 +1,8 @@
 /** @file Decide when a saved tool approval no longer covers the pending request. */
 import { z } from 'zod';
 
-import { ComputerControlPhase, readComputerControl } from '@opencrane/auth-computers/summary';
+import { readComputerControl } from '@opencrane/auth-computers/summary';
+import { ComputerControlPhase } from '@opencrane/auth-computers/control-phase';
 import { grantStream } from '@opencrane/authz/members';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady, computerResumed }

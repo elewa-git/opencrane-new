@@ -46,8 +46,8 @@ This part of [Computers](../README.md) runs inside Server and Ops. They use
 the [lifecycle operations](src/lifecycle.ts) to manage computers. Server imports
 [turns](src/turns.ts) directly to record when work starts and ends. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 asks for a wake-up. The [Ops worker](../../../apps/ops/src/worker.ts) registers
-the jobs and starts the watcher that compares saved changes with running
-computers. [People](../../people/README.md) supplies the personal assistant
+the jobs and starts the [watcher](src/computer-watch.procedure.ts) that compares saved changes with
+running computers. [People](../../people/README.md) supplies the personal assistant
 ID used for creation and for keeping the computer awake during onboarding.
 
 [Event Store](../../event-store/README.md) keeps the history in NATS JetStream.

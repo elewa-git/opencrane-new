@@ -181,9 +181,11 @@ any agent skill that prefers short code.
 - Keep the cause when you catch an error: log it through the structured
   logger, then return the safe message.
 - Import from the owning module through an explicit package export. No barrels.
-  Reserve `main` for real domain-wide code. Review a library above five files.
-  Keep each app folder to five files. Put service entry points under apps and
-  shared test servers under tests/fixtures.
+  Reserve `main` for real domain-wide code. A library can hold as many files as its one
+  purpose needs. Split a file that mixes data shapes, rules and storage. Put each data shape
+  in `src/models`, for example `provider-state.model.ts`. When you split a file, end each new
+  name with its [role](docs/process/standards.md#file-roles). Keep each app folder to five
+  files. Put service entry points under apps and shared test servers under tests/fixtures.
 - One app never imports another app's source, and product source never imports
   from `scripts/`. Move shared code to a library.
 - UK English throughout docs and comments.
@@ -209,7 +211,7 @@ Review structure and style in separate commits.
 - Give meaningful names to limits, units, timeouts and reused messages. Keep
   external values such as HTTP methods and MIME types at the boundary. Use
   independent wire examples in tests so a changed constant cannot hide a regression.
-- Put exported type declarations in a nearby `*.types.ts` file. Keep the runtime
+- Put exported type declarations in a nearby `*.types.ts` or `*.model.ts` file. Keep the runtime
   validator with its domain. Group imports at the top, from Node and third-party
   packages to workspaces and local files. Retain the extensions required by NodeNext.
 - Use named functions. Put opening braces for functions and classes on a new line.
