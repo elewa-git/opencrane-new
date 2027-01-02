@@ -12,6 +12,11 @@ files that survive a restart. A team can share an assistant and its computer.
 
 [Try it locally](#try-it-locally) · [Architecture](#architecture) · [Repository map](#layers-and-folders) · [Glossary](GLOSSARY.md)
 
+![An assistant summarises quarterly revenue and attaches a board pack and meeting notes in chat](docs/product/assistant-workspace.png)
+
+*In this example, the assistant reads a PDF and returns two files. The Activity
+tab shows what it did. The screenshots in this guide use sample data.*
+
 ## What people can do
 
 | Who | What they can do |
@@ -22,9 +27,14 @@ files that survive a restart. A team can share an assistant and its computer.
 | Owners and administrators | Invite people, manage groups and ownership, connect model providers, review tools, set access rules and track spending. |
 | Operators | Run the installation, inspect its history, back up data and rebuild the tables and permissions used by the application. |
 
+Administrators can see which integrations are ready, which account each one uses
+and how many of its tools an assistant can call.
+
+![The Integrations page lists customer orders, a team calendar, shared documents and demo quotes](docs/product/integrations.png)
+
 ## From a request to a result
 
-> Check the delivery slot on my quote. If it can move to Friday, ask me before changing it.
+> Check quote DEMO-001. Ask me before moving delivery to the afternoon.
 
 The [demo tool server](tests/fixtures/demo-mcp/README.md) provides a sample quote so
 developers can exercise this workflow without contacting a supplier.
@@ -41,6 +51,10 @@ developers can exercise this workflow without contacting a supplier.
 4. **Return the result.** Agent Gateway sends the permitted request, adding the
    account credential if needed. The assistant reports the outcome in chat. The
    history records the decision and the budget writer accounts for model usage.
+
+The approval card shows exactly what will change and where the request will go.
+
+![The member can allow one change to the afternoon slot on quote DEMO-001 or deny it](docs/product/delivery-approval.png)
 
 A **Block** rule prevents the call. An **Allow** rule skips the approval prompt,
 but the member still needs access to the tool and the selected account.
