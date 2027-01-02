@@ -6,6 +6,15 @@ export function projectionLockKey(name: string): string
   return `opencrane:projection:${name}`;
 }
 
+/** Identify the PostgreSQL response when a lock cannot be acquired in time. */
+const lockNotAvailable = '55P03';
+
+/** Distinguish a delayed lock from a failed query before retrying a projection or rebuild. */
+export function lockTimedOut(error: Error): boolean
+{
+  return 'code' in error && error.code === lockNotAvailable;
+}
+
 /** Tell callers that a read ran out of time, so they can answer that data is unavailable. */
 export class QueryDeadlineExceeded extends Error {
   /** Use a fixed message that contains no SQL or values. */

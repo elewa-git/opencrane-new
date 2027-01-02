@@ -16,18 +16,24 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
     "@opencrane/event-store-nats-connection": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-changes": "0.1.0",
     "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
-    "@nats-io/jetstream": "3.4.0",
-    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0"
   }

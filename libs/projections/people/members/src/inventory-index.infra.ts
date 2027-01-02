@@ -4,10 +4,12 @@
  * The member projection updates this index with every event. A departure review can then find the
  * relevant histories without reading the whole event log.
  */
+import { grantEventPrefix } from '@opencrane/events-grants/changes';
+import { teamMembershipEventPrefix } from '@opencrane/events-people-membership';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
-import { conversationPreferenceStream } from '@opencrane/events-conversations/identity';
+import { ChatStream, conversationPreferenceStream } from '@opencrane/events-conversations/identity';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
@@ -17,15 +19,6 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import type { Query } from '@opencrane/projections/db';
 
 import { inventoryLink, inventoryCategories } from './models/inventory-categories.model.ts';
-
-/** Recognise streams that record people joining and leaving chats. */
-const participationCategory = 'participation';
-
-/** Recognise events that add or remove a team member. */
-const membershipPrefix = 'team.member_';
-
-/** Recognise events that give or remove access. */
-const grantPrefix = 'grant.';
 
 /** Prepare the link index and its replay checkpoint before processing members. */
 export async function createInventoryInputs(db: Query, table: string)
@@ -83,7 +76,7 @@ function links(event: EventEnvelope): [string, string][]
       event.type === ConversationEventType.ParticipantRemoved) {
     return [[inventoryLink.History, field(data, 'participantId')]];
   }
-  if (event.type.startsWith(membershipPrefix)) {
+  if (event.type.startsWith(teamMembershipEventPrefix)) {
     return [[GranteeKind.Member, field(data, 'memberId')]];
   }
   if (event.type === AssistantEventType.Created) {
@@ -91,7 +84,7 @@ function links(event: EventEnvelope): [string, string][]
     const kind = personal ? GranteeKind.Member : GranteeKind.Team;
     return [[kind, field(data, 'ownerId')]];
   }
-  if (event.type.startsWith(grantPrefix)) {
+  if (event.type.startsWith(grantEventPrefix)) {
     const granteeId = field(data, 'granteeId');
     const granteeKind = data['granteeKind'];
     if (typeof granteeKind === 'string') {
@@ -127,7 +120,7 @@ export async function applyInventoryInput(db: Query, table: string,
     await db.query(`UPDATE ${table}_backfill SET subject_count = subject_count + 1
       WHERE version = 1`);
   }
-  if (category === participationCategory) {
+  if (category === ChatStream.Participation) {
     await db.query(`UPDATE ${table}_backfill SET participation_position = $1 WHERE version = 1`,
       [position]);
   }

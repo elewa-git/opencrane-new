@@ -1,33 +1,32 @@
 /** @file Decide which events may appear in a chat and which of their details to save. */
+import { childActivated } from '@opencrane/events-conversations-children/activation';
+import {
+  childRequested, childRetryRequested, childStartFailed,
+} from '@opencrane/events-conversations-children/request';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { MemoryContextEventType } from '@opencrane/events-memory-context/values';
 import { FileEventType } from '@opencrane/events-files/names';
-import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { ChatStream, conversationEventId } from '@opencrane/events-conversations/identity';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { DecisionEventType, DecisionRoute, DecisionOutcome } from '@opencrane/events-decisions';
+import {
+  budgetExhausted, DecisionEventType, DecisionRoute, DecisionOutcome,
+} from '@opencrane/events-decisions';
 
-/** Name the refusal that tells a member their allowance has run out. */
-const budgetExhausted = 'budget_exhausted';
-
-/** Name the event streams whose contents belong to a chat. */
-const ChatStream = {
-  /** Hold messages and the assistant's work. */
-  Conversation: 'conversation',
-  /** Hold changes to who may take part. */
-  Participation: 'participation',
-} as const;
+/** Keep private memory evidence and audit records away from public chat replies. */
+const auditTypes = new Set<string>([
+  MemoryContextEventType.Recorded, ComputerReportType.PrivateExited,
+  ComputerReportType.NativeRequestRefused, FileEventType.PublicationStarted,
+  childRequested, childStartFailed, childRetryRequested, childActivated,
+]);
 
 /** Build a public feed entry only for events whose contents may appear in chat. */
 export function conversationFeedEntry(event: EventEnvelope)
 {
-  // Keep private memory evidence and audit records away from public chat replies.
-  const auditTypes = ['agent.memory_context_recorded', 'agent.private_exited',
-    'agent.native_request_refused', FileEventType.PublicationStarted,
-    'conversation.child_requested', 'conversation.child_start_failed',
-    'conversation.child_retry_requested', 'conversation.child_activated'];
-  if (auditTypes.includes(event.type))
+  if (auditTypes.has(event.type))
     return;
   if (event.type === DecisionEventType.Recorded) {
     const decision = decisionRecordedDataSchema.parse(event.data);

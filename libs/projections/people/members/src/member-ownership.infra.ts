@@ -12,8 +12,9 @@ import {
   OwnershipEventType,
 } from '@opencrane/events-people-ownership';
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
+import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import type { Query } from "@opencrane/projections/db";
-import { MemberRole } from '@opencrane/events-people-membership';
+import { MembershipStream, MemberRole } from '@opencrane/events-people-membership';
 
 import type { MemberTables } from './models/member-tables.model.ts';
 import { field } from './member-event-field.logic.ts';
@@ -111,12 +112,16 @@ function requireOwnershipSubject(event: EventEnvelope, confirmation: boolean) {
 
 /** Make the person an owner after they confirm, provided they are still an active member. */
 async function confirmProjectedOwner(tables: MemberTables, db: Query,
-  event: EventEnvelope, memberId: string, owners: string[]) {
+  event: EventEnvelope, memberId: string, owners: string[])
+{
   ownershipConfirmedSchema.parse(event.data);
-  if (event.subject !== `member-${memberId}`) throw new Error('Member subject mismatch');
+  if (event.subject !== `${MembershipStream.Member}-${memberId}`)
+    throw new Error('Member subject mismatch');
   const member = await db.query<{ status: string }>(
     `SELECT status FROM ${tables.members} WHERE silo = $1 AND member_id = $2`,
     [event.silo, memberId]);
-  if (member.rows[0]?.status !== 'joined') throw new Error('Active successor required');
-  if (!owners.includes(memberId)) owners.push(memberId);
+  if (member.rows[0]?.status !== memberStateSchema.shape.status.enum.joined)
+    throw new Error('Active successor required');
+  if (!owners.includes(memberId))
+    owners.push(memberId);
 }

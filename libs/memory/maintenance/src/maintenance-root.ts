@@ -7,7 +7,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { MaintenanceReason } from '@opencrane/events-memory-records';
 import { memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
-import { maintenanceBudgetTask } from '@opencrane/events-budgets/roots';
+import { maintenanceBudgetTask, nightlyAllowanceCents } from '@opencrane/events-budgets/roots';
 import { sha256HexOfJson as digestIdentity } from '@opencrane/events-digest';
 import { readFacts, writeFacts } from '@opencrane/events-grants/changes';
 import { MemoryRefused } from '@opencrane/memory';
@@ -27,8 +27,6 @@ import { requireAssistantAccess, requireGrant } from './nightly-grants.procedure
 import {
   accessReadMs, computerChoice, correctionPolicy, selectedProvider,
 } from './nightly-route.procedure-step.ts';
-
-const nightlyAllowanceCents = 100;
 
 /** Keep the last checked position, including zero for an empty stream. */
 function lastPosition(rows: StoredEvent[]): number

@@ -3,11 +3,11 @@ import { Pool as PgPool, type Pool, type PoolClient } from "pg";
 import type { McpCatalogueRow } from '@opencrane/projections-tools-catalogue/types';
 import { toolPolicySchema } from '@opencrane/protocol-tools-policy';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
-import { projectionLockKey, QueryDeadlineExceeded, type Db } from "@opencrane/projections/db";
+import { lockTimedOut, projectionLockKey, QueryDeadlineExceeded, type Db } from "@opencrane/projections/db";
 import { mapMcpCatalogueRows } from '@opencrane/projections-tools-register/entries';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections-computers';
 
-import { logMemoryLockStep } from './memory-lock-log.infra.ts';
+import { logMemoryLockStep, MemoryLockStage } from './memory-lock-log.infra.ts';
 
 /** Run a projection’s work on the one connection that holds its lock. */
 function clientDb(client: PoolClient): Db {
@@ -139,7 +139,8 @@ const acquisitionLockWaitMs = 100;
  * the connection fails. A connection that cannot be used is closed.
  */
 async function acquireProjectionLock(pool: Pool, name: string,
-  options?: { timeoutMs: number; signal?: AbortSignal }) {
+  options?: Parameters<NonNullable<Db['lock']>>[2])
+{
   options?.signal?.throwIfAborted();
   const expired = Promise.withResolvers<never>();
   const deadline = options ? performance.now() + options.timeoutMs : Infinity;
@@ -147,27 +148,31 @@ async function acquireProjectionLock(pool: Pool, name: string,
   let stopped = false;
   let released = false;
   /** Close the connection once, so it cannot return to the pool in an unknown state. */
-  function release() {
+  function release()
+  {
     if (client && !released) {
       released = true;
       client.release(true);
     }
   }
   /** Stop waiting and close any connection already opened. */
-  function cancel() {
+  function cancel()
+  {
     stopped = true;
     release();
     expired.reject(new Error('Database lock acquisition cancelled or expired'));
   }
   /** Treat a lost connection as a failed attempt. */
-  function connectionFailed() {
+  function connectionFailed()
+  {
     cancel();
   }
   /** Open a connection and wait for the lock. */
-  async function acquire() {
+  async function acquire()
+  {
     const connectionStarted = performance.now();
     client = await pool.connect();
-    logMemoryLockStep(name, 'connection', connectionStarted);
+    logMemoryLockStep(name, MemoryLockStage.Connection, connectionStarted);
     // Return a connection that arrived after the acquisition deadline without using it.
     if (isStopped()) {
       release();
@@ -175,11 +180,13 @@ async function acquireProjectionLock(pool: Pool, name: string,
     }
     client.on('error', connectionFailed);
     await waitForProjectionLock(client, name, options?.timeoutMs, isStopped);
-    if (isStopped()) throw new Error('Database lock acquisition expired');
+    if (isStopped())
+      throw new Error('Database lock acquisition expired');
     return client;
   }
   /** Check whether the caller has given up or run out of time. */
-  function isStopped() {
+  function isStopped()
+  {
     return stopped || performance.now() >= deadline;
   }
   const timer = options ? setTimeout(cancel, options.timeoutMs) : undefined;
@@ -199,31 +206,32 @@ async function acquireProjectionLock(pool: Pool, name: string,
 
 /** Use bounded waits so a cancelled caller can leave before the current writer finishes. */
 async function waitForProjectionLock(client: PoolClient, name: string,
-  timeoutMs: number | undefined, stopped: () => boolean) {
+  timeoutMs: number | undefined, stopped: () => boolean)
+{
   if (timeoutMs !== undefined) {
     // Let PostgreSQL notice a cancelled socket even while another session holds the lock.
     const interval = Math.max(1, Math.min(acquisitionLockWaitMs, timeoutMs));
     const configuredAt = performance.now();
     await client.query("SELECT set_config('lock_timeout', $1, false)", [`${interval}ms`]);
-    logMemoryLockStep(name, 'configure_wait', configuredAt);
+    logMemoryLockStep(name, MemoryLockStage.ConfigureWait, configuredAt);
   }
   while (!stopped()) {
     try {
       const lockStarted = performance.now();
       await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))',
         [projectionLockKey(name)]);
-      logMemoryLockStep(name, 'advisory_lock', lockStarted);
+      logMemoryLockStep(name, MemoryLockStage.AdvisoryLock, lockStarted);
       if (timeoutMs !== undefined && timeoutMs > acquisitionLockWaitMs) {
         // Avoid another SQL round trip when the acquisition already set this same timeout.
         // Preserve the caller's timeout for SQL lock waits inside the callback too.
         const configuredAt = performance.now();
         await client.query("SELECT set_config('lock_timeout', $1, false)", [`${timeoutMs}ms`]);
-        logMemoryLockStep(name, 'configure_work', configuredAt);
+        logMemoryLockStep(name, MemoryLockStage.ConfigureWork, configuredAt);
       }
       return;
     } catch (error) {
-      const lockTimedOut = error instanceof Error && 'code' in error && error.code === '55P03';
-      if (timeoutMs === undefined || !lockTimedOut) throw error;
+      if (timeoutMs === undefined || !(error instanceof Error && lockTimedOut(error)))
+        throw error;
     }
   }
   throw new Error('Database lock acquisition cancelled or expired');

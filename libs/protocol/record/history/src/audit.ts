@@ -1,6 +1,10 @@
 /** @file Check history filters and the public evidence Web may display for each recorded change. */
 import { z } from 'zod';
 
+import { DecisionOutcome } from '@opencrane/events-decisions';
+import { EffectResolution, ObservationOutcome } from '@opencrane/events-effects/values';
+import { memberRoleSchema } from '@opencrane/events-people-membership';
+import { MemberOperation } from '@opencrane/events-people-membership/records';
 import { requestReferenceSchema } from '@opencrane/events-fields';
 import { CallEvidence } from '@opencrane/protocol-models-spending/values';
 
@@ -112,8 +116,6 @@ const accountingStates = Object.values(CallEvidence);
 const joinStates = [AccountingCheck.Current, AccountingCheck.Unavailable] as const;
 /** Show whether a particular reader has applied the saved membership change. */
 const progressStates = [AccountingCheck.Current, AccountingCheck.Applying] as const;
-/** Distinguish a saved settlement from a request to release the hold. */
-const savedOutcomes = ['settled', 'released'] as const;
 
 /** Identify the last recorded stage of a scheduled run, even when its dispatch is uncertain. */
 const routineStages = [
@@ -136,21 +138,52 @@ const executionOutcomes = ['completed', 'failed', 'cancelled'] as const;
 /** Identify a completed result or an update while the delegated task is still running. */
 const publicationKinds = ['final', 'interim'] as const;
 /** Identify the membership or ownership change that a receipt describes. */
-const membershipOperations = [
-  'invite', 'join', 'remove', 'role_change', 'transfer_intent',
-  'appointment', 'ownership_confirmation', 'step_down',
-] as const;
-/** Recognise the same role names before and after a change. */
-const memberRoles = ['owner', 'admin', 'member'] as const;
+export const AuditMembershipOperation = {
+  ...MemberOperation,
+  /** A member lost access to the organisation. */
+  Remove: 'remove',
+  /** An administrator changed a member's role. */
+  RoleChange: 'role_change',
+  /** The proposed owner must still accept the appointment. */
+  TransferIntent: 'transfer_intent',
+  /** The appointment took effect without a separate confirmation. */
+  Appointment: 'appointment',
+  /** The proposed owner accepted the appointment. */
+  OwnershipConfirmation: 'ownership_confirmation',
+  /** An owner returned to the administrator role. */
+  StepDown: 'step_down',
+} as const;
 
 /** Identify where the record originated so the reader can interpret its status. */
-const sources = ['decision', 'gateway', 'computer', 'authoritative'] as const;
-/** Restrict a decision filter to explicit replies. */
-const decisions = ['allow', 'ask', 'deny'] as const;
+export const AuditSource = {
+  /** A permission check decided whether to allow a request. */
+  PermissionCheck: 'decision',
+  /** A gateway observed a request or its result. */
+  Gateway: 'gateway',
+  /** A Computer reported what happened during a turn. */
+  Computer: 'computer',
+  /** The event itself confirms the change. */
+  Authoritative: 'authoritative',
+} as const;
+
+/** Accept only an explicit decision when filtering the history. */
+const decisions = Object.values(DecisionOutcome);
 /** A row may describe an effect without a matching decision. */
 const rowDecisions = [...decisions, 'not_recorded'] as const;
-/** Distinguish an observed result from a missing observation or a saved event alone. */
-const outcomes = ['success', 'error', 'unknown', 'not_dispatched', 'recorded'] as const;
+
+/** Describe what the available evidence says about a request. */
+export const AuditOutcome = {
+  ...ObservationOutcome,
+  /** The available records do not establish what happened. */
+  Unknown: CallEvidence.Unknown,
+  /** The request was stopped before it could be sent. */
+  NotDispatched: CallEvidence.NotDispatched,
+  /** The event was saved without a separate result. */
+  Recorded: 'recorded',
+} as const;
+
+/** Keep the wire values as the keys that Web reads from the history schemas. */
+const outcomes = Object.values(AuditOutcome);
 /** A record with evidence may describe either an explicit decision or a result. */
 const evidenceStates = [...decisions, ...outcomes] as const;
 /** Stand in for a reason that administrators may not see. */
@@ -214,7 +247,6 @@ const currentAccounting = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal(AccountingCheck.Unavailable), checkedAt: utc }),
 ]);
 
-const role = z.enum(memberRoles);
 const readerProgress = z.enum(progressStates);
 const progress = z.strictObject({
   readModel: readerProgress,
@@ -263,20 +295,20 @@ export const auditRecordSchema = z.strictObject({
   requesterEventId: id.optional(),
   memberId: id.optional(),
   invitationId: id.optional(),
-  operation: z.optional(z.enum(membershipOperations)),
-  previousRole: role.optional(),
-  newRole: role.optional(),
+  operation: z.optional(z.enum(Object.values(AuditMembershipOperation))),
+  previousRole: memberRoleSchema.optional(),
+  newRole: memberRoleSchema.optional(),
   appointmentId: id.optional(),
   progress: progress.optional(),
-  role: role.optional(),
+  role: memberRoleSchema.optional(),
   recordedAt: recordedAt.optional(),
   actor: actor.optional(),
   commandRef: digest.optional(),
-  savedOutcome: z.optional(z.enum(savedOutcomes)),
+  savedOutcome: z.optional(z.enum(Object.values(EffectResolution))),
   eventId: id,
   type: id,
   position,
-  source: z.enum(sources),
+  source: z.enum(Object.values(AuditSource)),
   status: z.enum(evidenceStates),
   reason: z.optional(z.enum(publicReasons)),
   amountCents: amountCents.optional(),

@@ -4,6 +4,8 @@
  * Tables from an earlier version can lack facts that only the event log still holds. Startup stops
  * with instructions for the operator instead of serving incomplete chats.
  */
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { Query } from '@opencrane/projections/db';
 import { createConversationListState } from '@opencrane/projections-conversations-preferences';
 import { createDecisionConversationIndex } from '@opencrane/projections-conversations-decisions';
@@ -54,7 +56,7 @@ export async function requireLegacyReplay(db: Query)
     return;
   const saved = await db.query<{ position: string }>(
     `SELECT position FROM conversation_feed
-      WHERE type IN ('participant.added', 'participant.removed') LIMIT 1`);
+      WHERE type IN ('${ConversationEventType.ParticipantAdded}', '${ConversationEventType.ParticipantRemoved}') LIMIT 1`);
   if (saved.rows.length) {
     throw new Error('Conversation tables need rebuilding. Stop conversation readers and workers, '
       + 'then run npm run replay -- conversations --confirm-conversations-stopped');
@@ -77,13 +79,13 @@ export async function createConversationTables(db: Query): Promise<void>
   await db.query(`CREATE INDEX IF NOT EXISTS conversation_feed_silo_type
     ON conversation_feed (silo, type)`);
   await db.query(`CREATE INDEX IF NOT EXISTS conversation_feed_message_event
-    ON conversation_feed (silo, conversation_id, event_id) WHERE type='message.posted'`);
+    ON conversation_feed (silo, conversation_id, event_id) WHERE type='${ConversationEventType.MessagePosted}'`);
   await db.query(`CREATE INDEX IF NOT EXISTS conversation_feed_message_reply
     ON conversation_feed (silo, conversation_id, (data->>'messageId'))
-    WHERE type='agent.message_completed'`);
+    WHERE type='${ComputerReportType.MessageCompleted}'`);
   await db.query(`CREATE INDEX IF NOT EXISTS conversation_feed_participation
     ON conversation_feed (silo, conversation_id, position)
-    WHERE type IN ('participant.added', 'participant.removed')`);
+    WHERE type IN ('${ConversationEventType.ParticipantAdded}', '${ConversationEventType.ParticipantRemoved}')`);
 }
 
 /** Stop when saved chats have no matching chat or participant rows. */
@@ -91,7 +93,7 @@ export async function refuseMissingParticipation(db: Query): Promise<void>
 {
   const result = await db.query<{ has_creations: boolean; has_conversations: boolean;
     has_participants: boolean }>(`SELECT
-      EXISTS (SELECT 1 FROM conversation_feed WHERE type = 'conversation.created') AS has_creations,
+      EXISTS (SELECT 1 FROM conversation_feed WHERE type = '${ConversationEventType.Created}') AS has_creations,
       EXISTS (SELECT 1 FROM conversations) AS has_conversations,
       EXISTS (SELECT 1 FROM conversation_participants) AS has_participants`);
   const state = result.rows[0];

@@ -6,6 +6,9 @@
  */
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
+import { MemberEvent } from '@opencrane/events-people-membership/records';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { memberStateSchema } from '@opencrane/protocol-people-updates';
 import type { Query } from "@opencrane/projections/db";
 import type { Projection } from "@opencrane/projections/models/projection";
 
@@ -33,26 +36,28 @@ export const replayMemberTables = {
   inventory: "inventory_inputs_replay",
 } satisfies MemberTables;
 
+/** Save the same states that the member feed accepts. */
+const membership = memberStateSchema.shape.status.enum;
+
+/** Update member rows only for changes to their identity, role or membership. */
+const membershipEvents = new Set<string>([
+  MemberEvent.Invited, MemberEvent.Joined, MemberEvent.OwnerBootstrapped,
+  MemberEvent.Removed, MemberEvent.RoleChanged,
+]);
+
 /** Apply a member event, add it to the list of changes and wake readers after the commit. */
 async function applyMember(
   tables: MemberTables,
   db: Query,
   event: EventEnvelope,
   position: number,
-): Promise<void> {
-  if (event.type.startsWith('ownership.') || event.type === 'member.ownership_confirmed') {
+): Promise<void>
+{
+  if (event.type.startsWith('ownership.') || event.type === OwnershipEventType.Confirmed) {
     await applyOwnership(tables, db, event, position);
     return;
   }
-  if (
-    ![
-      "member.invited",
-      "member.joined",
-      "silo.owner_bootstrapped",
-      "member.removed",
-      "member.role_changed",
-    ].includes(event.type)
-  ) {
+  if (!membershipEvents.has(event.type)) {
     return;
   }
   const definition = getEventDefinition(event.type);
@@ -64,12 +69,12 @@ async function applyMember(
   if (event.subject !== `member-${id}`) {
     throw new Error("Member subject mismatch");
   }
-  if (event.type === 'member.invited') {
+  if (event.type === MemberEvent.Invited) {
     // Reinviting an active member grants nothing and must preserve their identity and role.
     const current = await db.query<{ status: string }>(
       `SELECT status FROM ${tables.members} WHERE silo = $1 AND member_id = $2`,
       [event.silo, id]);
-    if (current.rows[0]?.status === 'joined') {
+    if (current.rows[0]?.status === membership.joined) {
       return;
     }
   } else {
@@ -79,18 +84,18 @@ async function applyMember(
     }
   }
   await applyIdentity(tables, db, event, data, id);
-  if (event.type === "member.removed") {
+  if (event.type === MemberEvent.Removed) {
     await db.query(
       `UPDATE ${tables.members} SET status = $3 WHERE silo = $1 AND member_id = $2`,
-      [event.silo, id, "removed"],
+      [event.silo, id, membership.removed],
     );
-  } else if (event.type === "member.role_changed") {
+  } else if (event.type === MemberEvent.RoleChanged) {
     await db.query(
       `UPDATE ${tables.members} SET role = $3 WHERE silo = $1 AND member_id = $2`,
       [event.silo, id, field(data, "newRole")],
     );
   } else {
-    const joined = event.type === "member.joined" || event.type === "silo.owner_bootstrapped";
+    const joined = event.type === MemberEvent.Joined || event.type === MemberEvent.OwnerBootstrapped;
     await db.query(
       `INSERT INTO ${tables.members} VALUES ($1, $2, $3, $4, $5, $6)
       ON CONFLICT (silo, member_id) DO UPDATE SET email = $3, display_name = $4, role = $5, status = $6`,
@@ -100,7 +105,7 @@ async function applyMember(
         field(data, "email"),
         joined ? field(data, "displayName") : null,
         field(data, "role"),
-        joined ? "joined" : "invited",
+        joined ? membership.joined : membership.invited,
       ],
     );
   }

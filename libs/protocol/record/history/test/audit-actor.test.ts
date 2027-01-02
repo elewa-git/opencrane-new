@@ -5,6 +5,7 @@ import {
   auditFilterSchema,
   auditRecordSchema,
   auditResponseSchema,
+  auditRowSchema,
 } from '../src/audit.ts';
 
 /** Pin public words independently of the validators, including examples they must refuse. */
@@ -58,6 +59,22 @@ function _checkActors()
 }
 
 it('checks actor kinds and identifiers before showing history', _checkActors);
+
+function checkHistoryLabels()
+{
+  const record = auditRecordSchema.shape;
+  const operations = record.operation.unwrap();
+  const row = auditRowSchema.shape;
+  const filter = auditFilterSchema.shape.decision.unwrap();
+  assert.equal(record.source.enum.authoritative, 'authoritative');
+  assert.equal(record.status.enum.recorded, wire.Recorded);
+  assert.equal(operations.enum.role_change, wire.RoleChange);
+  assert.equal(row.decision.enum.not_recorded, wire.NotRecorded);
+  assert.equal(row.outcome.enum.recorded, wire.Recorded);
+  assert.equal(filter.enum.ask, wire.Ask);
+}
+
+it('keeps the labels that Web and accounting read from the schemas', checkHistoryLabels);
 
 function checkPageBounds()
 {

@@ -15,6 +15,7 @@
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
     "@opencrane/events-conversations-children": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
@@ -25,6 +26,8 @@
     "@opencrane/events-files": "0.1.0",
     "@opencrane/events-memory-records": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/events-routines-records": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",

@@ -4,13 +4,14 @@
  * A run is one turn together with the child tasks it starts. The budget actor saves the limit
  * here, and nightly Memory work uses the same refusals when it cannot reserve its allowance.
  */
+import { BudgetEventType } from '@opencrane/events-fields/budget';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 import {
-  budgetRootAllowanceSetDataSchema,
+  BudgetRootStopReason, budgetRootAllowanceSetDataSchema, nightlyAllowanceCents,
   type budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
 import { applyBudget } from '@opencrane/budgets-replay';
@@ -64,9 +65,11 @@ export function rootTotals(state: BudgetState, rootId: string) {
   return { settledCents: roundedCents(settled), heldCents: 0, availableCents };
 }
 /** Require a previously saved run before reading its allowance or recording a stop. */
-function findRoot(state: BudgetState, rootId: string) {
+function findRoot(state: BudgetState, rootId: string)
+{
   /** Select the run whose allowance the caller is asking to inspect or stop. */
-  function matches(root: Root) {
+  function matches(root: Root)
+  {
     return root.rootId === rootId;
   }
   const root = state.roots.find(matches);
@@ -78,25 +81,28 @@ function findRoot(state: BudgetState, rootId: string) {
  * describes the same run and allowance.
  */
 export async function setRootAllowance(state: BudgetState, silo: string, now: Date,
-  raw: unknown, append: AppendBudgetChange) {
+  raw: z.input<typeof allowanceInput>, append: AppendBudgetChange)
+{
   const parsed = allowanceInput.safeParse(raw);
   if (!parsed.success) {
     throw new Error('Invalid root allowance');
   }
   const binding = parsed.data;
-  if (binding.maintenance && binding.allowanceCents !== 100) {
+  if (binding.maintenance && binding.allowanceCents !== nightlyAllowanceCents) {
     throw new Error('Invalid maintenance allowance');
   }
   const rootId = rootIdentity(silo, binding.conversationId, binding.turnId);
   const payload = { ...binding, rootId };
   /** Find any prior allowance for this turn so a retry cannot replace it with different terms. */
-  function matches(root: Root) {
+  function matches(root: Root)
+  {
     return root.rootId === rootId;
   }
   const prior = state.roots.find(matches);
   if (prior) {
     const saved = budgetRootAllowanceSetDataSchema.strip().parse(prior);
-    if (!isDeepStrictEqual(saved, payload)) throw new Error('Root binding conflict');
+    if (!isDeepStrictEqual(saved, payload))
+      throw new Error('Root binding conflict');
     return prior;
   }
   for (const reservation of state.reservations) {
@@ -107,20 +113,21 @@ export async function setRootAllowance(state: BudgetState, silo: string, now: Da
   }
   if (budgetStopId(state, binding, now) !== undefined ||
       exceededReasons(state, binding, now).length > 0) {
-    throw new RootBudgetRefused('ceiling_stop', 0);
+    throw new RootBudgetRefused(BudgetRootStopReason.CeilingStop, 0);
   }
-  await append('budget.root_allowance_set', payload);
+  await append(BudgetEventType.RootAllowanceSet, payload);
   return findRoot(state, rootId);
 }
 /** Refuse the next paid call once earlier usage has consumed the run’s allowance. */
 export function requireAllowance(state: BudgetState, root: Root)
 {
   if (rootTotals(state, root.rootId).availableCents === 0) {
-    throw new RootBudgetRefused('allowance_exhausted', 0);
+    throw new RootBudgetRefused(BudgetRootStopReason.AllowanceExhausted, 0);
   }
 }
 /** Check both the run’s own stop and the wider spending limits before starting work. */
-export function requireRootStartCapacity(state: BudgetState, rootId: string, now: Date) {
+export function requireRootStartCapacity(state: BudgetState, rootId: string, now: Date)
+{
   const root = findRoot(state, rootId);
   if (root.stop) {
     throw new RootBudgetRefused(root.stop.reason, rootTotals(state, rootId).availableCents);
@@ -128,7 +135,7 @@ export function requireRootStartCapacity(state: BudgetState, rootId: string, now
   requireAllowance(state, root);
   if (budgetStopId(state, root, now, root.position) !== undefined ||
       exceededReasons(state, root, now).length > 0) {
-    throw new RootBudgetRefused('ceiling_stop', 0);
+    throw new RootBudgetRefused(BudgetRootStopReason.CeilingStop, 0);
   }
 }
 
@@ -151,17 +158,21 @@ export function rootStartBudget(rows: StoredEvent[]) {
 }
 /** Save the first reason a run stopped and report that same reason on repeated attempts. */
 async function stopRoot(state: BudgetState,
-  payload: z.infer<typeof budgetRootStoppedDataSchema>, append: AppendBudgetChange) {
+  payload: z.infer<typeof budgetRootStoppedDataSchema>, append: AppendBudgetChange)
+{
   const root = findRoot(state, payload.rootId);
-  if (!root.stop) await append('budget.root_stopped', payload);
+  if (!root.stop)
+    await append(BudgetEventType.RootStopped, payload);
   const availableCents = rootTotals(state, root.rootId).availableCents;
   throw new RootBudgetRefused(root.stop!.reason, availableCents);
 }
 /** Attach a spending stop to the whole run when the call belongs to one. */
 export async function stopRootAtCeiling(state: BudgetState, root: Root | undefined,
-  stopId: string, append: AppendBudgetChange) {
-  if (!root) return;
-  const stop = { rootId: root.rootId, reason: 'ceiling_stop' as const, stopId };
+  stopId: string, append: AppendBudgetChange)
+{
+  if (!root)
+    return;
+  const stop = { rootId: root.rootId, reason: BudgetRootStopReason.CeilingStop, stopId };
   await stopRoot(state, stop, append);
 }
 /** Look up the saved run for a turn so callers do not need to trust a supplied identifier. */

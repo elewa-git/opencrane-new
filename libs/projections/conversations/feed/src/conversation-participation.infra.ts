@@ -7,10 +7,13 @@ import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
 } from '@opencrane/events-conversations-membership';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
-import { ConversationEventType } from '@opencrane/events-conversations/names';
+import {
+  participantEventPrefix, ConversationEventType,
+} from '@opencrane/events-conversations/names';
 
 import type { FeedRow } from './models/feed-row.model.ts';
 import type { ConversationActivity } from './models/conversation-activity.model.ts';
@@ -22,7 +25,7 @@ export async function validateMode(db: Query, event: EventEnvelope, conversation
 {
   const result = await db.query<SavedChat>(
     `SELECT data FROM conversation_feed
-      WHERE silo = $1 AND conversation_id = $2 AND type = 'conversation.created'`,
+      WHERE silo = $1 AND conversation_id = $2 AND type = '${ConversationEventType.Created}'`,
     [event.silo, conversationId]);
   const original = result.rows[0];
   if (!original)
@@ -71,7 +74,7 @@ export async function foldConversation(db: Query, event: EventEnvelope,
     [event.silo, conversationId]);
   const conversation = state.rows[0];
   // Refuse participant events without creation in this silo, including foreign ids.
-  if (event.type.startsWith('participant.')) {
+  if (event.type.startsWith(participantEventPrefix)) {
     if (!conversation)
       throw new Error('Missing conversation in silo');
     await foldParticipant(db, event, conversationId, position);
@@ -93,18 +96,23 @@ export async function foldConversation(db: Query, event: EventEnvelope,
 }
 
 /** Move the last activity forward, or record who closed the chat and when. */
-function foldActivity(state: ConversationActivity, event: EventEnvelope, position: number): void {
+function foldActivity(state: ConversationActivity, event: EventEnvelope, position: number): void
+{
   // Keep the first close and the last visible message even when reports arrive later.
-  if (state.closed) return;
-  if (event.type === 'message.posted' || event.type === 'agent.message_completed') {
+  if (state.closed)
+    return;
+  if (event.type === ConversationEventType.MessagePosted ||
+      event.type === ComputerReportType.MessageCompleted) {
     state.latest_activity = String(position);
   }
-  if (event.type !== 'conversation.closed') return;
+  if (event.type !== ConversationEventType.Closed)
+    return;
   if (typeof event.data !== 'object' || event.data === null) {
     throw new Error('Invalid conversation close');
   }
-  const closedBy: unknown = Reflect.get(event.data, 'closedBy');
-  if (typeof closedBy !== 'string') throw new Error('Invalid closing person');
+  const closedBy = event.data['closedBy'];
+  if (typeof closedBy !== 'string')
+    throw new Error('Invalid closing person');
   state.closed = true;
   state.latest_activity = String(position);
   state.closed_event_id = event.id;
@@ -115,10 +123,12 @@ function foldActivity(state: ConversationActivity, event: EventEnvelope, positio
 
 /** Record when a person joined and what activity should count for them. */
 async function startParticipant(db: Query, event: EventEnvelope,
-  conversationId: string, participantId: string, position: number) {
+  conversationId: string, participantId: string, position: number)
+{
   // Start ordinary late joins without activity from before they could read the chat.
   let latestActivity = 0;
-  if (event.type === 'conversation.created') latestActivity = position;
+  if (event.type === ConversationEventType.Created)
+    latestActivity = position;
   if (typeof event.data === 'object' && event.data !== null && 'contextKind' in event.data) {
     const result = await db.query<{ latest_activity: string }>(
       'SELECT latest_activity FROM conversations WHERE silo = $1 AND conversation_id = $2',

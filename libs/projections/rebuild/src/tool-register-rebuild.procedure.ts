@@ -6,7 +6,7 @@
  */
 import type { Logger } from "@opencrane/observability/service-logger.types";
 import { setTimeout as delay } from "node:timers/promises";
-import type { Db, Query } from "@opencrane/projections/db";
+import { lockTimedOut, type Db, type Query } from "@opencrane/projections/db";
 import {
   mcpCatalogue,
   replayMcpCatalogue,
@@ -16,7 +16,7 @@ import { ProjectionRunner } from "@opencrane/projections/runner";
 import type { EventSource } from '@opencrane/projections/models/event-source';
 
 import type { RebuildOptions } from './models/rebuild-options.model.ts';
-import { lockTimedOut, tableText } from './table-rows.infra.ts';
+import { tableText } from './table-rows.infra.ts';
 
 /** Clear the temporary tables and progress left by this or an interrupted rebuild. */
 async function removeMcpReplay(tx: Query): Promise<void>
