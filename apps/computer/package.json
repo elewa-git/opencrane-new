@@ -45,7 +45,7 @@
     "@opencrane/protocol-tools-call-status": "0.1.0",
     "@secretlint/core": "13.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
-    "ws": "8.23.1",
+    "ws": "8.23.4",
     "zod": "4.6.6"
   }
 }
