@@ -4,10 +4,48 @@ import { event, natsFixture } from "@opencrane/nats-broker-fixture";
 import { createLogger } from "@opencrane/observability";
 import { parseEventByType } from "@opencrane/events/parse";
 import { ProjectionRunner } from "../src/runner.ts";
+import { readEvents } from '../src/event-range.infra.ts';
 import type { Projection } from "../src/models/projection.model.ts";
 import type { EventSource } from "../src/models/event-source.model.ts";
 import { members } from "@opencrane/projections-people-members";
 import { database } from "@opencrane/projections-database/testing";
+
+async function reportsBothFailures()
+{
+  const readFailure = { code: 'read failed' };
+  const closeFailure = new Error('close failed');
+  const controller = new AbortController();
+  const subscription = {
+    [Symbol.asyncIterator]()
+    {
+      return this;
+    },
+    next()
+    {
+      controller.abort(readFailure);
+      return Promise.resolve({ done: true, value: undefined } as const);
+    },
+    return()
+    {
+      return Promise.reject(closeFailure);
+    },
+  };
+  const source: EventSource = {
+    head()
+    {
+      return Promise.resolve(1);
+    },
+    subscribe()
+    {
+      return subscription;
+    },
+  };
+  const range = readEvents(source, 1, 1, controller.signal);
+  const result = range.next();
+  const failure = { errors: [readFailure, closeFailure], cause: closeFailure };
+  await expect(result).rejects.toMatchObject(failure);
+}
+it('keeps both failures when a read and its cleanup fail', reportsBothFailures);
 
 it.each(
   process.env["PG_TEST_URL"]

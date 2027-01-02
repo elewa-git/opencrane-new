@@ -7,7 +7,7 @@ incomplete history.
 
 ## Main files
 
-- [member-state-types.test.ts](member-state-types.test.ts) — Checks that ownership confirmation
-  is included in member access checks
+- [member-state-types.test.ts](member-state-types.test.ts) checks which changes can affect
+  access, what counts as a changed permission and how soon the check must finish.
 
 [Verification](../README.robot.md#verification)

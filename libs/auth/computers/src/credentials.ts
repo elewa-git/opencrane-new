@@ -12,8 +12,10 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { computerSummary } from './computer-summary.ts';
 import type { ComputerSummary } from './models/computer-summary.model.ts';
 import { z } from 'zod';
-import { computerTokenAudience, turnTokenAudience, type tokenIssuer, type tokenVerifier,
-  type PersonalTurnSelection } from '@opencrane/auth-tokens';
+import {
+  computerTokenAudience, turnTokenAudience, type tokenIssuer, type tokenVerifier,
+  type PersonalTurnSelection, TokenType,
+} from '@opencrane/auth-tokens';
 
 type Verifier = ReturnType<typeof tokenVerifier> & Partial<Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'turn'>>;
 const recordedChoiceFields = providerTurnBindingSchema.extend({
@@ -25,7 +27,8 @@ const state = z.object({ assistantId: z.string(), computerId: z.string(), genera
 const grant = state.extend({ generation: z.int().positive().optional(), tokenId: z.string().min(1) });
 
 /** Current event-backed computer grant; shared by lifecycle issuance and model admission. */
-export function computerCredentials(store: Pick<EventStore, 'readStream' | 'clock'>, tokens: Verifier, silo: string) {
+export function computerCredentials(store: Pick<EventStore, 'readStream' | 'clock'>, tokens: Verifier, silo: string)
+{
   /** Find the current Computer grant. Throw while the Computer is not ready or under takeover. */
   async function active(assistantId: string, deadline = Infinity) {
     /** Copy out only the records that decide whether the Computer is current. */
@@ -61,8 +64,9 @@ export function computerCredentials(store: Pick<EventStore, 'readStream' | 'cloc
   /** Require both passes to name the same current Computer, assistant and thread. */
   function checkBinding(computer: Awaited<ReturnType<Verifier['verify']>>,
     turn: Awaited<ReturnType<Verifier['verify']>>, current: Awaited<ReturnType<typeof active>>,
-    sessionId: IncomingHttpHeaders['session-id']) {
-    if (computer['typ'] !== 'computer' || turn['typ'] !== 'turn' ||
+    sessionId: IncomingHttpHeaders['session-id'])
+  {
+    if (computer['typ'] !== TokenType.Computer || turn['typ'] !== TokenType.Turn ||
         computer['silo'] !== silo || turn['silo'] !== silo ||
         computer.jti !== current.tokenId || computer['computer'] !== current.computerId ||
         computer['generation'] !== current.generation ||

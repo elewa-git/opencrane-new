@@ -30,8 +30,9 @@ and reported usage. The request handlers stay grouped by the work people do.
 - [Browser WebSockets](realtime/README.md) check sessions and send live updates.
 - [models-main.ts](models-main.ts) runs the private services while
   [Budget](../../budget/src/main.ts) holds the writer lease and
-  checks usage before expiring reservations. The reader gets the event log
-  and two reporting operations. The
+  checks usage before expiring reservations. When asked to stop, it waits for
+  the gateway's last report and checks the writer still holds the lease before
+  saving it. The reader gets the event log and two reporting operations. The
   [private launcher](../../../infra/dev-stack/private-services.ts) supplies
   [Approver](../../approver/src/main.ts), which accepts permission requests.
   The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted

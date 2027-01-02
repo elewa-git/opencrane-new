@@ -8,7 +8,10 @@ import {
 } from '@opencrane/projections-people-members/inventory-categories';
 import type { GroupOptions } from '@opencrane/people-groups/options';
 
-const grantCategories = new Set(['team', 'assistant', 'grant']);
+/** Recheck access when any stream that may grant a member permission changes. */
+const grantCategories = new Set<string>([
+  categoryNames.Team, categoryNames.Assistant, categoryNames.Grant,
+]);
 
 /** Check each indexed reference against the event stream before reviewing access. */
 export async function recordedInputs(options: GroupOptions, memberId: string, deadline: number)
@@ -39,8 +42,9 @@ export async function recordedInputs(options: GroupOptions, memberId: string, de
     const position = await options.store.head(subject, deadline);
     positions[subject] = position;
     let fromSequence = 1;
-    if (!subject.startsWith('team-') && !subject.startsWith('grant-') &&
-        !subject.startsWith('assistant-')) {
+    const separator = subject.indexOf('-');
+    const category = subject.slice(0, separator);
+    if (separator < 0 || !grantCategories.has(category)) {
       fromSequence = position;
     }
     for await (const row of options.store.readStream(subject, fromSequence, deadline)) {

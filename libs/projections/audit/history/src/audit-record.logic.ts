@@ -5,6 +5,13 @@
  * reach the history table. These rules do not read the database.
  */
 import { z } from 'zod';
+import { TakeoverEvent } from '@opencrane/events-computers-control/control';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import { centsSchema } from '@opencrane/events-fields';
+import { BudgetEventType } from '@opencrane/events-fields/budget';
+import { MemberEvent, memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { RoutineEventType, routineFinishedSchema } from '@opencrane/events-routines-records';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { effectResolvedDataSchema, EffectEventType } from '@opencrane/events-effects';
@@ -13,7 +20,10 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema, teamCreated } from '@opencrane/events-people-membership';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { auditReasons, withheldAuditText } from '@opencrane/protocol-record-history';
+import {
+  AuditActorKind, AuditMembershipOperation, AuditOutcome, AuditSource,
+  auditReasons, auditRecordSchema, withheldAuditText,
+} from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { publicationAuditData, publicationMetadata } from '@opencrane/projections-audit-links/publication';
 import { delegationPublicId } from '@opencrane/projections-audit-links/delegation';
@@ -30,9 +40,11 @@ import {
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MaintenanceEventType } from '@opencrane/events-memory-records';
 import { childResultPublished } from '@opencrane/events-conversations-children/publication';
-import { EffectResolution } from '@opencrane/events-effects/values';
 
 import { isDestinationRule } from './audit-filters.ts';
+
+/** Keep routine events on their own validation path, including unrecognised names. */
+const routineEventPrefix = 'routine.';
 
 /** Check each event family and omit private command previews before indexing. */
 export function auditData(event: EventEnvelope): EventEnvelope['data'] | undefined
@@ -44,7 +56,7 @@ export function auditData(event: EventEnvelope): EventEnvelope['data'] | undefin
   if (event.type === MaintenanceEventType.Recorded) {
     return maintenanceAuditData(event);
   }
-  if (event.type.startsWith('routine.')) {
+  if (event.type.startsWith(routineEventPrefix)) {
     return routineAuditData(event);
   }
   if (event.type.startsWith('delegation.')) {
@@ -88,36 +100,39 @@ function resolutionData(event: EventEnvelope)
   return data;
 }
 
-/** Keep only non-negative whole cents that JavaScript can represent exactly. */
-const amount = (value: unknown) => z.number().int().nonnegative().safe().safeParse(value).data;
-
+/** Require the principal to match this field before naming a person in the audit history. */
 const verifiedActorFields: Record<string, string> = {
-  'effect.resolved': 'resolvedBy',
-  'budget.ceiling_set': 'setBy',
+  [EffectEventType.Resolved]: 'resolvedBy',
+  [BudgetEventType.CeilingSet]: 'setBy',
   [ToolReviewEventType.ModeSet]: 'setBy',
-  'member.invited': 'invitedBy',
-  'member.role_changed': 'changedBy',
-  'member.removed': 'removedBy',
+  [MemberEvent.Invited]: 'invitedBy',
+  [MemberEvent.RoleChanged]: 'changedBy',
+  [MemberEvent.Removed]: 'removedBy',
   [teamCreated]: 'createdBy',
-  'ownership.transferred': 'transferredBy',
-  'ownership.stepped_down': 'memberId',
-  'takeover.requested': 'requestedBy',
-  'takeover.refused': 'actorId',
-  'conversation.child_result_published': 'publishedBy',
-  'routine.run_stop_requested': 'actorId',
+  [OwnershipEventType.Transferred]: 'transferredBy',
+  [OwnershipEventType.SteppedDown]: 'memberId',
+  [TakeoverEvent.Requested]: 'requestedBy',
+  [TakeoverEvent.Refused]: 'actorId',
+  [childResultPublished]: 'publishedBy',
+  [RoutineEventType.StopRequested]: 'actorId',
 };
 
 /** Identify a person only when the recorded principal matches the verified field. */
-function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['actor'] {
+function actor(event: EventEnvelope, data: EventEnvelope['data']): AuditRecord['actor']
+{
   const principal = event.principal;
-  if (!principal) return { kind: 'unverified' };
+  if (!principal)
+    return { kind: AuditActorKind.Unverified };
   const principalId = safeId(principal.id);
-  if (principal.kind === 'system') return { kind: 'system', ...(principalId ? { id: principalId } : {}) };
-  if (principal.kind === 'agent') return { kind: 'agent', ...(principalId ? { id: principalId } : {}) };
+  if (principal.kind === PrincipalKind.System || principal.kind === PrincipalKind.Agent) {
+    const kind = principal.kind === PrincipalKind.System ? AuditActorKind.System : AuditActorKind.Agent;
+    return principalId ? { kind, id: principalId } : { kind };
+  }
   const fieldName = verifiedActorFields[event.type];
   const verifiedField = fieldName ? data[fieldName] : undefined;
-  if (principalId && verifiedField === principalId) return { kind: 'person', id: principalId };
-  return { kind: 'unverified' };
+  if (principalId && verifiedField === principalId)
+    return { kind: AuditActorKind.Person, id: principalId };
+  return { kind: AuditActorKind.Unverified };
 }
 
 const reference = z.string();
@@ -136,12 +151,16 @@ export function publicAuditId(event: EventEnvelope, data: EventEnvelope['data'],
   return null;
 }
 
+/** Accept only the two commands used when inviting or admitting a member. */
+const invitationOperation = memberCommandRefusedSchema.shape.operation;
+
 /** Include the invitation operation without copying the address or submitted details. */
-function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>) {
-  if (!['member.invited', 'member.command_refused'].includes(event.type)) {
+function invitationMetadata(event: EventEnvelope, data: EventEnvelope['data'])
+{
+  if (event.type !== MemberEvent.Invited && event.type !== MemberEvent.CommandRefused) {
     return {};
   }
-  const operation = z.enum(['invite', 'join']).safeParse(data['operation']).data;
+  const operation = invitationOperation.safeParse(data['operation']).data;
   const role = memberRoleSchema.safeParse(data['role']).data;
   return {
     memberId: safeId(data['memberId']), invitationId: safeId(data['invitationId']),
@@ -150,30 +169,33 @@ function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>)
 }
 
 /** Select the member and role changes an administrator may see in history. */
-function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>): Partial<AuditRecord> {
+function membershipMetadata(event: EventEnvelope, data: EventEnvelope['data']): Partial<AuditRecord>
+{
   const memberId = safeId(data['memberId']);
   switch (event.type) {
-    case 'member.joined':
-      return { operation: 'join', memberId, role: memberRoleSchema.safeParse(data['role']).data,
+    case MemberEvent.Joined:
+      return { operation: AuditMembershipOperation.Join, memberId,
+        role: memberRoleSchema.safeParse(data['role']).data,
         invitationId: safeId(data['invitationId']) };
-    case 'member.removed':
-      return { operation: 'remove', memberId };
-    case 'member.role_changed':
-      return { operation: 'role_change', memberId,
+    case MemberEvent.Removed:
+      return { operation: AuditMembershipOperation.Remove, memberId };
+    case MemberEvent.RoleChanged:
+      return { operation: AuditMembershipOperation.RoleChange, memberId,
         previousRole: memberRoleSchema.safeParse(data['previousRole']).data,
         newRole: memberRoleSchema.safeParse(data['newRole']).data };
-    case 'ownership.transferred': {
+    case OwnershipEventType.Transferred: {
       if (data['awaitingConfirmation'] === true) {
-        return { operation: 'transfer_intent', memberId };
+        return { operation: AuditMembershipOperation.TransferIntent, memberId };
       }
-      return { operation: 'appointment', memberId, newRole: MemberRole.Owner };
+      return { operation: AuditMembershipOperation.Appointment, memberId, newRole: MemberRole.Owner };
     }
-    case 'member.ownership_confirmed':
-      return { operation: 'ownership_confirmation', memberId, newRole: MemberRole.Owner,
+    case OwnershipEventType.Confirmed:
+      return { operation: AuditMembershipOperation.OwnershipConfirmation, memberId,
+        newRole: MemberRole.Owner,
         appointmentId: safeId(data['appointmentId']) };
-    case 'ownership.stepped_down':
+    case OwnershipEventType.SteppedDown:
       return {
-        operation: 'step_down',
+        operation: AuditMembershipOperation.StepDown,
         memberId,
         previousRole: MemberRole.Owner,
         newRole: MemberRole.Admin,
@@ -184,51 +206,67 @@ function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>)
 }
 
 /** Distinguish a policy decision from an observation by the gateway or Computer. */
-function auditSource(event: EventEnvelope): AuditRecord['source'] {
-  if (event.type === 'decision.recorded') return 'decision';
-  if (event.type === 'effect.resolved') {
-    return 'authoritative';
-  }
-  if (event.type === 'tool.dispatch_recorded') {
-    return 'gateway';
-  }
-  if (isDestinationRule(event)) return 'authoritative';
-  if (/^(effect|gateway|egress)\./u.test(event.type)) return 'gateway';
-  if (event.type.startsWith('agent.')) return 'computer';
-  return 'authoritative';
+function auditSource(event: EventEnvelope): AuditRecord['source']
+{
+  if (event.type === DecisionEventType.Recorded)
+    return AuditSource.PermissionCheck;
+  if (event.type === EffectEventType.Resolved || isDestinationRule(event))
+    return AuditSource.Authoritative;
+  if (event.type === DecisionEventType.ToolDispatchRecorded || /^(effect|gateway|egress)\./u.test(event.type))
+    return AuditSource.Gateway;
+  if (event.type.startsWith('agent.'))
+    return AuditSource.Computer;
+  return AuditSource.Authoritative;
 }
 
 /** Report the affected turn count without listing the turns in the history. */
-function takeoverMetadata(event: EventEnvelope, data: Record<string, unknown>) {
-  if (!event.type.startsWith('takeover.')) return {};
-  const turns = z.array(identifier).safeParse(data['affectedTurnIds']).data;
-  const generation = z.int().positive().safeParse(data['generation']).data;
+function takeoverMetadata(event: EventEnvelope, data: EventEnvelope['data'])
+{
+  if (!event.type.startsWith('takeover.'))
+    return {};
+  const turnIds = z.array(identifier);
+  const turns = turnIds.safeParse(data['affectedTurnIds']).data;
+  const integer = z.int();
+  const positive = integer.positive();
+  const generation = positive.safeParse(data['generation']).data;
   return { computerId: safeId(data['computerId']), generation,
     takeoverId: safeId(data['takeoverId']), leaseId: safeId(data['leaseId']),
     requesterEventId: safeId(data['requesterEventId']), affectedTurnCount: turns?.length };
 }
 
+/** Read only outcomes that the history contract allows a member to see. */
+const reportedOutcome = auditRecordSchema.shape.status;
+
+/** Match the terminal outcome supplied by the saved routine record. */
+const finishedOutcome = routineFinishedSchema.shape.outcome.enum;
+
 /** Choose the visible status using the recorded outcome and any dispatch evidence. */
-function eventStatus(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['status'] {
-  let status: AuditRecord['status'] | undefined = z.enum([
-    'allow', 'ask', 'deny', 'success', 'error', 'unknown', 'not_dispatched',
-  ]).safeParse(data['outcome']).data;
-  if (isDispatchEvent(event.type)) status = dispatchStatus(data['outcome']);
-  if (event.type === 'memory.maintenance_recorded') status = maintenanceStatus(data);
-  if (event.type === 'routine.occurrence_skipped' ||
-      event.type === 'routine.occurrences_missed') return 'not_dispatched';
-  if (event.type === 'routine.run_finished' && data['outcome'] === 'failed') return 'error';
-  if (event.type === 'routine.run_finished' && data['outcome'] === 'succeeded' &&
-      data['resultReference'] !== undefined && Number.isSafeInteger(data['settledCents'])) {
-    return 'success';
+function eventStatus(event: EventEnvelope, data: EventEnvelope['data']): AuditRecord['status']
+{
+  if (isDispatchEvent(event.type))
+    return dispatchStatus(data['outcome']);
+  if (event.type === MaintenanceEventType.Recorded)
+    return maintenanceStatus(data);
+  if (event.type === RoutineEventType.OccurrenceSkipped ||
+      event.type === RoutineEventType.OccurrencesMissed) {
+    return AuditOutcome.NotDispatched;
   }
-  if (event.type.startsWith('routine.')) status = 'unknown';
-  if (event.type === 'effect.uncertain') return 'unknown';
-  return status ?? 'recorded';
+  if (event.type === RoutineEventType.Finished) {
+    if (data['outcome'] === finishedOutcome.failed)
+      return AuditOutcome.Error;
+    if (data['outcome'] === finishedOutcome.succeeded &&
+        data['resultReference'] !== undefined && Number.isSafeInteger(data['settledCents'])) {
+      return AuditOutcome.Success;
+    }
+  }
+  if (event.type.startsWith(routineEventPrefix) || event.type === EffectEventType.Uncertain)
+    return AuditOutcome.Unknown;
+  const status = reportedOutcome.safeParse(data['outcome']).data;
+  return status ?? AuditOutcome.Recorded;
 }
 
 /** Name the two ways an administrator can settle an uncertain charge. */
-const resolvedOutcome = z.enum(EffectResolution);
+const resolvedOutcome = effectResolvedDataSchema.shape.outcome;
 
 /** Select the fields an administrator may see, leaving private contents out of the row. */
 export function metadata(event: EventEnvelope, d: EventEnvelope['data'], position: number): AuditRecord
@@ -238,7 +276,7 @@ export function metadata(event: EventEnvelope, d: EventEnvelope['data'], positio
     const reasons = new Map<string, AuditRecord['reason']>(Object.entries(auditReasons));
     reason = reasons.get(d['reason']) ?? withheldAuditText;
   }
-  const cents = amount(d['amountCents'] ?? d['settledCents']);
+  const cents = centsSchema.safeParse(d['amountCents'] ?? d['settledCents']).data;
   const digest = commandRef(event);
   let savedOutcome: AuditRecord['savedOutcome'];
   if (event.type === EffectEventType.Resolved) {
@@ -247,7 +285,7 @@ export function metadata(event: EventEnvelope, d: EventEnvelope['data'], positio
   return { ...invitationMetadata(event, d), ...takeoverMetadata(event, d),
     ...membershipMetadata(event, d), ...publicationMetadata(event, d),
     ...(event.type === MaintenanceEventType.Recorded ? maintenanceMetadata(d) : {}),
-    ...(event.type.startsWith('routine.') ? routineMetadata(event, d) : {}),
+    ...(event.type.startsWith(routineEventPrefix) ? routineMetadata(event, d) : {}),
     // Keep a saved money choice separate from observations and budget settlement.
     savedOutcome,
     eventId: visibleEventId(event, d),

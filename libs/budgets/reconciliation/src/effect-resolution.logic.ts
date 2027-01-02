@@ -20,10 +20,10 @@ const resolutionCommandSchema = z.strictObject({ commandId: id, expectedSequence
   outcome: z.enum(EffectResolution), settledCents: count,
   evidence: effectResolvedDataSchema.shape.evidence });
 
-const resolutionReceiptSchema = z.object({
-  changeRef: id, eventId: id, position: z.int().positive(), time: z.iso.datetime(),
-  resolvedBy: id, outcome: z.enum(['settled', 'released']), settledCents: z.int().nonnegative(),
-}).strict();
+const resolutionReceiptSchema = z.strictObject({
+  changeRef: id, eventId: id, position: wholeNumber.positive(), time: z.iso.datetime(),
+  resolvedBy: id, outcome: z.enum(EffectResolution), settledCents: count,
+});
 
 /** Return a saved resolution only when one trusted record identifies the change. */
 export function savedResolutionReceipt(rows: StoredEvent[], silo: string, permitId: string,

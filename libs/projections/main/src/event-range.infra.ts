@@ -6,8 +6,8 @@
  */
 import type { StoredEvent } from "@opencrane/event-store/contract";
 
-import type {
-  RecoverProjectionRead, EventSource, EventSubscription,
+import {
+  ProjectionRead, type RecoverProjectionRead, type EventSource, type EventSubscription,
 } from './models/event-source.model.ts';
 
 /** Report a missing event consistently to replay and handler subscription upgrades. */
@@ -52,23 +52,29 @@ function readTimeout(signal: AbortSignal)
 
 /** Use the source's result even if recovery repeats, skips or catches an attempt. */
 async function acquireRead<Value>(
-  operation: 'head' | 'event', read: () => Promise<Value>, recover?: RecoverProjectionRead,
-): Promise<Value> {
-  if (!recover) return read();
+  operation: Parameters<RecoverProjectionRead>[0], read: () => Promise<Value>,
+  recover?: RecoverProjectionRead,
+): Promise<Value>
+{
+  if (!recover)
+    return read();
   let current: Promise<Value> | undefined;
   let lastAttempt: Promise<Value> | undefined;
   let finished = false;
 
   /** Share a pending or successful acquisition and let recovery reopen a failed one. */
-  async function attempt() {
-    if (finished) throw new Error('Projection read recovery has finished');
+  async function attempt()
+  {
+    if (finished)
+      throw new Error('Projection read recovery has finished');
     const pending = current ?? Promise.resolve().then(read);
     current = pending;
     lastAttempt = pending;
     try {
       await pending;
     } catch (error) {
-      if (current === pending) current = undefined;
+      if (current === pending)
+        current = undefined;
       throw error;
     }
   }
@@ -78,7 +84,8 @@ async function acquireRead<Value>(
   } finally {
     finished = true;
   }
-  if (!lastAttempt) throw new Error('Projection read recovery did not attempt a read');
+  if (!lastAttempt)
+    throw new Error('Projection read recovery did not attempt a read');
   return lastAttempt;
 }
 
@@ -102,17 +109,6 @@ async function closeSubscription(subscription?: EventSubscription) {
   await subscription.iterator.return?.();
 }
 
-/** Keep the original failure visible if the subscription also fails to close. */
-async function closeFailedSubscription(subscription: EventSubscription | undefined, error: unknown) {
-  try {
-    await closeSubscription(subscription);
-  } catch (closeError) {
-    const failures = [error, closeError];
-    const options = { cause: closeError };
-    throw new AggregateError(failures, 'Event read and subscription cleanup failed', options);
-  }
-}
-
 /** Read a fixed range and refuse any missing position regardless of the recovery policy. */
 export async function* readEvents(
   source: EventSource,
@@ -120,13 +116,16 @@ export async function* readEvents(
   toSequence: number,
   signal?: AbortSignal,
   recover?: RecoverProjectionRead,
-): AsyncGenerator<StoredEvent> {
-  if (fromSequence > toSequence) return;
+): AsyncGenerator<StoredEvent>
+{
+  if (fromSequence > toSequence)
+    return;
   let subscription: EventSubscription | undefined;
   let sequence = fromSequence - 1;
 
   /** Close an interrupted subscription before another attempt can request the same position. */
-  async function nextEvent() {
+  async function nextEvent()
+  {
     try {
       signal?.throwIfAborted();
       subscription ??= openSubscription(source, sequence + 1, signal);
@@ -137,14 +136,20 @@ export async function* readEvents(
     } catch (error) {
       const failed = subscription;
       subscription = undefined;
-      await closeFailedSubscription(failed, error);
+      try {
+        await closeSubscription(failed);
+      } catch (closeError) {
+        // Both thrown values matter even when the source rejected with something other than Error.
+        const message = 'Event read and subscription cleanup failed';
+        throw new AggregateError([error, closeError], message, { cause: closeError });
+      }
       throw error;
     }
   }
 
   try {
     while (sequence < toSequence) {
-      const next = await acquireRead('event', nextEvent, recover);
+      const next = await acquireRead(ProjectionRead.Event, nextEvent, recover);
       if (next.done || next.value.sequence !== sequence + 1) {
         throw new Error(incompleteHistoryMessage);
       }
@@ -166,7 +171,7 @@ export async function readProjectionHead(
   {
     return source.head(undefined, undefined, undefined, signal);
   }
-  const sourceHead = await acquireRead('head', readHead, recover);
+  const sourceHead = await acquireRead(ProjectionRead.Head, readHead, recover);
   const head = toSequence ?? sourceHead;
   if (!Number.isSafeInteger(head) || head < 0 || head > sourceHead) {
     throw new Error("Invalid replay head");

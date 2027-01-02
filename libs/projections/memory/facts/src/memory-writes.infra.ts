@@ -4,16 +4,16 @@
  * The Memory projection calls these after decryption. An older revision can add links, but it
  * cannot replace a newer fact or bring back an erased one.
  */
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { memoryValueEventSchema } from '@opencrane/events-memory-records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 
 import { shouldReplaceMemoryRevision } from './memory-revision.ts';
-import type { MemoryWrite, SavedMemoryWrite } from './models/memory-write.model.ts';
+import {
+  MemoryChange, MemoryContent, type MemoryWrite, type SavedMemoryWrite,
+} from './models/memory-write.model.ts';
 import { indexTerms } from './memory-search.logic.ts';
-
-/** Mark a memory whose text and encrypted copy have been removed for good. */
-const erasedContent = 'erased';
 
 type ColumnValue = string | number | boolean | null | undefined;
 
@@ -43,7 +43,7 @@ async function saveDependencies(db: Query, fact: string[], current: MemoryWrite 
 /** Describe what is already saved for the same memory. */
 type PreviousFact = {
   revision: string | number | null;
-  content_status: string;
+  content_status: MemoryContent;
   dependency_count: number | null;
 };
 
@@ -56,7 +56,7 @@ function savedLinkCount(previous: PreviousFact | undefined, added: number) {
 
 /** Keep one current fact and the links from every revision, including repeated writes. */
 export async function writeMemory(db: Query, event: ReturnType<typeof memoryValueEventSchema.parse>,
-  text: string | null, status: string, position: number): Promise<void>
+  text: string | null, status: MemoryContent, position: number): Promise<void>
 {
   const data = event.data;
   const current = 'schemaVersion' in data ? data : null;
@@ -69,7 +69,7 @@ export async function writeMemory(db: Query, event: ReturnType<typeof memoryValu
   const revision = saved?.revision == null ? null : Number(saved.revision);
   const replace = shouldReplaceMemoryRevision(revision, current?.revision ?? null);
   // Keep tombstones permanent. Older writes contribute links without replacing the fact.
-  if (saved?.content_status === erasedContent || !replace) {
+  if (saved?.content_status === MemoryContent.Erased || !replace) {
     if (added > 0 && linkCount !== null) {
       await db.query(`UPDATE memory_facts SET dependency_count=$4
         WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [...fact, linkCount]);
@@ -103,11 +103,16 @@ export async function writeMemory(db: Query, event: ReturnType<typeof memoryValu
 async function writeChange(
   db: Query, event: EventEnvelope, data: SavedMemoryWrite, current: MemoryWrite | null,
   position: number,
-): Promise<void> {
+): Promise<void>
+{
   // Record what the event changed, so deleting a key cannot rewrite this history.
-  let outcome = event.type === 'memory.corrected' ? 'corrected' : 'written';
+  let outcome: typeof MemoryChange[keyof typeof MemoryChange];
   if (current === null) {
-    outcome = 'quarantined';
+    outcome = MemoryChange.Quarantined;
+  } else if (event.type === MemoryChangeEventType.Corrected) {
+    outcome = MemoryChange.Corrected;
+  } else {
+    outcome = MemoryChange.Written;
   }
   const change = [event.silo, data.scopeId, event.id, event.commandId ?? null,
     event.principal?.kind ?? null, event.principal?.id ?? null, data.memoryId,
@@ -121,9 +126,9 @@ export async function hideMemoryFacts(db: Query, silo: string, scopeId: string, 
   if (hidden.length === 0) {
     return;
   }
-  const parameters = [silo, scopeId, hidden];
+  const parameters = [silo, scopeId, hidden, MemoryContent.Erased];
   // Clear every dependent copy together, including links saved after the tombstone.
-  await db.query(`UPDATE memory_facts SET content_status='erased', search_text=NULL,
+  await db.query(`UPDATE memory_facts SET content_status=$4, search_text=NULL,
     search_vector=NULL, sources='[]', ciphertext='', key_id=''
     WHERE silo=$1 AND scope_id=$2 AND memory_id=ANY($3::text[])`, parameters);
 }

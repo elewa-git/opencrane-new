@@ -4,6 +4,9 @@
  *
  * A call with an unknown result keeps its hold open, so switch-on waits until it is settled.
  */
+import { ProviderEventType } from '@opencrane/events-models-providers/choices';
+import { BudgetEventType } from '@opencrane/events-fields/budget';
+import { UnmeteredCall } from '@opencrane/budgets-reservations/dispatch';
 import {
   budgetCallDispatchAdmittedDataSchema,
   budgetReservedDataSchema,
@@ -29,28 +32,28 @@ function addBudget(summary: Budget, row: StoredEvent)
 {
   if (row.event.commandId)
     summary.ids.add(row.event.commandId);
-  if (row.event.type === 'provider.managed_calls_enabled')
+  if (row.event.type === ProviderEventType.ManagedCallsEnabled)
     summary.marker = row;
   const parsed = parseEventByType(row.event);
   if (!parsed.success)
     throw new Error('Invalid spending event');
   const event = parsed.event;
-  if (event.type === 'budget.reserved')
+  if (event.type === BudgetEventType.Reserved)
   {
     const hold = budgetReservedDataSchema.parse(event.data);
     summary.reservations.add(hold.reservationId);
   }
-  if (event.type === 'budget.call_dispatch_admitted')
+  if (event.type === BudgetEventType.CallDispatchAdmitted)
   {
     const dispatch = budgetCallDispatchAdmittedDataSchema.parse(event.data);
     // Keep free reachability admissions for access and single-use checks, not spending.
     if (dispatch.reservationId === undefined &&
-        dispatch.modelCall.model === 'provider-reachability')
+        dispatch.modelCall.model === UnmeteredCall.ProviderCheck)
       return;
     summary.dispatches.add(dispatch.reservationId ?? dispatch.callId);
   }
   // Keep expired holds and unknown outcomes open even after their computer or turn ends.
-  if (event.type === 'budget.settled')
+  if (event.type === BudgetEventType.Settled)
   {
     const { reservationId, outcome } = budgetSettledDataSchema.parse(event.data);
     if (outcome === settlementOutcomes.unknown)

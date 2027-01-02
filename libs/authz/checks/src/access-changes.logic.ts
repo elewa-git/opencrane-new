@@ -1,38 +1,43 @@
 /** @file Decide which new events change access and which can be ignored during a check. */
-import { changesTeamMembership } from '@opencrane/events-people-membership';
-import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
-import { FileEventType } from '@opencrane/events-files/names';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { GrantEventType } from '@opencrane/events-grants/changes';
-import { GranteeKind } from '@opencrane/events-grants/recipients';
-import { data } from '@opencrane/events-envelope/fields';
-import { memberStateTypes } from './member-state-types.ts';
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { AuthorityFailure } from '@opencrane/authz/models/permission-status';
 import { matchesGrantKind } from '@opencrane/authz-grants/grant-recipients';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
-import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { data } from '@opencrane/events-envelope/fields';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { FileEventType } from '@opencrane/events-files/names';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import { MembershipStream, changesTeamMembership } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { ToolAdmissionEventType } from '@opencrane/events-tools-calls/dispatch';
+
+import { memberStateTypes } from './member-state-types.ts';
 
 /** List what a running turn may report without changing who has access. */
 export const outputReportTypes: readonly string[] = [
-  'agent.command_ran', FileEventType.Changed, 'agent.reasoning_summarised',
-  'agent.message_delta', 'agent.message_completed', 'agent.output_lost',
-  'agent.tool_call_started', 'agent.tool_call_finished', 'agent.native_consent_refused',
-  'agent.native_request_refused',
+  ComputerReportType.CommandRan, FileEventType.Changed, ComputerReportType.ReasoningSummarised,
+  ComputerReportType.MessageDelta, ComputerReportType.MessageCompleted, ComputerReportType.OutputLost,
+  ComputerReportType.ToolCallStarted, ComputerReportType.ToolCallFinished,
+  ComputerReportType.NativeConsentRefused, ComputerReportType.NativeRequestRefused,
 ];
 
-/** Recognise the existing refusal reported when access changes. */
-export function isAuthorityChanged(error: unknown) {
-  return error instanceof Error && error.message === 'Authority changed';
+/** Recognise a changed permission. Text retained after an uncertain append is not proof. */
+export function isAuthorityChanged(error: Error | string)
+{
+  return error instanceof Error && error.message === AuthorityFailure.Changed;
 }
 
 /** Distinguish membership and participation changes from ordinary chat activity. */
 export function changesChatAccess(subject: string, type: string)
 {
-  if (subject.startsWith('conversation-')) {
+  if (subject.startsWith(`${ChatStream.Conversation}-`)) {
     return type === ConversationEventType.Created || type === ConversationEventType.ParticipantAdded ||
       type === ConversationEventType.ParticipantRemoved;
   }
-  if (subject.startsWith('member-')) {
+  if (subject.startsWith(`${MembershipStream.Member}-`)) {
     return memberStateTypes.includes(type);
   }
   return true;
@@ -56,10 +61,10 @@ export function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string
       event.type === OwnershipEventType.SteppedDown;
     return changesOwner && fields['memberId'] !== requesterId;
   }
-  if (event.subject.startsWith('member-')) {
+  if (event.subject.startsWith(`${MembershipStream.Member}-`)) {
     return event.type === MemberEvent.Invited;
   }
-  if (event.subject.startsWith('team-')) {
+  if (event.subject.startsWith(`${MembershipStream.Team}-`)) {
     const changesMembership = changesTeamMembership(event.type);
     return changesMembership && fields['memberId'] !== requesterId;
   }

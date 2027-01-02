@@ -5,6 +5,9 @@
  * The gateway may contact a provider or tool only after Models has allowed that exact request. The
  * same routes are built at startup and after the tool catalogue changes.
  */
+import { memoryPolicyServerId, memoryPolicyConnectionId } from '@opencrane/events-memory-recall/server';
+import { DecisionPath } from '@opencrane/models-decisions-turn-claims/paths';
+import { computerTokenAudience } from '@opencrane/auth-tokens';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolPermitHeader } from '@opencrane/tools-dispatch/route';
 import { providerGatewayRoutes } from '@opencrane/models-gateway-routes/providers';
@@ -48,8 +51,9 @@ export function loopbackListener(value: string) {
 }
 
 /** Require the computer pass before asking Models to check the turn and its permissions. */
-function computerAuth(decisionUrl: string, issuer: string) {
-  return { mode: 'strict', preserveToken: true, issuer, audiences: ['agentgateway'],
+function computerAuth(decisionUrl: string, issuer: string)
+{
+  return { mode: 'strict', preserveToken: true, issuer, audiences: [computerTokenAudience],
     location: { header: { name: 'authorization', prefix: 'Bearer ' } },
     jwks: { url: decisionUrl + '/jwks.json' } };
 }
@@ -87,9 +91,11 @@ export function mcpRoute(route: McpRoute, settings: GatewayEndpoints)
     throw new Error('Gateway configuration refused');
   const segment = recordIdSchema;
   segment.parse(route.serverId); segment.parse(route.connectionId);
-  const path = `/mcp/${route.serverId}/${route.connectionId}`;
+  const target = `${route.serverId}/${route.connectionId}`;
+  const path = `/mcp/${target}`;
+  const permissionPath = DecisionPath.Tool + target;
   let preparationWait: { http: { requestTimeout: string } } | undefined;
-  if (route.serverId === 'memory' && route.connectionId === 'server') {
+  if (route.serverId === memoryPolicyServerId && route.connectionId === memoryPolicyConnectionId) {
     // Allow time to load recall data before its separate two-second access check.
     preparationWait = historyPreparationWait;
   }
@@ -105,7 +111,7 @@ export function mcpRoute(route: McpRoute, settings: GatewayEndpoints)
           'mcp-protocol-version', 'mcp-method', 'mcp-name', 'x-opencrane-tool-mode',
           'x-opencrane-approval-id'],
         includeRequestBody: { maxRequestBytes: 1_048_576, allowPartialMessage: false },
-        protocol: { http: { path: JSON.stringify(`/authorize${path}`),
+        protocol: { http: { path: JSON.stringify(permissionPath),
           addRequestHeaders: { 'mcp-name': MCP_DECISION_TOOL_NAME,
             'x-opencrane-tool-mode':
               'default(request.headers.join()["x-opencrane-tool-mode"], "")',
@@ -129,7 +135,7 @@ export function gatewayConfig(settings: GatewayRoutes)
   }
   const decision = loopbackListener(decisionUrl);
   const modelHeaders = [...MODEL_UPSTREAM_HEADERS];
-  const decisionPath = managedCalls ? '/authorize/models/managed' : '/authorize';
+  const decisionPath = managedCalls ? DecisionPath.Managed : DecisionPath.Model;
   const metadata: Record<string, string> = {
     reservationId: 'response.headers["x-reservation-id"]',
   };

@@ -14,6 +14,7 @@ import { childRequested, childRequestedDataSchema }
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import {
   ChildRequestState,
+  childRetryInputSchema,
   childReviewInputSchema,
   childStartInputSchema,
   childRequestStatusSchema,
@@ -265,8 +266,9 @@ export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, op
         { write: request.method === 'POST' });
       await requireGroup(context.options, params.conversationId);
       if (params.requestId && request.method === 'POST') {
+        const retry = childRetryInputSchema.parse(request.body);
         const receipt = await retryChildRequest(context.options, context.memberId,
-          params.conversationId, params.requestId, request.body);
+          params.conversationId, params.requestId, retry);
         reply.code(202);
         return reply.send(receipt);
       }
@@ -280,7 +282,11 @@ export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, op
       reply.code(reviewing ? 200 : 202);
       return reply.send(response);
     } catch (error) {
-      return failure(reply, error, reviewing === true);
+      if (error instanceof z.ZodError)
+        return sendFailure(reply, 400, MemberAccessStatus.Refused);
+      if (error instanceof Error)
+        return failure(reply, error, reviewing === true);
+      return sendFailure(reply, 503, MemberAccessStatus.Unavailable);
     }
   }
 }
@@ -294,7 +300,7 @@ function sendFailure(reply: FastifyReply, code: number,
 }
 
 /** Map known refusals to their public status without disclosing private details. */
-function failure<Failure>(reply: FastifyReply, error: Failure, reviewing: boolean)
+function failure(reply: FastifyReply, error: Error, reviewing: boolean)
 {
   if (error instanceof MemberRefusal)
     return sendFailure(reply, error.statusCode, error.status);
@@ -313,7 +319,5 @@ function failure<Failure>(reply: FastifyReply, error: Failure, reviewing: boolea
     return sendFailure(reply, 409, staleReview);
   if (error instanceof ChatAccessApplying || error instanceof AuthorityApplying)
     return sendFailure(reply, 425, MemberAccessStatus.Applying);
-  if (error instanceof z.ZodError)
-    return sendFailure(reply, 400, MemberAccessStatus.Refused);
   return sendFailure(reply, 503, MemberAccessStatus.Unavailable);
 }

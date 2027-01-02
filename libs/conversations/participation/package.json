@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/participation.ts",
     "./access": "./src/access.ts",
+    "./models/access-request": "./src/models/access-request.model.ts",
     "./member-session": "./src/member-session.ts",
     "./children": "./src/child-access.ts",
     "./refusals": "./src/participation-refusals.logic.ts",
@@ -31,8 +32,10 @@
     "@opencrane/event-store-reads-positions": "0.1.0",
     "@opencrane/event-store-reads-summary": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-groups": "0.1.0",

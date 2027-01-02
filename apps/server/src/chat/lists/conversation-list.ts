@@ -139,7 +139,7 @@ async function visibleListMatches(
       return { conversationId, mode, assistantId, payingGroupId, createdBy, assistantKind,
         createdAt, ...details };
     } catch (error) {
-      if (isChatRefused(error) || error instanceof ChatAccessApplying)
+      if (error instanceof Error && (isChatRefused(error) || error instanceof ChatAccessApplying))
         return undefined;
       throw error;
     }

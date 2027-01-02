@@ -19,6 +19,7 @@ import {
 import { TakeoverEvent } from '../libs/events/computers/control/src/control.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
+import { BudgetEventType } from '../libs/events/fields/src/budget.types.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { egressDomainsEvent } from '../libs/events/egress/src/egress-domains.ts';
 import { FileEventType } from '../libs/events/files/src/file-event-type.ts';
@@ -105,6 +106,7 @@ const eventOwners = new Map([
     names: ComputerReportType,
   }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
+  ['@opencrane/events-fields/budget', { symbol: 'BudgetEventType', names: BudgetEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
   ['@opencrane/events-files/names', { symbol: 'FileEventType', names: FileEventType }],
   ['@opencrane/events-people-membership', {

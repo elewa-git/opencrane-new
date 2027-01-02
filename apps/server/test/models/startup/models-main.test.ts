@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
+import { existsSync } from 'node:fs';
 import { appendFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { randomUUID, generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
@@ -19,7 +20,7 @@ import { natsFixture } from '@opencrane/nats-broker-fixture';
 import { ObservationOutcome } from '@opencrane/events-effects/values';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { publicationDigest } from '@opencrane/tools-review/publication';
-import { databases } from '@opencrane/authz-fixture';
+import { databases, until } from '@opencrane/authz-fixture';
 import { BudgetActor } from '@opencrane/budgets-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -122,6 +123,10 @@ const finalReports = [
   { label: 'incomplete', ending: gatewayReport.Incomplete, lease: writerLease.Retained, accepted: false },
   { label: 'malformed', ending: gatewayReport.Malformed, lease: writerLease.Retained, accepted: false },
   { label: 'lease lost', ending: gatewayReport.Complete, lease: writerLease.Lost, accepted: false },
+  { label: 'routine check interrupted', ending: gatewayReport.Complete,
+    lease: writerLease.Retained, probe: 'succeed', accepted: true },
+  { label: 'routine check failed', ending: gatewayReport.Complete,
+    lease: writerLease.Retained, probe: 'fail', accepted: false },
 ];
 
 /** Give the last report to the writer after SIGTERM while the gateway drains its output. */
@@ -136,11 +141,21 @@ async function checkFinalUsage(example: typeof finalReports[number])
     NODE_OPTIONS: `--import=${shutdownPreload}`,
     FINAL_GATEWAY_REPORT: report,
     LOSE_GATEWAY_LEASE: example.lease,
+    FINAL_ROUTINE_PROBE: example.probe,
   };
   const fixture = await runningModelsFixture(nats, await dbs.postgres(), environment);
   try
   {
     await waitForUsageEvent(nats.store, fixture.initialUsageId);
+    if (example.probe)
+    {
+      const marker = resolve(fixture.directory, 'routine-probe');
+      function probeStarted()
+      {
+        return existsSync(marker);
+      }
+      await until(probeStarted);
+    }
     fixture.child.kill('SIGTERM');
     await waitForProcessExit(fixture.child);
     const file = await readFile(fixture.usageFile, 'utf8');

@@ -29,11 +29,12 @@ import {
 import { verifyRetry, participantEvent } from './participant-event.logic.ts';
 
 /** Ask for another review when membership changes during the write check. */
-async function confirmParticipantAccess(fresh: Awaited<ReturnType<typeof conversationAccessFence>>) {
+async function confirmParticipantAccess(fresh: Awaited<ReturnType<typeof conversationAccessFence>>)
+{
   try {
     await fresh();
   } catch (error) {
-    if (isAuthorityChanged(error)) {
+    if (error instanceof Error && isAuthorityChanged(error)) {
       throw new ChatConflict('Participants or membership changed; reload before editing');
     }
     throw error;

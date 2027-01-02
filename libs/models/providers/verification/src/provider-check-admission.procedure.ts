@@ -4,6 +4,7 @@
  *
  * Agent Gateway calls this just before it contacts the provider. Each saved check can be sent once.
  */
+import { UnmeteredCall } from '@opencrane/budgets-reservations/dispatch';
 import { sha256Hex } from '@opencrane/events-digest';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
@@ -19,8 +20,6 @@ import { checkGatewayRequest, checkReservation } from './provider-permission.ts'
 import type { ProviderCommand, ProviderDispatch } from './provider-verification.types.ts';
 import type { ProviderVerificationOptions } from './provider-routes.types.ts';
 import { checkRevision, requestedData } from './provider-check-request.procedure.ts';
-
-const reachabilityModel = 'provider-reachability';
 
 const emptyContextDigest = '0'.repeat(64);
 
@@ -64,7 +63,7 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
   }
   const reservation = actor.state.reservations.find(matchesReservation);
   const modelCall = reservation?.call ?? {
-    requestId: requested.event.id, model: reachabilityModel, priceTableId,
+    requestId: requested.event.id, model: UnmeteredCall.ProviderCheck, priceTableId,
     computerId: `provider-${input.providerId}`, assistantId: verificationAgentId,
     requesterId: memberId, conversationId: `provider-${input.providerId}`,
     turnId: input.commandId, threadId: input.commandId,

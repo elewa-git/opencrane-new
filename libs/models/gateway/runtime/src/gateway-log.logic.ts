@@ -8,7 +8,9 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import { GatewayRefusalOutcome, GatewayRefusalReason } from '@opencrane/events-effects/values';
+import {
+  GatewayRefusalOutcome, GatewayRefusalReason, ObservationOutcome, EffectReason,
+} from '@opencrane/events-effects/values';
 import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
@@ -69,15 +71,17 @@ export function gatewayUsage(line: string) {
 }
 
 /** Distinguish a reported rejection from a call whose charge is still unknown. */
-function providerFailureObservation(id: string, line: string, status?: number) {
+function providerFailureObservation(id: string, line: string, status?: number)
+{
   const maybeDispatched = status !== undefined && MAYBE_DISPATCHED.has(status);
   const hasTransportError = /\berror=/u.test(line);
   // A rejection without usage is treated as zero cost; it does not prove the provider did not run.
   const isDefiniteRejection = status !== undefined && status >= 400 && status < 600 &&
     !maybeDispatched && !hasTransportError;
-  if (isDefiniteRejection) return { id, outcome: 'error' as const };
+  if (isDefiniteRejection)
+    return { id, outcome: ObservationOutcome.Error };
   const transportFailed = hasTransportError || maybeDispatched;
-  const uncertainReason = transportFailed ? 'transport_failure' as const : 'missing_usage' as const;
+  const uncertainReason = transportFailed ? EffectReason.TransportFailure : EffectReason.MissingUsage;
   return { id, uncertainReason };
 }
 

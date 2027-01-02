@@ -54,7 +54,8 @@ export async function applyIdentity(
 
 /** Confirm the account of the person who joined and clear any link from another invitation. */
 async function applyJoinedIdentity(tables: MemberTables, db: Query, event: EventEnvelope,
-  data: unknown, id: string): Promise<void> {
+  data: EventEnvelope['data'], id: string): Promise<void>
+{
   const joined = memberJoinedDataSchema.parse(data);
   await db.query(
     `DELETE FROM ${tables.identities} WHERE silo = $1 AND member_id = $2
@@ -62,7 +63,7 @@ async function applyJoinedIdentity(tables: MemberTables, db: Query, event: Event
     [event.silo, id, joined.invitationId ?? null, event.principal?.id ?? null],
   );
   if (joined.identity) {
-    if (event.principal?.kind !== 'human' || event.principal.id !== joined.identity.sub) {
+    if (event.principal?.kind !== PrincipalKind.Human || event.principal.id !== joined.identity.sub) {
       throw new Error('Join identity mismatch');
     }
     await db.query(`INSERT INTO ${tables.identities} VALUES ($1, $2, $3, $4, $5)

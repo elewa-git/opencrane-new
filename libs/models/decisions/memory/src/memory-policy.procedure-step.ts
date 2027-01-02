@@ -4,12 +4,13 @@
  *
  * The access check in `memory-context.ts` asks for this policy before it looks at anyone's grants.
  */
+import { DecisionOutcome } from '@opencrane/events-decisions';
 import { measureMemoryStep } from '@opencrane/memory-operations/timing';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { isToolPolicyAvailable } from '@opencrane/projections-tools-policy';
 import { savedMemoryPolicy, toolDecision } from '@opencrane/tools-mcp-policy';
 import { prepareCatalogueHistory } from '@opencrane/tools-catalogue-authority';
-import { MemoryTool } from '@opencrane/events-memory-recall/server';
+import { MemoryTool, memoryPolicyServerId } from '@opencrane/events-memory-recall/server';
 
 import type { MemoryPermission } from './models/memory-check.model.ts';
 
@@ -21,7 +22,7 @@ export function preparePolicyHistory(store: EventStore, silo: string,
   if (parsed.input?.operation === MemoryTool.Remember) {
     return;
   }
-  return prepareCatalogueHistory(store, silo, 'memory', deadline);
+  return prepareCatalogueHistory(store, silo, memoryPolicyServerId, deadline);
 }
 
 /** Keep a validated Remember policy until it expires or a permission changes. */
@@ -63,7 +64,7 @@ export function discoveryAllowsRemember(parsed: MemoryPermission,
 /** Check whether the reviewed tool permits saving a fact without approval. */
 function allowsRemember(tool: Awaited<ReturnType<typeof savedMemoryPolicy>>['policy']['tools'][number])
 {
-  return tool.name === 'remember' && toolDecision(tool).outcome === 'allow';
+  return tool.name === MemoryTool.Remember && toolDecision(tool).outcome === DecisionOutcome.Allow;
 }
 
 /** Check the saved permission without constructing a second tool request. */

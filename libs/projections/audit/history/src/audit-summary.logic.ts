@@ -4,12 +4,10 @@
  * The projection saves the outcome for filtering, and the history reader shows it. Both use this
  * summary so that a filter and the row it finds agree.
  */
-import { z } from 'zod';
-import { auditResponseSchema } from '@opencrane/protocol-record-history';
+import { auditResponseSchema, auditRowSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow } from '@opencrane/protocol-record-history/types';
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from '@opencrane/projections-audit-outcomes';
 import { routineIsAnchor, routineOutcome } from '@opencrane/projections-audit-links/routines';
-import { DecisionOutcome } from '@opencrane/events-decisions';
 import { EffectEventType } from '@opencrane/events-effects';
 import { egressObserved } from '@opencrane/events-egress/observations';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
@@ -19,11 +17,8 @@ import type { Entry } from './models/audit-entry.model.ts';
 
 type PublicRecord = AuditRow['records'][number];
 
-/** Name the answers that a permission check can record. */
-const decisions = z.enum(DecisionOutcome);
-
-/** Show that no permission decision was saved for this row. */
-const notRecorded = 'not_recorded';
+/** Check both explicit decisions and rows without a matching decision. */
+const decisions = auditRowSchema.shape.decision;
 
 /** Check the saved details before any of them are shown. */
 function publicRecord(entry: Entry): PublicRecord
@@ -69,7 +64,7 @@ export function explain(anchor: Entry, entries: Entry[], signals: Entry[],
   const summaryRecords = Array.from(summaryEntries.values(), publicRecord);
   summaryRecords.sort(byPosition);
   const savedDecision = decisions.safeParse(anchor.decision);
-  const decision = savedDecision.data ?? notRecorded;
+  const decision = savedDecision.data ?? decisions.enum.not_recorded;
   const effect = summaryRecords.findLast(isObservedEffect);
   const settlement = summaryRecords.findLast(isSettlement);
   const reservation = summaryRecords.find(isReservation);

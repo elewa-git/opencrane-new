@@ -13,13 +13,13 @@ import { DecisionDestination } from '@opencrane/models-decisions-turn-claims/tok
 import { modelPermission } from '@opencrane/models-providers-policy';
 import { grantModelCall } from '@opencrane/models-decisions-retries';
 import { sendStandInReply } from '@opencrane/models-chatgpt-stand-in-replies';
-import { modelAdmission } from '@opencrane/models-decisions-model-admission/model-admission';
+import {
+  modelAdmission, ModelPayer,
+} from '@opencrane/models-decisions-model-admission/model-admission';
 
 import type { PendingRequest } from './models/pending-request.model.ts';
 import type { PreparedCall } from './models/prepared-call.model.ts';
 import type { Destination } from './models/call-destination.model.ts';
-
-const organisationPayer = 'organisation';
 
 /** Reserve paid calls against the request ID that obtained the original reservation. */
 export async function modelDecision(
@@ -44,7 +44,7 @@ export async function modelDecision(
     requireConnectedClient(req, res);
     return sendStandInReply(res, admission, destination.grants);
   }
-  if (admission.payer !== organisationPayer)
+  if (admission.payer !== ModelPayer.Organisation)
     throw new AuthorityRefused('Personal dispatch unavailable');
   const { call } = admission;
   audit.contextDigest = call.contextDigest;

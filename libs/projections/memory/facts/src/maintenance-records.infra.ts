@@ -47,23 +47,27 @@ export function prepareMaintenance(envelope: EventEnvelope)
   return applyMaintenance;
 }
 
+/** Identify the review for the entire scope, which has no individual memory id. */
+const scopeReviewId = '';
+
 /**
  * Remember what a run without changes has reviewed, so an older run cannot replace a newer review.
  */
 async function saveMaintenanceReview(db: Query, silo: string, scopeId: string,
-  run: ReturnType<typeof memoryMaintenanceRecordedDataSchema.parse>) {
+  run: ReturnType<typeof memoryMaintenanceRecordedDataSchema.parse>)
+{
   // Keep one review for each fact version and one for the scope's highest reviewed position.
-  const references = [{ memoryId: '', position: 0, revision: 0,
+  const references = [{ memoryId: scopeReviewId, position: 0, revision: 0,
     expiresAt: null }, ...run.inputRefs];
   for (const reference of references) {
-    const previous = await db.query<{ data: unknown }>(
+    const previous = await db.query<{ data: typeof run }>(
       `SELECT data FROM memory_maintenance_reviews
        WHERE silo=$1 AND scope_id=$2 AND memory_id=$3
          AND revision=$4 AND fact_position=$5`,
       [silo, scopeId, reference.memoryId, reference.revision, reference.position]);
     if (previous.rows[0]) {
       const saved = memoryMaintenanceRecordedDataSchema.parse(previous.rows[0].data);
-      const replace = reference.memoryId === ''
+      const replace = reference.memoryId === scopeReviewId
         ? (run.reviewedPosition ?? 0) > (saved.reviewedPosition ?? 0)
         : run.intendedAt >= saved.intendedAt;
       if (!replace) {

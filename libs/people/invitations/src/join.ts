@@ -119,7 +119,8 @@ interface ConfirmedInvitation {
 
 /** Recheck the inviter’s authority and invitation expiry before joining. */
 async function confirmInvitation(store: JoinStore, events: StoredEvent[], input: JoinInput,
-  context: JoinContext, now: () => Date, db?: Query): Promise<ConfirmedInvitation | JoinResult> {
+  context: JoinContext, now: () => Date, db?: Query): Promise<ConfirmedInvitation | JoinResult>
+{
   const invitation = pending(events, input, context, now());
   if ('status' in invitation) return invitation;
   let memberSequence: number | undefined;
@@ -140,7 +141,7 @@ async function confirmInvitation(store: JoinStore, events: StoredEvent[], input:
   try {
     await fresh();
   } catch (error) {
-    if (!isAuthorityChanged(error)) {
+    if (!(error instanceof Error) || !isAuthorityChanged(error)) {
       throw error;
     }
     // Explain a confirmed inviter removal or demotion as an access refusal.

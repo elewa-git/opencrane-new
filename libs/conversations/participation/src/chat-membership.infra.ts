@@ -1,6 +1,10 @@
 /** @file Tell chat access checks whether someone is still an active member of the silo. */
 import { z } from 'zod';
 
+import { MembershipStream } from '@opencrane/events-people-membership';
+import { MemberEvent } from '@opencrane/events-people-membership/records';
+import { authorityDeadline } from '@opencrane/authz-checks/authority-deadline';
+import { activeSiloMembershipRequiredMessage } from '@opencrane/people-access/paying-group';
 import {
   readStreamSummary,
   WrongSiloError,
@@ -19,18 +23,19 @@ function emptyMembership(): Membership {
 }
 
 /** Verify the member identity before applying a join or removal. */
-function addMembership(membership: Membership, row: StoredEvent) {
+function addMembership(membership: Membership, row: StoredEvent)
+{
   const memberFields = { memberId: z.string() };
   const memberSchema = z.object(memberFields);
   const member = memberSchema.parse(row.event.data);
   const memberId = member.memberId;
-  if (row.event.subject !== `member-${memberId}`) {
+  if (row.event.subject !== `${MembershipStream.Member}-${memberId}`) {
     throw new Error('Membership history changed');
   }
-  if (row.event.type === 'member.joined' || row.event.type === 'silo.owner_bootstrapped') {
+  if (row.event.type === MemberEvent.Joined || row.event.type === MemberEvent.OwnerBootstrapped) {
     membership.active = true;
   }
-  if (row.event.type === 'member.removed') {
+  if (row.event.type === MemberEvent.Removed) {
     membership.active = false;
   }
 }
@@ -46,15 +51,16 @@ const membershipKind: SummaryKind<Membership> = {
 
 /** Check membership without disclosing whether another silo knows the member. */
 export async function chatMembership(store: Pick<EventStore, 'readStream' | 'clock'>, silo: string,
-  memberId: string, deadline = performance.now() + 2000) {
+  memberId: string, deadline = authorityDeadline(performance.now()))
+{
   try {
-    return await readStreamSummary(store, silo, `member-${memberId}`, membershipKind,
-      deadline, membershipActive);
+    return await readStreamSummary(store, silo, `${MembershipStream.Member}-${memberId}`,
+      membershipKind, deadline, membershipActive);
   } catch (error) {
     // Refuse foreign ids without revealing whether another silo has recorded them.
     if (error instanceof WrongSiloError) {
       const errorOptions = { cause: error };
-      throw new ParticipationRefused('Active silo membership required', errorOptions);
+      throw new ParticipationRefused(activeSiloMembershipRequiredMessage, errorOptions);
     }
     throw error;
   }

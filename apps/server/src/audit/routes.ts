@@ -230,16 +230,21 @@ async function visiblePublication(options: AuditOptions, memberId: string,
   }
   return visible;
 }
+
+/** Reuse this member’s audit access decision without treating a service failure as a refusal. */
 async function conversationRight(options: AuditOptions, memberId: string,
-  conversationId: string, rights: Map<string, boolean>): Promise<boolean> {
+  conversationId: string, rights: Map<string, boolean>): Promise<boolean>
+{
   const previous = rights.get(conversationId);
-  if (previous !== undefined) return previous;
+  if (previous !== undefined)
+    return previous;
   try {
     await chatAccess(options, { memberId, conversationId });
     rights.set(conversationId, true);
     return true;
   } catch (error) {
-    if (!isChatRefused(error)) throw error;
+    if (!(error instanceof Error) || !isChatRefused(error))
+      throw error;
     rights.set(conversationId, false);
     return false;
   }

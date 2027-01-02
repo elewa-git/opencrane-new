@@ -6,6 +6,7 @@ import { ChatRefused } from '@opencrane/conversations-participation/chat-refusal
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { ChatConflict } from '@opencrane/conversations-writes';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { maximumInitialParticipants } from '@opencrane/events-conversations-membership/groups';
 import { participantAction } from '@opencrane/protocol-chat-participants';
 import { PermissionStatus } from '@opencrane/authz/models/permission-status';
 
@@ -70,7 +71,7 @@ export function validateEdit(access: Access, input: Input, memberId: string)
   const targetId = input.action === participantAction.Leave ? memberId : input.participantId;
   const present = access.participantIds.includes(targetId);
   if (input.action === participantAction.Add) {
-    if (present || access.participantIds.length >= 97) {
+    if (present || access.participantIds.length >= maximumInitialParticipants) {
       throw new ChatConflict('Participant cannot be added');
     }
   } else if (!present) {

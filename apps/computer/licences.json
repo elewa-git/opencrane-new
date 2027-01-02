@@ -66,7 +66,7 @@
     "unresolved": []
   },
   {
-    "name": "@opencrane/events",
+    "name": "@opencrane/computers-private-callers",
     "version": "0.1.0",
     "type": "npm",
     "category": "application-osi",
@@ -130,7 +130,39 @@
     "unresolved": []
   },
   {
+    "name": "@opencrane/events-conversations-session",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "@opencrane/events-conversations-turns",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/events-digest",
     "version": "0.1.0",
     "type": "npm",
     "category": "application-osi",
@@ -162,6 +194,70 @@
     "unresolved": []
   },
   {
+    "name": "@opencrane/events-files",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/events-memory-recall",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/events-memory-text",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/events-tools-calls",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "@opencrane/events-tools-catalogue",
     "version": "0.1.0",
     "type": "npm",
@@ -178,7 +274,7 @@
     "unresolved": []
   },
   {
-    "name": "@opencrane/isolation",
+    "name": "@opencrane/isolation-protection",
     "version": "0.1.0",
     "type": "npm",
     "category": "application-osi",
@@ -194,7 +290,23 @@
     "unresolved": []
   },
   {
-    "name": "@opencrane/models",
+    "name": "@opencrane/models-routing",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/protocol-gateway",
     "version": "0.1.0",
     "type": "npm",
     "category": "application-osi",
@@ -16298,7 +16410,7 @@
   },
   {
     "name": "ws",
-    "version": "8.23.1",
+    "version": "8.23.4",
     "type": "npm",
     "category": "application-osi",
     "licences": [

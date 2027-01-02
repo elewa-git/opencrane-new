@@ -4,7 +4,10 @@ import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { WrongSiloError } from '@opencrane/event-store-reads-summary';
-import { isComputerLifecycle, computerReady } from '@opencrane/events-computers/lifecycle';
+import {
+  computerStream,
+  isComputerLifecycle, computerReady, computerClaimed,
+} from '@opencrane/events-computers/lifecycle';
 
 import type { ComputerState } from './models/computer-history.model.ts';
 import type { ViewAccessOptions } from './options.ts';
@@ -57,11 +60,13 @@ function keepComputerState(cache: Map<string, ComputerState>, key: string, state
 }
 
 /** Track the latest claim separately from other lifecycle changes. */
-function applyComputerEvent(state: ComputerState, row: StoredEvent) {
+function applyComputerEvent(state: ComputerState, row: StoredEvent)
+{
   state.checkpoint = row;
   const type = row.event.type;
   if (isComputerLifecycle(type)) state.latest = row;
-  if (type === 'computer.claimed') state.claim = row;
+  if (type === computerClaimed)
+    state.claim = row;
 }
 
 /** Verify the last saved event before reusing earlier computer history. */
@@ -97,7 +102,7 @@ async function readComputerState(store: EventStore, silo: string, subject: strin
 export async function currentComputer({ store, silo }: ViewAccessOptions, assistantId: string,
   deadline: number)
 {
-  const subject = `computer-${assistantId}`;
+  const subject = `${computerStream}-${assistantId}`;
   const lifecycle = await readComputerState(store, silo, subject, deadline);
   const latest = lifecycle.latest?.event;
   if (latest?.type !== computerReady) {

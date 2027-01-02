@@ -4,6 +4,8 @@
  * The bridge calls this when a computer reconnects, so a refusal survives even if the server
  * stopped before saving it.
  */
+import { z } from 'zod';
+
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { computerSummary } from '@opencrane/auth-computers/summary';
@@ -12,9 +14,12 @@ import { readEventAt } from '@opencrane/event-store-reads-positions/at';
 import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
+import {
+  budgetExhausted, DecisionEventType, DecisionOutcome, DecisionRoute,
+} from '@opencrane/events-decisions';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations-history-summary';
 
 type RefusedTurn = {
@@ -67,7 +72,8 @@ export async function recoverBudgetRefusals(store: EventStore, silo: string,
 
 /** Save the admission refusal before the bridge acknowledges it, without reserving money. */
 export async function recordBudgetRefusal(store: EventStore, turn: RefusedTurn,
-  control?: RecoveryControl) {
+  control?: RecoveryControl)
+{
   requireRecoveryLive(control);
   const readDeadline = Math.min(performance.now() + 10_000, control?.deadline ?? Infinity);
   const facts = await readChatFacts(store, turn.silo, turn.conversationId, turn.turnId,
@@ -80,13 +86,13 @@ export async function recordBudgetRefusal(store: EventStore, turn: RefusedTurn,
   const decision = {
     requestId: id, requesterId, assistantId: turn.assistantId,
     conversationId: turn.conversationId, turnId: turn.turnId,
-    route: 'model', outcome: 'deny', reason: 'budget_exhausted',
+    route: DecisionRoute.Model, outcome: DecisionOutcome.Deny, reason: budgetExhausted,
     contextDigest: sha256HexOfJson(context),
   };
   const data = decisionRecordedDataSchema.parse(decision);
   const event: EventEnvelope = serverEvent({
-    id, commandId: id, type: 'decision.recorded', subject: `decision-${id}`, silo: turn.silo,
-    principal: { kind: 'system', id: 'turn-lifecycle' },
+    id, commandId: id, type: DecisionEventType.Recorded, subject: `decision-${id}`, silo: turn.silo,
+    principal: { kind: PrincipalKind.System, id: 'turn-lifecycle' },
     data,
   });
   // Use one stream per refused turn so reconnects remain idempotent after NATS deduplication expires.
@@ -94,8 +100,10 @@ export async function recordBudgetRefusal(store: EventStore, turn: RefusedTurn,
     ...(control ? { signal: control.signal, deadline: control.deadline } : {}) };
   const result = await store.append(command);
   requireRecoveryLive(control);
-  if (result.status === 'appended') return;
-  if (result.status !== 'conflict') throw new Error('Budget refusal save unavailable');
+  if (result.status === 'appended')
+    return;
+  if (result.status !== 'conflict')
+    throw new Error('Budget refusal save unavailable');
   const deadline = Math.min(performance.now() + 10_000, control?.deadline ?? Infinity);
   const position = await store.head(event.subject, deadline);
   requireRecoveryLive(control);

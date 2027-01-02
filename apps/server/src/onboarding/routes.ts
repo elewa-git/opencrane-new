@@ -395,13 +395,13 @@ function surveyRefusal(request: FastifyRequest, reply: FastifyReply,
   }
   if (error instanceof z.ZodError)
     return sendStatus(reply, 422, FormProblem.Invalid);
-  if (error instanceof SurveyConflict || isAuthorityChanged(error)) {
+  if (error instanceof Error && (error instanceof SurveyConflict || isAuthorityChanged(error))) {
     return sendStatus(reply, 409, FormProblem.Conflict);
   }
   if (error instanceof WelcomeNotFound) {
     return sendStatus(reply, 404, FormProblem.NotFound);
   }
-  if (isChatRefused(error))
+  if (error instanceof Error && isChatRefused(error))
     return sendStatus(reply, 403, MemberAccessStatus.Refused);
   if (error instanceof ChatAccessApplying || error instanceof AuthorityApplying) {
     return sendStatus(reply, 425, MemberAccessStatus.Applying);

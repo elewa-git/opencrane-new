@@ -1,4 +1,5 @@
 /** @file Check that a member can already see the message they claim to have read. */
+import { ChatStream } from '@opencrane/events-conversations/identity';
 import { ChatConflict } from '@opencrane/conversations-writes';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 import { isHiddenConversationRow } from '@opencrane/projections-conversations-feed/reading';
@@ -34,7 +35,10 @@ export async function verifyRead(
   }
   const row = await options.store.readEvent(input.throughPosition, deadline);
   const data = conversationReference.safeParse(row.event.data);
-  const subjects = [`conversation-${conversationId}`, `participation-${conversationId}`];
+  const subjects = [
+    `${ChatStream.Conversation}-${conversationId}`,
+    `${ChatStream.Participation}-${conversationId}`,
+  ];
   if (row.sequence !== input.throughPosition || row.event.silo !== options.silo ||
       row.event.id !== input.throughEventId || !subjects.includes(row.event.subject) ||
       !data.success || data.data.conversationId !== conversationId) {

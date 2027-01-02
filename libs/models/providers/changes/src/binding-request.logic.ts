@@ -5,7 +5,7 @@
  * A lost reply can lead to the same request arriving twice. The comparison returns the first result
  * only when both requests ask for the same thing.
  */
-import { providerBindingSchema } from '@opencrane/events-models-providers';
+import { administratorPause, providerBindingSchema } from '@opencrane/events-models-providers';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict } from '@opencrane/models-providers-registry';
 import { ProviderEventType, ProviderBindingState } from '@opencrane/events-models-providers/choices';
@@ -14,9 +14,6 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import type { BindingPayload } from './models/provider-choice.model.ts';
 import type { BindingInput } from './models/binding-input.model.ts';
 import { BindingAction } from './binding-command.schema.ts';
-
-/** Explain a paused choice to the people whose assistants used it. */
-const pausedByAdministrator = 'Paused by an administrator';
 
 /** Validate the fields of a saved binding before comparing choices. */
 export function parseBinding(row: StoredEvent): BindingPayload
@@ -69,7 +66,7 @@ export function bindingPayload(input: BindingInput, providerId: string, memberId
     state: input.action === BindingAction.Pause
       ? ProviderBindingState.Paused : ProviderBindingState.Active,
     model,
-    ...(input.action === BindingAction.Pause ? { reason: pausedByAdministrator } : {}),
+    ...(input.action === BindingAction.Pause ? { reason: administratorPause } : {}),
   };
   return providerBindingSchema.parse(payload);
 }

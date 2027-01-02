@@ -7,6 +7,9 @@
  */
 import { z } from 'zod';
 
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import type { EgressCapability } from '@opencrane/auth-tokens';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -100,9 +103,9 @@ export function requireEgressTurn(started: z.infer<typeof savedTurn>, assistantK
   // Allow personal Memory work through the ordinary domain and Activity checks.
   // Read the assistant kind from saved history; a turn token cannot prove it.
   // Keep turns with a shared spending allowance, including routines, outside this exception.
-  const personalMemory = executionMode === 'restricted' && assistantKind === 'personal'
+  const personalMemory = executionMode === TurnExecutionMode.Restricted && assistantKind === AssistantKind.Personal
     && started.rootId === undefined;
-  if (started.task !== 'chat_turn' || started.sharingClass !== undefined
-    || (executionMode !== undefined && executionMode !== 'memory_free' && !personalMemory))
+  if (started.task !== chatTask || started.sharingClass !== undefined
+    || (executionMode !== undefined && executionMode !== TurnExecutionMode.MemoryFree && !personalMemory))
     throw new Error(webUnavailable);
 }

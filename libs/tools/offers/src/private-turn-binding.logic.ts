@@ -1,4 +1,5 @@
 /** @file Check that a private Memory request comes from the open turn that Server recorded. */
+import { computerStream } from '@opencrane/events-computers/lifecycle';
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { memoryScopeId } from '@opencrane/projections-memory-key-custody';
 import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
@@ -18,7 +19,7 @@ function recordedPrivateTurn(input: PrivateMemoryInput)
   const row = input.turn?.firstStart;
   if (!row || input.turn?.firstClose || row.event.source !== EventSource.Server
     || row.event.type !== ComputerTurnEventType.Started || row.event.silo !== input.silo
-    || row.event.subject !== `computer-${input.assistantId}`) {
+    || row.event.subject !== `${computerStream}-${input.assistantId}`) {
     return undefined;
   }
   const parsed = computerTurnStartedDataSchema.safeParse(row.event.data);

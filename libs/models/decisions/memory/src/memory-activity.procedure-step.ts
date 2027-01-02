@@ -7,6 +7,8 @@
  */
 import { z } from 'zod';
 
+import { computerReady } from '@opencrane/events-computers/lifecycle';
+import { EventSource } from '@opencrane/events-envelope';
 import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -25,7 +27,7 @@ import type { MemoryPermission } from './models/memory-check.model.ts';
 
 /** Treat an unreadable mode as one without Memory, so it can never open private notes. */
 const savedExecutionModeSchema = computerTurnStartedDataSchema.options[0].shape.executionMode
-  .catch('memory_free');
+  .catch(TurnExecutionMode.MemoryFree);
 
 const identifier = recordIdSchema;
 
@@ -76,14 +78,15 @@ export async function prepareMemoryActivity(store: EventStore, binding: Binding,
 
 /** Require the claimed computer to be ready with this turn still open. Return the turn's start. */
 function requireLiveComputer(activity: Awaited<ReturnType<typeof decisionActivity>>,
-  claims: ThreadIdentity) {
+  claims: ThreadIdentity)
+{
   if (activity.computer.control) throw new Error('Computer control is pending');
   const lifecycle = z.object({ computerId: identifier, generation: z.int() })
     .parse(activity.computer.lifecycle?.event.data);
   const start = activity.computer.firstStart;
-  if (activity.computer.lifecycle?.event.type !== 'computer.ready' ||
+  if (activity.computer.lifecycle?.event.type !== computerReady ||
       lifecycle.computerId !== claims.computer || lifecycle.generation !== claims.generation ||
-      !start || start.event.source !== 'opencrane-server' || activity.computer.firstClose) {
+      !start || start.event.source !== EventSource.Server || activity.computer.firstClose) {
     throw new Error('Memory turn ended');
   }
   return start;

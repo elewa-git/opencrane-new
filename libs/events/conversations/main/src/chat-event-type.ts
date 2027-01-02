@@ -1,13 +1,16 @@
 /** @file Name the conversation changes used to follow messages, access and turns. */
 
+/** Recognise additions and removals on both older chat streams and participation streams. */
+export const participantEventPrefix = 'participant.';
+
 /** Keep the event names used for chat history, membership and replay in one place. */
 export const ConversationEventType = {
   /** Start a conversation in the chat feed. */
   Created: 'conversation.created',
   /** Give a person access to an existing conversation. */
-  ParticipantAdded: 'participant.added',
+  ParticipantAdded: `${participantEventPrefix}added`,
   /** End a person's current participation in a conversation. */
-  ParticipantRemoved: 'participant.removed',
+  ParticipantRemoved: `${participantEventPrefix}removed`,
   /** Record a new message that can supersede an outstanding approval. */
   MessagePosted: 'message.posted',
   /** Record whether a member archived the conversation during this period of access. */
@@ -19,3 +22,6 @@ export const ConversationEventType = {
   /** Stop new activity in a conversation. */
   Closed: 'conversation.closed',
 } as const;
+
+/** Identify Server when it records an ending for a turn left open by chat closure. */
+export const closeCleanupPrincipal = 'close-cleanup';

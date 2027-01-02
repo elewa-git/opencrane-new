@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { JSONWebKeySet } from 'jose';
 
+import { receiptRefusalMessage } from '@opencrane/isolation-network-relay/models/egress-receipt';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
@@ -41,6 +42,8 @@ import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-own
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
 
 const cancelledTimer = 'AbortError';
+/** Distinguish a requested shutdown from a lost database connection during a lease check. */
+const requestedShutdown = new DOMException('Private services stopping', cancelledTimer);
 const shutdownFailure = 'models.shutdown';
 const catalogueCheck = 'models.catalogue_watch';
 const budgetCheck = 'models.budget_tick';
@@ -100,7 +103,7 @@ async function openServices()
   /** Let the current worker close its listeners before releasing the lease. */
   function requestStop()
   {
-    stop.abort();
+    stop.abort(requestedShutdown);
   }
 
   for (const signal of ['SIGINT', 'SIGTERM'])
@@ -253,7 +256,7 @@ async function runAsLeader(
   /** Report a refused network receipt without disclosing its destination. */
   function egressReceiptRefused()
   {
-    logger.error('egress_receipt_refused');
+    logger.error(receiptRefusalMessage);
   }
   const egress = await gatewayServices.startRelays(
     events.store, silo, directory, egressReceiptRefused, stop.signal,
@@ -359,6 +362,9 @@ async function runAsLeader(
           await routines.poll();
         budgetTickSucceeded = true;
       } catch (error) {
+        // A successful routine lease check can finish after SIGTERM. Drain the final usage file.
+        if (error === requestedShutdown)
+          break;
         if (!(error instanceof Error))
           throw error;
         const outage = trackEventStoreOutage(error, eventStoreUnavailableSince,

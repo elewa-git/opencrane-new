@@ -2590,6 +2590,9 @@ reservations. If any of those three session checks fails, close the private
 listeners before stopping the Gateway child. The process exits with an
 error and never retries the lease as a broker outage.
 On SIGTERM or SIGINT, stop Agent Gateway and wait for both pipes and all file writes.
+If the signal arrives while routine recovery checks the writer session, let that check
+finish. Only a successful check within its deadline can return the requested stop reason.
+A failed query or a missed deadline still fails shutdown.
 Check the original PostgreSQL session again before reading from the same offset.
 Only the active budget writer can save those final reports. Release the lease after
 the listeners close. A lost lease, a failed save or an incomplete last line must

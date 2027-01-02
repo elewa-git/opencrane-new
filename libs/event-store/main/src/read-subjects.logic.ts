@@ -1,4 +1,5 @@
 /** @file Choose which NATS subject to read for one item, one category or one conversation. */
+import { ChatStream } from '@opencrane/events-conversations/identity';
 import { wireSubject } from './contract.ts';
 
 /** Accept a whole category such as member-* as well as one item. */
@@ -17,10 +18,11 @@ export function conversationReadSubject(subject: string, includeConversationClos
   const wire = readSubject(subject);
   if (!includeConversationCloses)
     return wire;
-  if (!subject.startsWith('conversation-') || subject.endsWith('-*')) {
+  const conversationPrefix = `${ChatStream.Conversation}-`;
+  if (!subject.startsWith(conversationPrefix) || subject.endsWith('-*')) {
     throw new Error('Closing activity requires one conversation');
   }
-  const conversationId = subject.slice('conversation-'.length);
+  const conversationId = subject.slice(conversationPrefix.length);
   // Use one indexed query for both close formats. Filter other categories before returning rows.
   return `ev.*.${conversationId}`;
 }

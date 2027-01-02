@@ -5,30 +5,34 @@
  * A source that cannot be read is reported to the administrator, so a missing record never looks
  * like an unused provider.
  */
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';
 import { readActiveMember } from '@opencrane/people-access/member-authority';
-import { providerRoutinePresence } from '@opencrane/projections-routines/presence';
+import {
+  providerRoutinePresence, RoutinePresenceStatus,
+} from '@opencrane/projections-routines/presence';
 import { ProviderRefused, providerPermission } from '@opencrane/models-providers-registry';
 
 import { checkedHistory, inventory, providerCreation } from './provider-bindings.ts';
-import type { PreviewSource, RoutinePresence } from './models/retirement-source.model.ts';
+import { PreviewStatus, type PreviewSource, type RoutinePresence } from './models/retirement-source.model.ts';
 
 /** Report which sources prevent a complete retirement review. */
 function sourceStatus(providerReady: boolean, assistantReady: boolean,
-  routine?: RoutinePresence) {
-  const source: PreviewSource = { assistants: 'complete', routines: 'complete' };
+  routine?: RoutinePresence)
+{
+  const source: PreviewSource = { assistants: PreviewStatus.Complete, routines: PreviewStatus.Complete };
   const blockers: string[] = [];
   if (!providerReady || !assistantReady) {
-    source.assistants = 'unavailable';
+    source.assistants = PreviewStatus.Unavailable;
     blockers.push('Could not load assistant dependencies');
   }
   if (!routine) {
-    source.routines = 'unavailable';
+    source.routines = PreviewStatus.Unavailable;
     blockers.push('Could not load routine dependencies');
-  } else if (routine.status === 'unsupported') {
-    source.routines = 'not_available';
+  } else if (routine.status === RoutinePresenceStatus.Unsupported) {
+    source.routines = PreviewStatus.NotAvailable;
     blockers.push('Routine model bindings are not available yet');
   }
   return { source, blockers };
@@ -45,7 +49,7 @@ export async function loadSources(store: EventStore, binding: Binding, memberId:
     providerCreation(store, binding.silo, providerId),
   ]);
   // Check current rights after loading so a late reply cannot reveal dependencies.
-  await readActiveMember(store, binding, memberId, 'admin');
+  await readActiveMember(store, binding, memberId, RequiredMemberPermission.Admin);
   const creation = prepared[3];
   if (!creation || !('value' in creation))
     throw new Error('Provider unavailable');

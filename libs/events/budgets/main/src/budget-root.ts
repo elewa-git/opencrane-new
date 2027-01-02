@@ -19,6 +19,9 @@ const optionalDigest = rootDigest.optional();
 /** Identify the only model task that can spend a nightly maintenance allowance. */
 export const maintenanceBudgetTask = 'frequent_automation';
 
+/** Limit a single run of nightly Memory maintenance to one euro. */
+export const nightlyAllowanceCents = 100;
+
 const maintenance = z.strictObject({
   scopeId: id,
   nightId: id,

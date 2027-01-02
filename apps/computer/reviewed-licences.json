@@ -2712,13 +2712,13 @@
         }
       ]
     },
-    "npm:ws@8.23.1": {
+    "npm:ws@8.23.4": {
       "detected": [
         "MIT"
       ],
       "files": {
         "/app/node_modules/ws/LICENSE": "sha256:2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
-        "/app/node_modules/ws/package.json": "sha256:7e86832df7a87ed86b4359211597b5fc517eba99ea5a4105f87e6fac4b2ac335"
+        "/app/node_modules/ws/package.json": "sha256:70fb17fd7402375eae4abad2807c0fde68f00f63b94b73597d5cb41b23cca9cf"
       },
       "primary": {
         "spdx": [
@@ -2729,7 +2729,7 @@
           "/app/node_modules/ws/LICENSE",
           "/app/node_modules/ws/package.json"
         ],
-        "reason": "The installed ws 8.23.1 metadata declares MIT and its LICENSE contains the complete MIT grant. No bundled notices or native optional dependencies are installed."
+        "reason": "The installed ws 8.23.4 metadata declares MIT and its LICENSE contains the complete MIT grant. No bundled notices or native optional dependencies are installed."
       },
       "bundled": []
     },
@@ -2749,35 +2749,35 @@
       },
       "bundled": []
     },
-    "npm:@opencrane/models@0.1.0": {
+    "npm:@opencrane/models-routing@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
       ],
       "files": {
-        "/app/libs/models/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+        "/app/libs/models-routing/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
       },
       "primary": {
         "spdx": [
           "AGPL-3.0-or-later"
         ],
-        "source": "/app/libs/models/LICENSE",
-        "reason": "The dependency-free routing entrypoint is OpenCrane code under the repository AGPL-3.0-or-later grant."
+        "source": "/app/libs/models-routing/LICENSE",
+        "reason": "OpenCrane supplies code to select a model and prepare its gateway request under the repository AGPL-3.0-or-later licence."
       },
       "bundled": []
     },
-    "npm:@opencrane/events@0.1.0": {
+    "npm:@opencrane/computers-private-callers@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
       ],
       "files": {
-        "/app/libs/events/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+        "/app/libs/computers-private-callers/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
       },
       "primary": {
         "spdx": [
           "AGPL-3.0-or-later"
         ],
-        "source": "/app/libs/events/LICENSE",
-        "reason": "OpenCrane supplies the conversation, digest, Memory and tool report checks under the repository AGPL-3.0-or-later licence. These files contain no bundled third-party code."
+        "source": "/app/libs/computers-private-callers/LICENSE",
+        "reason": "OpenCrane supplies the private proxy caller checks under the repository AGPL-3.0-or-later licence."
       },
       "bundled": []
     },
@@ -2845,6 +2845,22 @@
       },
       "bundled": []
     },
+    "npm:@opencrane/events-conversations-session@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-conversations-session/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-conversations-session/LICENSE",
+        "reason": "OpenCrane supplies the session settings for each conversation under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
     "npm:@opencrane/events-conversations-turns@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
@@ -2890,6 +2906,22 @@
         ],
         "source": "/app/libs/events-files/LICENSE",
         "reason": "OpenCrane supplies file delivery outcomes and attachment types under the repository AGPL-3.0-or-later licence."
+      },
+      "bundled": []
+    },
+    "npm:@opencrane/events-memory-recall@0.1.0": {
+      "detected": [
+        "AGPL-3.0-or-later"
+      ],
+      "files": {
+        "/app/libs/events-memory-recall/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+      },
+      "primary": {
+        "spdx": [
+          "AGPL-3.0-or-later"
+        ],
+        "source": "/app/libs/events-memory-recall/LICENSE",
+        "reason": "OpenCrane supplies the Memory tool identifiers and recall receipt checks under the repository AGPL-3.0-or-later licence."
       },
       "bundled": []
     },

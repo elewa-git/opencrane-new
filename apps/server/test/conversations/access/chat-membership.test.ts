@@ -4,9 +4,24 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { chatMembership } from '@opencrane/conversations-participation/membership';
+import { ChatRefused, isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { ParticipationRefused } from '@opencrane/conversations-participation/refusals';
 import { ownConversation } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files/refusals';
+
+function recognisesChatRefusals()
+{
+  const refused = new ChatRefused('No access');
+  const ended = new ParticipationRefused('No access');
+  const unavailable = new Error('No access');
+  const chatRefused = isChatRefused(refused);
+  const participationRefused = isChatRefused(ended);
+  const serviceRefused = isChatRefused(unavailable);
+  expect(chatRefused).toBe(true);
+  expect(participationRefused).toBe(true);
+  expect(serviceRefused).toBe(false);
+}
+it('distinguishes refusals from service errors with the same message', recognisesChatRefusals);
 
 function membershipStore(rows: StoredEvent[], failure?: Error) {
   async function* readStream(subject: string) {

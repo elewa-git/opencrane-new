@@ -28,6 +28,14 @@ const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
 /** Bind the member’s selected account and its revision to the requesting turn. */
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 
+/** Distinguish a computer pass from a turn pass when checking signed claims. */
+export const TokenType = {
+  /** Identify the computer that is making the call. */
+  Computer: 'computer',
+  /** Identify the turn for which that call is permitted. */
+  Turn: 'turn',
+} as const;
+
 /** Direct a Computer pass to Agent Gateway for the current Computer generation. */
 export const computerTokenAudience = 'agentgateway';
 /** Identify a signed turn when checking whether a requested action may proceed. */
@@ -136,6 +144,40 @@ interface TokenOptions {
   turnTtlSeconds?: number;
   now?: () => number;
   scannerIdentity?: ScannerIdentity;
+}
+
+/** Bind a turn pass to the request, assistant and model choice checked for this conversation. */
+interface TurnTokenInput {
+  /** Identify the organisation that owns the conversation. */
+  silo: string;
+  /** Restrict the pass to this conversation. */
+  conversationId: string;
+  /** Identify the work authorised by this pass. */
+  turnId: string;
+  /** Identify the member whose access must be checked. */
+  requesterId: string;
+  /** Name the thread that receives the result. */
+  threadId: string;
+  /** Select the task for which the model was chosen. */
+  task: string;
+  /** Name the model requested for the task. */
+  model: string;
+  /** Identify the assistant doing the work. */
+  assistantId: string;
+  /** Tie the request to a specific Computer pass when supplied. */
+  computerTokenId?: string;
+  /** Record each step of a delegated request, starting with the requester. */
+  delegation?: string[];
+  /** Limit a shared turn to context that all participants may use. */
+  sharingClass?: z.infer<typeof turnClaimsSchema>['sharingClass'];
+  /** Identify the chosen model connection when the organisation manages it. */
+  providerId?: string | undefined;
+  /** Pin the version of the saved model choice. */
+  bindingSequence?: number | undefined;
+  /** Request the linked ChatGPT plan when the model choice allows it. */
+  useChatGptPlan?: true | undefined;
+  /** Name the personal accounts and revisions selected for this turn. */
+  personalSelections?: PersonalTurnSelection[] | undefined;
 }
 
 /** Public-key verification shared by the issuer and gateway decision process. */
@@ -259,7 +301,8 @@ function memoryPassLifetimeMs(payload: JWTPayload): number
 }
 
 /** Signed short-lived credentials. Callers keep only the returned id in events. */
-export async function tokenIssuer(options: TokenOptions) {
+export async function tokenIssuer(options: TokenOptions)
+{
   const scanner = scannerSigner(options.scannerIdentity, issue);
   const pem = await readFile(options.privateKeyPath, 'utf8');
   const key = await importPKCS8(pem, algorithm);
@@ -315,20 +358,14 @@ export async function tokenIssuer(options: TokenOptions) {
     chatGptLink: commandSigner('chatgpt-link', issue),
     providerVerification: commandSigner('provider-verification', issue),
     /** Issue the Computer pass for one silo, assistant and running generation. */
-    computer(input: { silo: string; computerId: string; assistantId: string; generation: number; tokenId?: string }) {
-      return issue({ typ: 'computer', silo: input.silo, computer: input.computerId,
+    computer(input: { silo: string; computerId: string; assistantId: string; generation: number; tokenId?: string })
+    {
+      return issue({ typ: TokenType.Computer, silo: input.silo, computer: input.computerId,
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);
     },
     /** Sign the route hint with the turn. Models still checks the saved payer before dispatch. */
-    async turn(input: {
-      silo: string; conversationId: string; turnId: string; requesterId: string;
-      threadId: string; task: string; model: string; assistantId: string;
-      computerTokenId?: string; delegation?: string[];
-      sharingClass?: 'shared_only' | undefined;
-      providerId?: string | undefined; bindingSequence?: number | undefined;
-      useChatGptPlan?: true | undefined;
-      personalSelections?: PersonalTurnSelection[] | undefined;
-    }) {
+    async turn(input: TurnTokenInput)
+    {
       const claims = { providerId: input.providerId, bindingSequence: input.bindingSequence,
         useChatGptPlan: input.useChatGptPlan,
         sharingClass: input.sharingClass, personalSelections: input.personalSelections };
@@ -336,7 +373,7 @@ export async function tokenIssuer(options: TokenOptions) {
       const configuration = sessionConfiguration({ conversation: {},
         sharingClass: checkedClaims.sharingClass, memoryEnabled: false });
       const payload = {
-        ...checkedClaims, sharingClass: configuration.sharingClass, typ: 'turn', silo: input.silo,
+        ...checkedClaims, sharingClass: configuration.sharingClass, typ: TokenType.Turn, silo: input.silo,
         conversation: input.conversationId, thread: input.threadId,
         task: input.task, model: input.model, computerTokenId: input.computerTokenId,
         turn: input.turnId, requester: input.requesterId, assistant: input.assistantId,

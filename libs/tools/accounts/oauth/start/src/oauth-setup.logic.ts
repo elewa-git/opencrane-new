@@ -4,9 +4,10 @@
  * Sign-in uses these answers before it creates any private values. Connection hints use them to
  * decide whether to offer sign-in at all.
  */
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import {
-  scopesSchema as scopes, type ConnectionOwner,
+  scopesSchema as scopes, ConnectionOwner,
 } from '@opencrane/events-connections/identifiers';
 import type { Target } from '@opencrane/tools-accounts/options';
 import { oauthRedirectUri } from '@opencrane/tools-accounts-oauth-provider/redirect';
@@ -29,10 +30,11 @@ function exactHttps(value: string) {
 
 /** Ask only for protocol permissions and those needed by enabled, reviewed tools. */
 function requiredScopes(configuration: z.infer<typeof oauthConfigurationSchema>,
-  policy: ReturnType<typeof toolPolicyFromRows>) {
+  policy: ReturnType<typeof toolPolicyFromRows>)
+{
   const required = new Set(configuration.protocolScopes);
   for (const tool of policy.tools) {
-    if (tool.mode === 'block') {
+    if (tool.mode === ToolMode.Block) {
       continue;
     }
     const declared = configuration.toolScopes[tool.name];
@@ -86,10 +88,11 @@ export function matchesOAuthSetup(settings: Configuration, target: Target, redir
 
 /** Check the current registration and review without preparing credentials or contacting the provider. */
 export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfigurationSchema>,
-  state: { policy: ReturnType<typeof toolPolicyFromRows>; registration: StoredEvent | undefined }) {
+  state: { policy: ReturnType<typeof toolPolicyFromRows>; registration: StoredEvent | undefined })
+{
   const { policy, registration } = state;
   const endpointDigest = connectionEndpointDigest(registration);
-  return policy.accountMode === 'personal' && policy.published && Boolean(policy.identityTool)
+  return policy.accountMode === ToolAccountMode.Personal && policy.published && Boolean(policy.identityTool)
     && Date.now() < toolPolicyExpiryMs(policy.expiresAt)
-    && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
+    && reviewedOAuthScopes(configuration, policy, endpointDigest, ConnectionOwner.Personal) !== undefined;
 }

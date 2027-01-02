@@ -11,9 +11,17 @@ export interface EventSource extends Pick<EventStore, 'head'> {
   ): AsyncIterable<StoredEvent>;
 }
 
+/** Identify what a projection needs to read again after an interruption. */
+export const ProjectionRead = {
+  /** Read the last position that the source has saved. */
+  Head: 'head',
+  /** Read the next event at the expected position. */
+  Event: 'event',
+} as const;
+
 /** Let a caller decide whether to retry a failed read. It must call `read` at least once. */
 export type RecoverProjectionRead = (
-  operation: 'head' | 'event', read: () => Promise<void>,
+  operation: typeof ProjectionRead[keyof typeof ProjectionRead], read: () => Promise<void>,
 ) => Promise<void>;
 
 /** Keep an open subscription with the means to stop it. */

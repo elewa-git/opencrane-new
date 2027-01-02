@@ -1,6 +1,7 @@
 /** @file Read the computer and turn details from credentials that have already been verified. */
 import { z } from 'zod';
 
+import { TokenType } from '@opencrane/auth-tokens';
 import { legacyTurnSchema, parseTurnToken } from '@opencrane/models-decisions-turn-claims/token';
 import type { CheckedDecisionCredentials } from '@opencrane/models-decisions-turn-claims/types';
 
@@ -15,7 +16,7 @@ const computerFields = {
   assistant: id,
   exp: z.int(),
   iat: z.int(),
-  typ: z.literal('computer'),
+  typ: z.literal(TokenType.Computer),
   computer: id,
   generation: generationSchema,
 };

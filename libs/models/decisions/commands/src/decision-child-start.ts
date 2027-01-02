@@ -5,7 +5,7 @@
  * the computer's signed pass, so it cannot start work for another assistant.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerTokenAudience, tokenVerifier } from '@opencrane/auth-tokens';
+import { computerTokenAudience, tokenVerifier, TokenType } from '@opencrane/auth-tokens';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readBody } from '@opencrane/models-decision-request';
@@ -15,7 +15,7 @@ const requestSchema = z.strictObject({
   conversationId: recordIdSchema, turnId: recordIdSchema, threadId: recordIdSchema,
 });
 const computerSchema = z.object({
-  typ: z.literal('computer'),
+  typ: z.literal(TokenType.Computer),
   silo: recordIdSchema,
   assistant: recordIdSchema,
   computer: recordIdSchema,

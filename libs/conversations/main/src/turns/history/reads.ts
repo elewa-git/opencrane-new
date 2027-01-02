@@ -21,7 +21,8 @@ const colleagueQuery = z.object({
 });
 
 /** Find colleagues for chat and exclude anyone who is no longer an active member. */
-export async function colleagues(options: ChatOptions, memberId: string, query: unknown) {
+export async function colleagues(options: ChatOptions, memberId: string, query: unknown)
+{
   const input = colleagueQuery.parse(query);
   const result = await options.db.query<{ member_id: string; display_name: string | null }>(
     `SELECT member_id, display_name FROM members
@@ -31,12 +32,14 @@ export async function colleagues(options: ChatOptions, memberId: string, query: 
     [options.silo, memberId, input.after, input.q, input.limit + 1]);
   const page = result.rows.slice(0, input.limit);
   /** Skip a refused colleague but report an unavailable access check. */
-  async function candidate(row: (typeof page)[number]) {
+  async function candidate(row: (typeof page)[number])
+  {
     try {
       await activeChatMember(options, row.member_id);
       return { memberId: row.member_id, displayName: row.display_name };
     } catch (error) {
-      if (isChatRefused(error)) return undefined;
+      if (error instanceof Error && isChatRefused(error))
+        return undefined;
       throw error;
     }
   }

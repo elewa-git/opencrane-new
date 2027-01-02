@@ -4,7 +4,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { TurnOriginRefused } from '@opencrane/authz-turns/origin';
 import type { Binding } from '@opencrane/authz/client';
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { DecisionOutcome, DecisionRoute, budgetExhausted } from '@opencrane/events-decisions';
 import { DecisionRefusal } from '@opencrane/protocol-gateway/refusal';
 
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
@@ -27,8 +27,6 @@ import { memoryDecision } from './memory-decision.procedure-step.ts';
 import { toolDecision } from './tool-decision.procedure-step.ts';
 import { modelDecision } from './model-decision.procedure-step.ts';
 import type { PendingRequest } from './models/pending-request.model.ts';
-
-const budgetExhausted = 'budget_exhausted';
 
 /** Run the same credential, turn and spending checks with or without an HTTP listener. */
 export function decisionHandler(

@@ -4,6 +4,7 @@
  *
  * Without a payer and limits, no replacement can be offered.
  */
+import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -17,11 +18,14 @@ function emptyBudgetConfiguration(): BudgetConfiguration {
 }
 
 /** Update only the budget settings that affect replacement choices. */
-function addBudgetConfiguration(summary: BudgetConfiguration, row: StoredEvent) {
+function addBudgetConfiguration(summary: BudgetConfiguration, row: StoredEvent)
+{
   // Keep spending activity out of the review; only changed settings can alter eligibility.
-  if (row.event.type !== 'budget.ceiling_set') return;
+  if (row.event.type !== BudgetEventType.CeilingSet)
+    return;
   const ceiling = budgetCeilingSetDataSchema.parse(row.event.data);
-  if (ceiling.scope !== 'global') return;
+  if (ceiling.scope !== BudgetScope.Organisation)
+    return;
   summary.monthlyCents = ceiling.ceilingCents;
   if (ceiling.dailyCeilingCents !== undefined) summary.dailyCents = ceiling.dailyCeilingCents;
   if (ceiling.defaultPayingGroupId !== undefined) {

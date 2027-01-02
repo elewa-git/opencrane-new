@@ -4,6 +4,8 @@
  *
  * Administrators see this before they change or retire the provider.
  */
+import { ProviderBindingTarget } from '@opencrane/events-models-providers/choices';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -37,12 +39,13 @@ async function prepareDependencies(store: EventStore, db: Query, silo: string) {
 
 /** Check current access before returning dependencies or a failed read. */
 export async function providerDependencies(store: EventStore, binding: Binding,
-  memberId: string, providerId: string, db: Query) {
+  memberId: string, providerId: string, db: Query)
+{
   const creation = providerCreation(store, binding.silo, providerId);
   const [provider] = await Promise.allSettled([creation]);
   const loading = prepareDependencies(store, db, binding.silo);
   const [prepared] = await Promise.allSettled([loading]);
-  await readActiveMember(store, binding, memberId, 'admin');
+  await readActiveMember(store, binding, memberId, RequiredMemberPermission.Admin);
   if (provider.status === 'rejected') {
     throw new Error('Provider dependencies unavailable');
   }
@@ -63,10 +66,10 @@ export async function providerDependencies(store: EventStore, binding: Binding,
     if (choice.providerId !== providerId) {
       continue;
     }
-    let assistantCount = choice.kind === 'assistant' ? 1 : 0;
-    if (choice.kind === 'silo_default') {
+    let assistantCount = choice.kind === ProviderBindingTarget.Assistant ? 1 : 0;
+    if (choice.kind === ProviderBindingTarget.SiloDefault) {
       for (const assistantId of assistantIds) {
-        const own = { kind: 'assistant' as const, dependantId: assistantId, task: choice.task };
+        const own = { kind: ProviderBindingTarget.Assistant, dependantId: assistantId, task: choice.task };
         if (!current.bindings.has(choiceKey(own))) {
           assistantCount++;
         }

@@ -32,7 +32,8 @@ async function creation(options: ChatOptions, conversationId: string, deadline: 
 }
 
 /** Check both conversations and the exact saved message before reading its title. */
-async function readOrigin(options: ChatOptions, memberId: string, conversationId: string) {
+async function readOrigin(options: ChatOptions, memberId: string, conversationId: string)
+{
   // Load saved references before the short access checks. Return no conversation prose here.
   const deadline = performance.now() + 10_000;
   const child = await creation(options, conversationId, deadline);
@@ -44,7 +45,7 @@ async function readOrigin(options: ChatOptions, memberId: string, conversationId
   try {
     parent = await conversationParticipation(options, memberId, origin.parentConversationId);
   } catch (error) {
-    if (isChatRefused(error) || error instanceof ChatAccessApplying) {
+    if (error instanceof Error && (isChatRefused(error) || error instanceof ChatAccessApplying)) {
       return { status: 'restricted' as const };
     }
     throw error;
@@ -65,12 +66,14 @@ async function readOrigin(options: ChatOptions, memberId: string, conversationId
 }
 
 /** Return only a visible parent link and keep hidden details out of errors. */
-export async function childOrigin(options: ChatOptions, memberId: string, conversationId: string) {
+export async function childOrigin(options: ChatOptions, memberId: string, conversationId: string)
+{
   try {
     const result = await readOrigin(options, memberId, conversationId);
     return chatOriginSchema.parse(result);
   } catch (error) {
-    if (isChatRefused(error) || error instanceof ChatAccessApplying) throw error;
+    if (error instanceof Error && (isChatRefused(error) || error instanceof ChatAccessApplying))
+      throw error;
     // Keep store, database and content errors from naming a hidden parent in logs.
     // eslint-disable-next-line preserve-caught-error -- Do not retain hidden parent details.
     throw new Error('Origin unavailable');

@@ -4,7 +4,7 @@
  * Older conversations recorded them among the messages. An indexed table gives their positions,
  * and each one is checked against the original event before it counts.
  */
-import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { ChatStream, conversationEventId } from '@opencrane/events-conversations/identity';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';
@@ -21,15 +21,16 @@ const legacyKind: SummaryKind<Changes> = {
 };
 
 /** Reuse a reader for each store so verified changes can be read incrementally. */
-function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query) {
+function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query)
+{
   let reader = legacyReaders.get(store);
   if (reader) {
     return reader;
   }
   /** Check each old participation record against the event at its saved position. */
-  async function* readStream(subject: string, fromSequence = 1, deadline = Infinity) {
-    const value: unknown = JSON.parse(subject);
-    const [silo, conversationId] = readerIdentity.parse(value);
+  async function* readStream(subject: string, fromSequence = 1, deadline = Infinity)
+  {
+    const [silo, conversationId] = readerIdentity.parse(JSON.parse(subject));
     const result = await db.query<{ position: string; event_id: string }>(
       `SELECT position, event_id FROM conversation_legacy_participation
         WHERE silo = $1 AND conversation_id = $2 AND position >= $3 ORDER BY position`,
@@ -37,7 +38,7 @@ function legacyReader(store: Pick<EventStore, 'readEvent' | 'clock'>, db: Query)
     for (const reference of result.rows) {
       const row = await store.readEvent(Number(reference.position), deadline);
       if (row.event.id !== reference.event_id || row.event.silo !== silo ||
-          row.event.subject !== `conversation-${conversationId}` ||
+          row.event.subject !== `${ChatStream.Conversation}-${conversationId}` ||
           conversationEventId(row.event) !== conversationId) {
         throw new Error('Conversation access history changed');
       }

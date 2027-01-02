@@ -659,10 +659,11 @@ and `nice -n 10 npm run check:events`. The targeted batch includes all
 `apps/computer/test` files; server bridge, turn, tool-report and MCP-discovery files;
 and model Codex-MCP, decision-fence, decision-activity, decision-cost and gateway files.
 
-Product runtime promoted from S0.1b, S0.3 and S0.5. The complete notice gate
-accepts 384/384 packages. ONNX Runtime is retained: its wheel contains no
-Intel MKL component. The two unlicensed lxml Schematron extraction stylesheets
-are removed. Both decisions require reviewed, exact installed-file evidence.
+The licence check accepts all 416 packages in the reviewed image. Debian main
+supplies 345 of them. The other 71 include seven with bundled third-party notices.
+The image retains ONNX Runtime because its wheel contains no Intel MKL component.
+It removes two unlicensed lxml Schematron extraction stylesheets. Both decisions
+require a review of the exact files installed.
 
 The current image build, source contents and licence checks are in
 [evidence.json](evidence.json). The
@@ -799,8 +800,10 @@ application; it receives no Debian-main exception.
 Install workspaces side by side under `/app/libs`, each with a copy of the repository
 licence. The Computer reads only the required source files from each package.
 
-- `@opencrane/events` and `@opencrane/events-fields` supply identifiers, session rules,
-  private Recall receipts and other checks used by the bridge.
+- `@opencrane/events-fields` checks identifiers. `@opencrane/events-conversations-session`
+  supplies session rules and `@opencrane/events-memory-recall` defines private Recall receipts.
+- `@opencrane/computers-private-callers` identifies private callers.
+  `@opencrane/models-routing` selects the model and prepares gateway requests.
 - `@opencrane/events-digest` supplies the shared digest functions.
   `@opencrane/events-files` names attachment types and file delivery outcomes.
   `@opencrane/events-memory-text` checks the size and characters of a personal note.
@@ -864,7 +867,7 @@ The collector includes NOTICE, NOTICE.md, ThirdPartyNotices*, COPYING*,
 LICEN[CS]E* and metadata-named files, including Python RECORD-owned files outside
 `dist-info`. Every collected notice must belong to a scanned package and have
 an exact reviewed hash and primary/bundled classification. The independent
-image completeness check covers 91 installed notice and metadata-named files.
+image completeness check covers 120 installed notice files and files named in metadata.
 Regressions reject an ordinary MIT package with a redistribution-forbidden
 notice, unlisted NOTICE files and missing metadata-named files.
 

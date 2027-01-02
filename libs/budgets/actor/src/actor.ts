@@ -172,8 +172,9 @@ export class BudgetActor {
     return this.serial(save, this.accessDeadline(fresh, originalDeadline));
   }
   /** Queue a run’s spending limit alongside other budget changes so they see the same order. */
-  setRootAllowance(raw: unknown, fresh?: () => Promise<void>,
-    deadline?: number) {
+  setRootAllowance(raw: Parameters<typeof setRootAllowance>[3], fresh?: () => Promise<void>,
+    deadline?: number)
+  {
     /** Save the allowance through the same writer as every other spending change. */
     const append: AppendBudgetChange = async (type, payload) => {
       await fresh?.();

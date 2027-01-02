@@ -2,6 +2,7 @@
 import {
   routineDefinitionSchema, routineRecordIdentitySchema, RoutineEventType,
 } from '@opencrane/events-routines-records';
+import { RoutineStatus } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { objectId, type TupleClient, type Tuple } from './client.ts';
 
@@ -12,12 +13,14 @@ import type { History } from './models/routine-events.model.ts';
 /**
  * Find who owned the Routine when it was retired. Refuse a retirement without its saved history.
  */
-async function retiredOwner(store: History | undefined, event: EventEnvelope, routineId: string) {
+async function retiredOwner(store: History | undefined, event: EventEnvelope, routineId: string)
+{
   if (!store) {
     throw new Error('Routine retirement requires saved history');
   }
   const saved = await readRoutine(store, event.silo, routineId, event.id);
-  if (!saved.modernCreation || !saved.state?.definition || saved.state.status !== 'retired') {
+  if (!saved.modernCreation || !saved.state?.definition ||
+      saved.state.status !== RoutineStatus.Retired) {
     throw new Error('Routine retirement requires a saved modern creation and retirement');
   }
   return saved.state.definition.definition.ownerId;

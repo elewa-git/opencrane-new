@@ -4,6 +4,10 @@
  * The live update connection repeats this check. It rereads access only when one of the streams
  * that grants it has moved.
  */
+import { MembershipStream } from '@opencrane/events-people-membership';
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 import {
   privateSessionCreation,
   requirePrivateReader,
@@ -19,19 +23,23 @@ import { activeChatMember } from './active-chat-member.procedure-step.ts';
 
 /** Capture the small set of streams that can change this subscriber’s access. */
 async function readChatAccessContext(options: ParticipationOptions, memberId: string,
-  conversationId: string, deadline: number) {
+  conversationId: string, deadline: number)
+{
   const legacy = await legacyParticipation(options.store, options.db, options.silo,
     conversationId, deadline);
   const access = await participation(options.store, options.silo, conversationId,
     memberId, legacy, deadline);
   const created = access.created;
-  const subjects = [`member-${memberId}`, `participation-${conversationId}`];
+  const subjects = [
+    `${MembershipStream.Member}-${memberId}`,
+    `${ChatStream.Participation}-${conversationId}`,
+  ];
   subjects.push(...inheritedChildSubjects(access));
   let privateSession: Awaited<ReturnType<typeof privateSessionCreation>> | undefined;
-  if (created.mode === 'agent_session' && !('contextKind' in created)) {
+  if (created.mode === ConversationMode.Assistant && !('contextKind' in created)) {
     privateSession = await privateSessionCreation(options, conversationId);
-    if (privateSession.assistant.kind === 'team') {
-      subjects.push(`team-${privateSession.assistant.ownerId}`);
+    if (privateSession.assistant.kind === AssistantKind.Team) {
+      subjects.push(`${MembershipStream.Team}-${privateSession.assistant.ownerId}`);
     }
   }
   return { created, subjects, privateSession, access };

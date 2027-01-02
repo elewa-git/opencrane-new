@@ -23,7 +23,8 @@ import { chatTask } from './turn-binding.ts';
 const maximumNameLength = 200;
 const maximumModelCount = 11;
 const maximumRetirementChoices = 200;
-const administratorPause = 'Paused by an administrator';
+/** Keep the saved pause reason identical in commands, validation and replay. */
+export const administratorPause = 'Paused by an administrator';
 const invalidChoice = 'Invalid retirement choice';
 
 const integer = z.int();

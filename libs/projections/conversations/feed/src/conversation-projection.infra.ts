@@ -4,6 +4,9 @@
  * Workers run this projection. It checks an event, updates the chat and its people, saves the
  * feed entry and then tells waiting readers that the chat has changed.
  */
+import { participantEventPrefix } from '@opencrane/events-conversations/names';
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from '@opencrane/projections/models/projection';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -49,7 +52,8 @@ export const conversations: Projection = {
 };
 
 /** Save a preference, or update the chat and its feed. Skip events that chats do not show. */
-async function applyConversationEvent(db: Query, event: EventEnvelope, position: number) {
+async function applyConversationEvent(db: Query, event: EventEnvelope, position: number)
+{
   if (await applyConversationPreference(db, event, position)) {
     return;
   }
@@ -60,8 +64,8 @@ async function applyConversationEvent(db: Query, event: EventEnvelope, position:
   const { conversationId, data } = entry;
   await validateMode(db, event, conversationId);
   await foldConversation(db, event, conversationId, position);
-  if (event.subject === `conversation-${conversationId}` &&
-      event.type.startsWith('participant.')) {
+  if (event.subject === `${ChatStream.Conversation}-${conversationId}` &&
+      event.type.startsWith(participantEventPrefix)) {
     await db.query('INSERT INTO conversation_legacy_participation VALUES ($1,$2,$3,$4)',
       [event.silo, conversationId, position, event.id]);
   }
@@ -74,15 +78,16 @@ async function applyConversationEvent(db: Query, event: EventEnvelope, position:
  * Save adjacent pieces of a streamed reply with one insert, while keeping each piece’s own
  * position.
  */
-async function applyReplies(db: Query, events: StoredEvent[]): Promise<void> {
+async function applyReplies(db: Query, events: StoredEvent[]): Promise<void>
+{
   const latest = new Map<string, { stored: StoredEvent; conversationId: string }>();
   const silos = new Set<string>();
-  const values: unknown[] = [];
+  const values: Array<string | number> = [];
   const placeholders: string[] = [];
   for (const stored of events) {
     const event = stored.event;
     await indexDecisionConversationEvent(db, event, stored.sequence);
-    if (event.type !== 'agent.message_delta') {
+    if (event.type !== ComputerReportType.MessageDelta) {
       throw new Error('Expected a reply delta');
     }
     const entry = conversationFeedEntry(event);

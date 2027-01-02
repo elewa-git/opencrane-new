@@ -1,4 +1,8 @@
 /** @file Require an active member of the silo before any chat access is considered. */
+import { MembershipStream } from '@opencrane/events-people-membership';
+import { PermissionStatus } from '@opencrane/authz/models/permission-status';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
+import { activeSiloMembershipRequiredMessage } from '@opencrane/people-access/paying-group';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { conversationAccessFence } from '@opencrane/authz-checks/authority';
 import type { ParticipationOptions } from '@opencrane/people-groups/options';
@@ -14,7 +18,7 @@ export async function requireSavedChatMember(options: ParticipationOptions, memb
 {
   const active = await chatMembership(options.store, options.silo, memberId, deadline);
   if (!active) {
-    throw new ChatRefused('Active silo membership required');
+    throw new ChatRefused(activeSiloMembershipRequiredMessage);
   }
 }
 
@@ -27,7 +31,7 @@ export function currentChatMemberReader(options: ParticipationOptions, memberId:
   /** Refresh cached membership when the saved member record changes. */
   async function requireMember(deadline: number)
   {
-    const position = await options.store.head(`member-${memberId}`, deadline);
+    const position = await options.store.head(`${MembershipStream.Member}-${memberId}`, deadline);
     if (position !== checkedPosition || !membershipRead) {
       membershipRead = requireSavedChatMember(options, memberId, deadline);
       checkedPosition = position;
@@ -41,11 +45,14 @@ export function currentChatMemberReader(options: ParticipationOptions, memberId:
  * Read removals from the member stream at once, and confirm joins through OpenFGA.
  */
 export async function activeChatMember(options: ParticipationOptions, memberId: string,
-  fresh?: Fence, deadline = fresh?.deadline) {
-  fresh?.include(`member-${memberId}`);
+  fresh?: Fence, deadline = fresh?.deadline)
+{
+  fresh?.include(`${MembershipStream.Member}-${memberId}`);
   await requireSavedChatMember(options, memberId, deadline);
   const auth = memberAuthorisation(options.binding);
-  const permission = await auth.check(memberId, 'member');
-  if (permission.status === 'unavailable') throw permission.error;
-  if (!permission.allowed) throw new ChatRefused('Membership unavailable');
+  const permission = await auth.check(memberId, RequiredMemberPermission.Member);
+  if (permission.status === PermissionStatus.Unavailable)
+    throw permission.error;
+  if (!permission.allowed)
+    throw new ChatRefused('Membership unavailable');
 }

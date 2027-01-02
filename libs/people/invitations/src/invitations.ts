@@ -119,7 +119,8 @@ function invitationEvent(silo: string, actor: string, input: Input, time: Date) 
 
 /** Recheck the administrator after loading invitations and before appending. */
 export async function invitationCommand(store: EventStore, binding: Binding,
-  actor: string, input: Input, db: Query, now: () => Date) {
+  actor: string, input: Input, db: Query, now: () => Date)
+{
   // Check current access before returning a receipt or loading longer target history.
   await readActiveMember(store, binding, actor, 'admin');
   const subject = `member-${input.memberId}`;
@@ -145,7 +146,7 @@ export async function invitationCommand(store: EventStore, binding: Binding,
     await activeMember(store, binding, actor, authority);
     await fresh();
   } catch (error) {
-    if (!isAuthorityChanged(error)) {
+    if (!(error instanceof Error) || !isAuthorityChanged(error)) {
       throw error;
     }
     // Check current access before exposing a saved result after a watched stream moved.

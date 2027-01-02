@@ -18,6 +18,7 @@ import type { ChatCommand } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
 import { writeChatAccess } from '@opencrane/conversations-participation/access';
+import { ConversationRelation } from '@opencrane/conversations-participation/models/access-request';
 import { activeChatMember } from '@opencrane/conversations-participation/active-member';
 import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 import { childOrigin } from '@opencrane/conversations-children-publication/origin';
@@ -78,7 +79,6 @@ const planUnavailable = 'Personal plan confirmation unavailable';
 const chatUnavailable = 'Chat request unavailable';
 const planRefused = chatMessageRefusalSchema.shape.reason.enum.personal_plan_refused;
 const listIncomplete = 'list_incomplete';
-const postRelation = 'post';
 const creationLimitBytes = 32 * 1024;
 const changeLimitBytes = 4096;
 
@@ -161,7 +161,8 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       const { conversationId } = parameters.parse(request.params);
       return await chatHistoryReply(request, reply, config, chat, idSchema.parse(conversationId));
     } catch (error) {
-      if (error instanceof MemberRefusal || error instanceof z.ZodError || isChatRefused(error)) {
+      if (error instanceof MemberRefusal || error instanceof z.ZodError ||
+          (error instanceof Error && isChatRefused(error))) {
         return chatRefusal(request, reply, error);
       }
       const unavailable = new Error(historyUnavailable, { cause: error });
@@ -338,27 +339,15 @@ async function write(
     if (operation === ChatWriteAction.Append && 'participantIds' in input) {
       snapshot = await reviewedGroup(options, memberId, input);
     }
-    const request = { memberId, conversationId, relation: postRelation } as const;
+    const request = { memberId, conversationId, relation: ConversationRelation.Post } as const;
     const fresh = await writeChatAccess(options, request);
     await groupCreationAuthority(options, input, operation, fresh, snapshot);
     if ('assistantId' in input) {
       const payerFresh = await assistantCreation(options, memberId, input, fresh);
       await payerFresh?.();
     }
-    let colleagueId = fresh.colleagueId;
-    if ('colleagueId' in input)
-      colleagueId = input.colleagueId;
-    // Allow retries to report a saved result; require both people for new messages.
-    if (operation === ChatWriteAction.Append && colleagueId) {
-      try {
-        await activeChatMember(options, colleagueId, fresh);
-      } catch (error) {
-        if (isChatRefused(error) && !('colleagueId' in input)) {
-          throw new ChatConflict(participantUnavailable);
-        }
-        throw error;
-      }
-    }
+    if (operation === ChatWriteAction.Append)
+      await checkColleague(options, input, fresh);
     if (!('mode' in input) && fresh.mode === ConversationMode.Assistant && conversationId) {
       const teamFresh = await writePrivateSession(
         options, memberId, conversationId, 'stopTurnId' in input);
@@ -369,6 +358,24 @@ async function write(
   }
   const context = { ...member, chatGptPlanRef };
   return chatCommand(options.store, context, input, checkFresh);
+}
+
+/** Check both people on a new write. A retry can still report a saved result. */
+async function checkColleague(options: ChatOptions, input: ChatCommand, fresh: Fresh)
+{
+  let colleagueId = fresh.colleagueId;
+  if ('colleagueId' in input)
+    colleagueId = input.colleagueId;
+  if (!colleagueId)
+    return;
+  try {
+    await activeChatMember(options, colleagueId, fresh);
+  } catch (error) {
+    if (error instanceof Error && isChatRefused(error) && !('colleagueId' in input)) {
+      throw new ChatConflict(participantUnavailable);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -403,7 +410,7 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean)
   try {
     await fresh();
   } catch (error) {
-    if (reviewedSnapshot && isAuthorityChanged(error)) {
+    if (reviewedSnapshot && error instanceof Error && isAuthorityChanged(error)) {
       throw new ChatConflict(groupChangedMessage);
     }
     throw error;

@@ -15,6 +15,9 @@ export type Binding = {
   port: number;
 };
 
+/** Report a rejected relay receipt without exposing the destination or the saved evidence. */
+export const receiptRefusalMessage = 'egress_receipt_refused';
+
 /** Name how far the save of a relay receipt has got. */
 export const ReceiptStatus = {
   /** The event log has not confirmed the receipt yet. */

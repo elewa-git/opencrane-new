@@ -38,7 +38,8 @@ export const viewCheckMs = 1200;
 
 /** Refuse late replies so they cannot extend an expired viewing session. */
 export async function viewAccess(options: ViewAccessOptions, memberId: string,
-  conversationId: string) {
+  conversationId: string)
+{
   const deadline = Math.min(options.deadline ?? Infinity, performance.now() + viewCheckMs);
   try {
     const computer = await checkViewAccess(options, memberId, conversationId, deadline);
@@ -49,7 +50,7 @@ export async function viewAccess(options: ViewAccessOptions, memberId: string,
     return computer;
   } catch (error) {
     const cause = { cause: error };
-    if (isChatRefused(error) || error instanceof ChatAccessApplying ||
+    if ((error instanceof Error && isChatRefused(error)) || error instanceof ChatAccessApplying ||
         error instanceof AuthorityApplying || error instanceof WrongSiloError) {
       throw new ViewAccessRefused('Chat access refused', cause);
     }

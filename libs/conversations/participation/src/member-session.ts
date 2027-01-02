@@ -6,12 +6,13 @@
  */
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth-sessions';
-import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people-groups/options';
+
 import { chatAccess } from './access.ts';
 import { isChatRefused } from './chat-refusals.logic.ts';
+import { ConversationRelation } from './models/access-request.model.ts';
 import { ParticipationApplying as ChatAccessApplying } from './participation-refusals.logic.ts';
-import type { GroupOptions } from '@opencrane/people-groups/options';
-import type { ParticipationOptions } from '@opencrane/people-groups/options';
 
 /** Look up a signed-in member before checking their access to a conversation. */
 export interface MemberOptions extends ParticipationOptions {
@@ -33,15 +34,19 @@ export interface MemberChecks {
 export async function requireMemberSession<Options extends MemberOptions>(
   session: SessionData | undefined, config: AuthConfig, options: Options | undefined,
   checks: MemberChecks, originAllowed = false,
-) {
+)
+{
   const candidate = await memberCandidate(session, config, options, checks.write, originAllowed);
   try {
-    const relation = checks.write ? 'post' : 'read';
+    const relation = checks.write ? ConversationRelation.Post : ConversationRelation.Read;
     const accessRequest = { memberId: candidate.memberId, conversationId: checks.conversationId,
       relation, allowApplying: checks.allowApplying ?? false } as const;
     const access = await chatAccess(candidate.options, accessRequest);
     return { ...candidate, access };
-  } catch (error) {
+  } catch (cause) {
+    if (cause instanceof Error)
+      throwMemberRefusal(cause);
+    const error = new Error('Conversation access check failed', { cause });
     throwMemberRefusal(error);
   }
 }
@@ -50,34 +55,43 @@ export async function requireMemberSession<Options extends MemberOptions>(
 export async function memberCandidate<Options extends MemberOptions>(
   session: SessionData | undefined, config: AuthConfig, options: Options | undefined,
   write = false, originAllowed = false,
-) {
-  if (!session) throw new MemberRefusal(401, 'refused');
+)
+{
+  if (!session)
+    throw new MemberRefusal(401, MemberAccessStatus.Refused);
   if (!options || !options.silo || !config.expectedOrgId) {
-    throw new MemberRefusal(503, 'unavailable');
+    throw new MemberRefusal(503, MemberAccessStatus.Unavailable);
   }
   // Use the issuer-bound cookie and the same exact identity exceptions as sign-in.
   if (!isOrganisationSession(config, session) || options.silo !== options.binding.silo) {
-    throw new MemberRefusal(403, 'refused');
+    throw new MemberRefusal(403, MemberAccessStatus.Refused);
   }
   if (write && !originAllowed) {
-    throw new MemberRefusal(403, 'refused');
+    throw new MemberRefusal(403, MemberAccessStatus.Refused);
   }
   try {
     const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-    if (!memberId) throw new MemberRefusal(403, 'refused');
+    if (!memberId)
+      throw new MemberRefusal(403, MemberAccessStatus.Refused);
     return { session, memberId, options };
-  } catch (error) {
+  } catch (cause) {
+    if (cause instanceof Error)
+      throwMemberRefusal(cause);
+    const error = new Error('Session member lookup failed', { cause });
     throwMemberRefusal(error);
   }
 }
 
 /** Keep a pending access update distinct from a refusal or unavailable permission check. */
-function throwMemberRefusal(error: unknown): never {
-  if (error instanceof MemberRefusal) throw error;
+function throwMemberRefusal(error: Error): never
+{
+  if (error instanceof MemberRefusal)
+    throw error;
   const cause = { cause: error };
   if (error instanceof ChatAccessApplying) {
-    throw new MemberRefusal(425, 'access_applying', cause);
+    throw new MemberRefusal(425, MemberAccessStatus.Applying, cause);
   }
-  if (isChatRefused(error)) throw new MemberRefusal(403, 'refused', cause);
-  throw new MemberRefusal(503, 'unavailable', cause);
+  if (isChatRefused(error))
+    throw new MemberRefusal(403, MemberAccessStatus.Refused, cause);
+  throw new MemberRefusal(503, MemberAccessStatus.Unavailable, cause);
 }

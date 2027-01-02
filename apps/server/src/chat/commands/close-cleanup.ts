@@ -10,6 +10,8 @@ import { TurnStatus, TurnStopReason } from '@opencrane/events-conversations-turn
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
+
+import { closeCleanupPrincipal } from '@opencrane/events-conversations/names';
 import type { WebSocket } from 'ws';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ChatRows } from '@opencrane/conversations-bridge/input/types';
@@ -85,7 +87,7 @@ async function appendTerminal(batch: InputBatch, turnId: string,
       ? ComputerReportType.TurnCompleted : ComputerReportType.TurnFailed;
     const event = serverEvent({
       id, commandId: id, type, subject, silo: options.silo,
-      principal: { kind: PrincipalKind.System, id: 'close-cleanup' },
+      principal: { kind: PrincipalKind.System, id: closeCleanupPrincipal },
       data,
     });
     const result = await options.store.append({ expectedSequence: writer.sequence,

@@ -5,6 +5,12 @@
  * A decision reads its history first and checks access afterwards. These rules tell the second step
  * whether an event saved in between makes the first reading unsafe to use.
  */
+import { computerStream } from '@opencrane/events-computers/lifecycle';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { MemoryContextEventType } from '@opencrane/events-memory-context/values';
 import { memoryContextRecordedDataSchema } from '@opencrane/events-memory-context';
 import { FileEventType } from '@opencrane/events-files/names';
 import { readEventFields } from '@opencrane/events-envelope/fields';
@@ -14,12 +20,12 @@ import { invalidatesApproval } from '@opencrane/tools-approval-withdrawal/invali
 import { outputReportTypes } from '@opencrane/authz-checks/access-changes';
 
 /** List conversation events that never affect a decision in progress. */
-const harmlessConversationTypes = [
+const harmlessConversationTypes: readonly string[] = [
   FileEventType.Uploaded,
   FileEventType.Rejected,
   FileEventType.Delivered,
-  'message.posted',
-  'agent.turn_started',
+  ConversationEventType.MessagePosted,
+  ComputerReportType.TurnStarted,
   ...outputReportTypes,
 ];
 
@@ -52,23 +58,23 @@ function memoryChanged(event: EventEnvelope, turnId: string, refuseMemoryLoads: 
 export function changesDecisionActivity(event: EventEnvelope, turnId: string, needsApproval: boolean,
   refuseMemoryLoads = false)
 {
-  if (event.subject.startsWith('computer-'))
+  if (event.subject.startsWith(`${computerStream}-`))
   {
-    const turnActivity = ['computer.turn_started', 'computer.turn_closed'].includes(event.type);
+    const turnActivity = event.type === ComputerTurnEventType.Started ||
+      event.type === ComputerTurnEventType.Closed;
     return !turnActivity || savedTurnId(event) === turnId;
   }
-  if (event.subject.startsWith('participation-'))
-    return event.type === 'conversation.closed';
+  if (event.subject.startsWith(`${ChatStream.Participation}-`))
+    return event.type === ConversationEventType.Closed;
   if (needsApproval && invalidatesApproval(event, turnId))
     return true;
   if (closesDecisionTurn(event, turnId))
     return true;
-  if (event.type === 'agent.memory_context_recorded')
+  if (event.type === MemoryContextEventType.Recorded)
     return memoryChanged(event, turnId, refuseMemoryLoads);
   if (harmlessConversationTypes.includes(event.type))
     return false;
-  const olderTurnEnded = [
-    'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
-  ].includes(event.type);
-  return !olderTurnEnded;
+  return event.type !== ComputerReportType.TurnCompleted &&
+    event.type !== ComputerReportType.TurnFailed &&
+    event.type !== ConversationEventType.TurnStopRequested;
 }

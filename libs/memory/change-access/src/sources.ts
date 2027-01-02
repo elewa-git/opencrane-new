@@ -28,7 +28,7 @@ export async function checkSources(options: MemoryOptions, requester: string, sc
       try {
         await messageAccess(options, requester, source);
       } catch (error) {
-        if (isChatRefused(error)) {
+        if (error instanceof Error && isChatRefused(error)) {
           throw new MemoryRefused();
         }
         throw error;
