@@ -153,6 +153,23 @@ function providerWriter()
 
 test('requires the provider event choices when checking a provider append', providerWriter);
 
+/** Match root allowances only when the writer imports the budget event names at runtime. */
+function budgetWriter()
+{
+  const source = "import { BudgetEventType as Budget } from '@opencrane/events-fields/budget';";
+  const other = "import { BudgetEventType as Budget } from '@opencrane/events-fields';";
+  const allowance = 'append(Budget.RootAllowanceSet, data);';
+  const stop = 'append(Budget.RootStopped, data);';
+  const saved = recordedType(source + allowance);
+  const stopped = recordedType(source + stop);
+  const unresolved = recordedType(other + stop);
+  expect(saved).toBe('budget.root_allowance_set');
+  expect(stopped).toBe('budget.root_stopped');
+  expect(unresolved).toBe('unresolved Budget.RootStopped');
+}
+
+test('checks the source of budget event names in append calls', budgetWriter);
+
 /** Refuse similar exports that do not own the nightly event names. */
 function nightlyWriter()
 {
