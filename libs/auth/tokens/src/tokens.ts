@@ -146,6 +146,40 @@ interface TokenOptions {
   scannerIdentity?: ScannerIdentity;
 }
 
+/** Bind a turn pass to the request, assistant and model choice checked for this conversation. */
+interface TurnTokenInput {
+  /** Identify the organisation that owns the conversation. */
+  silo: string;
+  /** Restrict the pass to this conversation. */
+  conversationId: string;
+  /** Identify the work authorised by this pass. */
+  turnId: string;
+  /** Identify the member whose access must be checked. */
+  requesterId: string;
+  /** Name the thread that receives the result. */
+  threadId: string;
+  /** Select the task for which the model was chosen. */
+  task: string;
+  /** Name the model requested for the task. */
+  model: string;
+  /** Identify the assistant doing the work. */
+  assistantId: string;
+  /** Tie the request to a specific Computer pass when supplied. */
+  computerTokenId?: string;
+  /** Record each step of a delegated request, starting with the requester. */
+  delegation?: string[];
+  /** Limit a shared turn to context that all participants may use. */
+  sharingClass?: z.infer<typeof turnClaimsSchema>['sharingClass'];
+  /** Identify the chosen model connection when the organisation manages it. */
+  providerId?: string | undefined;
+  /** Pin the version of the saved model choice. */
+  bindingSequence?: number | undefined;
+  /** Request the linked ChatGPT plan when the model choice allows it. */
+  useChatGptPlan?: true | undefined;
+  /** Name the personal accounts and revisions selected for this turn. */
+  personalSelections?: PersonalTurnSelection[] | undefined;
+}
+
 /** Public-key verification shared by the issuer and gateway decision process. */
 export function tokenVerifier(jwks: JSONWebKeySet, issuer: string,
   now = /** Read the time in whole seconds, as token claims do. */
@@ -330,15 +364,7 @@ export async function tokenIssuer(options: TokenOptions)
         assistant: input.assistantId, generation: input.generation }, computerTokenAudience, options.computerTtlSeconds ?? 600, input.tokenId);
     },
     /** Sign the route hint with the turn. Models still checks the saved payer before dispatch. */
-    async turn(input: {
-      silo: string; conversationId: string; turnId: string; requesterId: string;
-      threadId: string; task: string; model: string; assistantId: string;
-      computerTokenId?: string; delegation?: string[];
-      sharingClass?: 'shared_only' | undefined;
-      providerId?: string | undefined; bindingSequence?: number | undefined;
-      useChatGptPlan?: true | undefined;
-      personalSelections?: PersonalTurnSelection[] | undefined;
-    })
+    async turn(input: TurnTokenInput)
     {
       const claims = { providerId: input.providerId, bindingSequence: input.bindingSequence,
         useChatGptPlan: input.useChatGptPlan,
