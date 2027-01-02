@@ -68,7 +68,8 @@ flowchart LR
 - Save personal Memory replies for delivery after a restart.
 - Isolate shared and routine turns and clear their private replies when work ends.
 - Check live process identities and protect private processes from dumps.
-- Check the image's licences before publication.
+- Check the image's [licences](licences.json) against the [reviewed notices](reviewed-licences.json)
+  before publication.
 
 Not built yet:
 
