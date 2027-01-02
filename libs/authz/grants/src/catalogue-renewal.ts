@@ -4,6 +4,7 @@
  * Tool servers are inspected again while calls are in progress. Access checks use this file to
  * accept a successful inspection without accepting any change to the policy itself.
  */
+import { AuthorityFailure } from '@opencrane/authz/models/permission-status';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -66,15 +67,17 @@ export type CatalogueAuthorityPosition = {
 
 /** Refuse renewal if access changed or the original deadline passed. */
 export async function confirmCatalogueRenewal(store: Pick<EventStore, 'readStream' | 'clock'>,
-  position: CatalogueAuthorityPosition) {
+  position: CatalogueAuthorityPosition)
+{
   /** Check the full range so a later renewal cannot hide an earlier failure. */
-  function confirm(summary: PolicySummary, sequence: number) {
+  function confirm(summary: PolicySummary, sequence: number)
+  {
     const policy = summary.policy;
     // Fold every saved change so a failed check followed by renewal cannot restore old access.
     // Reuse the tool-policy projection's digest and expiry checks.
     if (sequence < position.through || policy.policyRevision > position.before ||
         !isToolPolicyAvailable(policy) || store.clock.now() >= position.deadline) {
-      throw new Error('Authority changed');
+      throw new Error(AuthorityFailure.Changed);
     }
   }
   await readStreamSummary(store, position.silo, position.subject, catalogueAuthoritySummary,

@@ -5,7 +5,8 @@
  */
 import { z } from 'zod';
 
-import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { ChatStream, conversationEventId } from '@opencrane/events-conversations/identity';
+import { authorityDeadline } from '@opencrane/authz-checks/authority-deadline';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -67,7 +68,8 @@ export const changesKind: SummaryKind<Changes> = {
 
 /** Read only the participation stream for changes since the last check. */
 export function participationChanges(store: Pick<EventStore, 'readStream' | 'clock'>,
-  silo: string, conversationId: string, deadline = performance.now() + 2000) {
-  return readStreamSummary(store, silo, `participation-${conversationId}`,
+  silo: string, conversationId: string, deadline = authorityDeadline(performance.now()))
+{
+  return readStreamSummary(store, silo, `${ChatStream.Participation}-${conversationId}`,
     changesKind, deadline, copyChanges);
 }

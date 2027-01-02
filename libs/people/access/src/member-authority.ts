@@ -1,4 +1,5 @@
 /** @file Check a member’s saved role and current permissions before reading or writing. */
+import { AuthorityFailure } from '@opencrane/authz/models/permission-status';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz-checks/authority';
@@ -43,7 +44,7 @@ export async function activeMember(
     fresh.include(subject);
     if (await store.head(subject, fresh.deadline) !== position)
     {
-      throw new Error('Authority changed');
+      throw new Error(AuthorityFailure.Changed);
     }
   }
   await requireMember(binding, memberId,

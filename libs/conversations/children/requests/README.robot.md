@@ -21,6 +21,8 @@
 - `stageId` assigns a stable identity per stage from the parent message and silo, keeping
   `reviewChildRequest`, `requestChild`, `createRequestedChild`, `addChildFirstInput`,
   `activateRequestedChild` and `retryChildRequest` aligned on retries.
+- `retryChildRequest` takes a `ChildRetryInput`. Only `retryId` and `failureEventId` may come
+  from the requester. Read all earlier choices from the saved request.
 - Every append described by `ChildWrite` stays bound to the reviewed stream position and
   original access deadline, including queued budget writes where the budget writer assigns the
   root ID.

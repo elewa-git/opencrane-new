@@ -1,4 +1,6 @@
 /** @file Repeat every check just before the prepared text is handed over for the turn. */
+import { computerStream } from '@opencrane/events-computers/lifecycle';
+import { ChatStream } from '@opencrane/events-conversations/identity';
 import { decisionAuthorityFence } from '@opencrane/authz-checks/authority';
 import {
   type InitialMemoryReadStart, MemoryAccessWindow,
@@ -146,8 +148,8 @@ async function releaseChanges(options: MemoryOptions, selection: InitialSelectio
 {
   const { accessSubjects, scopeRows, from, deadline } = checkpoint;
   const { binding, scope } = selection;
-  const conversation = `conversation-${binding.conversation}`;
-  const computer = `computer-${binding.assistant}`;
+  const conversation = `${ChatStream.Conversation}-${binding.conversation}`;
+  const computer = `${computerStream}-${binding.assistant}`;
   const memory = `scope-${scope.scopeId}`;
   const subjects = [...accessSubjects, conversation, computer, memory];
   /** Keep conversation closures so ending a chat can prevent a release. */

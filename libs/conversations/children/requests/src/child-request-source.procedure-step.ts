@@ -1,6 +1,8 @@
 /** @file Find the parent message behind a side conversation request and check who posted it. */
 import { z } from 'zod';
 
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import { sha256Hex } from '@opencrane/events-digest';
 import { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -14,7 +16,9 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 
 import { childStartFailure } from './child-failure.ts';
 import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
-import { ChildRequestChanged, refused } from './child-request-refusals.logic.ts';
+import {
+  ChildRequestChanged, ChildRequestMessage, refused,
+} from './child-request-refusals.logic.ts';
 
 const reviewFields = childReviewInputSchema.shape;
 
@@ -52,7 +56,7 @@ export async function load(options: Options, memberId: string, value: ChildReque
   for (const row of rows) {
     if (row.event.type === ConversationEventType.Closed)
       closed = true;
-    if (row.event.subject === `conversation-${input.conversationId}`)
+    if (row.event.subject === `${ChatStream.Conversation}-${input.conversationId}`)
       sequence = row.sequence;
     if (row.event.id === input.sourceMessageId)
       source = row;
@@ -61,7 +65,7 @@ export async function load(options: Options, memberId: string, value: ChildReque
     if (row.event.type === childRequested) {
       const previous = childRequestedDataSchema.parse(row.event.data);
       if (previous.requestId === input.requestId && previous.sourceMessageId !== input.sourceMessageId) {
-        throw new ChildRequestChanged('Child request changed');
+        throw new ChildRequestChanged(ChildRequestMessage.Changed);
       }
     }
   }
@@ -72,12 +76,15 @@ export async function load(options: Options, memberId: string, value: ChildReque
 
 /** Allow only the person who posted the human message to start a side chat. */
 function requireOwnSource(source: StoredEvent | undefined, input: Input, memberId: string)
-  : asserts source is StoredEvent {
-  if (!source || source.event.type !== 'message.posted' ||
-      source.event.subject !== `conversation-${input.conversationId}` ||
-      source.event.principal?.kind !== 'human' || source.event.principal.id !== memberId) refused();
+  : asserts source is StoredEvent
+{
+  if (!source || source.event.type !== ConversationEventType.MessagePosted ||
+      source.event.subject !== `${ChatStream.Conversation}-${input.conversationId}` ||
+      source.event.principal?.kind !== PrincipalKind.Human || source.event.principal.id !== memberId) {
+    refused();
+  }
   const posted = messagePostedDataSchema.safeParse(source.event.data);
-  if (!posted.success || posted.data.authorKind !== 'human' ||
+  if (!posted.success || posted.data.authorKind !== PrincipalKind.Human ||
       posted.data.authorId !== memberId || posted.data.conversationId !== input.conversationId) {
     refused();
   }

@@ -79,11 +79,11 @@ export function registerPublicationRoutes(app: FastifyInstance, config: AuthConf
     {
       if (error instanceof MemberRefusal)
         return sendStatus(reply, error.statusCode, error.status);
-      if (isChatRefused(error))
+      if (error instanceof Error && isChatRefused(error))
         return sendStatus(reply, 403, MemberAccessStatus.Refused);
       if (error instanceof PublicationConflict)
         return sendStatus(reply, 409, error.message);
-      if (isAuthorityChanged(error))
+      if (error instanceof Error && isAuthorityChanged(error))
         return sendStatus(reply, 409, staleChildReview);
       if (error instanceof z.ZodError)
         return sendStatus(reply, 400, MemberAccessStatus.Refused);

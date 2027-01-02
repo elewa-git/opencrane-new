@@ -1,11 +1,13 @@
 /** @file Find the group memberships and grants that still apply from the saved events. */
 import { z } from 'zod';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import {
+  teamMembershipEventPrefix,
   TeamMembershipEvent, teamCreated, teamCreatedDataSchema,
 } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { GrantEventType } from '@opencrane/events-grants/changes';
+import { grantEventPrefix, GrantEventType } from '@opencrane/events-grants/changes';
 
 import type { Grant, GrantFact } from './models/grant-fact.model.ts';
 
@@ -22,7 +24,7 @@ export function groupFacts(rows: StoredEvent[], memberId: string)
     if (row.event.type === teamCreated) {
       const group = teamCreatedDataSchema.parse(row.event.data);
       names.set(group.teamId, group.name);
-    } else if (row.event.type.startsWith('team.member_')) {
+    } else if (row.event.type.startsWith(teamMembershipEventPrefix)) {
       const fields = membershipFields.parse(row.event.data);
       if (fields.memberId !== memberId)
         continue;
@@ -44,13 +46,13 @@ export function latestGrants(rows: StoredEvent[])
 {
   const grants = new Map<string, GrantFact>();
   for (const row of rows) {
-    if (!row.event.type.startsWith('grant.'))
+    if (!row.event.type.startsWith(grantEventPrefix))
       continue;
     let fields: Grant | ReturnType<typeof grantRevokedDataSchema.parse>;
     if (row.event.type === GrantEventType.Given)
       fields = grantGivenDataSchema.parse(row.event.data);
     else fields = grantRevokedDataSchema.parse(row.event.data);
-    let kinds: Grant['granteeKind'][] = ['member', 'team', 'assistant'];
+    let kinds: Grant['granteeKind'][] = Object.values(GranteeKind);
     if (fields.granteeKind)
       kinds = [fields.granteeKind];
     for (const kind of kinds) {

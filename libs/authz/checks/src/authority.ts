@@ -1,5 +1,6 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
 
+import { AuthorityFailure } from '@opencrane/authz/models/permission-status';
 import { teamCreated } from '@opencrane/events-people-membership';
 import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { sha256HexOfJson } from '@opencrane/events-digest';
@@ -340,32 +341,37 @@ async function createAuthorityFence(store: Pick<EventStore, 'readStream' | 'head
 
 /** Allow output reports that cannot change access. */
 async function checkOutputReports(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
-  to: number, deadline: number) {
-  if (!subject.startsWith('conversation-')) throw new Error('Authority changed');
+  to: number, deadline: number)
+{
+  if (!subject.startsWith('conversation-'))
+    throw new Error(AuthorityFailure.Changed);
   // Treat output reports, including lost output, as granting no authority.
   // Keep them from refusing an in-flight call or a reader.
   for await (const row of store.readStream(subject, from, deadline)) {
     if (row.sequence > to) break;
     if (!outputReportTypes.includes(row.event.type)) {
-      throw new Error('Authority changed');
+      throw new Error(AuthorityFailure.Changed);
     }
   }
 }
 
 /** Refuse a chat operation if a relevant access change arrived. */
 async function checkChatAccessChanges(store: Pick<EventStore, 'readStream'>, subject: string, from: number,
-  to: number, deadline: number) {
+  to: number, deadline: number)
+{
   if (subject.startsWith('ownership-')) return;
   for await (const row of store.readStream(subject, from, deadline)) {
     if (row.sequence > to) break;
-    if (changesChatAccess(subject, row.event.type)) throw new Error('Authority changed');
+    if (changesChatAccess(subject, row.event.type))
+      throw new Error(AuthorityFailure.Changed);
   }
 }
 
 /** Keep other callers strict; only decisions can ignore unrelated access events. */
 export async function decisionAuthorityFence(store: EventStore, started: AuthorityStart,
   subjects: string[], requesterId: string, assistantId: string,
-  grantHistory?: DecisionGrants, callerDeadline: number | DecisionAuthoritySnapshot = Infinity) {
+  grantHistory?: DecisionGrants, callerDeadline: number | DecisionAuthoritySnapshot = Infinity)
+{
   const grantees = new Set([`member-${requesterId}`, `assistant-${assistantId}`]);
   const preparedSnapshot = typeof callerDeadline === 'object' ? callerDeadline : undefined;
   const deadline = typeof callerDeadline === 'number' ? callerDeadline : callerDeadline.deadline;
@@ -378,7 +384,8 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
   /** Check renewals and refuse new events that affect this decision. */
   async function checkDecisionChanges(changeStore: Pick<EventStore, 'readStream'>,
     subject: string, from: number,
-    to: number, deadline: number) {
+    to: number, deadline: number)
+  {
     for await (const row of changeStore.readStream(subject, from, deadline)) {
       if (row.sequence > to) break;
       if (subject.startsWith('mcp-') && row.event.type === ToolDiscoveryEventType.Checked) {
@@ -387,7 +394,7 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
         continue;
       }
       if (!unrelatedDecisionEvent(row.event, requesterId, grantees)) {
-        throw new Error('Authority changed');
+        throw new Error(AuthorityFailure.Changed);
       }
     }
   }
@@ -408,13 +415,14 @@ export async function decisionAuthorityFence(store: EventStore, started: Authori
 }
 
 /** Recheck the exact positions used to establish ownership before saving. */
-export async function ownershipWriteAccess(store: EventStore, positions: ReadonlyMap<string, number>) {
+export async function ownershipWriteAccess(store: EventStore, positions: ReadonlyMap<string, number>)
+{
   const authority = await createAuthorityFence(store, store.clock.now(), [...positions.keys()],
     Infinity, checkOutputReports);
   const fresh = authority.fresh;
   for (const [subject, position] of positions) {
     if (await store.head(subject, fresh.deadline) !== position) {
-      throw new Error('Authority changed');
+      throw new Error(AuthorityFailure.Changed);
     }
   }
   return Object.assign(fresh, { subjects: authority.subjects });

@@ -1,5 +1,6 @@
 /** @file Recover the saved grants for a model and the position at which they were read. */
 import { z } from 'zod';
+import { AuthorityFailure } from '@opencrane/authz/models/permission-status';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -85,7 +86,7 @@ function addGrant(summary: GrantSummary, row: StoredEvent)
   const resource = readEventFields(row.event, savedResource);
   // Refuse the wrong stream before interpreting a possibly malformed grantee.
   if (!resource.success || grantStream('model', resource.data.resourceId) !== row.event.subject)
-    throw new Error('Authority changed');
+    throw new Error(AuthorityFailure.Changed);
 
   const grantee = readEventFields(row.event, savedGrantee);
   if (!grantee.success)
@@ -121,7 +122,8 @@ const decisionGrantSummary: SummaryKind<GrantSummary> = {
 
 /** Capture the log position before reading so later changes can be checked again. */
 export async function readDecisionGrants(store: Pick<EventStore, 'head' | 'readStream' | 'clock'>,
-  silo: string, modelId: string, deadline: number) {
+  silo: string, modelId: string, deadline: number)
+{
   const subject = grantStream('model', modelId);
   const capturedPosition = await store.head(undefined, deadline);
   /** Return only grants visible at the captured position and retain known teams. */
@@ -149,7 +151,8 @@ export async function readDecisionGrants(store: Pick<EventStore, 'head' | 'readS
   const summary = await readStreamSummary(store, silo, subject,
     decisionGrantSummary, deadline, takeGrants);
   const currentPosition = await store.head(subject, deadline);
-  if (currentPosition < summary.sequence) throw new Error('Authority changed');
+  if (currentPosition < summary.sequence)
+    throw new Error(AuthorityFailure.Changed);
   // Recheck from the earlier position so changes saved during catch-up cannot be missed.
   return { subject, sequence: capturedPosition, rows: summary.grants,
     teamGrantees: summary.teamGrantees };

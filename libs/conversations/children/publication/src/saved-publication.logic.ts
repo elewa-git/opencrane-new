@@ -1,4 +1,5 @@
 /** @file Recognise an answer that has already been shared so a retry does not share it twice. */
+import { ChatStream } from '@opencrane/events-conversations/identity';
 import { sha256Hex as digest } from '@opencrane/events-digest';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -19,7 +20,7 @@ export function verifySaved(row: StoredEvent, options: ParticipationOptions, bin
   const event = row.event;
   const parsed = childResultPublishedDataSchema.safeParse(event.data);
   if (!parsed.success || event.id !== input.id || event.silo !== options.silo ||
-      event.subject !== `conversation-${binding.parentConversationId}` ||
+      event.subject !== `${ChatStream.Conversation}-${binding.parentConversationId}` ||
       event.type !== childResultPublished ||
       event.principal?.kind !== PrincipalKind.Human || event.principal.id !== binding.publishedBy ||
       parsed.data.publishedBy !== binding.publishedBy ||

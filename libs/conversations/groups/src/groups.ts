@@ -205,7 +205,7 @@ export async function chatGroups(
       const choice = { groupId: facts.groupId, name: facts.name };
       rows.push(choice);
     } catch (error) {
-      if (!isChatRefused(error))
+      if (!(error instanceof Error) || !isChatRefused(error))
         throw error;
     }
   }
@@ -237,7 +237,7 @@ export async function chatGroupSnapshot(
       const member = { memberId, displayName: names.get(memberId) ?? null };
       members.push(member);
     } catch (error) {
-      if (!isChatRefused(error))
+      if (!(error instanceof Error) || !isChatRefused(error))
         throw error;
     }
     if (members.length > maximumInitialParticipants) {

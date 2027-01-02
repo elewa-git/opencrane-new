@@ -7,6 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/conversations-participation/access` | [src/access.ts](src/access.ts) |
+| `@opencrane/conversations-participation/models/access-request` | [src/models/access-request.model.ts](src/models/access-request.model.ts) |
 | `@opencrane/conversations-participation/children` | [src/child-access.ts](src/child-access.ts) |
 | `@opencrane/conversations-participation/member-session` | [src/member-session.ts](src/member-session.ts) |
 | `@opencrane/conversations-participation` | [src/participation.ts](src/participation.ts) |
@@ -20,6 +21,8 @@
 
 ## Contract
 
+- Pass only an `Error` to `isChatRefused`. Treat failures outside the known refusal classes
+  as service failures unless the caller recognises a more specific error.
 - Bounds each access lookup by the same deadline, fixes socket creation facts so later messages
   cannot change owner or assistant, and rechecks subscriptions via `chatSubscriptionAccess`
   when granting streams change.

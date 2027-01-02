@@ -1,4 +1,5 @@
 /** @file Confirm that a person may change ownership or follow a change in progress. */
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { ownershipWriteAccess } from '@opencrane/authz-checks/authority';
@@ -51,8 +52,9 @@ async function readableMembership(store: EventStore, binding: Binding, memberId:
   return membership;
 }
 /** Keep appointment receipts mandatory when checking progress. */
-function isStatusAuthority(row: StoredEvent) {
-  return row.event.type !== 'ownership.stepped_down';
+function isStatusAuthority(row: StoredEvent)
+{
+  return row.event.type !== OwnershipEventType.SteppedDown;
 }
 /** Confirm the permission and the events on which it depends. */
 export async function checkReceipts(binding: Binding, memberId: string, facts: StoredEvent[],

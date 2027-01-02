@@ -2,20 +2,27 @@
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz-checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { childRetryRequestedDataSchema }
+import type { ConversationEventType } from '@opencrane/events-conversations/names';
+import type { childRequested, childRetryRequested, childRetryRequestedDataSchema }
   from '@opencrane/events-conversations-children/request';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
-import type { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
+import type {
+  childActivated, childActivatedDataSchema,
+} from '@opencrane/events-conversations-children/activation';
 import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/budgets-actor';
-import type { childReviewInputSchema } from '@opencrane/protocol-conversations-children';
+import type { childReviewInputSchema, childRetryInputSchema }
+  from '@opencrane/protocol-conversations-children';
 
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people-groups/options';
 
 /** Load only the services needed to verify the parent and the proposed audience. */
 export type ChildRequestOptions = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;
+
+/** Name the failed attempt and the request to try it again. */
+export type ChildRetryInput = z.output<typeof childRetryInputSchema>;
 
 /** Add the parent conversation and the assistant's payer to the submitted review. */
 export type ChildRequestInput = z.input<typeof childReviewInputSchema> & {
@@ -41,11 +48,11 @@ export type ChildBudget = Pick<BudgetActor, 'store' | 'silo'> & {
 
 /** Match each stage to the event that records it and the data that event accepts. */
 type ChildWrites = {
-  'conversation.child_requested': ChildRequest;
-  'conversation.created': z.output<typeof conversationCreatedDataSchema>;
-  'message.posted': MessagePostedData;
-  'conversation.child_activated': z.output<typeof childActivatedDataSchema>;
-  'conversation.child_retry_requested': z.output<typeof childRetryRequestedDataSchema>;
+  [childRequested]: ChildRequest;
+  [ConversationEventType.Created]: z.output<typeof conversationCreatedDataSchema>;
+  [ConversationEventType.MessagePosted]: MessagePostedData;
+  [childActivated]: z.output<typeof childActivatedDataSchema>;
+  [childRetryRequested]: z.output<typeof childRetryRequestedDataSchema>;
 };
 
 /** Match the event name and data even when the caller has more than one choice. */

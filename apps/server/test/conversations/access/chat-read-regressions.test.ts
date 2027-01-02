@@ -160,6 +160,48 @@ async function close()
 }
 afterAll(close);
 
+async function invalidHistoryInput()
+{
+  assert(chat);
+  const lookup = vi.spyOn(chat.feed, 'memberId');
+  try {
+    lookup.mockRejectedValueOnce(new z.ZodError([]));
+    const url = '/api/conversations/input-check/messages';
+    const response = await request(HttpMethod.Read, url, undefined, 'alice');
+    expect(response.statusCode).toBe(400);
+    const body = response.json<{ status: string }>();
+    expect(body).toEqual({ status: 'refused' });
+  } finally {
+    lookup.mockRestore();
+  }
+}
+
+it('refuses a direct Zod validation error when reading history', invalidHistoryInput);
+
+async function invalidChildInput()
+{
+  const readStream = nats.store.readStream.bind(nats.store);
+  function rejectGroupRead(...args: Parameters<typeof readStream>)
+  {
+    if (args[0] === 'conversation-input-check')
+      throw new z.ZodError([]);
+    return readStream(...args);
+  }
+  const reads = vi.spyOn(nats.store, 'readStream');
+  try {
+    reads.mockImplementation(rejectGroupRead);
+    const url = '/api/conversations/input-check/children/child-check';
+    const response = await request(HttpMethod.Read, url, undefined, 'alice');
+    expect(response.statusCode).toBe(400);
+    const body = response.json<{ status: string }>();
+    expect(body).toEqual({ status: 'refused' });
+  } finally {
+    reads.mockRestore();
+  }
+}
+
+it('refuses a direct Zod validation error when checking a child request', invalidChildInput);
+
 let stalePublicationPosition = 0;
 
 async function prepareStalePublicationHistory()

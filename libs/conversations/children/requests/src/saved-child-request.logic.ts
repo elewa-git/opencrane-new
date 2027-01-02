@@ -5,6 +5,7 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 
+import { ChatStream } from '@opencrane/events-conversations/identity';
 import { serverEvent } from '@opencrane/event-store-commands/server-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
@@ -16,7 +17,9 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { PrincipalKind } from '@opencrane/events-envelope';
 
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';
-import { ChildRequestChanged, refused } from './child-request-refusals.logic.ts';
+import {
+  ChildRequestChanged, ChildRequestMessage, refused,
+} from './child-request-refusals.logic.ts';
 import { stageId } from './child-request-source.procedure-step.ts';
 import type { Loaded } from './models/loaded-request.model.ts';
 
@@ -44,7 +47,7 @@ export function savedIntent(options: Options, memberId: string, loaded: Loaded)
       data.childConversationId !== stageId(options, input, 'child') ||
       data.firstInputId !== stageId(options, input, 'child-input') ||
       !isDeepStrictEqual(people, audience))
-    throw new ChildRequestChanged('Child request changed');
+    throw new ChildRequestChanged(ChildRequestMessage.Changed);
   return { row: loaded.intent, data };
 }
 
@@ -57,7 +60,7 @@ export function verifySaved(row: StoredEvent, expected: StoredEvent['event'])
       saved.type !== expected.type || saved.source !== expected.source || saved.report ||
       !isDeepStrictEqual(saved.principal, expected.principal) ||
       !isDeepStrictEqual(saved.data, expected.data))
-    throw new ChildRequestChanged('Child request changed');
+    throw new ChildRequestChanged(ChildRequestMessage.Changed);
 }
 
 /** Link the side chat to the exact parent message and request. */
@@ -79,7 +82,8 @@ export function verifyCreation(options: Options, memberId: string, loaded: Loade
 {
   const id = stageId(options, loaded.input, 'child-created');
   const expected = serverEvent({ ...previous.event, id, commandId: id, silo: options.silo,
-    subject: `conversation-${intent.data.childConversationId}`, type: ConversationEventType.Created,
+    subject: `${ChatStream.Conversation}-${intent.data.childConversationId}`,
+    type: ConversationEventType.Created,
     data: childCreation(intent),
     principal: { kind: PrincipalKind.Human, id: memberId } });
   verifySaved(previous, expected);

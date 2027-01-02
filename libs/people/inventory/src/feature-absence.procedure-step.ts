@@ -1,4 +1,5 @@
 /** @file Tell confirmed absence of routines or connections apart from an incomplete check. */
+import { categoryNames } from '@opencrane/projections-people-members/inventory-categories';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   RoutinePresenceStatus, type providerRoutinePresence,
@@ -29,11 +30,11 @@ export function routineAbsence(status: RoutineCheck, unavailable: Set<string>,
   absenceChecked: boolean)
 {
   if (status === RoutinePresenceStatus.Unsupported) {
-    unavailable.add('routine');
+    unavailable.add(categoryNames.Routine);
     return { status: HistoryStatus.Unsupported, message: 'Not available yet' };
   }
   if (status === HistoryStatus.Unavailable || !absenceChecked) {
-    unavailable.add('routine');
+    unavailable.add(categoryNames.Routine);
     return { status: HistoryStatus.Unavailable, message: 'History could not be checked completely' };
   }
   return { status: HistoryStatus.Absent,

@@ -1,5 +1,5 @@
 /** @file Find earlier participant requests so a repeated one returns its first result. */
-import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { ChatStream, conversationEventId } from '@opencrane/events-conversations/identity';
 import type { SummaryKind } from '@opencrane/event-store-reads-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
@@ -11,9 +11,10 @@ function emptyCommands(): Commands {
 }
 
 /** Keep the saved position so a retry can check the original change. */
-function addCommand(commands: Commands, row: StoredEvent) {
+function addCommand(commands: Commands, row: StoredEvent)
+{
   const conversationId = conversationEventId(row.event);
-  if (row.event.subject !== `participation-${conversationId}`) {
+  if (row.event.subject !== `${ChatStream.Participation}-${conversationId}`) {
     throw new Error('Participant command subject changed');
   }
   commands.set(row.event.id, row.sequence);

@@ -8,7 +8,8 @@ import { ParticipationRefused } from './participation-refusals.logic.ts';
 export class ChatRefused extends Error {}
 
 /** Recognise membership and payer refusals without hiding service failures. */
-export function isChatRefused(error: unknown) {
+export function isChatRefused(error: Error): boolean
+{
   return error instanceof ChatRefused || error instanceof ParticipationRefused ||
     error instanceof GroupRefused ||
     error instanceof PayingGroupRefused;

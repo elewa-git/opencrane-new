@@ -1,8 +1,13 @@
 /** @file Follow saved Computer changes and keep checking that Kubernetes matches them. */
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { RecoveryOperation } from '@opencrane/handlers-recovery/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
+import {
+  computerStream,
+  isComputerLifecycle, computerReady, computerClaimed, computerLost, computerRetired,
+  computerSuspended,
+} from '@opencrane/events-computers/lifecycle';
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
 import type { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
@@ -24,13 +29,14 @@ const SUSPENDED_CHECK_INTERVAL_MS = 60_000;
 
 /** Process new events in order and retain completed work across read failures. */
 async function updateComputers(store: EventStore, kube: SandboxClient,
-  silo: string, snapshot: ComputerWatchState, signal: AbortSignal) {
+  silo: string, snapshot: ComputerWatchState, signal: AbortSignal)
+{
   const head = await store.head();
   for await (const row of readEvents(store, snapshot.position + 1, head, signal)) {
     const { event, sequence } = row;
     if (event.silo === silo) {
       snapshot.activity.record(event);
-      if (event.subject.startsWith('computer-')) {
+      if (event.subject.startsWith(`${computerStream}-`)) {
         const events = snapshot.histories.get(event.subject) ?? [];
         events.push(row);
         snapshot.histories.set(event.subject, events);
@@ -38,12 +44,13 @@ async function updateComputers(store: EventStore, kube: SandboxClient,
       if (isComputerLifecycle(event.type)) {
         const assistantId = field(event.data, 'assistantId');
         const computerId = field(event.data, 'computerId');
-        if (['computer.lost', 'computer.claimed'].includes(event.type)) {
+        if (event.type === computerLost || event.type === computerClaimed) {
           kube.forgetMode(computerId);
         }
         const previous = snapshot.computers.get(assistantId);
         const current: ComputerState = { ...previous, assistantId, computerId, latest: event };
-        if (event.type === 'computer.ready') current.ready = event;
+        if (event.type === computerReady)
+          current.ready = event;
         snapshot.computers.set(assistantId, current);
       }
     }
@@ -54,22 +61,25 @@ async function updateComputers(store: EventStore, kube: SandboxClient,
 
 /** Limit repeated checks of unchanged computers according to their state. */
 function skipComputerCheck(state: ComputerState, stable: boolean, eventsMoved: boolean,
-  lastCheckAt: number, checkedAt: number): boolean {
+  lastCheckAt: number, checkedAt: number): boolean
+{
   if (!stable) return false;
-  if (['computer.lost', 'computer.retired'].includes(state.latest.type)) return true;
+  if (state.latest.type === computerLost || state.latest.type === computerRetired)
+    return true;
   const elapsedMs = checkedAt - lastCheckAt;
-  if (state.latest.type === 'computer.suspended') {
+  if (state.latest.type === computerSuspended) {
     return elapsedMs < SUSPENDED_CHECK_INTERVAL_MS;
   }
-  return state.latest.type === 'computer.ready' && !eventsMoved &&
+  return state.latest.type === computerReady && !eventsMoved &&
     elapsedMs < IDLE_CHECK_INTERVAL_MS;
 }
 
 /** Share a single refresh while the watcher reads new events and retries brief interruptions. */
 function computerEventUpdates(store: EventStore, kube: SandboxClient,
-  snapshot: ComputerWatchState, options: ComputerWatchOptions, logger: Logger) {
+  snapshot: ComputerWatchState, options: ComputerWatchOptions, logger: Logger)
+{
   const { silo, signal, reportRecovery } = options;
-  const recovery = { operation: 'Computer watcher read' as const, signal, logger,
+  const recovery = { operation: RecoveryOperation.ComputerWatcher, signal, logger,
     isUnavailable: isEventInputUnavailable, report: reportRecovery };
   let refresh: Promise<void> | undefined;
   /** Resume the read after the last event that was applied successfully. */
@@ -94,7 +104,8 @@ function computerEventUpdates(store: EventStore, kube: SandboxClient,
 
 /** Follow saved changes and keep each assistant’s computer in the requested state. */
 export function watchComputers(store: EventStore, kube: SandboxClient,
-  tokens: Tokens, sink: CredentialSink, options: ComputerWatchOptions) {
+  tokens: Tokens, sink: CredentialSink, options: ComputerWatchOptions)
+{
   const { idleMs, signal } = options;
   const logger = createLogger('computer-lifecycle');
   const snapshot: ComputerWatchState = {
@@ -107,7 +118,8 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
   const inFlight = new Map<string, Promise<void>>();
   const refreshComputers = computerEventUpdates(store, kube, snapshot, options, logger);
   /** Track failures separately so one slow computer cannot delay another. */
-  async function checkComputer(state: ComputerState, stable: boolean, checkedAt: number) {
+  async function checkComputer(state: ComputerState, stable: boolean, checkedAt: number)
+  {
     const retry = retries.get(state.computerId);
     /** Check for new messages before treating a ready computer as idle. */
     async function checkIdleness() {
@@ -122,9 +134,9 @@ export function watchComputers(store: EventStore, kube: SandboxClient,
         checkedAt, idleMs));
     }
     try {
-      const storedEvents = snapshot.histories.get(`computer-${state.assistantId}`) ?? [];
+      const storedEvents = snapshot.histories.get(`${computerStream}-${state.assistantId}`) ?? [];
       const events = [...storedEvents];
-      const checkSuspended = stable && state.latest.type === 'computer.suspended';
+      const checkSuspended = stable && state.latest.type === computerSuspended;
       const settled = await reconcileComputer(store, kube, state, events, tokens, sink,
         checkIdleness, checkSuspended);
       retries.delete(state.computerId);

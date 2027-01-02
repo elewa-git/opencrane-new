@@ -1,8 +1,10 @@
 /** @file Read turn history to decide which requests still need an ending after a chat closes. */
 import { z } from 'zod';
-import { ConversationEventType } from '@opencrane/events-conversations/names';
+
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { ConversationEventType, closeCleanupPrincipal } from '@opencrane/events-conversations/names';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { PrincipalKind } from '@opencrane/events-envelope';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { ChatRows } from '@opencrane/conversations-bridge/input/types';
 import type { Assistant, SavedTurns } from './closure-history.types.ts';
 
@@ -11,10 +13,12 @@ export const turnData = z.object({ turnId: z.string() });
 const postedAuthor = z.object({ authorKind: messagePostedDataSchema.shape.authorKind });
 
 /** Count either saved ending so recovery cannot append a second one. */
-function terminalTurns(rows: ChatRows) {
+function terminalTurns(rows: ChatRows)
+{
   const ended = new Set<string>();
   for (const row of rows) {
-    if (row.event.type === 'agent.turn_completed' || row.event.type === 'agent.turn_failed') {
+    if (row.event.type === ComputerReportType.TurnCompleted ||
+        row.event.type === ComputerReportType.TurnFailed) {
       ended.add(turnData.parse(row.event.data).turnId);
     }
   }
@@ -22,21 +26,25 @@ function terminalTurns(rows: ChatRows) {
 }
 
 /** A cancellation from cleanup may still need a computer ending. */
-function cleanupFailures(rows: ChatRows) {
+function cleanupFailures(rows: ChatRows)
+{
   const cancelled = new Set<string>();
   for (const row of rows) {
-    if (row.event.type !== 'agent.turn_failed' ||
-        row.event.principal?.id !== 'close-cleanup') continue;
+    if (row.event.type !== ComputerReportType.TurnFailed ||
+        row.event.principal?.id !== closeCleanupPrincipal) {
+      continue;
+    }
     cancelled.add(turnData.parse(row.event.data).turnId);
   }
   return cancelled;
 }
 
 /** A reported start rules out treating that turn as queued. */
-function reportedStarts(rows: ChatRows) {
+function reportedStarts(rows: ChatRows)
+{
   const started = new Set<string>();
   for (const row of rows) {
-    if (row.event.type === 'agent.turn_started') {
+    if (row.event.type === ComputerReportType.TurnStarted) {
       started.add(turnData.parse(row.event.data).turnId);
     }
   }
@@ -44,15 +52,18 @@ function reportedStarts(rows: ChatRows) {
 }
 
 /** Accept an exit only from the bridge and the computer that started the turn. */
-export function privateExits(rows: ChatRows, turnComputers?: Map<string, string>) {
+export function privateExits(rows: ChatRows, turnComputers?: Map<string, string>)
+{
   const exited = new Set<string>();
   for (const row of rows) {
-    if (row.event.type !== 'agent.private_exited' || row.event.source !== 'computer-bridge') {
+    if (row.event.type !== ComputerReportType.PrivateExited ||
+        row.event.source !== EventSource.ComputerBridge) {
       continue;
     }
     const turnId = turnData.parse(row.event.data).turnId;
     const originalComputer = turnComputers?.get(turnId);
-    if (originalComputer && row.event.report?.computerId === originalComputer) exited.add(turnId);
+    if (originalComputer && row.event.report?.computerId === originalComputer)
+      exited.add(turnId);
   }
   return exited;
 }
@@ -90,16 +101,21 @@ export function conversationSequence(rows: ChatRows, conversationId: string) {
 /** Wait for a private process to exit or its computer to be lost before closing. */
 export function recoverableTerminal(row: ChatRows[number], started: Set<string> | undefined,
   lostTurns: Set<string> | undefined, privateStarted: Set<string> | undefined,
-  exited: Set<string>) {
-  if (row.event.type !== 'agent.turn_completed' && row.event.type !== 'agent.turn_failed') {
+  exited: Set<string>)
+{
+  if (row.event.type !== ComputerReportType.TurnCompleted &&
+      row.event.type !== ComputerReportType.TurnFailed) {
     return false;
   }
   const turnId = turnData.parse(row.event.data).turnId;
-  if (started && !started.has(turnId)) return false;
+  if (started && !started.has(turnId))
+    return false;
   if (privateStarted?.has(turnId) && !exited.has(turnId) && !lostTurns?.has(turnId)) {
     return false;
   }
-  if (row.event.principal?.id === 'close-cleanup'
-    && !lostTurns?.has(turnId) && !exited.has(turnId)) return false;
+  if (row.event.principal?.id === closeCleanupPrincipal &&
+      !lostTurns?.has(turnId) && !exited.has(turnId)) {
+    return false;
+  }
   return true;
 }

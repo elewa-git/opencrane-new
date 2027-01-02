@@ -1,6 +1,9 @@
 /** @file Check that a requester may control a computer and that nothing has changed since. */
 import type { z } from 'zod';
 
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { PermissionStatus } from '@opencrane/authz/models/permission-status';
+import { ConversationRelation } from '@opencrane/conversations-participation/models/access-request';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { readyIdentity } from '@opencrane/computers-control-leases/commands';
 import { ControlFailure } from '@opencrane/computers-control-leases/types';
@@ -22,9 +25,6 @@ import type { ControlRequest } from './models/control-request.model.ts';
 import type { RequestValidation } from './control.types.ts';
 import { controlDesktopAccess, sharedDesktopResource } from './takeover-desktop-access.ts';
 import { ControlConflict, ControlUnavailable } from './takeover-errors.ts';
-
-/** A delayed authorisation check leaves the decision open for a later retry. */
-const permissionUnavailable = 'unavailable';
 
 /** Watch the streams that can invalidate a refusal before recording it. */
 export async function refusalAccess(options: ChatOptions, memberId: string, input: ControlRequest,
@@ -57,7 +57,7 @@ export async function controlAccess(options: ChatOptions, memberId: string, inpu
   const assistantId = ready.assistantId;
   // Load access history before opening the short write check.
   const accessRequest = { memberId, conversationId: input.conversationId,
-    relation: 'post' as const, deadline: authority.deadline };
+    relation: ConversationRelation.Post, deadline: authority.deadline };
   await viewAccess(options, memberId, input.conversationId);
   const teamFresh = await writePrivateSession(options, memberId, input.conversationId, false);
   const fresh = await writeChatAccess(options, accessRequest);
@@ -66,13 +66,13 @@ export async function controlAccess(options: ChatOptions, memberId: string, inpu
   const desktop = await controlDesktopAccess(bounded, memberId, input.conversationId, ready.computerId);
   const auth = memberAuthorisation(options.binding);
   const assistantPermission = await auth.actsFor(memberId, assistantId);
-  if (assistantPermission.status === permissionUnavailable)
+  if (assistantPermission.status === PermissionStatus.Unavailable)
     throw new ControlUnavailable(ControlFailure.Unavailable);
   if (!assistantPermission.allowed)
     throw new ChatRefused('Assistant refused');
   const desktopPermission = await auth.controlDesktop(
     memberId, input.conversationId, ready.computerId, desktop.receipts);
-  if (desktopPermission.status === permissionUnavailable)
+  if (desktopPermission.status === PermissionStatus.Unavailable)
     throw new ControlUnavailable(ControlFailure.Unavailable);
   if (!desktopPermission.allowed) {
     throw new ChatRefused('Desktop refused');
@@ -91,7 +91,7 @@ export async function controlAccess(options: ChatOptions, memberId: string, inpu
 export async function confirmRequest(store: EventStore, silo: string, conversationId: string,
   sequence: number, deadline: number)
 {
-  const subject = `conversation-${conversationId}`;
+  const subject = `${ChatStream.Conversation}-${conversationId}`;
   const latest = await store.head(subject, deadline, true);
   if (latest <= sequence)
     return;

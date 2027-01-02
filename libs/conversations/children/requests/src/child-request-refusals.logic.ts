@@ -6,6 +6,14 @@
  */
 import { ChatConflict } from '@opencrane/conversations-writes';
 
+/** Tell the caller why a side conversation request cannot continue. */
+export const ChildRequestMessage = {
+  /** Either the parent or the side conversation has closed. */
+  Closed: 'Conversation closed',
+  /** The saved source or the approved choices differ from the retry. */
+  Changed: 'Child request changed',
+} as const;
+
 /** Refuse a request the member may not make. The reply does not say which check failed. */
 export class ChildRequestRefused extends ChatConflict {}
 

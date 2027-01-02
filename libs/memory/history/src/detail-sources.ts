@@ -36,7 +36,7 @@ export async function sourceStatuses(options: MemoryOptions, requester: string, 
       results.push(available);
     } catch (error) {
       let status: Hidden = MemoryReadStatus.Unavailable;
-      if (isChatRefused(error) || error instanceof MemoryRefused) {
+      if (error instanceof Error && (isChatRefused(error) || error instanceof MemoryRefused)) {
         status = MemoryReadStatus.Refused;
       }
       const hidden: SourceStatus = { status };

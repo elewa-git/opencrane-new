@@ -1,7 +1,8 @@
 /** @file Decide whether this account may accept this invitation now. */
 import { z } from 'zod';
 import {
-  memberInvitedDataSchema, memberJoinedDataSchema,
+  MembershipStream,
+  memberInvitedDataSchema, memberJoinedDataSchema, MemberRole,
 } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { MemberEvent, MemberRefusal } from '@opencrane/events-people-membership/records';
@@ -91,30 +92,32 @@ function isAscii(value: string): boolean {
 
 /** Require the invited address and a recent verified sign-in. */
 function checkEmailAndSignIn(context: JoinContext, invitedEmail: string,
-  now: Date): JoinResult | undefined {
+  now: Date): JoinResult | undefined
+{
   if (!context.email || context.emailVerified === undefined) {
-    return { status: 'refused', reason: 'sign_in_again' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.SignInAgain };
   }
   const signedInEmail = context.email.trim();
   const invitationEmail = invitedEmail.trim();
   if (!isAscii(signedInEmail) || !isAscii(invitationEmail)) {
-    return { status: 'refused', reason: 'unsupported_email' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.UnsupportedEmail };
   }
   const signedInAddress = signedInEmail.toLowerCase();
   const invitedAddress = invitationEmail.toLowerCase();
   if (context.emailVerified !== true || signedInAddress !== invitedAddress) {
-    return { status: 'refused', reason: 'wrong_identity' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.WrongIdentity };
   }
   const signInAge = now.getTime() / 1000 - context.authTime;
   if (signInAge < 0 || signInAge > 3600) {
-    return { status: 'refused', reason: 'sign_in_again' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.SignInAgain };
   }
   return undefined;
 }
 
 /** Recognise an admission that has ended. */
-function isRemoval(row: StoredEvent): boolean {
-  return row.event.type === 'member.removed';
+function isRemoval(row: StoredEvent): boolean
+{
+  return row.event.type === MemberEvent.Removed;
 }
 
 /** Reject a different identity or a removed account before checking a retry. */
@@ -134,7 +137,8 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
   function namesAnotherMember({ event }: StoredEvent)
   {
     const data = event.data;
-    return event.subject !== `member-${input.memberId}` || typeof data !== 'object' || data === null
+    return event.subject !== `${MembershipStream.Member}-${input.memberId}` ||
+      typeof data !== 'object' || data === null
       || data['memberId'] !== input.memberId;
   }
   if (events.some(namesAnotherMember))
@@ -147,21 +151,25 @@ export function validateHistory(events: StoredEvent[], input: JoinInput, context
 }
 
 /** Find events that began or ended a membership. */
-function isMembershipAdmission(row: StoredEvent) {
-  return ['member.joined', 'silo.owner_bootstrapped', 'member.removed'].includes(row.event.type);
+function isMembershipAdmission(row: StoredEvent)
+{
+  const type = row.event.type;
+  return type === MemberEvent.Joined || type === MemberEvent.OwnerBootstrapped ||
+    type === MemberEvent.Removed;
 }
 
 /** Keep owner appointments and past memberships outside invitation acceptance. */
-function admissionRefusal(events: StoredEvent[], invitation: Invitation): JoinResult | undefined {
+function admissionRefusal(events: StoredEvent[], invitation: Invitation): JoinResult | undefined
+{
   // Accepting an invitation adds a member. Choosing an owner is recorded in the
   // ownership event history.
-  if (invitation.role === 'owner') {
-    return { status: 'refused', reason: 'ownership_stream_required' };
+  if (invitation.role === MemberRole.Owner) {
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.OwnershipStreamRequired };
   }
   // Keep old access with the old member id. A return needs a new admission.
   const membership = events.findLast(isMembershipAdmission);
   if (membership) {
-    return { status: 'refused', reason: 'invitation_not_pending' };
+    return { status: InvitationJoinStatus.Refused, reason: MemberRefusal.InvitationNotPending };
   }
   return undefined;
 }

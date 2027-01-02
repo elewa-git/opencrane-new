@@ -4,7 +4,7 @@ import { readStreamSummary } from '@opencrane/event-store-reads-summary';
 import { MaintenanceReason } from '@opencrane/events-memory-records';
 import { memoryPolicyServerId, MemoryTool } from '@opencrane/events-memory-recall/server';
 import { maintenanceBudgetTask } from '@opencrane/events-budgets/roots';
-import { computerReady } from '@opencrane/events-computers/lifecycle';
+import { computerStream, computerReady } from '@opencrane/events-computers/lifecycle';
 import { ProviderBindingState } from '@opencrane/events-models-providers/choices';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
@@ -33,7 +33,7 @@ export async function computerChoice(options: MemoryOptions, assistantId: string
     return { lifecycle: summary.lifecycle, control: summary.control, sequence };
   }
   const computer = await readStreamSummary(options.store, options.silo,
-    `computer-${assistantId}`, computerSummary, deadline, takeComputer);
+    `${computerStream}-${assistantId}`, computerSummary, deadline, takeComputer);
   const ready = readyComputer.safeParse(computer.lifecycle?.event.data);
   if (computer.lifecycle?.event.type !== computerReady || computer.control ||
       !ready.success || ready.data.assistantId !== assistantId) {

@@ -38,7 +38,8 @@ export async function appendOnboarding<Receipt extends ReceiptFields>(
       throw new SurveyUnknown();
     return await confirm(saved);
   } catch (error) {
-    if (error instanceof SurveyConflict || isAuthorityChanged(error) || isChatRefused(error))
+    if (error instanceof Error &&
+        (error instanceof SurveyConflict || isAuthorityChanged(error) || isChatRefused(error)))
       throw error;
     const cause = logCauseSchema.parse(error);
     throw new SurveyUnknown(undefined, { cause });

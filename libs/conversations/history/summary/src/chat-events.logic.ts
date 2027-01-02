@@ -1,6 +1,8 @@
 /** @file Work out what each conversation event adds to the summary kept in memory. */
 import { z } from 'zod';
 
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type {
   MemoryContextState,
 } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
@@ -8,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { MemoryContextEventType } from '@opencrane/events-memory-context/values';
-import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { ConversationEventType, closeCleanupPrincipal } from '@opencrane/events-conversations/names';
 import { TurnStopReason } from '@opencrane/events-conversations-turns/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
@@ -67,28 +69,31 @@ export function addChat(summary: ChatSummary, row: StoredEvent)
 }
 
 /** Remember the first position of each event ID and the events needed to stop a turn. */
-function addCommandFacts(summary: ChatSummary, row: StoredEvent) {
+function addCommandFacts(summary: ChatSummary, row: StoredEvent)
+{
   const type = row.event.type;
   // Check every saved id so a command cannot reuse a report id after broker deduplication expires.
   if (!summary.eventPositions.has(row.event.id)) {
     summary.eventPositions.set(row.event.id, row.sequence);
     summary.eventPositionBytes += eventPositionSize(row);
   }
-  if (type === 'conversation.created' || type === 'conversation.closed' ||
-      type === 'agent.turn_stop_requested' || type === 'agent.turn_completed' ||
-      type === 'agent.turn_failed') {
+  if (type === ConversationEventType.Created || type === ConversationEventType.Closed ||
+      type === ConversationEventType.TurnStopRequested || type === ComputerReportType.TurnCompleted ||
+      type === ComputerReportType.TurnFailed) {
     summary.stopRows.push(row);
   }
 }
 
 /** Distinguish a turn ended by conversation cleanup from one finished by the computer. */
 function recordClosedTurn(summary: ChatSummary, row: StoredEvent,
-  turnId: string | undefined) {
-  if (turnId === undefined) return;
+  turnId: string | undefined)
+{
+  if (turnId === undefined)
+    return;
   summary.closedTurnIds.add(turnId);
   const event = row.event;
-  if (event.type === 'agent.turn_failed' && event.source === 'opencrane-server' &&
-      event.principal?.id === 'close-cleanup') {
+  if (event.type === ComputerReportType.TurnFailed && event.source === EventSource.Server &&
+      event.principal?.id === closeCleanupPrincipal) {
     summary.cleanupEndedTurnIds.add(turnId);
   }
 }
@@ -109,16 +114,16 @@ function rememberMessage(summary: ChatSummary, row: StoredEvent)
       message.chatGptPlanRef = posted.chatGptPlanRef;
     summary.messages.set(id, message);
   }
-  if (posted.authorKind === 'human')
+  if (posted.authorKind === PrincipalKind.Human)
     summary.latestHuman = { id, authorId: posted.authorId };
 }
 
 /** Keep the content position separate from a later closure on the participation stream. */
 function addConversationFacts(summary: ChatSummary, row: StoredEvent)
 {
-  if (row.event.subject.startsWith('conversation-'))
+  if (row.event.subject.startsWith(`${ChatStream.Conversation}-`))
     summary.contentSequence = row.sequence;
-  if (row.event.type === 'conversation.closed')
+  if (row.event.type === ConversationEventType.Closed)
     summary.conversationClosed = true;
 }
 

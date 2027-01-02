@@ -4,7 +4,9 @@
  * Evidence that does not add up blocks turns that rely on Memory. Ordinary chat commands still
  * work.
  */
-import { MemoryContextAction, MemoryContextReason } from '@opencrane/events-memory-context/values';
+import {
+  MemoryContextAction, MemoryContextReason, MemoryDelivery,
+} from '@opencrane/events-memory-context/values';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events-memory-context';
@@ -27,14 +29,15 @@ export function retainMemoryContext(summary: ChatSummary, row: StoredEvent)
 }
 
 /** Check the recorded evidence before changing the Memory context of a turn. */
-function addMemoryContext(summary: ChatSummary, row: StoredEvent) {
+function addMemoryContext(summary: ChatSummary, row: StoredEvent)
+{
   const event = row.event;
   const data = memoryContextRecordedEventSchema.parse(event).data;
   const turnId = data.turnId;
-  const lateInitialLoad = summary.conversationClosed && data.delivery === 'initial';
-  const withdrawal = data.action === 'invalidated' &&
-    (data.reason === 'content_changed' || data.reason === 'expired' ||
-      data.reason === 'access_changed');
+  const lateInitialLoad = summary.conversationClosed && data.delivery === MemoryDelivery.Initial;
+  const withdrawal = data.action === MemoryContextAction.Invalidated &&
+    (data.reason === MemoryContextReason.ContentChanged || data.reason === MemoryContextReason.Expired ||
+      data.reason === MemoryContextReason.AccessChanged);
   if (lateInitialLoad || (summary.closedTurnIds.has(turnId) && !withdrawal)) {
     throw new Error('Memory evidence arrived after the turn closed');
   }

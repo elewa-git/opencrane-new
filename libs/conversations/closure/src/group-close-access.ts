@@ -28,7 +28,8 @@ async function inactiveCreator(options: ChatOptions, createdBy: string) {
 
 /** Allow an administrator to close a group only while its creator is absent. */
 export async function adminGroupCloseAccess(options: ChatOptions, memberId: string,
-  createdBy: string) {
+  createdBy: string)
+{
   const checked = await inactiveCreator(options, createdBy);
   if (!checked) {
     throw new ChatRefused('Creator is still active');
@@ -48,7 +49,7 @@ export async function adminGroupCloseAccess(options: ChatOptions, memberId: stri
     await activeMember(options.store, options.binding, memberId, authority);
     await fresh();
   } catch (error) {
-    if (isAuthorityChanged(error)) {
+    if (error instanceof Error && isAuthorityChanged(error)) {
       throw new ChatConflict('Membership changed; review again', { cause: error });
     }
     if (error instanceof MemberAccessRefused) {

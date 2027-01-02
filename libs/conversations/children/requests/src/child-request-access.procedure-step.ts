@@ -1,10 +1,14 @@
 /** @file Decide whether the requester, assistant and audience may take part in a side chat. */
 import { z } from 'zod';
 
+import { ChatStream } from '@opencrane/events-conversations/identity';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationRelation } from '@opencrane/conversations-participation/models/access-request';
 import { groupMembership } from '@opencrane/people-access/paying-group';
 import { authorityFence } from '@opencrane/authz-checks/authority';
+import { authorityDeadline } from '@opencrane/authz-checks/authority-deadline';
 import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
-import { sessionAssistantSchema } from '@opencrane/events-agents';
+import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { chatAccess } from '@opencrane/conversations-participation/access';
 import {
@@ -16,13 +20,15 @@ import { participationClosed } from '@opencrane/conversations-participation';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';
-import { ChildRequestClosed, ChildRequestFailed, refused } from './child-request-refusals.logic.ts';
+import {
+  ChildRequestClosed, ChildRequestFailed, ChildRequestMessage, refused,
+} from './child-request-refusals.logic.ts';
 import type { Loaded } from './models/loaded-request.model.ts';
 
 const assistantPayer = sessionAssistantSchema.pick({ kind: true, payingGroupId: true });
 
 const assistantSchema = assistantPayer.extend({
-  kind: z.literal('team'), payingGroupId: z.string(),
+  kind: z.literal(AssistantKind.Team), payingGroupId: z.string(),
 });
 
 /** Wait for a retry after a saved failure. */
@@ -35,14 +41,14 @@ export async function check(options: Options, memberId: string, loaded: Loaded,
   audience: string[], writing = true)
 {
   const { input, source } = loaded;
-  const subjects = [`member-${memberId}`, `participation-${input.conversationId}`];
+  const subjects = [`member-${memberId}`, `${ChatStream.Participation}-${input.conversationId}`];
   for (const participantId of audience) subjects.push(`member-${participantId}`);
   let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
   if (writing)
     fresh = await authorityFence(options.store, performance.now(), subjects);
-  const deadline = fresh?.deadline ?? performance.now() + 2000;
+  const deadline = fresh?.deadline ?? authorityDeadline(performance.now());
   const assistantEvent = await creationEvent(options.store, options.silo,
-    `assistant-${input.assistantId}`, 'assistant.created', deadline);
+    `assistant-${input.assistantId}`, AssistantEventType.Created, deadline);
   const assistant = assistantSchema.safeParse(assistantEvent.data);
   if (!assistant.success)
     refused();
@@ -60,7 +66,7 @@ export async function check(options: Options, memberId: string, loaded: Loaded,
   const initialJoins: ChildRequest['initialJoins'] = [];
   for (const participantId of audience) {
     const request = { memberId: participantId, conversationId: input.conversationId,
-      relation: 'post' as const, deadline };
+      relation: ConversationRelation.Post, deadline };
     const access = await chatAccess(options, request);
     if (access.mode !== ConversationMode.Group || !access.joinEventId ||
         access.joinPosition >= source.sequence)
@@ -76,9 +82,10 @@ export async function check(options: Options, memberId: string, loaded: Loaded,
 }
 
 /** Check for a close in either the conversation or its participation history. */
-async function requireOpenParent(options: Options, loaded: Loaded, deadline: number) {
+async function requireOpenParent(options: Options, loaded: Loaded, deadline: number)
+{
   if (loaded.closed || await participationClosed(options.store, options.silo,
     loaded.input.conversationId, deadline)) {
-    throw new ChildRequestClosed('Conversation closed');
+    throw new ChildRequestClosed(ChildRequestMessage.Closed);
   }
 }

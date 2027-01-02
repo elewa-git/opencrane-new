@@ -133,8 +133,10 @@ async function pollAccess(state: Subscription): Promise<Mode | undefined> {
       closeAfterLongApplyWait(state);
       return;
     }
-    if (isChatRefused(error)) refuse(state);
-    else socket.close(1013);
+    if (error instanceof Error && isChatRefused(error))
+      refuse(state);
+    else
+      socket.close(1013);
     return;
   } finally {
     clearTimeout(watchdog);

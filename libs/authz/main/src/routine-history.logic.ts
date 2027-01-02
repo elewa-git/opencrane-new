@@ -1,4 +1,5 @@
 /** @file Replay saved Routine events so that permission checks agree with the Routine list. */
+import { RoutineEventType } from '@opencrane/events-routines-records';
 import { foldRoutine } from '@opencrane/events-routines-state';
 import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -17,8 +18,9 @@ export function field(event: EventEnvelope, name: string): EventEnvelope['data']
  * then ignored. The caller must keep `completedRuns` for the whole replay.
  */
 export function foldRoutineHistory(state: RoutineState | undefined, event: EventEnvelope,
-  completedRuns: Map<string, NonNullable<RoutineState['activeRun']>>) {
-  if (!state || event.type !== 'routine.run_finished') {
+  completedRuns: Map<string, NonNullable<RoutineState['activeRun']>>)
+{
+  if (!state || event.type !== RoutineEventType.Finished) {
     return foldRoutine(state, event);
   }
   const occurrenceId = field(event, 'occurrenceId');

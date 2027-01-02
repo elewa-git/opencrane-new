@@ -93,7 +93,7 @@ export function contextSubscription(
     }
     catch (error)
     {
-      if (isChatRefused(error))
+      if (error instanceof Error && isChatRefused(error))
       {
         refuseSubscription(socket);
         return;
