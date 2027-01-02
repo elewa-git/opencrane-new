@@ -26,8 +26,9 @@ the latest saved configuration and ignores outdated routes.
   A request for Approver’s public keys checks only whether the listener is
   still reachable during Gateway shutdown. The test never asks for
   permission or a change to spending.
-- [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
-  failed query on the writer’s original connection. Check the exit status and saved events.
+- [Final reports](final-usage.ts) adds a report as Agent Gateway stops. The tests can pause
+  a routine's lease check until the stop signal arrives, then complete or fail the query.
+  They also check what happens if the writer loses its connection after the gateway stops.
 - [Key location](model-key-location.test.ts) checks how the launcher selects the default
   path, an explicit path and managed credentials without reading a key. It checks
   which installations require a dedicated directory for personal grants.
