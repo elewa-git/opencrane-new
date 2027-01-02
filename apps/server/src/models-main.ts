@@ -42,6 +42,8 @@ import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-own
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
 
 const cancelledTimer = 'AbortError';
+/** Distinguish a requested shutdown from a lost database connection during a lease check. */
+const requestedShutdown = new DOMException('Private services stopping', cancelledTimer);
 const shutdownFailure = 'models.shutdown';
 const catalogueCheck = 'models.catalogue_watch';
 const budgetCheck = 'models.budget_tick';
@@ -101,7 +103,7 @@ async function openServices()
   /** Let the current worker close its listeners before releasing the lease. */
   function requestStop()
   {
-    stop.abort();
+    stop.abort(requestedShutdown);
   }
 
   for (const signal of ['SIGINT', 'SIGTERM'])
@@ -360,6 +362,9 @@ async function runAsLeader(
           await routines.poll();
         budgetTickSucceeded = true;
       } catch (error) {
+        // A successful routine lease check can finish after SIGTERM. Drain the final usage file.
+        if (error === requestedShutdown)
+          break;
         if (!(error instanceof Error))
           throw error;
         const outage = trackEventStoreOutage(error, eventStoreUnavailableSince,

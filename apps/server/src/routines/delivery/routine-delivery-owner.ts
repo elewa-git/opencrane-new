@@ -37,9 +37,11 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
       throw new Error('Routine budget owner unavailable');
     }
     await requireLeader(deadline);
-    if (signal.aborted || performance.now() >= deadline) {
+    if (performance.now() >= deadline) {
       throw new Error('Routine budget owner unavailable');
     }
+    // Preserve the stop reason only after the original session has proved it still holds the lease.
+    signal.throwIfAborted();
   }
   /** Report a failed leadership check without exposing the private cause to a sender. */
   async function checkCurrent(deadline: number)
