@@ -518,6 +518,8 @@ try {
   await apply({ apiVersion: 'v1', kind: 'Pod', metadata: { name: 'backend',
     labels: { app: 'opencrane-gateway' } }, spec: { automountServiceAccountToken: false,
     terminationGracePeriodSeconds: 0, containers: [{ name: 'provider', image: fixtureImage,
+      // Wait for the provider to listen before sending the first setup request.
+      readinessProbe: { tcpSocket: { port: 3000 }, periodSeconds: 1 },
       command: ['node', '/fixture/private-provider.mjs'], volumeMounts: [{ name: 'fixture', mountPath: '/fixture' }] }],
     volumes: [{ name: 'fixture', configMap: { name: 'provider' } }] } });
   await k('wait', '--for=condition=Ready', 'pod/backend', '--timeout=120s');
