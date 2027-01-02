@@ -7,6 +7,7 @@
 | Import | Source |
 | --- | --- |
 | `@opencrane/models-decisions-turn-claims/types` | [src/decision-context.types.ts](src/decision-context.types.ts) |
+| `@opencrane/models-decisions-turn-claims/paths` | [src/decision-paths.model.ts](src/decision-paths.model.ts) |
 | `@opencrane/models-decisions-turn-claims/token` | [src/decision-turn-token.ts](src/decision-turn-token.ts) |
 | `@opencrane/models-decisions-turn-claims/allocation` | [src/turn-allocation.ts](src/turn-allocation.ts) |
 

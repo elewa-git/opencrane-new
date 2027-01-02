@@ -21,6 +21,7 @@
     "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-reservations": "0.1.0",
     "@opencrane/budgets-root": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",

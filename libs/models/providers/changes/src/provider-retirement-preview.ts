@@ -22,10 +22,11 @@ import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from '@opencrane/models-providers-registry';
 import { choiceKey } from './provider-bindings.ts';
 import type { Choice } from './models/provider-choice.model.ts';
-import type {
-  Inventory,
-  PreviewSource,
-  RoutinePresence,
+import {
+  PreviewStatus,
+  type Inventory,
+  type PreviewSource,
+  type RoutinePresence,
 } from './models/retirement-source.model.ts';
 import { type assistantOwners, retirementRows } from './retirement-dependants.logic.ts';
 import type { BudgetStatus } from './models/retirement-budget.model.ts';
@@ -268,9 +269,11 @@ function checkPage(after: number, current: Inventory, routinePosition: number | 
 
 /** Include unresolved routines when the review cannot determine their providers. */
 async function unresolvedRoutinePage(db: Query, silo: string, after: number,
-  source: PreviewSource, blockers: string[], routine?: RoutinePresence) {
+  source: PreviewSource, blockers: string[], routine?: RoutinePresence)
+{
   const empty = { rows: [], nextCursor: null };
-  if (source.routines !== 'not_available' || !routine) return empty;
+  if (source.routines !== PreviewStatus.NotAvailable || !routine)
+    return empty;
   try {
     return await readUnresolvedRoutines(db, silo, after, routine);
   } catch {

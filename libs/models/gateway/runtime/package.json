@@ -16,11 +16,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
     "@opencrane/models-gateway-routes": "0.1.0",
     "@opencrane/models-routing": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",

@@ -4,6 +4,9 @@
  *
  * Switch-on waits for them, because they were started without a provider choice.
  */
+import { computerLost, computerRetired, computerClaimed } from '@opencrane/events-computers/lifecycle';
+import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
+import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
@@ -19,25 +22,27 @@ function emptyLegacy(): Legacy {
 }
 
 /** Track active work without reopening a turn that has already ended. */
-function addLegacy(summary: Legacy, row: StoredEvent) {
+function addLegacy(summary: Legacy, row: StoredEvent)
+{
   const event = row.event;
   let turns = summary.get(event.subject);
   if (!turns) {
     turns = new Map<string, boolean>();
     summary.set(event.subject, turns);
   }
-  if (['computer.lost', 'computer.retired', 'computer.claimed'].includes(event.type)) {
+  if (event.type === computerLost || event.type === computerRetired ||
+      event.type === computerClaimed) {
     for (const turnId of turns.keys()) {
       turns.set(turnId, false);
     }
   }
-  if (event.type === 'computer.turn_closed') {
+  if (event.type === ComputerTurnEventType.Closed) {
     turns.set(computerTurnClosedDataSchema.parse(event.data).turnId, false);
   }
-  if (event.type === 'computer.turn_started') {
+  if (event.type === ComputerTurnEventType.Started) {
     const data = computerTurnStartedDataSchema.parse(event.data);
     // Keep a close terminal even if an old start arrives after it.
-    if (data.task === 'chat_turn' && !data.providerId && !turns.has(data.turnId)) {
+    if (data.task === chatTask && !data.providerId && !turns.has(data.turnId)) {
       turns.set(data.turnId, true);
     }
   }

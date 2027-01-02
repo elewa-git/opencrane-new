@@ -47,7 +47,7 @@ const admissionIds = budgetCallDispatchAdmittedDataSchema.pick({
 /** Revoke changed turns and pass the original failure through for every other outage. */
 function turnCheckFailure<Cause>(cause: Cause): Revoked | Cause
 {
-  if (isAuthorityChanged(cause))
+  if (cause instanceof Error && isAuthorityChanged(cause))
     return new Revoked('Egress refused', { cause });
   return cause;
 }
@@ -131,7 +131,8 @@ async function recordRefusedAdmission(actor: BudgetActor, claims: EgressCapabili
 /** Check and record the request before registering its one permitted connection. */
 export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
   actor: BudgetActor, identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
-  registry?: EgressRelayRegistry) {
+  registry?: EgressRelayRegistry)
+{
   let requestId: string = randomUUID();
   let contextDigest = '0'.repeat(64);
   let claims: EgressCapability | undefined;
@@ -213,7 +214,8 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
     }
     await confirmRegistration();
     /** Check for changes that would end an open connection. */
-    async function checkCurrent() {
+    async function checkCurrent()
+    {
       const subjects = [...access.positions.keys()];
       const started = performance.now();
       for (;;) {
@@ -232,7 +234,8 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
           return;
         } catch (error) {
           // Recheck a concurrent change without extending the original deadline.
-          if (!isAuthorityChanged(error)) throw error;
+          if (!(error instanceof Error) || !isAuthorityChanged(error))
+            throw error;
         }
       }
     }

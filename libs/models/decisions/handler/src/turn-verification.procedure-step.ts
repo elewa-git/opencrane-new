@@ -7,6 +7,7 @@
  */
 import type { z } from 'zod';
 
+import { DecisionPath } from '@opencrane/models-decisions-turn-claims/paths';
 import { isScheduledTurn } from '@opencrane/authz-turns/origin';
 import { readDecisionGrants } from '@opencrane/authz-grants/decisions';
 import {
@@ -16,7 +17,7 @@ import {
 } from '@opencrane/authz-turns/binding';
 import { DecisionRoute } from '@opencrane/events-decisions';
 import {
-  type legacyTurnSchema, requireManagedTurnClaims, DecisionPath, DecisionDestination,
+  type legacyTurnSchema, requireManagedTurnClaims, DecisionDestination,
 } from '@opencrane/models-decisions-turn-claims/token';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 import { turnRootBinding } from '@opencrane/budgets-root/allowance';

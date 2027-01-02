@@ -5,6 +5,7 @@
  * Members can disconnect or change their plan at any time. Every tool call made on that plan checks
  * it again before anything is sent.
  */
+import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
@@ -28,13 +29,14 @@ type ToolActivity = Awaited<ReturnType<typeof decisionActivity>>;
 
 /** Check the signed payer against both saved events before preparing any personal tool call. */
 export async function personalToolActivity(identity: DecisionIdentity, activity: ToolActivity,
-  turn: StoredEvent, grants: ChatGptGrants | undefined, deadline: number): Promise<ToolActivity> {
+  turn: StoredEvent, grants: ChatGptGrants | undefined, deadline: number): Promise<ToolActivity>
+{
   const { turnToken: token } = identity;
   const { conversation } = activity;
   const requesterId = token.requester;
   const reference = savedPlanReference({ conversation, turn }, { requesterId });
   if (!token.useChatGptPlan && !reference) return activity;
-  const model = modelForTask('chat_turn');
+  const model = modelForTask(chatTask);
   const created = conversation.find(isConversationCreated);
   if (!token.useChatGptPlan || !reference || !grants || token.providerId ||
       token.model !== model || !privateChatToken(token) || !created ||

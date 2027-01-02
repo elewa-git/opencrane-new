@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 
-import { changesTeamMembership } from '@opencrane/events-people-membership';
+import { MembershipStream, changesTeamMembership } from '@opencrane/events-people-membership';
 import type { EgressCapability } from '@opencrane/auth-tokens';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
@@ -52,7 +52,7 @@ export async function checkTeam(binding: Binding, requester: string, assistant: 
 {
   if (assistant.kind !== AssistantKind.Team)
     return;
-  const subject = `team-${assistant.ownerId}`;
+  const subject = `${MembershipStream.Team}-${assistant.ownerId}`;
   fresh.include(subject);
   const team = await read(subject, fresh.deadline);
   const auth = memberAuthorisation(binding);
@@ -71,7 +71,7 @@ export async function checkMember(actor: BudgetActor, binding: Binding, claims: 
   fresh: Fresh, read: Read)
 {
   const auth = memberAuthorisation(binding);
-  const members = await read(`member-${claims.requester}`, fresh.deadline);
+  const members = await read(`${MembershipStream.Member}-${claims.requester}`, fresh.deadline);
   let member = false;
   for (const row of members) {
     const role = legacyMemberRole(row.event);

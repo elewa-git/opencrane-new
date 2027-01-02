@@ -7,11 +7,10 @@ import { AuthorityRefused } from '@opencrane/authz-checks/permission-refusals';
 import { chatGptPlanRefusalSchema } from '@opencrane/protocol-models-chatgpt/plan';
 
 import { AnswerField, ResponseEvent } from '@opencrane/models-requests/values';
-import type { modelAdmission } from '@opencrane/models-decisions-model-admission/model-admission';
+import { ModelPayer, type modelAdmission } from '@opencrane/models-decisions-model-admission/model-admission';
 import type { LocalCall } from '@opencrane/models-requests/types';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 
-const payer = 'chatgpt';
 const uncertain = chatGptPlanRefusalSchema.shape.reason.enum.uncertain;
 const conflictStatus = 409;
 const refusalStatus = 403;
@@ -68,7 +67,7 @@ function replyStream(text: string, model: string, calls: LocalCall[] = [])
 export async function sendStandInReply(res: ServerResponse,
   admission: Awaited<ReturnType<typeof modelAdmission>>, grants: ChatGptGrants)
 {
-  if (admission.payer !== payer || !admission.reply) {
+  if (admission.payer !== ModelPayer.ChatGpt || !admission.reply) {
     throw new AuthorityRefused('Personal dispatch unavailable');
   }
   const reply = await admission.reply(grants);

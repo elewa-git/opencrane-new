@@ -1,8 +1,13 @@
 /** @file Check a request to choose a model, pause a choice or set a chat default. */
 import { z } from 'zod';
 
+import { providerBindingTargetSchema } from '@opencrane/events-models-providers/choices';
+import { chatTask } from '@opencrane/events-models-providers/turn-binding';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+
+/** Recognise the first chat choice made when the installation sets up a provider. */
+export const automaticDefaultCommandId = 'system:seed-provider-default';
 
 /** Name what an administrator can do with a model choice. */
 export const BindingAction = {
@@ -26,9 +31,9 @@ const positions = {
 };
 
 const identity = {
-  kind: z.enum(['assistant', 'silo_default']),
+  kind: providerBindingTargetSchema,
   dependantId: recordIdSchema,
-  task: z.literal('chat_turn'),
+  task: z.literal(chatTask),
 };
 
 const common = { ...positions, ...identity };

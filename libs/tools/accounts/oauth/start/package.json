@@ -26,6 +26,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/isolation-network-addresses": "0.1.0",
     "@opencrane/people-access": "0.1.0",
     "@opencrane/people-ownership": "0.1.0",

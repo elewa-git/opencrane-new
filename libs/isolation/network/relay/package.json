@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/egress-relay.ts",
     "./types": "./src/egress-relay.types.ts",
+    "./models/egress-receipt": "./src/models/egress-receipt.model.ts",
     "./receipt": "./src/egress-receipt.ts",
     "./recovery": "./src/egress-startup.ts"
   },

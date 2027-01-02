@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { JSONWebKeySet } from 'jose';
 
+import { receiptRefusalMessage } from '@opencrane/isolation-network-relay/models/egress-receipt';
 import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth-tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
@@ -253,7 +254,7 @@ async function runAsLeader(
   /** Report a refused network receipt without disclosing its destination. */
   function egressReceiptRefused()
   {
-    logger.error('egress_receipt_refused');
+    logger.error(receiptRefusalMessage);
   }
   const egress = await gatewayServices.startRelays(
     events.store, silo, directory, egressReceiptRefused, stop.signal,

@@ -6,6 +6,7 @@
 
 | Import | Source |
 | --- | --- |
+| `@opencrane/isolation-network-relay/models/egress-receipt` | [src/models/egress-receipt.model.ts](src/models/egress-receipt.model.ts) |
 | `@opencrane/isolation-network-relay/receipt` | [src/egress-receipt.ts](src/egress-receipt.ts) |
 | `@opencrane/isolation-network-relay` | [src/egress-relay.ts](src/egress-relay.ts) |
 | `@opencrane/isolation-network-relay/types` | [src/egress-relay.types.ts](src/egress-relay.types.ts) |

@@ -6,6 +6,7 @@
   "description": "Check a signed turn token and match it to the saved spending allocation.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./paths": "./src/decision-paths.model.ts",
     "./token": "./src/decision-turn-token.ts",
     "./types": "./src/decision-context.types.ts",
     "./allocation": "./src/turn-allocation.ts"
@@ -15,6 +16,7 @@
   },
   "dependencies": {
     "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
     "@opencrane/authz-turns": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
@@ -25,6 +27,7 @@
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/models-chatgpt-link": "0.1.0",
     "@opencrane/models-chatgpt-plan": "0.1.0",

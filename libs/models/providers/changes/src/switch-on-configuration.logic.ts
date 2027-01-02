@@ -16,8 +16,11 @@ import { applyProvider, retirementBinding } from '@opencrane/projections-models-
 import type { ProviderState } from '@opencrane/projections-models-providers/models/provider-state';
 import { models } from '@opencrane/models-pricing';
 import { ProviderConflict } from '@opencrane/models-providers-registry';
-import { ProviderBindingState, ProviderService } from '@opencrane/events-models-providers/choices';
+import {
+  ProviderBindingState, ProviderService, ProviderBindingTarget, ProviderEventType,
+} from '@opencrane/events-models-providers/choices';
 
+import { automaticDefaultCommandId } from './binding-command.schema.ts';
 import type { Choice, Configuration } from './models/switch-on.model.ts';
 
 /** Keep separate initial settings for each provider summary. */
@@ -27,27 +30,28 @@ function emptyConfiguration(): Configuration {
 }
 
 /** Track the provider choices that switch-on would activate. */
-function addConfiguration(summary: Configuration, row: StoredEvent) {
+function addConfiguration(summary: Configuration, row: StoredEvent)
+{
   const event = row.event;
   const changeIdentity = JSON.stringify([event.subject, event.commandId]);
   summary.ids.add(changeIdentity);
   const providerId = event.subject.slice('provider-'.length);
   const state = applyProvider(summary.providers.get(providerId), event, row.sequence);
   summary.providers.set(providerId, state);
-  if (event.type === 'provider.created') {
+  if (event.type === ProviderEventType.Created) {
     summary.creations.set(providerId, row);
   }
-  if (event.type === 'provider.managed_calls_drain_set') {
+  if (event.type === ProviderEventType.ManagedCallsDrainSet) {
     summary.draining = providerDrainSchema.parse(event.data).draining;
     summary.drainSequence = row.sequence;
   }
-  if (event.type === 'provider.model_binding_set') {
+  if (event.type === ProviderEventType.ModelBindingSet) {
     const data = providerBindingSchema.parse(event.data);
     const identity = JSON.stringify([data.kind, data.dependantId]);
-    const choice = { ...data, automatic: event.commandId === 'system:seed-provider-default' };
+    const choice = { ...data, automatic: event.commandId === automaticDefaultCommandId };
     summary.choices.set(identity, choice);
   }
-  if (event.type === 'provider.retired') {
+  if (event.type === ProviderEventType.Retired) {
     const retirement = providerRetiredSchema.parse(event.data);
     for (const reviewed of retirement.choices) {
       const identity = JSON.stringify([reviewed.kind, reviewed.dependantId]);
@@ -71,7 +75,7 @@ export function takeConfiguration(summary: Configuration, sequence: number)
 /** Check that active bindings can still use their selected provider and model. */
 export function validChoices(current: Configuration, silo: string, providerId: string)
 {
-  const fallback = current.choices.get(JSON.stringify(['silo_default', silo]));
+  const fallback = current.choices.get(JSON.stringify([ProviderBindingTarget.SiloDefault, silo]));
   if (!fallback || fallback.state !== ProviderBindingState.Active || fallback.providerId !== providerId ||
     fallback.automatic) {
     return false;

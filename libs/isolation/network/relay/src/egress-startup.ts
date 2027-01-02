@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { EgressCloseReason, egressObservationId } from '@opencrane/events-egress/observations';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
+import { ReceiptStatus } from './models/egress-receipt.model.ts';
 import { EgressRelayRegistry } from './egress-relay.ts';
 import type { EgressCloseRecord, RelayHost } from './egress-relay.types.ts';
 
@@ -28,7 +29,8 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
     try {
       const receipt = await recoverEgressReceipt(store, silo, directory, name);
       receipts.set(receipt.observationId, receipt);
-      if (await receipt.retry() === 'refused') refused();
+      if (await receipt.retry() === ReceiptStatus.Refused)
+        refused();
     } catch {
       refused();
     }
@@ -55,11 +57,13 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
   const registry = new EgressRelayRegistry(capture, host, prepare);
   let flushing: Promise<void> | undefined;
   /** Keep a receipt available until its outcome is known. */
-  async function retry(receipt: Awaited<ReturnType<typeof createEgressReceipt>>) {
+  async function retry(receipt: Awaited<ReturnType<typeof createEgressReceipt>>)
+  {
     const status = await receipt.retry();
-    if (status !== 'pending') {
+    if (status !== ReceiptStatus.Pending) {
       receipts.delete(receipt.observationId);
-      if (status === 'refused') refused();
+      if (status === ReceiptStatus.Refused)
+        refused();
     }
   }
   /** Wait for one attempt for each receipt in the current batch. */

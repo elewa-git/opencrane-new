@@ -17,7 +17,7 @@ import type {
   DecisionHandlerOptions,
   DecisionServiceIdentity,
 } from '@opencrane/models-decisions-contracts';
-import { DecisionPath } from '@opencrane/models-decisions-turn-claims/token';
+import { DecisionPath } from '@opencrane/models-decisions-turn-claims/paths';
 import { egressRequests } from '@opencrane/models-decisions-egress/capability';
 import type { BudgetActor } from '@opencrane/budgets-actor';
 

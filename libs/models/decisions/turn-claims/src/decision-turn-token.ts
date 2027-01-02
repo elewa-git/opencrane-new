@@ -1,15 +1,16 @@
 /** @file Match a private request to its route and check the signed turn claims. */
 import { z } from 'zod';
 
+import { TokenType } from '@opencrane/auth-tokens';
 import { providerTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
+import { DecisionPath } from './decision-paths.model.ts';
 import type { CheckedDecisionCredentials } from './decision-context.types.ts';
 import { responsesPath } from '@opencrane/models-routing';
 import type { ChatGptGrants } from '@opencrane/models-chatgpt-link/types';
 import type { ChatGptPlanConfirmation } from '@opencrane/models-chatgpt-plan';
 
-const turnTokenLabel = 'turn';
 const sharedTurnClass = 'shared_only';
 const maximumIdLength = 200;
 const maximumDelegationDepth = 3;
@@ -35,7 +36,7 @@ export const legacyTurnSchema = z.object({
   assistant: id,
   exp: z.int(),
   iat: z.int(),
-  typ: z.literal(turnTokenLabel),
+  typ: z.literal(TokenType.Turn),
   conversation: id,
   turn: id,
   requester: id,
@@ -83,27 +84,21 @@ export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
   }
 }
 
-/** Name the routes the private listener must recognise before checking a request. */
-export const DecisionPath = {
-  /** Check a model request made before managed providers were enabled. */
-  Model: '/authorize',
-  /** Require a managed provider binding for this model request. */
-  Managed: '/authorize/models/managed',
-  /** Check a tool server and its connection before creating a permit. */
-  Tool: '/authorize/mcp/',
-  /** Sign the result of a permitted Memory read. */
-  Memory: '/authorize/mcp/memory/server',
-} as const;
+/** Reject malformed tool targets before the account or permit check runs. */
+const unknownToolRoute = 'Unknown MCP route';
 
 /** Use the raw tool path for both account preparation and the final permit check. */
 export function toolPermissionTarget(url: string | undefined)
 {
-  const path = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u;
-  const match = url ? path.exec(url) : null;
+  if (!url?.startsWith(DecisionPath.Tool))
+    throw new Error(unknownToolRoute);
+  const target = url.slice(DecisionPath.Tool.length);
+  const path = /^([\w-]+)\/([\w-]+)$/u;
+  const match = path.exec(target);
   const serverId = match?.[1];
   const connectionId = match?.[2];
   if (!serverId || !connectionId)
-    throw new Error('Unknown MCP route');
+    throw new Error(unknownToolRoute);
 
   return { serverId, connectionId };
 }

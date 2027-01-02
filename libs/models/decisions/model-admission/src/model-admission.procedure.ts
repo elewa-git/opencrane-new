@@ -9,9 +9,13 @@ import { randomUUID } from 'node:crypto';
 
 import type { z } from 'zod';
 
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
+import { RequiredMemberPermission } from '@opencrane/people-access/member-permissions';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import type { Binding } from '@opencrane/authz/client';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { conversationEventId, ChatStream } from '@opencrane/events-conversations/identity';
 import { sessionConfiguration } from '@opencrane/events-conversations-session';
 import { readFirstEvent } from '@opencrane/event-store-reads-positions/first';
 import type { BudgetActor } from '@opencrane/budgets-actor';
@@ -29,7 +33,7 @@ import { activeMember } from '@opencrane/people-access/member-authority';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { DecisionOutcome, DecisionRoute, DecisionEventType } from '@opencrane/events-decisions';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { MemberRole } from '@opencrane/events-people-membership';
 
@@ -42,12 +46,21 @@ import { privateChatToken, savedPlanReference } from './saved-plan.logic.ts';
 /** Record that the member's own ChatGPT plan, not a paid reservation, allowed the request. */
 const chatGptPlanAllowed = 'chatgpt_plan_allowed';
 
+/** Identify which account covers this call after the turn has passed its checks. */
+export const ModelPayer = {
+  /** Reserve the cost against the organisation's budget. */
+  Organisation: 'organisation',
+  /** Use the member's confirmed personal plan. */
+  ChatGpt: 'chatgpt',
+} as const;
+
 /** Hold the checked request and the plan chosen for it. */
 type PersonalReplyPlan = { body: z.infer<typeof requestSchema>; reference: string | undefined };
 
 /** Check the gateway request against the verified turn before selecting a payer. */
 export async function modelAdmission(actor: BudgetActor, binding: Binding,
-  identity: DecisionIdentity, request: ModelAdmissionRequest, plan?: ChatGptPlanConfirmation) {
+  identity: DecisionIdentity, request: ModelAdmissionRequest, plan?: ChatGptPlanConfirmation)
+{
   const { raw, managedRoute, managedCallsEnabled, ...access } = request;
   requireModelRoute(identity.turnToken, managedRoute, managedCallsEnabled);
   const parsed = requestSchema.safeParse(JSON.parse(raw));
@@ -58,12 +71,12 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   if (parsed.data.model !== identity.turnToken.model) {
     throw new Error('Model does not match turn grant');
   }
-  const context = { ...access, resourceType: 'model', resourceId: parsed.data.model };
+  const context = { ...access, resourceType: AssistantGrantResource.Model, resourceId: parsed.data.model };
   const call = await decisionContext(actor, binding, identity, context);
   const reference = savedPlanReference(request, call, plan);
   if (plan === undefined && reference === undefined) {
     requireOrganisationTurn(actor.state, call);
-    return { payer: 'organisation' as const, call };
+    return { payer: ModelPayer.Organisation, call };
   }
   if (plan) {
     requirePlanConfirmation(plan, actor.silo, call);
@@ -72,11 +85,11 @@ export async function modelAdmission(actor: BudgetActor, binding: Binding,
   if ((plan?.memberId ?? call.requesterId) !== memberId) {
     throw new AuthorityRefused('Personal plan creator mismatch');
   }
-  await activeMember(actor.store, binding, memberId, { requiredRole: 'member', fresh: access.fresh });
+  await activeMember(actor.store, binding, memberId, { requiredRole: RequiredMemberPermission.Member, fresh: access.fresh });
   const privateChat = memberId === call.requesterId && privatePlanTurn(identity.turnToken, request, reference);
   const replyPlan = { body: parsed.data, reference };
   const reply = privateChat ? privateReply(actor, binding, call, request, replyPlan) : undefined;
-  return { payer: 'chatgpt' as const, memberId, request: parsed.data, reply };
+  return { payer: ModelPayer.ChatGpt, memberId, request: parsed.data, reply };
 }
 
 /** After switch-on only a saved private choice can use the separate subscription model. */
@@ -106,7 +119,7 @@ function privateReply(actor: BudgetActor, binding: Binding, call: ModelCall,
     await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
     const details = { requestId, callId, requesterId, assistantId, conversationId, turnId, contextDigest,
       route: DecisionRoute.Model, outcome: DecisionOutcome.Allow, reason: chatGptPlanAllowed };
-    const event = envelope(actor.silo, 'decision-' + requestId, 'decision.recorded', details);
+    const event = envelope(actor.silo, 'decision-' + requestId, DecisionEventType.Recorded, details);
     const command = { event, expectedSequence: 0, historyChecked: true as const,
       deadline: fresh.deadline, checkAccess: fresh };
     const saved = await actor.store.append(command);
@@ -148,7 +161,8 @@ function requirePlanConfirmation(plan: ChatGptPlanConfirmation, silo: string, ca
 
 /** A child records who requested it. Only the saved parent identifies the group chat's creator. */
 async function modelCreator(actor: BudgetActor, identity: DecisionIdentity,
-  request: ModelAdmissionRequest) {
+  request: ModelAdmissionRequest)
+{
   const creation = request.conversation.find(isConversationCreated);
   const { turnToken } = identity;
   if (!creation || creation.event.silo !== actor.silo ||
@@ -156,7 +170,8 @@ async function modelCreator(actor: BudgetActor, identity: DecisionIdentity,
     throw new AuthorityRefused('Personal plan conversation refused');
   }
   const chat = conversationCreatedDataSchema.parse(creation.event.data);
-  if (chat.mode !== 'agent_session') throw new AuthorityRefused('Assistant chat required');
+  if (chat.mode !== ConversationMode.Assistant)
+    throw new AuthorityRefused('Assistant chat required');
   const configuration = sessionConfiguration({ conversation: chat, memoryEnabled: false });
   if (configuration.sharingClass !== turnToken.sharingClass) {
     throw new AuthorityRefused('Personal plan sharing class mismatch');
@@ -168,12 +183,13 @@ async function modelCreator(actor: BudgetActor, identity: DecisionIdentity,
 
 /** Read only the first event and require the group to predate the child's source message. */
 async function groupCreator(actor: BudgetActor, parentConversationId: string,
-  sourcePosition: number, deadline: number) {
-  const read = { silo: actor.silo, subject: 'conversation-' + parentConversationId,
-    type: 'conversation.created', deadline };
+  sourcePosition: number, deadline: number)
+{
+  const read = { silo: actor.silo, subject: `${ChatStream.Conversation}-${parentConversationId}`,
+    type: ConversationEventType.Created, deadline };
   const parent = await readFirstEvent(actor.store, read);
   const group = conversationCreatedDataSchema.parse(parent.event.data);
-  if (group.mode !== 'group' || group.conversationId !== parentConversationId ||
+  if (group.mode !== ConversationMode.Group || group.conversationId !== parentConversationId ||
       parent.sequence >= sourcePosition) {
     throw new AuthorityRefused('Personal plan parent refused');
   }

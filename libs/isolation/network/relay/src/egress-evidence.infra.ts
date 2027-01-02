@@ -12,7 +12,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { isPublicAddress } from '@opencrane/isolation-network-addresses';
 
-import type { Binding } from './models/egress-receipt.model.ts';
+import { receiptRefusalMessage, type Binding } from './models/egress-receipt.model.ts';
 
 /** Recognise a file that does not exist, which means that no copy was kept. */
 const missing = z.object({ code: z.literal('ENOENT') });
@@ -29,7 +29,7 @@ export async function readEvidence(file: string): Promise<z.core.util.JSONType |
     handle = await open(file, 'r');
     const details = await handle.stat();
     if (details.size > 4096) {
-      throw new Error('egress_receipt_refused');
+      throw new Error(receiptRefusalMessage);
     }
     const bytes = await handle.readFile('utf8');
     return savedJson.parse(JSON.parse(bytes));
@@ -39,7 +39,7 @@ export async function readEvidence(file: string): Promise<z.core.util.JSONType |
     }
     // Hide filesystem paths and untrusted evidence from callers.
     // eslint-disable-next-line preserve-caught-error
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   } finally {
     await handle?.close();
   }
@@ -56,7 +56,7 @@ export async function saveEvidence(file: string, directory: string, event: Event
 {
   const bytes = `${JSON.stringify(event)}\n`;
   if (Buffer.byteLength(bytes) > 4096) {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   const temporary = `${file}.${randomUUID()}.pending`;
   const handle = await open(temporary, 'wx', 0o600);
@@ -72,7 +72,7 @@ export async function saveEvidence(file: string, directory: string, event: Event
       }
       const original = await readEvidence(file);
       if (JSON.stringify(original) !== JSON.stringify(event)) {
-        throw new Error('egress_receipt_refused', { cause: error });
+        throw new Error(receiptRefusalMessage, { cause: error });
       }
     }
   } finally {
@@ -97,12 +97,12 @@ export function checkedEvidence(raw: z.core.util.JSONType | EventEnvelope, silo:
   const observationId = egressObservationId(silo, binding.permitId);
   const parsed = parseEventByType(raw);
   if (!parsed.success) {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   const event = parsed.event;
   const observation = egressObservationSchema.safeParse(event.data);
   if (!observation.success) {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   const data = observation.data;
   const record = data.relay;
@@ -112,7 +112,7 @@ export function checkedEvidence(raw: z.core.util.JSONType | EventEnvelope, silo:
       data.requestId !== binding.requestId || data.channel !== binding.channel ||
       data.destinationDigest !== destinationDigest || record.host !== binding.host ||
       record.port !== binding.port || (record.address !== null && !isPublicAddress(address))) {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   return event;
 }

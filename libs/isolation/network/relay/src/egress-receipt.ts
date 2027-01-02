@@ -7,6 +7,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import {
+  EgressCloseReason,
   egressCloseSchema,
   egressObservationId,
   egressObservationSchema,
@@ -15,11 +16,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from '@opencrane/events/parse';
 
 import { checkedEvidence, readEvidence, saveEvidence } from './egress-evidence.infra.ts';
-import { ReceiptStatus, type Binding, type Status } from './models/egress-receipt.model.ts';
+import { receiptRefusalMessage, ReceiptStatus, type Binding, type Status } from './models/egress-receipt.model.ts';
 
 /** Prepare one observation for a relay and check any copy left by a restart. */
 export async function createEgressReceipt(store: Pick<EventStore, 'append' | 'readStream'>,
-  silo: string, requested: Binding, directory: string) {
+  silo: string, requested: Binding, directory: string)
+{
   const requestedDestination = { host: requested.host, port: requested.port };
   const destination = egressDestinationSchema.parse(requestedDestination);
   const binding = { ...requested, ...destination };
@@ -37,11 +39,12 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
   }
 
   /** Capture the relay outcome without claiming delivery to a remote application. */
-  function capture(raw: unknown) {
+  function capture(raw: unknown)
+  {
     try {
       const relay = egressCloseSchema.parse(raw);
       let outcome: 'unknown' | 'error' = 'unknown';
-      if (relay.reason === 'failed' || relay.reason === 'refused') {
+      if (relay.reason === EgressCloseReason.Failed || relay.reason === EgressCloseReason.Refused) {
         outcome = 'error';
       }
       const data = { requestId: binding.requestId, permitId: binding.permitId,
@@ -107,19 +110,21 @@ export async function createEgressReceipt(store: Pick<EventStore, 'append' | 're
 
 /** Verify the retained file and permit identity before resuming the save. */
 export async function recoverEgressReceipt(store: EventStore, silo: string,
-  directory: string, name: string) {
+  directory: string, name: string)
+{
   const file = join(directory, name);
   const details = await lstat(file);
   if (!details.isFile() || (details.mode & 0o777) !== 0o600) {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   const parsed = parseEventByType(await readEvidence(file));
-  if (!parsed.success) throw new Error('egress_receipt_refused');
+  if (!parsed.success)
+    throw new Error(receiptRefusalMessage);
   const saved = egressObservationSchema.parse(parsed.event.data);
   const permitId = saved.permitId;
   if (name !== `${egressObservationId(silo, permitId)}.jsonl` ||
       saved.requestId !== permitId || saved.channel !== 'command') {
-    throw new Error('egress_receipt_refused');
+    throw new Error(receiptRefusalMessage);
   }
   const binding = { requestId: permitId, permitId, channel: 'command' as const,
     host: saved.relay.host, port: saved.relay.port };
