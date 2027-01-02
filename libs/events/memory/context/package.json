@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-memory-context",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate the saved references to facts supplied during one private turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-context.ts",
+    "./values": "./src/values.ts",
+    "./types": "./src/memory-context.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

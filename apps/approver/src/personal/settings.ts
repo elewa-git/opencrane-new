@@ -1,0 +1,69 @@
+/** @file Validate the personal approval process without loading any Gateway or Budget settings. */
+
+import { basename } from 'node:path';
+
+import { permissions } from '@opencrane/authz-settings';
+import { serviceAddress } from '@opencrane/secrets-certificates/address';
+import { approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
+import {
+  approvalFile, approvalSetting, approvalSettings,
+} from '@opencrane/tools-credentials-approval/settings';
+
+const loopback = '127.0.0.1';
+const projectionFiles = {
+  ca: 'ca.crt',
+  certificate: 'projection.crt',
+  key: 'projection.key',
+  seed: 'projection.seed',
+} as const;
+const projectionInbox = '_INBOX.projection';
+
+/** Require the read-only projection identity supplied by the installation. */
+function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
+{
+  const ca = approvalFile(env, 'NATS_CA_FILE');
+  const certificate = approvalFile(env, 'NATS_CERT_FILE');
+  const key = approvalFile(env, 'NATS_KEY_FILE');
+  const seed = approvalFile(env, 'NATS_NKEY_SEED_FILE');
+  if (basename(ca) !== projectionFiles.ca || basename(certificate) !== projectionFiles.certificate ||
+      basename(key) !== projectionFiles.key || basename(seed) !== projectionFiles.seed ||
+      env['NATS_INBOX_PREFIX'] !== projectionInbox)
+    throw new Error('Personal approval requires the projection identity');
+
+  return {
+    NATS_URL: approvalSetting(env, 'NATS_URL'),
+    NATS_CA_FILE: ca,
+    NATS_CERT_FILE: certificate,
+    NATS_KEY_FILE: key,
+    NATS_NKEY_SEED_FILE: seed,
+    NATS_INBOX_PREFIX: projectionInbox,
+  };
+}
+
+/** Bind the private listener to one IP, never a wildcard or a DNS result. */
+export function approvalAddress(address = loopback)
+{
+  return serviceAddress(address, 'Personal approval requires a single Pod address');
+}
+
+/** Default to loopback only when neither of the two Kubernetes fields is present. */
+function destination(env: NodeJS.ProcessEnv)
+{
+  const address = env['PERSONAL_APPROVAL_POD_IP'];
+  const namespace = env['PERSONAL_APPROVAL_NAMESPACE'];
+  if (address === undefined && namespace === undefined)
+    return;
+  if (!address || !namespace)
+    throw new Error('Personal approval requires the Pod IP and namespace together');
+  const service = approvalServiceName(namespace);
+  return { address: approvalAddress(address), service };
+}
+
+/** Check all configuration before contacting the event log or opening a socket. */
+export function personalSettings(env: NodeJS.ProcessEnv)
+{
+  const { port, paths } = approvalSettings(env);
+  const target = destination(env);
+  const binding = permissions(env, approvalSetting);
+  return { port, paths, target, binding, nats: projection(env) };
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@opencrane/memory-history",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a page of saved facts or open one fact and check its sources.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/reads.ts",
+  "types": "./src/reads.ts",
+  "exports": {
+    ".": "./src/reads.ts",
+    "./message-source": "./src/message-source.ts",
+    "./types": "./src/facts.types.ts",
+    "./conflict": "./src/memory-conflict.logic.ts",
+    "./page-request": "./src/page-request.schema.ts",
+    "./page-cursor": "./src/page-cursor.logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-recorded-facts": "0.1.0",
+    "@opencrane/projections-memory-facts": "0.1.0",
+    "@opencrane/protocol-memory-reads": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

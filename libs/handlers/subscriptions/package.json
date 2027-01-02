@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/handlers-subscriptions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare saved and proposed event subscriptions before starting or upgrading workers.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./registration": "./src/registration.ts",
+    "./changes": "./src/changes.ts",
+    "./types": "./src/subscriptions.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

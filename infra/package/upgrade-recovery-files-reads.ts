@@ -1,14 +1,15 @@
 import Fastify from 'fastify';
 import { expect } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
-import { envelope } from '@opencrane/models';
-import { connectMemberFeed, type Db } from '@opencrane/projections';
-import type { natsFixture } from '@opencrane/event-store/testing';
+import { encodeSession } from '@opencrane/auth-sessions';
+import type { Binding } from '@opencrane/authz/client';
+import { envelope } from '@opencrane/event-store/model-event';
+import { connectMemberFeed } from '@opencrane/projections-database/postgres';
+import type { Db } from '@opencrane/projections/db';
+import type { natsFixture } from '@opencrane/nats-broker-fixture';
 import { registerFileRoutes } from '../../apps/server/src/files/routes.ts';
-import { testAuthConfig } from '../../apps/server/test/support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth-fixture';
 import type { seedRecoveryFiles } from './upgrade-recovery-files-fixture.ts';
-import type { storageClient } from '../../apps/server/src/files/storage.ts';
+import type { storageClient } from '@opencrane/files-storage';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org' };
 type Nats = Pick<Awaited<ReturnType<typeof natsFixture>>, 'store' | 'seed'>;

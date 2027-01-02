@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/tools-account-setup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open the connection store for personal sign-in and renewal without giving Server a credential reader.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./open": "./src/open.ts",
+    "./open.types": "./src/open.types.ts",
+    "./consent": "./src/consent.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-accounts-personal": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

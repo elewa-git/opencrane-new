@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { personalRecallQualified } from '../../apps/server/src/chat/recall-qualification.ts';
+import { personalRecallQualified } from '@opencrane/tools-offers/recall-qualification';
 import { collectEvidence } from './collect.ts';
 
 const names = ['privateTurns', 'nativeRecall', 'requesterIsolation', 'sessionIsolation',

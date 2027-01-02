@@ -4,7 +4,8 @@
 file, including logs, HTML, JSON, code and test fixtures. It rejects email addresses
 at the owner's domain, including subdomains and mixed case, and absolute host home
 directories. Errors show file names and line numbers without repeating private values.
-Binary files are outside this check.
+Binary files are outside this check. If a file has moved or been deleted
+before staging, the check reads the copy Git would still commit at its old path.
 
 Public records use these placeholders:
 

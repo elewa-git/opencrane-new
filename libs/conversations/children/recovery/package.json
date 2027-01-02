@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/conversations-children-recovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep a side conversation waiting until activation and recover an interrupted request.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/recover-child-requests.ts",
+    "./hold": "./src/child-hold.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-children-requests": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

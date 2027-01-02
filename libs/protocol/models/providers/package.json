@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-models-providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check provider settings, saved changes and the reasons a request can fail.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./refusals": "./src/refusals.ts",
+    "./refusals.types": "./src/refusals.types.ts",
+    "./registry": "./src/registry.ts",
+    "./settings": "./src/settings.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

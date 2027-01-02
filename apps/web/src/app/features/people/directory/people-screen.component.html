@@ -1,0 +1,163 @@
+<div class="page-heading">
+  <div><h1 tabindex="-1">People &amp; groups</h1>
+    <p>People and groups in {{ organisationName() }}. Groups grant only what is attached to them.
+      They never reveal private conversations or memory.</p></div>
+  <div class="page-actions">
+    @if (people.inviteAllowed() && people.state() !== LoadState.Access) {
+      <button #inviteButton type="button" class="button primary"
+        [disabled]="invitePanel()?.unavailable()"
+        (click)="openInvite(inviteButton)">Invite people</button>
+    }
+    <a class="button secondary" href="/org/people/owners">Owners</a>
+    <button type="button" class="button secondary" (click)="people.load()"
+      [hidden]="people.selectedTab() !== directoryTabs.Groups"
+      [disabled]="people.state() === LoadState.Loading || people.state() === LoadState.Retrying
+        || people.state() === LoadState.Access">
+      {{ people.state() === LoadState.Retrying ? 'Refreshing…' : 'Refresh list' }}</button>
+    <button #createButton type="button" class="button primary"
+      [hidden]="people.selectedTab() !== directoryTabs.Groups"
+      [disabled]="people.state() === LoadState.Access" (click)="people.openDrawer()">New group</button>
+  </div>
+</div>
+@if (people.state() === LoadState.Access) {
+  <oc-shared-state [kind]="PeopleNotice.AccessChanged" [message]="accessChangedMessage"
+    [detail]="people.accessDetail()" [showAction]="false" [announce]="true" />
+}
+@if (people.selectedTab() === directoryTabs.Groups && people.state() !== LoadState.Access) {
+<div>
+  @if (people.state() === LoadState.Loading) {
+    <oc-shared-state [kind]="PeopleNotice.Checking" [message]="loadingGroups" [announce]="true" />
+  } @else if (people.operationKind() === PeopleNotice.Confirmed) {
+    <oc-shared-state [kind]="PeopleNotice.Confirmed" [message]="people.operation()"
+      [detail]="'Group and access records were current when checked at ' + people.checkTime() +
+        ' UTC. It has no members yet. Creating a group grants nothing.'"
+      [changeReference]="people.changeReference()" [hideReferenceFromAnnouncement]="true"
+      actionLabel="Open group" [showAction]="false" [announce]="true" />
+    <a class="button secondary" [href]="'/org/people/groups/' + people.highlightedGroupId()">Open group</a>
+    @if (people.state() === LoadState.Failed) {
+      <div class="refresh-notice"><div><strong>Showing what we loaded at {{ loadedTime() }}</strong>
+        <p>We couldn't refresh groups. Nothing changed because of this.</p></div></div>
+    }
+  } @else if (people.operationKind() === PeopleNotice.Unconfirmed
+      || people.operationKind() === PeopleNotice.Applying) {
+    <oc-shared-state [kind]="people.operationKind()" [message]="people.operation()"
+      [detail]="people.statusDetail()" [changeReference]="people.changeReference()"
+      [hideReferenceFromAnnouncement]="true" [showAction]="false" [announce]="true" />
+    @if (people.operationKind() === PeopleNotice.Unconfirmed) {
+      <button type="button" class="button secondary" (click)="people.checkStatus()">Check status</button>
+    }
+    @if (people.retryAfterNotFound()) {
+      <button type="button" class="button secondary" (click)="people.resend()">
+        Send the same request again</button>
+    }
+  } @else if (people.operationKind() === PeopleNotice.Refused) {
+    <oc-shared-state [kind]="PeopleNotice.Refused" [message]="people.operation()" [showAction]="false"
+      [announce]="true" />
+  } @else if (people.state() === LoadState.Failed && !people.loadedAt()) {
+    <oc-shared-state [kind]="PeopleNotice.Failed" [message]="groupsUnavailable"
+      detail="Nothing changed. Reading again is safe." [safeToRetry]="true"
+      actionLabel="Try again" (action)="people.load()" [announce]="true" />
+  } @else if (people.state() === LoadState.Retrying) {
+    <span class="sr-only" role="status" aria-live="polite">{{ people.operation() }}</span>
+  } @else if (people.state() === LoadState.Failed) {
+    <div class="refresh-notice"><div><strong>Showing what we loaded at {{ loadedTime() }}</strong>
+      <p>We couldn't refresh groups. Nothing changed because of this.</p></div>
+      <button class="button secondary" type="button" (click)="people.load()">Refresh list</button>
+    </div>
+  } @else {
+    <span class="sr-only" role="status" aria-live="polite">{{ people.operation() }}</span>
+  }
+  @if (people.changeReference()) {
+    <p>Reference: <code>{{ people.changeReference() }}</code></p>
+  }
+</div>
+}
+@if (people.state() !== LoadState.Access) {
+  <div class="tabs" role="tablist" aria-label="People and groups">
+    @for (tab of tabs; track tab.id) {
+      <button type="button" role="tab" [id]="'people-tab-' + tab.id"
+        aria-controls="people-panel" [attr.aria-selected]="people.selectedTab() === tab.id"
+        [attr.tabindex]="people.selectedTab() === tab.id ? 0 : -1" (click)="people.select(tab.id)"
+        (keydown)="tabKeydown($event)">{{ tab.label }}</button>
+    }
+  </div>
+  <section id="people-panel" role="tabpanel" tabindex="0"
+    [attr.aria-labelledby]="'people-tab-' + people.selectedTab()"
+    [class.stale]="people.state() === LoadState.Failed"
+    [attr.aria-busy]="people.state() === LoadState.Loading || people.state() === LoadState.Retrying">
+    @if (people.selectedTab() === directoryTabs.Groups) {
+      <div class="register">
+      <label class="sr-only" for="group-search">Search groups</label>
+      <input #search id="group-search" type="search" placeholder="Search groups"
+        [value]="people.query()" (input)="setQuery($event)" />
+      @if (people.state() === LoadState.Loading) {
+        @for (width of ['48%', '65%', '54%', '72%']; track width) {
+          <div class="skeleton-row" aria-hidden="true">
+            <oc-grain-loader width="100%" height="42px" />
+          </div>
+        }
+      } @else if (people.visibleRows().length === 0 && people.query().trim()) {
+        <section class="empty"><h2>No groups match “{{ people.query() }}”</h2>
+          <p>Check the spelling or clear the search.</p>
+          <button type="button" class="button secondary" (click)="clearSearch(search)">
+            Clear search</button>
+        </section>
+      } @else if (people.rows().length === 0) {
+        <section class="empty"><h2>No groups yet</h2>
+          <p>Groups collect people so you can grant tools, models and a shared assistant once.</p>
+          <button type="button" class="button primary" (click)="people.openDrawer()">
+            New group</button>
+        </section>
+      } @else {
+        <div class="register-header" aria-hidden="true"><span>Group</span><span>Members</span>
+          <span>Source</span><span>Status</span></div>
+        <oc-groups-list [rows]="people.visibleRows()"
+          [highlightedGroupId]="people.highlightedGroupId()" />
+      }
+      </div>
+    } @else if (people.selectedTab() === directoryTabs.Members) {
+      <oc-members-list (accessLost)="people.clearForAccessChange($event)"
+        (invitePermission)="people.setInviteAllowed($event)" />
+    }
+  </section>
+}
+<oc-hinge-drawer [open]="people.drawerOpen()" title="New group" backLabel="Cancel"
+  [returnFocusTo]="createButton" (closed)="people.closeDrawer()">
+  <form (submit)="$event.preventDefault(); people.create()">
+    <label for="group-name">Group name <strong>Required</strong></label>
+    <input id="group-name" [attr.maxlength]="people.nameLimit" required aria-required="true"
+      [attr.aria-invalid]="people.duplicate() || people.draftError() || people.proposedName().length > people.nameLimit
+        ? 'true' : null"
+      [value]="people.draftName()" (input)="nameChanged($event)"
+      (keydown.enter)="createFromEnter($event)"
+      aria-describedby="group-name-hint group-name-error group-name-wait group-name-pending" />
+    <p id="group-name-hint" class="rule-note">Groups are flat: no parent groups or departments.</p>
+    @if (!people.loadedAt()) {
+      <p id="group-name-wait" class="rule-note">
+        Waiting for the group list so we can check for duplicate names.</p>
+    }
+    @if (people.hasUnresolvedCreate()) {
+      <p id="group-name-pending">A group change is unresolved. Check its status before creating
+        another group.</p>
+    }
+    <p id="group-name-error" class="field-error" aria-live="polite">
+      @if (people.duplicate()) {
+        ✕ A group named “{{ people.proposedName() }}” already exists. Choose another name.
+      } @else if (people.proposedName().length > people.nameLimit) {
+        ✕ Use {{ people.nameLimit }} characters or fewer.
+      } @else if (people.draftError()) {
+        ✕ {{ people.draftError() }}
+      }
+    </p>
+  </form>
+  <div overlayFooter class="overlay-actions">
+    <button type="button" class="button secondary" (click)="people.closeDrawer()">Cancel</button>
+    <button type="button" class="button primary" [disabled]="people.createDisabled()"
+      (click)="people.create()">{{ people.sending() ? 'Creating…' : 'Create group' }}</button>
+  </div>
+</oc-hinge-drawer>
+@if (people.inviteAllowed()) {
+  <oc-invite-panel [allowed]="people.inviteAllowed()" [selectedTab]="people.selectedTab()"
+    (accessLost)="people.clearForAccessChange($event)"
+    (showInvitations)="people.select(directoryTabs.Invitations)" />
+}

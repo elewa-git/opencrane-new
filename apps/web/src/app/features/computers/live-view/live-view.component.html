@@ -1,0 +1,56 @@
+<button #opener class="entry" type="button" [attr.aria-expanded]="store.viewOpen()"
+  (click)="store.watch()">Watch your computer</button>
+<div class="entry-capture-status">
+  <oc-capture-status [capture]="capture()" [busy]="captureBusy()" [announce]="true"
+    [checking]="captureChecking()" (action)="captureAction()"
+    (repeated)="repeatCapture()" />
+</div>
+<oc-modal-sheet kind="computer" backLabel="" [open]="store.viewOpen()" title="Computer view"
+  description="Read-only" [returnFocusTo]="opener" (closed)="store.panelClosed()">
+  @if (store.state() === ViewerState.Unavailable) {
+    <p>You can watch this computer when it is ready and you can read this chat.</p>
+    <p>New screenshots are not available until you can watch this computer.</p>
+  }
+  <div role="status" aria-live="polite">
+    <oc-shared-state [kind]="viewState()" [message]="store.state()"
+      [evidenceAt]="store.viewedAt()" [showAction]="false" />
+  </div>
+  @if (store.state() === ViewerState.Connecting) {
+    <p>{{ connectionDetail() }}</p>
+    @if (!store.accessConfirmed()) {
+      <p>Checking your access to this chat.</p>
+    }
+  }
+  @if (store.state() === ViewerState.Paused) {
+    <p>Paused — checking your access. The picture is hidden until your access is confirmed,
+      then it continues by itself.</p>
+  }
+  @if (store.state() === ViewerState.Failed) {
+    <p>Access checks didn't answer in time, so nothing is shown.</p>
+    <button type="button" class="retry" (click)="store.retry()">Try again</button>
+  }
+  @if (store.state() === ViewerState.Disconnected) {
+    <p>Reconnect to take a screenshot.</p>
+    <button type="button" class="retry" (click)="store.retry()">Reconnect</button>
+  }
+  @if (store.state() === ViewerState.AccessChanged) { <p>Check that you can still open this chat.</p> }
+  @if (store.state() === ViewerState.Viewing) {
+    <div class="tools">
+      <button type="button"
+        [attr.aria-disabled]="captureBusy() || !captureCanStart() ? 'true' : null"
+        (click)="requestCapture()">
+        Screenshot
+      </button>
+      <button type="button" [attr.aria-pressed]="store.fit()" (click)="store.zoom(true)">Fit</button>
+      <button type="button" [attr.aria-pressed]="!store.fit()" (click)="store.zoom(false)">
+        Actual size · zoom
+      </button>
+    </div>
+  }
+  <oc-capture-status class="capture-status" [capture]="capture()"
+    [busy]="captureBusy()" [checking]="captureChecking()" [announce]="true"
+    (action)="captureAction()" (repeated)="repeatCapture()" />
+  <div class="display" #display tabindex="0" aria-label="Read-only computer display"
+    [attr.aria-busy]="store.state() === ViewerState.Connecting || captureBusy()"
+    [hidden]="store.state() !== ViewerState.Viewing"></div>
+</oc-modal-sheet>

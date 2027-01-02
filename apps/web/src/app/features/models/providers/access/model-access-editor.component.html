@@ -1,0 +1,90 @@
+@if (inlineModel()) {
+  <ng-container [ngTemplateOutlet]="content" />
+  <ng-container [ngTemplateOutlet]="actions" />
+} @else {
+  <oc-hinge-drawer [open]="opened()" [title]="'Access · ' + store.model()"
+    [description]="store.taskRoute()" [returnFocusTo]="store.opener()" (closed)="close()">
+    <ng-container [ngTemplateOutlet]="content" />
+    <div overlayFooter><ng-container [ngTemplateOutlet]="actions" /></div>
+  </oc-hinge-drawer>
+}
+<ng-template #content>
+  <div role="status" aria-live="polite" aria-atomic="true">
+    <strong>{{ messages[store.phase()] }}</strong>
+    @if (store.detail()) { <p>{{ store.detail() }}</p> }
+  </div>
+  @if (store.list(); as access) {
+    @if (store.noAudience()) { <p>No audience yet</p> }
+    @else { <p>Showing {{ access.grants.length }} of {{ access.grantTotal }}</p> }
+    @if (inlineModel()) {
+      <div class="chips">
+        @for (row of store.chips(); track row.granteeKind + ':' + row.granteeId) {
+          <span class="chip">
+            <span>{{ glyphs[row.granteeKind] }}
+              {{ labels[row.granteeKind] }} · {{ row.displayName }}
+              @if (row.memberCount !== undefined) { · {{ row.memberCount }} people }
+            </span>
+            <button type="button" [disabled]="store.locked(true)" [attr.aria-label]="'Remove ' + row.displayName"
+              (click)="store.choose(grantActions.revoke, row.granteeKind, row.granteeId, true)">×</button>
+          </span>
+        }
+      </div>
+    } @else {
+    @for (row of access.grants; track row.granteeKind + ':' + row.granteeId) {
+      <article>
+        <strong>{{ row.displayName }}</strong><span>{{ labels[row.granteeKind] }}</span>
+        <span>{{ store.rowState(row) }}</span>
+        <button type="button" [disabled]="store.locked()"
+          (click)="store.choose(isGranted(row) ? grantActions.revoke : grantActions.grant,
+            row.granteeKind, row.granteeId)">
+          {{ isGranted(row) ? 'Remove' : 'Grant' }}
+        </button>
+      </article>
+    }
+    }
+    <h3>Add access</h3>
+    <div class="sources">
+      @for (source of kinds; track source) {
+        <button type="button" [disabled]="store.locked()" (click)="store.add(source)"
+          [attr.aria-pressed]="store.kind() === source">{{ labels[source] }}</button>
+      }
+    </div>
+    @if (store.picking()) { <p>Loading candidates…</p> }
+    @if (store.candidates(); as choices) {
+      @for (row of choices.rows; track row.id) {
+        <article>
+          <strong>{{ row.displayName }}</strong><span>{{ labels[store.kind()] }}</span>
+          @if (row.memberCount !== undefined) { <small>{{ row.memberCount }} joined members</small> }
+          <button type="button" [disabled]="store.locked()"
+            (click)="store.choose(grantActions.grant, store.kind(), row.id)">
+            Grant
+          </button>
+        </article>
+      }
+      @if (choices.next) {
+        <button type="button" [disabled]="store.picking() || store.locked()" (click)="store.loadMore()">Load more</button>
+      }
+    }
+    <p class="routing">Both the requester and the assistant need access.
+      There is no automatic failover.</p>
+  }
+  @if (store.phase() === phases.Saved) {
+    <p>Removing a group stops new calls within two seconds; calls already sent still settle.</p>
+  }
+</ng-template>
+<ng-template #actions>
+  <div>
+    @if (store.reference()) { <p>Reference: <code>{{ store.reference() }}</code></p> }
+    @if (store.edit()) { <p>One row selected: {{ store.edit()?.action === grantActions.grant ? 'Grant' : 'Remove' }}.</p> }
+    @if (store.phase() === phases.Conflict || store.phase() === phases.Failed) {
+      <button type="button" [disabled]="store.busy()" (click)="store.refresh()">Refresh</button>
+    } @else if (store.phase() === phases.Unavailable) {
+      <button type="button" [disabled]="store.busy()" (click)="store.send()">Try again</button>
+    } @else if (store.phase() === phases.Uncertain || store.phase() === phases.Applying) {
+      <button type="button" [disabled]="store.busy()" (click)="store.check()">Check status</button>
+    } @else if (store.phase() !== phases.AccessLost) {
+      <button class="primary" type="button" [disabled]="!store.edit() || store.busy()"
+        (click)="store.save()">Save access</button>
+    }
+  </div>
+</ng-template>

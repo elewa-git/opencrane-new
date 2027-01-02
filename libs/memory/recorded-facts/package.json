@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/memory-recorded-facts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which saved facts an assistant received and whether their revisions are still usable.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./memory-context-fold": "./src/memory-context-fold.ts",
+    "./memory-context-fold.types": "./src/memory-context-fold.types.ts",
+    "./memory-lineage": "./src/memory-lineage.ts",
+    "./memory-lineage.types": "./src/memory-lineage.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/projections-memory-facts": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
+  }
+}

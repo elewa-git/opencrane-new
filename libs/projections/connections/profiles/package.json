@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/projections-connections-profiles",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Index a member’s saved tool profiles in the order they first appeared.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/connection-profiles.ts",
+    "./checkpoint": "./src/checkpoint.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-people-groups",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the group directory, requests to change membership and receipts for those changes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/groups.ts",
+    "./types": "./src/groups.types.ts",
+    "./commands": "./src/group-command.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

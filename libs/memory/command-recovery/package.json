@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/memory-command-recovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Find a saved Memory command and track interrupted writes until their outcome is known.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./command-history": "./src/command-history.ts",
+    "./command-history.types": "./src/command-history.types.ts",
+    "./journal": "./src/journal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/protocol-memory-receipts": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/event-store-commands": "0.1.0"
+  }
+}

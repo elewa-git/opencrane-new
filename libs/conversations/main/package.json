@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/conversations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Look up colleagues, assistant session details, welcome visibility and saved chat changes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./reads": "./src/turns/history/reads.ts",
+    "./list-welcome": "./src/turns/history/list-welcome.ts",
+    "./session-creation": "./src/sessions/session-creation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations-closure": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-conversations-session": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-people-settings": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

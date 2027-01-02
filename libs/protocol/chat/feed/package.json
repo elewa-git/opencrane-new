@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/protocol-chat-feed",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the rows and live updates that keep an open conversation in sync with Server.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/feed.ts",
+    "./types": "./src/feed.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-activity": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events": "^0.1.0"
+  }
+}

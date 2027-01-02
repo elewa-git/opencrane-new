@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse, RequestListener } from 'node:http';
 import type { LookupAddress } from 'node:dns';
-import type { RemoteNetwork } from '@opencrane/models';
-import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { createDemoServer } from '../../../apps/demo-mcp/src/server.ts';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
+import { remoteFixture } from '@opencrane/models-mcp-fixture/remote';
+import { createDemoServer } from '../../../tests/fixtures/demo-mcp/src/server.ts';
 
 export const demoLocator = 'https://mcp.example.test/';
 

@@ -16,6 +16,7 @@ function load(url, context, nextLoad) {
         if (name === 'settings') return { DEV_REAL_PROVIDER: '1' };
         throw new Error('Journey setup reached');
       }
+      export async function readDevelopmentOwnerSubject() { return 'development-owner'; }
       export async function authEnv() { throw new Error('Journey auth reached'); }
     `;
     return { format: 'module', source, shortCircuit: true };

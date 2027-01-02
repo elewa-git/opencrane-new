@@ -1,0 +1,17 @@
+/* Copied from OpenCrane 1; commit 10abd0ef6. */
+.state-mark { width: 14px; height: 11px; color: var(--oc-ink-muted); }
+[data-state=done] {
+  color: #2a7d4f;
+}
+[data-state=failed] {
+  color: #c1392b;
+}
+[data-state=closed] {
+  color: var(--oc-ink-muted);
+}
+[data-state=working] {
+  color: #0db5cc;
+}
+[data-state=stopped] {
+  color: #b4babc;
+}

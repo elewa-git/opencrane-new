@@ -1,0 +1,49 @@
+{
+  "name": "@opencrane/models-decisions-native-delegation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check native calls and delegated turns against the original turn and allowance.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./types": "./src/native-call.types.ts",
+    ".": "./src/native-call-check.ts",
+    "./descendant": "./src/descendant-admission.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/authz-grants": "0.1.0",
+    "@opencrane/authz-turns": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-stops": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
+    "@opencrane/models-decisions-retries": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-requests": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

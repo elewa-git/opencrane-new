@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/agents-personal-onboarding",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read saved progress and confirm personal onboarding changes for a member.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./options": "./src/options.types.ts",
+    "./refusals": "./src/refusals.ts",
+    "./history": "./src/history.ts",
+    "./append": "./src/append.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/observability-sanitisation": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-conversations-key-custody": "0.1.0",
+    "@opencrane/projections-people-settings": "0.1.0",
+    "@opencrane/protocol-agents-survey": "0.1.0"
+  }
+}

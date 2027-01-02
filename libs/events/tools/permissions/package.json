@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-tools-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a saved tool choice and apply the stricter of the member and administrator rules.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-permissions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

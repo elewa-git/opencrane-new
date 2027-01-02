@@ -1,0 +1,215 @@
+<header class="page-heading">
+  <div>
+    <h1 id="ownership-heading" tabindex="-1">Owners</h1>
+    <p>{{ ownerSummary() }}</p>
+  </div>
+  <div class="page-actions">
+    <button class="button secondary" type="button"
+      [disabled]="!store.canRefreshOwners()" [attr.aria-disabled]="store.reading()"
+      (click)="store.refresh()">Refresh owners</button>
+    @if (store.canManage()) {
+      <button #appointButton id="appoint-owner" class="button primary" type="button"
+        [disabled]="store.hasPendingChange()" (click)="openTransfer(appointButton)">
+        Appoint an owner
+      </button>
+      <button #stepDownButton class="button secondary" type="button"
+        [disabled]="!store.canStepDown()" (click)="openStepDown(stepDownButton)">
+        Step down
+      </button>
+    }
+  </div>
+</header>
+
+<p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+  @if (store.state() === listStates.Loading) {
+    Loading owners…
+  } @else if (store.state() === listStates.Access) {
+    {{ store.statusMessage() }}. {{ store.statusDetail() }}
+  } @else if (store.sending()) {
+    Sending the ownership change…
+  } @else if (store.state() === listStates.Failed) {
+    {{ store.statusMessage() }}. Reading again is safe.
+  } @else if (store.statusKind() !== statuses.None) {
+    {{ store.statusMessage() }}. {{ store.statusDetail() }}
+  } @else if (store.statusMessage() === ownersLoaded) {
+    {{ ownersLoaded }}.
+  }
+</p>
+
+@if (store.state() === listStates.Loading) {
+  <oc-shared-state [kind]="notices.Checking" message="Loading owners…" [announce]="false" />
+} @else if (store.state() === listStates.Access) {
+  <oc-shared-state [kind]="notices.AccessChanged" [message]="store.statusMessage()"
+    [detail]="store.statusDetail()" [showAction]="false" [announce]="false" />
+} @else if (store.state() === listStates.Failed && store.owners().length === 0) {
+  <section class="notice notice-error">
+    <strong>Owners are unavailable right now</strong>
+    <p>Reading again is safe.</p>
+    <button class="button secondary" type="button" [attr.aria-disabled]="store.reading()"
+      (click)="store.refresh()">Try again</button>
+  </section>
+} @else {
+  @if (!store.ownershipReady()) {
+    <section class="notice notice-neutral">
+      <strong>Ownership is not ready</strong>
+      <p>The server has not confirmed the ownership record for this organisation.</p>
+    </section>
+  } @else {
+  @if (store.state() === listStates.Failed) {
+    <section class="notice notice-error">
+      <div>
+        <strong>We couldn't refresh the owner list</strong>
+        <p>The last owner list remains on screen. Nothing changed because of this read.</p>
+      </div>
+      <button class="button secondary" type="button" [attr.aria-disabled]="store.reading()"
+        (click)="store.refresh()">Refresh owners</button>
+    </section>
+  }
+
+  @if (store.statusKind() === statuses.Applying || store.statusKind() === statuses.Unconfirmed) {
+    <section class="notice notice-info" aria-label="Ownership change status">
+      <span class="state-mark" aria-hidden="true">◌</span>
+      <div>
+        <strong>{{ store.statusMessage() }}</strong>
+        <p>{{ store.statusDetail() }}</p>
+        @if (store.hasPendingChange()) {
+          <p>Reference: <code>{{ store.pendingReference() }}</code></p>
+          <button class="button secondary" type="button" [disabled]="store.checking()"
+            (click)="store.checkStatus()">{{ store.checking() ? 'Checking…' : 'Check status' }}</button>
+        }
+      </div>
+    </section>
+  } @else if (store.statusKind() === statuses.Confirmed || store.statusKind() === statuses.Conflict
+      || store.statusKind() === statuses.LastOwner || store.statusKind() === statuses.Refused) {
+    <section class="notice" [class.notice-success]="store.statusKind() === statuses.Confirmed"
+      [class.notice-warning]="store.statusKind() === statuses.Conflict || store.statusKind() === statuses.LastOwner"
+      [class.notice-error]="store.statusKind() === statuses.Refused">
+      <span class="state-mark" aria-hidden="true">
+        {{ stateMark() }}
+      </span>
+      <div>
+        <strong>{{ store.statusMessage() }}</strong>
+        <p>{{ store.statusDetail() }}</p>
+        @if (store.statusKind() === statuses.Confirmed && store.recordedChange()) {
+          <small>{{ formattedRecordedAt(store.recordedChange()) }} · {{ store.recordedChange()?.commandId }}</small>
+        }
+        @if (store.statusKind() === statuses.Conflict || store.statusKind() === statuses.LastOwner) {
+          <button class="button secondary" type="button" (click)="store.refresh()">
+            Refresh owners
+          </button>
+        }
+        @if (store.statusKind() === statuses.Refused && store.refusedSuccessorId()) {
+          <button #chooseOwnerButton class="button primary" type="button"
+            (click)="chooseAnotherOwner(chooseOwnerButton)">Choose another owner</button>
+        }
+      </div>
+    </section>
+  }
+
+  @if (store.viewer()?.role === roles.admin) {
+    <section class="notice notice-neutral">
+      <span aria-hidden="true">🔒</span>
+      <div>
+        <strong>Changing owners needs the Owner role</strong>
+        <p>Your role is Admin. An Owner can appoint a successor or step down.</p>
+      </div>
+    </section>
+  } @else if (store.owners().length === 1) {
+    <section class="notice notice-warning">
+      <span class="state-mark" aria-hidden="true">!</span>
+      <div>
+        <strong>You're the last owner</strong>
+        <p>Appoint another owner before stepping down.</p>
+      </div>
+    </section>
+  }
+
+  @if (store.sending()) {
+    <p>Sending the ownership change…</p>
+  }
+
+  @if (store.hasPendingChange()) {
+    <p>Another ownership change cannot start until this one is confirmed.
+    </p>
+  }
+
+  <section class="owner-list" aria-label="Current owners" [attr.aria-busy]="store.checking()">
+    <div class="owner-list-header" aria-hidden="true">
+      <span>Owner</span><span>Member id</span><span>Status</span>
+    </div>
+    @for (owner of store.owners(); track owner.memberId) {
+      <article class="owner-row">
+        <strong>{{ owner.displayName }}</strong>
+        <code>{{ owner.memberId }}</code>
+        <span class="owner-status"><span aria-hidden="true">✓</span> Owner
+          @if (store.ownerMatchesViewer(owner)) { <span class="you-label">You</span> }
+        </span>
+      </article>
+    }
+  </section>
+  <p class="api-limit">We can't show a list of people to appoint yet. Enter the member ID of
+    someone you know. The server checks that they are active before it records the change.</p>
+  }
+}
+
+<oc-modal-sheet [open]="store.review() !== undefined" [title]="reviewTitle()"
+  [description]="reviewDescription()" backLabel="Cancel" [dismissDisabled]="store.sending()"
+  [returnFocusTo]="reviewFocus.opener()"
+  (closed)="closeReview()">
+  @if (store.review() === reviews.EnterSuccessor) {
+    <div>
+      <label for="successor-id">Successor member ID</label>
+      <input id="successor-id" autocomplete="off" autocapitalize="off" spellcheck="false"
+        [value]="store.successorId()"
+        (input)="successorIdChanged($event)" aria-describedby="successor-help successor-error"
+        (keydown.enter)="reviewFromEnter($event)"
+        [attr.aria-invalid]="store.showInvalidMemberId() ? 'true' : null" />
+      <p id="successor-help" class="api-limit">Enter the member ID of someone you know.
+        The server checks that they are active.</p>
+      @if (store.transferError()) {
+        <p id="successor-error" class="field-error" role="alert">{{ store.transferError() }}</p>
+      } @else if (store.showInvalidMemberId()) {
+        <p id="successor-error" class="field-error">
+          Use 1 to 200 letters, numbers, underscores or hyphens.
+        </p>
+      }
+    </div>
+  } @else if (store.review() === reviews.ConfirmSuccessor) {
+    <div>
+      <dl class="review-facts">
+        <div><dt>Successor member id</dt><dd><code>{{ store.successorId().trim() }}</code></dd></div>
+      <div><dt>Current owners</dt><dd>{{ ownerNames() }}</dd></div>
+      <div><dt>Result</dt><dd>You and this person will both be Owners.</dd></div>
+      <div><dt>Member status</dt><dd>Not available before submission. The server checks membership.</dd></div>
+      </dl>
+      <p class="rule-note">This doesn't remove you. Stepping down is a separate action.</p>
+    </div>
+  } @else if (store.review() === reviews.StepDown) {
+    <ul class="review-facts review-list">
+      <li><strong>You become an Admin</strong></li>
+      <li><strong>{{ otherOwnerSummary() }}</strong></li>
+      <li>The ownership record removes only your owner status.</li>
+    </ul>
+  }
+  @if (store.review() === reviews.EnterSuccessor) {
+    <div overlayFooter class="overlay-actions">
+      <button class="button secondary" type="button" (click)="closeReview()">Cancel</button>
+      <button class="button primary" type="button"
+        [disabled]="!store.validMemberId(store.successorId().trim())" (click)="store.prepareTransfer()">
+        Review appointment
+      </button>
+    </div>
+  } @else if (store.review() === reviews.ConfirmSuccessor) {
+    <div overlayFooter class="overlay-actions">
+      <button class="button secondary" type="button" (click)="store.backToTransferEntry()">Back</button>
+      <button class="button primary" type="button" [disabled]="store.sending()"
+        (click)="store.confirmTransfer()">Appoint this owner</button>
+    </div>
+  } @else if (store.review() === reviews.StepDown) {
+    <div overlayFooter class="overlay-actions">
+      <button class="button destructive" type="button" [disabled]="store.sending()"
+        (click)="store.confirmStepDown()">Step down</button>
+      <button class="button secondary" type="button" (click)="closeReview()">Cancel</button>
+    </div>
+  }
+</oc-modal-sheet>

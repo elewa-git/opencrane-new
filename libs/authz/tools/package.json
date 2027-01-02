@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/authz-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check for changes to a tool server or a grant between approval and use.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-position.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

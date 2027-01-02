@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Page, Request, Response, WebSocket } from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { measureRemoval } from './group-removal-timing.ts';
 
 type RemovalOptions = {

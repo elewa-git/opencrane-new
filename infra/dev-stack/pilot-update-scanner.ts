@@ -6,8 +6,8 @@ import { readApprovedRelease } from '../clamav/release.mjs';
 import { requireScannerRefreshLayout } from '../package/scanner-refresh.mjs';
 import { directory, root } from './config.ts';
 import { PackageUpdateRefused } from './package-error.ts';
-import { command, installedValues, ownedKubectl, releaseCommand,
-  type PackageOwner } from './packaged.ts';
+import { command, installedValues, ownedKubectl, releaseCommand } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 
 const logger = createLogger('pilot-update-scanner');
 

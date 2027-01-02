@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/tools-images-vulnerabilities",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the verified inventory against a local vulnerability database.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/hosted-vulnerabilities.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/tools-images-contracts": "0.1.0",
+    "@opencrane/tools-images-licences": "0.1.0",
+    "@opencrane/tools-images-verification": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

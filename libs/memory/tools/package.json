@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/memory-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Match a signed Memory tool call to its private request and turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./issuer.types": "./src/issuer.types.ts",
+    "./tool-context": "./src/tool-context.ts",
+    "./tool-context.types": "./src/tool-context.types.ts",
+    "./tool-reply": "./src/tool-reply.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

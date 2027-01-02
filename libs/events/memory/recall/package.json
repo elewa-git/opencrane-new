@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-memory-recall",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify built-in Memory tools and validate receipts for a private Recall thread.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./server": "./src/memory-server-id.ts",
+    "./receipt": "./src/recall-receipt.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

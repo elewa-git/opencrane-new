@@ -121,7 +121,7 @@ async function readLocal(path: unknown): Promise<string> {
   throw new Error('Unexpected local read');
 }
 const supervisorSource = await asyncFiles.readFile(
-  new URL('../../scripts/private-memory-qualification/supervisor.mjs', import.meta.url), 'utf8');
+  new URL('../../apps/server/src/qualification/supervisor.mjs', import.meta.url), 'utf8');
 const originalSync = await vi.importActual<typeof files>('node:fs');
 function writeResult(_path: unknown, content: unknown): void {
   pending = String(content);

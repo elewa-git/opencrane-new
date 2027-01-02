@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/models-providers-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track active turns before stopping a model provider.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/provider-turns.ts",
+    "./drain": "./src/provider-drain.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/projections-models-providers": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

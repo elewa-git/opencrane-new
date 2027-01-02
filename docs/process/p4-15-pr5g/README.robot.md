@@ -79,7 +79,7 @@ assertion and requires a non-empty token. It does not change production behaviou
 
 The first full run began on `8b1ca52d9`; the assertion correction was made during
 that run. The second full run used `ad7173202`. Both used the four requested files:
-`turn-credentials.test.ts`, `memory-dispatch.test.ts`, `memory-delivery.test.ts`
+`apps/server/test/conversations/turns/admission/turn-credentials.test.ts`, `memory-dispatch.test.ts`, `memory-delivery.test.ts`
 and `memory-initial-delivery.test.ts`. The expected result was no failures.
 Tests used disposable service fixtures, simulated deployment qualification,
 an explicit `PG_TEST_URL` and `nice -n 10`. This was not a fresh installation.

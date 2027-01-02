@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/projections-tools-policy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a saved tool review against the catalogue and policy in effect at the time.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-policy.ts",
+    "./review": "./src/tool-review.logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/projections-memory-installation": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/models-integration-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that Agent Gateway records each send and settles it once.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/budgets-accounting": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-settlement": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/projections-audit-history": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import type { LookupOptions } from 'node:dns';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { exchangeRemote, prepareRemote } from '@opencrane/models';
-import { discoverInventory } from '../../apps/server/test/inventory.ts';
-import { remoteRequest } from '../../apps/server/src/integrations/remote.ts';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation-network-https';
+import { discoverInventory } from '@opencrane/agents-catalogue/discover';
+import { remoteRequest } from '@opencrane/tools-discovery/remote';
+import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';
 import { demoRemoteFixture, demoLocator } from './test/demo-remote.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
 import { checkStageBApproval } from './stage-b-evidence.ts';
@@ -101,9 +103,10 @@ async function callDemo(fixture: Awaited<ReturnType<typeof demoRemoteFixture>>,
   const raw = JSON.stringify({ jsonrpc: '2.0', id: 'local-check', method: 'tools/call', params });
   const headers = { 'content-type': 'application/json', 'mcp-protocol-version': '2026-07-28',
     'mcp-method': 'tools/call', 'mcp-name': name, 'x-opencrane-mcp-revision': revision };
-  const reply = await exchangeRemote(target, raw, headers, fixture.network, signal, 1048576);
-  const data = JSON.parse(reply.data.toString()) as {
-    result: { structuredContent: { effectCount: number } } };
+  const post = { raw, headers };
+  const checks = { maximumBytes: 1_048_576 };
+  const reply = await exchangeRemote(target, post, fixture.network, signal, checks);
+  const data = quoteReply.parse(JSON.parse(reply.data.toString()));
   return data.result.structuredContent;
 }
 
@@ -144,7 +147,7 @@ async function refuseTransportBypasses() {
   const fixture = await demoRemoteFixture();
   function receive() { assert.fail('No response expected'); }
   function bypassCertificate() { return undefined; }
-  function publicLookup(_host: unknown, _options: unknown,
+  function publicLookup(_host: string, _options: LookupOptions,
     done: (error: null, address: string, family: number) => void) {
     done(null, '93.184.216.34', 4);
   }
@@ -160,8 +163,11 @@ async function refuseTransportBypasses() {
       assert.throws(requestUnsafe, /Demo TLS settings refused/u);
     }
     const target = { endpoint: new URL(demoLocator), address: { address: '127.0.0.1', family: 4 } };
-    await assert.rejects(exchangeRemote(target, '{}', {}, fixture.network,
-      AbortSignal.timeout(5000), 1024), /network_refused/u);
+    const post = { raw: '{}', headers: {} };
+    const checks = { maximumBytes: 1024 };
+    const signal = AbortSignal.timeout(5000);
+    const response = exchangeRemote(target, post, fixture.network, signal, checks);
+    await assert.rejects(response, /network_refused/u);
     assert.equal(fixture.connections(), 0);
   } finally {
     await fixture.close();
@@ -253,7 +259,7 @@ function refuseMissingFreshness() {
 }
 test('a policy without either freshness date refuses', refuseMissingFreshness);
 
-function assertRefused(evidence: unknown) {
+function assertRefused(evidence: ReturnType<typeof approvalEvidence>) {
   function check() { checkStageBApproval(evidence); }
   assert.throws(check, /Approval evidence refused/u);
 }

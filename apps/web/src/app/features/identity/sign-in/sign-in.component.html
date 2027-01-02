@@ -1,0 +1,60 @@
+<main class="sign-in-page" ocPaperSurface="main">
+  <article class="sign-in-card" [ocDogEar]="true">
+    <header>
+      <h1 #heading tabindex="-1">Sign in to OpenCrane</h1>
+      <p>{{ organisation }}</p>
+    </header>
+
+    @if (handoff) {
+      <div class="notice checking">
+        <oc-shared-state kind="checking" message="Opening single sign-on…"
+          detail="You will come back here when you have signed in."
+          [announce]="true" [showAction]="false" />
+      </div>
+      <button type="button" class="text-button" #cancelButton
+        (click)="store.cancel()">Cancel and go back</button>
+    } @else if (rejected) {
+      <div class="notice failed">
+        <oc-shared-state kind="failed" [message]="rejection.message"
+          [detail]="rejection.detail" [announce]="true" [showAction]="false" />
+      </div>
+      <button type="button" class="button primary" (click)="store.signIn()">Sign in again</button>
+    } @else if (store.checkingEntry()) {
+      <p role="status">Checking where to take you…</p>
+    } @else if (store.entryFailed()) {
+      <p role="alert">We could not open your workspace. Try again.</p>
+      <button class="button primary" type="button" (click)="store.openEntry()">Try again</button>
+      <oc-sign-out />
+    } @else if (store.accessDenied()) {
+      <p role="alert">You do not have access to this workspace. Ask an admin for help.</p>
+      <oc-sign-out />
+    } @else if (store.authenticated()) {
+      <h2>You are signed in</h2>
+      <oc-shared-state kind="ready" message="Your workspace session is active"
+        [evidenceAt]="store.authenticatedAt()" [showAction]="false" />
+      <a class="button primary" href="/workspace">Open workspace</a>
+      <a class="button secondary" href="/org/integrations">Organisation integrations</a>
+      <oc-sign-out />
+    } @else {
+      @if (invited) {
+        <p class="invitation">You were invited by {{ organisation }}. Your work here stays private to you.</p>
+      }
+      <button type="button" class="button primary" #ssoButton
+        (click)="store.signIn()">Continue with single sign-on</button>
+      <div class="notice unavailable">
+        <oc-shared-state kind="not_configured" message="Email sign-in is unavailable"
+          detail="Use your organisation's single sign-on." [showAction]="false" />
+      </div>
+      <div class="email-field">
+        <label for="work-email">Email</label>
+        <input id="work-email" type="email" placeholder="you@organisation.com"
+          readonly aria-disabled="true" aria-describedby="email-disabled">
+        <p id="email-disabled">Disabled in this product</p>
+      </div>
+    }
+    @if (store.error()) {
+      <oc-shared-state kind="unknown" [message]="store.error()" [announce]="true"
+        [showAction]="false" />
+    }
+  </article>
+</main>

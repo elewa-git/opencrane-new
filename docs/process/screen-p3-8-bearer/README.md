@@ -1,5 +1,20 @@
 # Personal tool connections display receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Personal tool connections display receipt
+
+**Managing personal tool connections**
+
+Open saved connections → **Check a connection's details** → Review its removal
+
+Someone who has connected a personal tool needs to see that connection and understand what
+revoking it will do. These eight pictures record the saved list, an empty list, the details
+and the revoke review at desktop and phone widths. They come from the built website with
+simulated replies.
+
+Reviewers compare the pictures with the approved designs, which they match only in part.
+Account names, access scopes and check times could not be shown because the server replies
+do not include them. Live installation and provider token behaviour have not been tested.
+
 The eight PNGs here come from the built website with intercepted API replies.
 They show an empty saved list, a saved profile list, safe profile details and a
 revoke review at 1280 and 390 pixels. The browser check found no horizontal

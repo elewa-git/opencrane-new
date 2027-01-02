@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/event-store-reads-positions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a record at a known position or find the first event on a stream.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./at": "./src/read-event-at.ts",
+    "./first": "./src/read-first-event.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

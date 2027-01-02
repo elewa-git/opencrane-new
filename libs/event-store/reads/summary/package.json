@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/event-store-reads-summary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Summarise saved changes and check stream positions against a consistent snapshot.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/stream-summary.ts",
+    "./positions": "./src/snapshot-positions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0"
+  },
+  "devDependencies": {
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "@opencrane/computers-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can request temporary control of a Computer and recover earlier decisions.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./request": "./src/takeover.ts",
+    "./status": "./src/control-status.procedure.ts",
+    "./writer": "./src/requester-writer.procedure.ts",
+    "./errors": "./src/takeover-errors.ts",
+    "./access": "./src/takeover-desktop-access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/computers-control-leases": "0.1.0",
+    "@opencrane/computers-viewing": "0.1.0",
+    "@opencrane/conversations-groups": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-invitations": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

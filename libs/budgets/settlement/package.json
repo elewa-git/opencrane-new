@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/budgets-settlement",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a reported charge against the original model call and its saved price.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/settlement-amount.ts",
+    "./usage": "./src/usage.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0"
+  }
+}

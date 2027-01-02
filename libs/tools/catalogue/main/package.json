@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/tools-catalogue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Register remote tools and record changes to their advertised catalogue.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./registration": "./src/registration.ts",
+    "./monitor": "./src/mcp-catalogue-watch.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0",
+    "@opencrane/tools-credentials-startup": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

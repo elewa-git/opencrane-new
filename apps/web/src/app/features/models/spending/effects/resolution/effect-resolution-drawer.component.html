@@ -1,0 +1,119 @@
+<oc-hinge-drawer [open]="true" [title]="'Resolve ' + permitId()"
+  [description]="store.description()" backLabel="Back" [returnFocusTo]="opener()"
+  (closed)="markClosed()">
+  <div class="drawer-content">
+    <p role="status" aria-live="polite">{{ message() }}</p>
+    @if (readState() === reads.Reading) {
+      <oc-grain-loader height="8px" />
+    }
+    @if (effect(); as current) {
+      <dl class="facts">
+        <div><dt>Reference</dt><dd class="mono">{{ current.permitId }}</dd></div>
+        <div><dt>Model</dt><dd class="model">{{ current.model }}</dd></div>
+        <div><dt>Price table</dt><dd>{{ current.priceTableId }}</dd></div>
+        <div><dt>Requested at</dt><dd>{{ utcDateTime(current.reservedAt) }}</dd></div>
+        <div><dt>Reasons</dt><dd>{{ store.reasons() }}</dd></div>
+        <div><dt>State</dt><dd>{{ current.label }}</dd></div>
+      </dl>
+      <oc-effect-evidence-list [observations]="current.observations"
+        [resolution]="current.resolution" [conflict]="current.conflict" />
+      @if (current.state === calls.OutcomeUnknown && current.resolution === null
+        && current.observations.length > 0 && !store.resolvable()) {
+        @if (store.amounts().length > 1) {
+          <p>Usage records disagree ({{ store.amounts().join(' vs ') }} cents).</p>
+        } @else {
+          <p>This evidence doesn't confirm the cost.</p>
+        }
+      } @else if (current.resolution !== null && current.state === calls.OutcomeUnknown) {
+        <p>A resolution is recorded, but a later usage record does not match it.
+          This can't be resolved here.</p>
+      }
+      @if (store.formAvailable()) {
+        <form id="resolution-form" (submit)="onSubmit($event)">
+          <fieldset [disabled]="readState() === reads.Reading || submitState() === submissions.Saving
+            || submitState() === submissions.Lost">
+            <legend>Resolve this call</legend>
+            <label class="choice" for="outcome-settled">
+              <input id="outcome-settled" type="radio" name="outcome" value="settled"
+                [checked]="store.outcome() === calls.Settled" (change)="store.changeOutcome(calls.Settled)" />
+              <span><strong>Settle</strong><span>Record the confirmed cost.</span></span>
+            </label>
+            <label class="choice" for="outcome-released">
+              <input id="outcome-released" type="radio" name="outcome" value="released"
+                [checked]="store.outcome() === calls.Released" [disabled]="!store.releasable()"
+                [attr.aria-describedby]="!store.releasable() ? 'release-help' : null"
+                (change)="store.changeOutcome(calls.Released)" />
+              <span><strong>Not sent</strong><span>Confirm this call was never sent.</span></span>
+            </label>
+            @if (!store.releasable()) {
+              <p id="release-help">This call has a recorded cost.</p>
+            }
+            @if (store.amounts().length === 1) {
+              <p>Recorded usage: {{ money(store.amounts()[0]!) }} ({{ store.amounts()[0] }} cents).
+                The settled amount must match it.</p>
+            }
+            @if (store.outcome() === calls.Settled) {
+              <label for="settle-cents">Settled amount (whole euro cents)</label>
+              <input id="settle-cents" inputmode="numeric" [value]="store.centsText()"
+                (input)="setCentsFromEvent($event)"
+                [attr.aria-invalid]="store.centsError() ? 'true' : null"
+                [attr.aria-describedby]="store.centsError() ? 'settle-cents-error' : null" />
+              @if (store.centsError(); as error) { <p id="settle-cents-error" class="error">{{ error }}</p> }
+            }
+            <label for="receipt-reference">Receipt or dispatch reference</label>
+            <textarea id="receipt-reference" rows="2" [value]="store.referenceText()"
+              (input)="setReferenceFromEvent($event)"
+              [attr.aria-invalid]="store.referenceError() ? 'true' : null"
+              [attr.aria-describedby]="store.referenceError() ? 'reference-error' : null"></textarea>
+            @if (store.referenceError(); as error) { <p id="reference-error" class="error">{{ error }}</p> }
+            <label for="receipt-digest">Receipt SHA-256 hash</label>
+            <textarea id="receipt-digest" rows="2" [value]="store.digestText()"
+              (input)="setDigestFromEvent($event)"
+              [attr.aria-invalid]="store.digestError() ? 'true' : null"
+              [attr.aria-describedby]="store.digestError() ? 'digest-help digest-error' : 'digest-help'"></textarea>
+            <p id="digest-help">The SHA-256 hash of the receipt you hold, not the receipt itself.</p>
+            @if (store.digestError(); as error) { <p id="digest-error" class="error">{{ error }}</p> }
+            @if (store.outcome() === calls.Released) {
+              <label><input type="checkbox" aria-required="true" [checked]="store.checkedNotDispatched()"
+                [attr.aria-invalid]="store.notDispatchedError() ? 'true' : null"
+                [attr.aria-describedby]="store.notDispatchedError() ? 'not-dispatched-error' : null"
+                (change)="setNotDispatchedFromEvent($event)" />
+                I hold a record showing this call was never sent
+              </label>
+              @if (store.notDispatchedError(); as error) {
+                <p id="not-dispatched-error" class="error">{{ error }}</p>
+              }
+            }
+          </fieldset>
+        </form>
+      }
+    } @else if (listEffect(); as known) {
+      <p>Loading call details…</p>
+      <p class="model">{{ known.model }}</p>
+    } @else if (readState() === reads.NotFound) {
+      <p>This call could not be found.</p>
+    } @else if (readState() === reads.Failed) {
+      <p>Could not read this call. Check status to read it again.</p>
+    }
+  </div>
+  <footer overlayFooter>
+    <button type="button" class="secondary refresh" [disabled]="readState() === reads.Reading"
+      (click)="refresh.emit()">
+      @if (submitState() === submissions.Changed) { Refresh evidence }
+      @else if (readState() === reads.Failed) { Try again }
+      @else { Check again }
+    </button>
+    @if (store.formAvailable()) {
+      <button type="submit" form="resolution-form" class="primary"
+        [attr.aria-disabled]="!store.submitAllowed()">
+        @if (submitState() === submissions.Saving) { Saving… }
+        @else if (store.outcome() === calls.Settled && store.parseAmount() !== undefined) {
+          Settle {{ money(store.parseAmount()!) }} ({{ store.parseAmount() }} cents)
+        } @else if (store.outcome() === calls.Settled) { Settle }
+        @else { Mark as not sent }
+      </button>
+    }
+    <button type="button" class="secondary cancel" [disabled]="submitState() === submissions.Saving"
+      (click)="markClosed()">Back</button>
+  </footer>
+</oc-hinge-drawer>

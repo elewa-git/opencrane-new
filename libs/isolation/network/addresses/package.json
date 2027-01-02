@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/isolation-network-addresses",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check whether a site uses HTTPS and its addresses are public.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/address-policy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

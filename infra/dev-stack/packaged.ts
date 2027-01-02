@@ -1,4 +1,4 @@
-import type { PackageReview } from './package-review.ts';
+/** @file Verify the target and coordinate Helm operations for the installation owned by this slot. */
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
@@ -6,13 +6,22 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual, promisify } from 'node:util';
+
+import type { PackageOwner, JobCondition, RevisionState } from './packaged.types.ts';
+import type { PackageReview } from './package-review.ts';
 import { directory, root } from './config.ts';
-import { readBoundedJson, readBoundedText } from './bounded-input.ts';
+import { readBoundedText } from './bounded-input.ts';
+import {
+  bootstrapJob, clusterNodes, clusterOwner, gatewayService, helmHistory,
+  helmReleases, helmSecret, packageNamespace, packageOwner, packageRecord,
+  packageSecret, publicResources,
+} from './package-record.validator.ts';
+import { installedSettings, packageReview, packageSettings } from './package-settings.validator.ts';
 import { commandTimeout, type CommandLimits } from './command-limits.ts';
 import { secondary, stackId } from './identity.ts';
 import { targetConnection, targetRecorded } from './target.ts';
 import { checkCnpgInstallation } from './cnpg.ts';
-import { checkPackageHosts, type HostCheckOptions, type HostCheckRecord } from './package-hosts.ts';
+import { checkPackageHosts, type HostCheckOptions } from './package-hosts.ts';
 import { computerImagePullRefusal } from './package-error.ts';
 import { checkComputerPullCoverage, computerPullArguments, computerPullNodes,
   computerPullProcessTimeout } from './computer-image-pull.ts';
@@ -20,9 +29,47 @@ import { checkPublicSettings, type PublicPackageValues } from '../package/public
 import { checkNatsInputs } from '../package/check-nats-inputs.ts';
 import { requireFleetStandInProvider, requirePilotOperator } from './journey-guard.ts';
 
-import { checkChatGptSecret, checkModelSecrets, type PackageModels } from '../package/model-settings.ts';
+import { immutableSecret } from '../package/immutable-secret.ts';
+import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
+import { checkChatGptSecret, checkModelSecrets, rejectSharedKeyChecks }
+  from '../package/model-settings.ts';
+import { PackageMode, type PackageModels } from '../package/model-settings.types.ts';
+
+const commandTimeoutMs = 120_000;
+const commandOutputBytes = 1_048_576;
+const bootstrapDeadlineMs = 600_000;
+const bootstrapPollMs = 2000;
+const deploymentTimeoutMs = 240_000;
+const storageTimeoutMs = 150_000;
+const helm = 'helm';
+const chartChanges = ['install', 'upgrade'];
+const noArgument = '';
+const missingTarget = 'Package target changed';
+const runtimeSettings = 'runtime';
+const runtimeFiles = 'runtimeFiles';
+const bootstrapSecret = 'bootstrap';
+const defaultContext = 'k3d-ocn';
+const readyCondition = 'Ready';
+const trueCondition = 'True';
+const completeCondition = 'Complete';
+const failedCondition = 'Failed';
+const preventScheduling = 'NoSchedule';
+const forceEviction = 'NoExecute';
+const databaseImageField = 'imageName';
+const gatewayApi = 'gateways.gateway.networking.k8s.io';
+const ResourceKind = {
+  Ingress: 'Ingress',
+  Gateway: 'Gateway',
+  Service: 'Service',
+} as const;
+const privateService = 'ClusterIP';
+const servingRevision = 'deployed';
+const pendingPrefix = 'pending-';
+const clusterSize = 3;
+const secretEncoding = 'base64';
 
 const execute = promisify(execFile);
+const absentFile = 'ENOENT';
 const namespace = `opencrane-package-${stackId}`;
 const release = `opencrane-package-${stackId}`;
 const recordFile = `${directory}/package-owner.json`;
@@ -34,7 +81,7 @@ const secretKeys: Record<string, string[]> = {
     'OIDC_CLIENT_SECRET_ENV_VAR',
     'OIDC_EXPECTED_ORG_ID', 'OPENFGA_API_URL', 'OPENFGA_STORE_ID', 'OPENFGA_MODEL_ID',
     'PROJECTION_DATABASE_URL', 'HANDLER_DATABASE_URL', 'OWNER_BOOTSTRAP_READY',
-    'MODEL_JWKS_FILE', 'MODEL_DECISION_URL', 'PACKAGE_OWNER_SUBJECT', 'DEV_OWNER_EMAIL',
+    'MODEL_JWKS_FILE', 'PACKAGE_OWNER_SUBJECT', 'DEV_OWNER_EMAIL',
     'MINIO_URL', 'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
   ],
   runtimeFiles: [
@@ -70,36 +117,28 @@ const privateHosts: Record<string, string> = {
 type Namespace = {
   metadata: { uid: string; annotations?: Record<string, string> };
 };
-export type PackageOwner = {
-  worktree: string;
-  slot: string;
-  context: string;
-  namespace: string;
-  namespaceUid: string;
-  release: string;
-  heartbeatAt: string;
-  releaseSecretUid?: string;
-  installId?: string;
-  hostPreflight?: HostCheckRecord;
-};
 type PackageValues = Parameters<typeof checkCnpgInstallation>[0] & PublicPackageValues & {
   images: Record<string, string>;
   natsCluster?: { enabled: boolean };
   pilotRestore?: { enabled: boolean; backupId: string };
   models?: PackageModels;
 };
+type ImmutablePackageSecret = ReturnType<typeof immutableSecret>;
 type SecretData = { data?: Record<string, string> };
 type ReleaseSecret = { metadata: { uid: string; labels?: Record<string, string> } };
 
-export async function command(program: string, args: string[], timeoutMs = 120_000, cwd = root,
-  limits: CommandLimits = {}) {
-  if (program === 'helm' && args.includes('--kube-context')) {
+/** Run one bounded installer command without exposing cluster credentials or program output. */
+export async function command(program: string, args: string[], timeoutMs = commandTimeoutMs, cwd = root,
+  limits: CommandLimits = {})
+{
+  if (program === helm && args.includes('--kube-context')) {
     const connection = await targetConnection(limits);
     const context = args[args.indexOf('--kube-context') + 1];
     if (connection.context !== context) {
-      throw new Error('Package target changed');
+      throw new Error(missingTarget);
     }
-    if (connection.kubeconfig) args = ['--kubeconfig', connection.kubeconfig, ...args];
+    if (connection.kubeconfig)
+      args = ['--kubeconfig', connection.kubeconfig, ...args];
   }
   const env = { ...process.env };
   const configIndex = args.indexOf('--kubeconfig');
@@ -109,12 +148,12 @@ export async function command(program: string, args: string[], timeoutMs = 120_0
   }
   try {
     const timeout = commandTimeout(timeoutMs, limits);
-    const options = { cwd, env, timeout, signal: limits.signal, maxBuffer: 1_048_576 };
+    const options = { cwd, env, timeout, signal: limits.signal, maxBuffer: commandOutputBytes };
     const result = await execute(program, args, options);
     commandTimeout(timeoutMs, limits);
     return result.stdout.trim();
   } catch (error) {
-    if (program === 'helm' && ['install', 'upgrade'].includes(args[0] ?? '')) {
+    if (program === helm && chartChanges.includes(args[0] ?? noArgument)) {
       const refusal = computerImagePullRefusal(error, namespace);
       if (refusal) {
         throw refusal;
@@ -125,57 +164,79 @@ export async function command(program: string, args: string[], timeoutMs = 120_0
   }
 }
 
-async function connectionArgs(expectedContext?: string, limits: CommandLimits = {}) {
+/** Refuse a changed target before supplying the connection arguments for kubectl. */
+async function connectionArgs(expectedContext?: string, limits: CommandLimits = {})
+{
   const connection = await targetConnection(limits);
   if (expectedContext && connection.context !== expectedContext) {
-    throw new Error('Package target changed');
+    throw new Error(missingTarget);
   }
   const options = [`--context=${connection.context}`];
-  if (connection.kubeconfig) options.push('--kubeconfig', connection.kubeconfig);
+  if (connection.kubeconfig)
+    options.push('--kubeconfig', connection.kubeconfig);
   return options;
 }
 
-async function kubectl(args: string[], context?: string, timeoutMs = 120_000,
-  limits: CommandLimits = {}) {
+/** Keep each Kubernetes request on the checked context and within its deadline. */
+async function kubectl(args: string[], context?: string, timeoutMs = commandTimeoutMs,
+  limits: CommandLimits = {})
+{
   const options = await connectionArgs(context, limits);
   return command('kubectl', [...options, ...args], timeoutMs, root, limits);
 }
 
-async function readOwner() {
+/** Read the saved slot owner. Only a missing receipt means there is no recorded owner. */
+async function readOwner()
+{
   try {
-    return await readBoundedJson(recordFile) as PackageOwner;
+    const text = await readBoundedText(recordFile);
+    return packageRecord(text, packageOwner);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    if (error instanceof Error && 'code' in error && error.code === absentFile)
+      return undefined;
     throw error;
   }
 }
 
-async function getNamespace(context?: string, limits: CommandLimits = {}) {
+/** Read the namespace identity, distinguishing an absent namespace from a failed lookup. */
+async function getNamespace(context?: string, limits: CommandLimits = {})
+{
   const output = await kubectl(['get', 'namespace', namespace, '--ignore-not-found', '-o', 'json'],
-    context, 120_000, limits);
-  if (!output) return undefined;
-  return JSON.parse(output) as Namespace;
+    context, commandTimeoutMs, limits);
+  if (!output)
+    return undefined;
+  return packageRecord(output, packageNamespace);
 }
 
-function ownedNamespace(found: Namespace, owner: PackageOwner) {
+/** Require the original namespace UID and the annotations for this checkout and slot. */
+function ownedNamespace(found: Namespace, owner: PackageOwner)
+{
   return found.metadata.uid === owner.namespaceUid &&
     found.metadata.annotations?.['opencrane.dev/worktree'] === owner.worktree &&
     found.metadata.annotations?.['opencrane.dev/slot'] === owner.slot;
 }
 
-async function saveOwner(owner: PackageOwner) {
+/** Refresh the private slot receipt after confirming ownership or a change of release. */
+async function saveOwner(owner: PackageOwner)
+{
   owner.heartbeatAt = new Date().toISOString();
   await writeFile(recordFile, JSON.stringify(owner) + '\n', { mode: 0o600 });
 }
 
-export async function packagedSlotIsBusy() {
-  if (!secondary) return false;
+/** Keep the slot claimed while its target or namespace may still be in use. */
+export async function packagedSlotIsBusy()
+{
+  if (!secondary)
+    return false;
   try {
-    if (await targetRecorded()) return true;
+    if (await targetRecorded())
+      return true;
     const owner = await readOwner();
     const found = await getNamespace(owner?.context);
-    if (!found) return false;
-    if (owner?.worktree === root && ownedNamespace(found, owner)) await saveOwner(owner);
+    if (!found)
+      return false;
+    if (owner?.worktree === root && ownedNamespace(found, owner))
+      await saveOwner(owner);
     return true;
   } catch {
     // Keep the slot claimed when Kubernetes cannot prove that its resources are gone.
@@ -183,19 +244,27 @@ export async function packagedSlotIsBusy() {
   }
 }
 
-export async function requireOwner() {
-  if (!secondary) throw new Error('A package needs a secondary slot');
+/** Allow only the checkout that claimed this secondary stack to manage its package. */
+export async function requireOwner()
+{
+  if (!secondary)
+    throw new Error('A package needs a secondary slot');
   const record = await readBoundedText(`${directory}/stack-owner`);
-  if (!record.startsWith(`worktree=${root}\n`)) throw new Error('This worktree does not own the slot');
+  if (!record.startsWith(`worktree=${root}\n`))
+    throw new Error('This worktree does not own the slot');
 }
 
-export async function preparePackage() {
+/** Create the slot namespace, save its identity and prepare scanner inputs for installation. */
+export async function preparePackage()
+{
   await requireOwner();
   const { context } = await targetConnection();
-  if (await getNamespace(context)) throw new Error('Package namespace already exists');
+  if (await getNamespace(context))
+    throw new Error('Package namespace already exists');
   await kubectl(['create', 'namespace', namespace], context);
   const found = await getNamespace(context);
-  if (!found) throw new Error('Package namespace was not created');
+  if (!found)
+    throw new Error('Package namespace was not created');
   await kubectl(['annotate', 'namespace', namespace,
     `opencrane.dev/worktree=${root}`, `opencrane.dev/slot=${stackId}`], context);
   const owner: PackageOwner = {
@@ -206,8 +275,10 @@ export async function preparePackage() {
   await command('node', [resolve(root, 'infra/package/prepare-scanner.mjs'), directory]);
 }
 
-export async function verifyPackageOwner(limits: CommandLimits = {}) {
-  commandTimeout(120_000, limits);
+/** Recheck the slot, target and namespace before permitting a package operation. */
+export async function verifyPackageOwner(limits: CommandLimits = {})
+{
+  commandTimeout(commandTimeoutMs, limits);
   await requireOwner();
   const owner = await readOwner();
   const { context } = await targetConnection(limits);
@@ -222,23 +293,29 @@ export async function verifyPackageOwner(limits: CommandLimits = {}) {
   return owner;
 }
 
-export async function packageConnectionArgs(owner: PackageOwner, limits: CommandLimits = {}) {
+/** Keep the private configuration path in the environment after verifying the original target. */
+export async function packageConnectionArgs(owner: PackageOwner, limits: CommandLimits = {})
+{
   const checked = await verifyPackageOwner(limits);
   if (checked.context !== owner.context || checked.namespaceUid !== owner.namespaceUid) {
-    throw new Error('Package target changed');
+    throw new Error(missingTarget);
   }
   const connection = await targetConnection(limits);
-  if (connection.context !== owner.context) throw new Error('Package target changed');
+  if (connection.context !== owner.context)
+    throw new Error(missingTarget);
   const args = [`--context=${connection.context}`];
   const environment = { ...process.env };
-  if (connection.kubeconfig) environment['KUBECONFIG'] = connection.kubeconfig;
+  if (connection.kubeconfig)
+    environment['KUBECONFIG'] = connection.kubeconfig;
   return { args, environment };
 }
 
+/** Recheck ownership before sending a command within the caller’s remaining time. */
 export async function ownedKubectl(owner: PackageOwner, args: string[], timeoutMs?: number,
-  signal?: AbortSignal, deadline?: number) {
+  signal?: AbortSignal, deadline?: number)
+{
   // Keep dispatch delays and ownership checks inside the caller's original time limit.
-  const limits: CommandLimits = { deadline: deadline ?? Date.now() + (timeoutMs ?? 120_000) };
+  const limits: CommandLimits = { deadline: deadline ?? Date.now() + (timeoutMs ?? commandTimeoutMs) };
   if (signal) {
     limits.signal = signal;
   }
@@ -246,19 +323,23 @@ export async function ownedKubectl(owner: PackageOwner, args: string[], timeoutM
   return kubectl(args, owner.context, timeoutMs, limits);
 }
 
-function valuesLocation(valuesFile: string) {
+/** Keep the private directory out of command arguments by using a relative values filename. */
+function valuesLocation(valuesFile: string)
+{
   const absoluteFile = resolve(root, valuesFile);
   return { directory: dirname(absoluteFile), name: basename(absoluteFile) };
 }
 
-async function readReviewedValues(valuesFile: string) {
+/** Apply preflight to the selected image pins and check the chart version before rendering. */
+async function readReviewedValues(valuesFile: string)
+{
   const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
   const location = valuesLocation(valuesFile);
   // Run inside the values directory so its private host path stays out of child arguments.
   await command('node', [resolve(root, 'infra/package/preflight.mjs'),
-    location.name, reviewFile], 120_000, location.directory);
-  const values = JSON.parse(await readFile(valuesFile, 'utf8')) as PackageValues;
-  const review = JSON.parse(await readFile(reviewFile, 'utf8')) as PackageReview;
+    location.name, reviewFile], commandTimeoutMs, location.directory);
+  const values = packageRecord(await readFile(valuesFile, 'utf8'), packageSettings);
+  const review = packageRecord(await readFile(reviewFile, 'utf8'), packageReview);
   // Use only pins that preflight has checked against successful exact-source CI output.
   // Keep all other roles bound to their fixed reviewed images during rendering.
   for (const role of ['scanner', 'server', 'web']) {
@@ -266,45 +347,62 @@ async function readReviewedValues(valuesFile: string) {
   }
   const chart = await readFile('infra/package/chart/Chart.yaml', 'utf8');
   const version = chart.match(/^version:\s*["']?([^"'\s]+)["']?\s*$/mu)?.[1];
-  if (version !== review.chartVersion) throw new Error('Chart version is not reviewed');
+  if (version !== review.chartVersion)
+    throw new Error('Chart version is not reviewed');
   return { values, review };
 }
 
-function requiredSecretFields(name: string, tokenBootstrap: boolean) {
+/** Select required fields for local or public sign-in before checking a named Secret. */
+function requiredSecretFields(name: string, tokenBootstrap: boolean)
+{
   const fields = secretKeys[name] ?? [];
   if (!tokenBootstrap) {
     return fields;
   }
   const privateFields = ['DEV_OWNER_EMAIL', 'PACKAGE_OWNER_SUBJECT',
     'OIDC_CLIENT_SECRET_ENV_VAR', 'zitadel-client-secret'];
-  function publicField(field: string): boolean {
+  /** Exclude local identity settings when the public installation uses token bootstrap. */
+  function publicField(field: string): boolean
+  {
     return !privateFields.includes(field);
   }
   const required = fields.filter(publicField);
-  if (name === 'runtimeFiles') {
+  if (name === runtimeFiles) {
     required.push('bootstrap-token.json');
   }
   return required;
 }
 
-function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = false) {
+/** Decode a Kubernetes Secret field for an in-memory comparison. Never include it in output. */
+function secretText(value: string)
+{
+  const bytes = Buffer.from(value, secretEncoding);
+  return bytes.toString('utf8');
+}
+
+/** Require the selected credentials and check private hosts without printing Secret data. */
+function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = false)
+{
   for (const key of requiredSecretFields(name, tokenBootstrap)) {
-    if (!stored.data?.[key]) throw new Error(`Required secret field is absent: ${name}.${key}`);
+    if (!stored.data?.[key])
+      throw new Error(`Required secret field is absent: ${name}.${key}`);
   }
-  if (tokenBootstrap && name === 'runtimeFiles' && stored.data?.['zitadel-client-secret']) {
+  if (tokenBootstrap && name === runtimeFiles && stored.data?.['zitadel-client-secret']) {
     throw new Error('Public sign-in refuses a credential in shared runtime files');
   }
-  if (!tokenBootstrap && name === 'runtime') {
+  if (!tokenBootstrap && name === runtimeSettings) {
     const encodedName = stored.data!['OIDC_CLIENT_SECRET_ENV_VAR']!;
-    const secretName = Buffer.from(encodedName, 'base64').toString('utf8').trim();
+    const decoded = secretText(encodedName);
+    const secretName = decoded.trim();
     if (!/^[A-Z][A-Z0-9_]*$/u.test(secretName) || !stored.data?.[secretName]) {
       throw new Error('OIDC client secret reference is absent');
     }
   }
   // Read secret bytes only in memory; report field names, never endpoint credentials.
   for (const [key, expectedHost] of Object.entries(privateHosts)) {
-    if (!stored.data?.[key]) continue;
-    const address = Buffer.from(stored.data[key], 'base64').toString('utf8');
+    if (!stored.data?.[key])
+      continue;
+    const address = secretText(stored.data[key]);
     let actualHost: string;
     try {
       actualHost = new URL(address).hostname;
@@ -317,19 +415,22 @@ function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = fa
   }
 }
 
-function checkReplicaSettings(name: string, stored: SecretData, values: PackageValues) {
-  if (name !== 'runtime' && name !== 'bootstrap') {
+/** Require both event-log replica settings to agree with the chart, including overrides. */
+function checkReplicaSettings(name: string, stored: SecretData, values: PackageValues)
+{
+  if (name !== runtimeSettings && name !== bootstrapSecret) {
     return;
   }
   let replicas = '1';
   if (values.natsCluster?.enabled === true) {
     replicas = '3';
   }
-  const expected = Buffer.from(replicas).toString('base64');
+  const bytes = Buffer.from(replicas);
+  const expected = bytes.toString(secretEncoding);
   for (const key of ['NATS_REPLICAS', 'COMMAND_NATS_REPLICAS']) {
     const encoded = stored.data?.[key];
     // Require runtime settings even when bootstrap supplies its own overrides.
-    if (name === 'bootstrap' && encoded === undefined) {
+    if (name === bootstrapSecret && encoded === undefined) {
       continue;
     }
     if (encoded !== expected) {
@@ -338,20 +439,17 @@ function checkReplicaSettings(name: string, stored: SecretData, values: PackageV
   }
 }
 
-async function checkClusterNodes(owner: PackageOwner) {
-  if (!await targetRecorded() || owner.context === 'k3d-ocn') {
+/** Require three distinct, owned and schedulable hosts before starting clustered NATS. */
+async function checkClusterNodes(owner: PackageOwner)
+{
+  if (!await targetRecorded() || owner.context === defaultContext) {
     throw new Error('NATS cluster requires a recorded isolated target');
   }
   await packageConnectionArgs(owner);
-  const target = await readBoundedJson(`${directory}/target-owner.json`) as {
-    id: string; nodes: Record<string, string>;
-  };
+  const text = await readBoundedText(`${directory}/target-owner.json`);
+  const target = packageRecord(text, clusterOwner);
   const output = await kubectl(['get', 'nodes', '-o', 'json'], owner.context);
-  const nodes = JSON.parse(output) as { items: Array<{
-    metadata: { name: string; uid: string; labels?: Record<string, string> };
-    spec?: { unschedulable?: boolean; taints?: Array<{ effect: string }> };
-    status?: { conditions?: Array<{ type: string; status: string }> };
-  }> };
+  const nodes = packageRecord(output, clusterNodes);
   const names = new Set<string>();
   const uids = new Set<string>();
   const hostnames = new Set<string>();
@@ -364,17 +462,21 @@ async function checkClusterNodes(owner: PackageOwner) {
     const hostname = node.metadata.labels?.['kubernetes.io/hostname'];
     let ready = false;
     for (const condition of node.status?.conditions ?? []) {
-      if (condition.type === 'Ready' && condition.status === 'True') ready = true;
+      if (condition.type === readyCondition && condition.status === trueCondition)
+        ready = true;
     }
     for (const taint of node.spec?.taints ?? []) {
-      if (taint.effect === 'NoSchedule' || taint.effect === 'NoExecute') ready = false;
+      if (taint.effect === preventScheduling || taint.effect === forceEviction)
+        ready = false;
     }
-    if (!ready || node.spec?.unschedulable || typeof hostname !== 'string' || !hostname) continue;
+    if (!ready || node.spec?.unschedulable || typeof hostname !== 'string' || !hostname)
+      continue;
     names.add(node.metadata.name);
     uids.add(node.metadata.uid);
     hostnames.add(hostname);
   }
-  if (nodes.items.length !== 3 || names.size !== 3 || uids.size !== 3 || hostnames.size !== 3) {
+  if (nodes.items.length !== clusterSize || names.size !== clusterSize ||
+      uids.size !== clusterSize || hostnames.size !== clusterSize) {
     throw new Error('NATS cluster needs three eligible distinct nodes');
   }
 }
@@ -384,16 +486,24 @@ async function checkClusterNodes(owner: PackageOwner) {
  * starting the package.
  */
 async function checkNamedSecrets(values: PackageValues, review: PackageReview, owner: PackageOwner,
-  fleetTask: boolean) {
-  await checkChatGptSecret(values.models?.chatGptLinkSecret, namespace, args => ownedKubectl(owner, args));
+  fleetTask: boolean)
+{
+  /** Keep the credential presence check on the installation whose settings were verified. */
+  function readCredentialMarker(args: string[])
+  {
+    return ownedKubectl(owner, args);
+  }
+
+  await checkChatGptSecret(values.models?.chatGptLinkSecret, namespace, readCredentialMarker);
   const secrets: Record<string, SecretData> = {};
   for (const name of review.requiredSecrets) {
     const secret = values.secrets[name]!;
     const found = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', secret,
       '--ignore-not-found', '-o', 'json']);
-    if (!found) throw new Error(`Required secret is absent: ${name}`);
-    const stored = JSON.parse(found) as SecretData;
-    if (name === 'runtime' && !fleetTask && stored.data?.['OPENCRANE_FLEET_TASK'] !== undefined) {
+    if (!found)
+      throw new Error(`Required secret is absent: ${name}`);
+    const stored = packageRecord(found, packageSecret);
+    if (name === runtimeSettings && !fleetTask && stored.data?.['OPENCRANE_FLEET_TASK'] !== undefined) {
       throw new Error('Package prepared by a fleet task requires a fleet installer');
     }
     checkReplicaSettings(name, stored, values);
@@ -402,13 +512,13 @@ async function checkNamedSecrets(values: PackageValues, review: PackageReview, o
     secrets[name] = stored;
   }
   if (values.exposure?.public?.enabled === true) {
-    const runtime = decodeSecret(secrets['runtime']!);
-    const bootstrap = decodeSecret(secrets['bootstrap']!);
+    const runtime = decodeSecret(secrets[runtimeSettings]!);
+    const bootstrap = decodeSecret(secrets[bootstrapSecret]!);
     checkPublicSettings(values, runtime);
     checkPublicSettings(values, { ...runtime, ...bootstrap });
     const found = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
       'package-sign-in', '--ignore-not-found', '-o', 'json']);
-    const signIn = found ? JSON.parse(found) as SecretData : undefined;
+    const signIn = found ? packageRecord(found, packageSecret) : undefined;
     if (!signIn?.data?.['credential']) {
       throw new Error('Public sign-in credential is absent');
     }
@@ -416,9 +526,9 @@ async function checkNamedSecrets(values: PackageValues, review: PackageReview, o
   if (values.models?.qualification) {
     const found = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
       'model-qualification', '--ignore-not-found', '-o', 'json']);
-    const stored = found ? JSON.parse(found) as SecretData : undefined;
+    const stored = found ? packageRecord(found, packageSecret) : undefined;
     const encoded = stored?.data?.['credential'];
-    const credentialBytes = encoded ? Buffer.from(encoded, 'base64') : undefined;
+    const credentialBytes = encoded ? Buffer.from(encoded, secretEncoding) : undefined;
     const credential = credentialBytes?.toString('utf8');
     if (!credential || !/^[a-f0-9]{64}$/u.test(credential)) {
       throw new Error('Qualification credential is absent');
@@ -427,30 +537,35 @@ async function checkNamedSecrets(values: PackageValues, review: PackageReview, o
   return secrets;
 }
 
-function decodeSecret(secret: SecretData) {
+/** Decode the checked settings in memory for comparison with the public sign-in policy. */
+function decodeSecret(secret: SecretData)
+{
   const settings: Record<string, string> = {};
   for (const [name, value] of Object.entries(secret.data ?? {})) {
-    settings[name] = Buffer.from(value, 'base64').toString('utf8');
+    settings[name] = secretText(value);
   }
   return settings;
 }
 
-async function checkRenderedPackage(valuesFile: string, review: PackageReview, fleetSetting: string) {
+/** Reject unreviewed images and public endpoints before Helm applies the chart. */
+async function checkRenderedPackage(valuesFile: string, review: PackageReview, fleetSetting: string)
+{
   const location = valuesLocation(valuesFile);
   const args = ['template', release, chartDirectory, '--namespace', namespace,
     '--values', location.name, '--set', fleetSetting];
-  const rendered = await command('helm', args, 120_000, location.directory);
+  const rendered = await command(helm, args, commandTimeoutMs, location.directory);
   const reviewedImages = new Set(Object.values(review.images));
   const renderedImages = rendered.matchAll(/^\s*"?(image|imageName)"?:\s*"?([^",\n]+)"?,?\s*$/gmu);
   let imageCount = 0;
   for (const image of renderedImages) {
     imageCount++;
     if (!reviewedImages.has(image[2]!) ||
-        (image[1] === 'imageName' && image[2] !== review.images['postgres'])) {
+        (image[1] === databaseImageField && image[2] !== review.images['postgres'])) {
       throw new Error('Rendered image is not reviewed');
     }
   }
-  if (imageCount === 0) throw new Error('No pinned images rendered');
+  if (imageCount === 0)
+    throw new Error('No pinned images rendered');
   if (/^kind: (Ingress|Gateway)\s*$/mu.test(rendered) ||
       /^\s*type: (LoadBalancer|NodePort)\s*$/mu.test(rendered) ||
       /^\s*host(Network|Port):\s*(true|[1-9][0-9]*)\s*$/mu.test(rendered) ||
@@ -459,41 +574,49 @@ async function checkRenderedPackage(valuesFile: string, review: PackageReview, f
   }
 }
 
-async function checkLiveExposure(owner: PackageOwner) {
+/** Check the installed services and routes again before reporting readiness. */
+async function checkLiveExposure(owner: PackageOwner)
+{
   const gatewayResources = await ownedKubectl(owner, ['api-resources',
     '--api-group=gateway.networking.k8s.io', '--no-headers', '--output=name']);
   const resourcesToCheck = ['services', 'ingresses'];
-  if (gatewayResources.split('\n').includes('gateways.gateway.networking.k8s.io')) {
-    resourcesToCheck.push('gateways.gateway.networking.k8s.io');
+  const available = gatewayResources.split('\n');
+  if (available.includes(gatewayApi)) {
+    resourcesToCheck.push(gatewayApi);
   }
   const live = await ownedKubectl(owner, ['-n', namespace, 'get',
     resourcesToCheck.join(','), '-o', 'json']);
-  const resources = JSON.parse(live) as {
-    items: Array<{ kind: string; spec?: { type?: string } }>;
-  };
+  const resources = packageRecord(live, publicResources);
   for (const resource of resources.items) {
-    if (resource.kind === 'Ingress' || resource.kind === 'Gateway' ||
-        (resource.kind === 'Service' && resource.spec?.type !== 'ClusterIP')) {
+    if (resource.kind === ResourceKind.Ingress || resource.kind === ResourceKind.Gateway ||
+        (resource.kind === ResourceKind.Service && resource.spec?.type !== privateService)) {
       throw new Error('Live package exposes a public endpoint');
     }
   }
 }
 
-async function releaseSecret(owner: PackageOwner) {
+/** Read the first Helm release Secret so upgrades cannot change the installer’s identity. */
+async function releaseSecret(owner: PackageOwner)
+{
   const secret = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
     `sh.helm.release.v1.${release}.v1`, '--ignore-not-found', '-o', 'json']);
-  if (!secret) return undefined;
-  return JSON.parse(secret) as ReleaseSecret;
+  if (!secret)
+    return undefined;
+  return packageRecord(secret, helmSecret);
 }
 
-function requireOwnedRelease(secret: ReleaseSecret | undefined, owner: PackageOwner) {
+/** Match the saved installation label before trusting the first Helm release record. */
+function requireOwnedRelease(secret: ReleaseSecret | undefined, owner: PackageOwner)
+{
   if (!secret?.metadata.uid || !owner.installId ||
       secret.metadata.labels?.[installIdLabel] !== owner.installId) {
     throw new Error('Helm release ownership was not recorded');
   }
 }
 
-export async function checkedRelease() {
+/** Require the same namespace and original Helm Secret before changing an installation. */
+export async function checkedRelease()
+{
   const owner = await verifyPackageOwner();
   const uid = await ownedReleaseSecretUid(owner);
   if (!uid || uid !== owner.releaseSecretUid) {
@@ -502,38 +625,50 @@ export async function checkedRelease() {
   return owner;
 }
 
-export async function releaseCommand(owner: PackageOwner, args: string[], timeoutMs?: number) {
+/** Run Helm only against the installation whose namespace and context still match. */
+export async function releaseCommand(owner: PackageOwner, args: string[], timeoutMs?: number)
+{
   await packageConnectionArgs(owner);
-  return command('helm', [...args, '--kube-context', owner.context, '--namespace', owner.namespace],
+  return command(helm, [...args, '--kube-context', owner.context, '--namespace', owner.namespace],
     timeoutMs);
 }
 
-type PilotUpgradeValues = {
+type PilotUpgradeValues = KeyCheckRelease & {
   chartVersion?: string;
   exposure?: { public?: { enabled?: boolean } };
   pilotRestore?: { enabled?: boolean };
   images?: Record<string, string>;
-  secrets?: { scanner?: string };
+  secrets?: { scanner?: string; runtime?: string; runtimeFiles?: string };
+  runtimeSettings?: ReturnType<typeof installedSettings.parse>['runtimeSettings'];
   scanner?: { approvedSha: string };
   models?: PackageModels;
 };
 
-export async function installedValues(owner: PackageOwner) {
-  const current = await releaseCommand(owner, ['get', 'values', owner.release, '-o', 'json']);
-  return JSON.parse(current) as PilotUpgradeValues;
+/** Use the exact settings of a saved Helm revision when checking a possible rollback. */
+export async function installedValues(
+  owner: PackageOwner, revision?: string,
+): Promise<PilotUpgradeValues>
+{
+  const args = ['get', 'values', owner.release, '-o', 'json'];
+  if (revision)
+    args.push('--revision', revision);
+  const current = await releaseCommand(owner, args);
+  return packageRecord(current, installedSettings);
 }
 
-async function pilotUpgradeValues(owner: PackageOwner) {
+/** Check the installed pilot, its pinned bootstrap image and both key check identities. */
+async function pilotUpgradeValues(owner: PackageOwner)
+{
   const values = await installedValues(owner);
   const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
-  const review = await readBoundedJson(reviewFile) as PackageReview;
+  const review = packageRecord(await readBoundedText(reviewFile), packageReview);
   if (values.chartVersion !== review.chartVersion ||
       !values.exposure?.public?.enabled || values.pilotRestore?.enabled) {
     throw new Error('Application updates need an installed pilot with the same chart version');
   }
   const original = await releaseCommand(owner, ['get', 'values', owner.release, '--revision', '1',
     '-o', 'json']);
-  const first = JSON.parse(original) as PilotUpgradeValues;
+  const first = packageRecord(original, installedSettings);
   const bootstrapImage = first.images?.['server'];
   if (!bootstrapImage || !/@sha256:[a-f0-9]{64}$/u.test(bootstrapImage)) {
     throw new Error('The original bootstrap image is not pinned');
@@ -542,17 +677,25 @@ async function pilotUpgradeValues(owner: PackageOwner) {
   if (!scannerSecret || !/^[a-z0-9][a-z0-9.-]*$/u.test(scannerSecret)) {
     throw new Error('The pilot scanner Secret is missing');
   }
-  return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'] };
+  await checkInheritedKeySettings(owner, values);
+  await verifyReleaseKeys(owner, values, true);
+  return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'], values };
 }
 
-async function deployedRevision(owner: PackageOwner) {
+/** Choose a single rollback revision and refuse an unfinished Helm change. */
+async function deployedRevision(owner: PackageOwner)
+{
   const output = await releaseCommand(owner, ['history', owner.release, '-o', 'json']);
-  const history = JSON.parse(output) as Array<{ revision: number; status: string }>;
-  function deployed(entry: { status: string }) {
-    return entry.status === 'deployed';
+  const history = packageRecord(output, helmHistory);
+  /** Identify the revision currently serving the pilot. */
+  function deployed(entry: RevisionState)
+  {
+    return entry.status === servingRevision;
   }
-  function pending(entry: { status: string }) {
-    return entry.status.startsWith('pending-');
+  /** Detect a Helm operation that could make the rollback choice ambiguous. */
+  function pending(entry: RevisionState)
+  {
+    return entry.status.startsWith(pendingPrefix);
   }
   const revisions = history.filter(deployed);
   const revision = revisions[0]?.revision;
@@ -563,46 +706,160 @@ async function deployedRevision(owner: PackageOwner) {
   return String(revision);
 }
 
-async function recordHostPreflight(owner: PackageOwner, image: string) {
-  function checkOnTarget(args: string[]) {
+/** Save the host checks with the installation before the approved application starts. */
+async function recordHostPreflight(owner: PackageOwner, image: string)
+{
+  /** Check hosts through the verified target without switching Kubernetes contexts. */
+  function checkOnTarget(args: string[])
+  {
     return ownedKubectl(owner, args);
   }
   const options: HostCheckOptions = { command: checkOnTarget, namespace, image, localCommand: command };
   const override = process.env['OPENCRANE_ACCEPT_DEV_HOST_RISK'];
-  if (override !== undefined) options.override = override;
+  if (override !== undefined)
+    options.override = override;
   owner.hostPreflight = await checkPackageHosts(options);
   await saveOwner(owner);
 }
 
-async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, approvals: string) {
+/** Keep the scanner credentials when the approved release changes its signatures. */
+async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, approvals: string)
+{
   const { publishApprovedScanner } = await import('../package/publish-approved-images.mjs');
   const approval = await publishApprovedScanner(approvals);
   const name = `package-scanner-${approval.approvedSha}`;
   const previousText = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', previousName,
     '-o', 'json']);
-  const previous = JSON.parse(previousText) as SecretData;
+  const previous = packageRecord(previousText, packageSecret);
   checkSecretFields('scanner', previous);
   const data = { ...previous.data };
   for (const file of ['signatures.json', 'release.json']) {
     const contents = await readBoundedText(resolve(approval.destination, file));
-    data[file] = Buffer.from(contents).toString('base64');
+    const bytes = Buffer.from(contents);
+    data[file] = bytes.toString(secretEncoding);
   }
-  const secret = { apiVersion: 'v1', kind: 'Secret', metadata: { name }, immutable: true, data };
+  const secret = immutableSecret(name, data);
   const foundText = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', name,
     '--ignore-not-found', '-o', 'json']);
   if (foundText) {
-    const found = JSON.parse(foundText) as SecretData & { immutable?: boolean };
+    const found = packageRecord(foundText, packageSecret);
     if (!found.immutable || !isDeepStrictEqual(found.data, data)) {
       throw new Error('The new scanner Secret already exists with different settings');
     }
   } else {
-    await createUpgradeSecret(owner, secret);
+    await createImmutableSecret(owner, secret);
   }
   return { ...approval, name };
 }
 
-async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
-  const temporary = await mkdtemp(`${directory}/scanner-upgrade-`);
+/** Check the recorded settings and both current Secrets before reusing a Helm revision. */
+export async function checkInheritedKeySettings(owner: PackageOwner, values: PilotUpgradeValues)
+{
+  const { secrets, runtimeSettings: shared } = values;
+  if (shared)
+    rejectSharedKeyChecks(Object.keys(shared));
+  for (const name of [secrets?.runtime, secrets?.runtimeFiles])
+  {
+    if (!name || !/^[a-z0-9][a-z0-9.-]*$/u.test(name))
+      throw new Error('The pilot runtime Secret is missing');
+    const text = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret', name, '-o', 'json']);
+    const secret = packageRecord(text, packageSecret);
+    if (!secret.data)
+      throw new Error('The pilot runtime Secret is missing');
+    rejectSharedKeyChecks(Object.keys(secret.data));
+  }
+}
+
+/** Read only from the namespace bound to this checked release. */
+function readKeyCheckSecret(owner: PackageOwner)
+{
+  /** Distinguish an absent role from a failed Kubernetes read. */
+  function read(name: string)
+  {
+    const args = ['-n', namespace, 'get', 'secret', name, '--ignore-not-found', '-o', 'json'];
+    return ownedKubectl(owner, args);
+  }
+
+  return read;
+}
+
+/** Refuse expired or substituted credentials before selecting a Helm revision. */
+export async function verifyReleaseKeys(owner: PackageOwner, release: KeyCheckRelease,
+  keepRollbackHour: boolean)
+{
+  const { readPinnedKeyChecks, requireRollbackWindow, personalApprovalSecrets } =
+    await import('../package/key-check-secrets.ts');
+  const read = readKeyCheckSecret(owner);
+  const approval = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
+  const submission = await readPinnedKeyChecks(read, release);
+  const review = await approval.readPinned(read, release);
+  if (review && !submission)
+    throw new Error('Approval requires the matching release to include key check credentials');
+  if (submission && keepRollbackHour)
+    requireRollbackWindow(submission.expiresAt);
+  if (review && keepRollbackHour)
+    requireRollbackWindow(review.expiresAt);
+}
+
+/**
+ * Prepare only the website roles for this slot. The offline checks call this directly.
+ * The installer does not invoke it during setup, upgrade or restore.
+ */
+export async function prepareWebsitePermissionSecrets()
+{
+  const { privateDirectoryCheck } = await import('./private-directories.ts');
+  const verifyDirectory = await privateDirectoryCheck(directory);
+  const owner = await verifyPackageOwner();
+  const { websitePermissionSecrets } = await import('../package/key-check-secrets-websites.ts');
+  const roles = websitePermissionSecrets(owner.namespace, owner.namespaceUid);
+  const readSecret = readKeyCheckSecret(owner);
+
+  /** Refuse a changed slot before staging files or removing the installer's temporary copy. */
+  async function read(name: string)
+  {
+    const record = await readSecret(name);
+    await verifyDirectory();
+    return record;
+  }
+
+  /** Recheck the staging directory before the installer submits each role to the original target. */
+  async function create(secret: ImmutablePackageSecret)
+  {
+    await verifyDirectory();
+    await createImmutableSecret(owner, secret);
+  }
+
+  return roles.install(directory, read, create);
+}
+
+/** Prepare new credentials only on installation or an explicitly approved application upgrade. */
+async function prepareKeyCheck(owner: PackageOwner, installed?: KeyCheckRelease)
+{
+  const { ensureKeyCheckSecrets, upgradeKeyCheckSecrets, personalApprovalSecrets } =
+    await import('../package/key-check-secrets.ts');
+  const read = readKeyCheckSecret(owner);
+  const approval = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
+
+  /** Create with the same namespace and context checks used for scanner updates. */
+  function create(secret: ImmutablePackageSecret)
+  {
+    return createImmutableSecret(owner, secret);
+  }
+  if (installed)
+  {
+    const submission = await upgradeKeyCheckSecrets(directory, read, create, installed);
+    const review = await approval.upgrade(directory, read, create, installed);
+    return { ...submission, ...review };
+  }
+  const submission = await ensureKeyCheckSecrets(directory, read, create);
+  const review = await approval.install(directory, read, create);
+  return { ...submission, ...review };
+}
+
+/** Create a Secret without exposing its value or host directory on the command line. */
+async function createImmutableSecret(owner: PackageOwner, secret: ImmutablePackageSecret)
+{
+  const temporary = await mkdtemp(`${directory}/package-secret-`);
   try {
     await writeFile(resolve(temporary, 'secret.json'), JSON.stringify(secret), { mode: 0o600 });
     await packageConnectionArgs(owner);
@@ -614,11 +871,13 @@ async function createUpgradeSecret(owner: PackageOwner, secret: unknown) {
   }
 }
 
-export async function upgradePackage() {
+/** Check the installed release and approvals before upgrading the pilot in place. */
+export async function upgradePackage()
+{
   requirePilotOperator();
   const { publishApprovedApplication } = await import('../package/publish-approved-images.mjs');
   const owner = await checkedRelease();
-  const { bootstrapImage, scannerSecret, serverImage } = await pilotUpgradeValues(owner);
+  const { bootstrapImage, scannerSecret, serverImage, values } = await pilotUpgradeValues(owner);
   const conditions = await bootstrapConditions(owner);
   if (!conditions.some(completed)) {
     throw new Error('The original setup Job must be complete');
@@ -638,20 +897,42 @@ export async function upgradePackage() {
   await recordHostPreflight(owner, approval.image);
   await checkLiveExposure(owner);
   const scanner = await prepareUpgradeScanner(owner, scannerSecret, approvals);
+  const keys = await prepareKeyCheck(owner, values);
   await applyPilotUpdate(owner, previous, [`images.server=${approval.image}`,
     `images.web=${approval.image}`, `images.scanner=${scanner.image}`,
     `scanner.approvedSha=${scanner.approvedSha}`, `secrets.scanner=${scanner.name}`,
-    `bootstrapImage=${bootstrapImage}`], revision);
+    `bootstrapImage=${bootstrapImage}`], revision, keys);
   console.log(`PASS applied application approval from GitHub run ${approval.runId}`);
 }
 
-async function applyPilotUpdate(owner: PackageOwner, previous: string, settings: string[],
-  sourceRevision: string) {
-  const { updatePilot } = await import('./pilot-update.ts');
-  await updatePilot(owner, previous, settings, sourceRevision);
+/** Pass only public fingerprints and their matching version suffixes to Helm. */
+function privateRoleSettings(keys: KeyCheckRelease)
+{
+  const settings: string[] = [];
+  if (keys.keyCheckFingerprint)
+    settings.push(`keyCheckFingerprint=${keys.keyCheckFingerprint}`);
+  if (keys.keyCheckRevision)
+    settings.push(`keyCheckRevision=${keys.keyCheckRevision}`);
+  if (keys.personalApprovalFingerprint)
+    settings.push(`personalApprovalFingerprint=${keys.personalApprovalFingerprint}`);
+  if (keys.personalApprovalRevision)
+    settings.push(`personalApprovalRevision=${keys.personalApprovalRevision}`);
+  return settings;
 }
 
-export async function rollbackPackage(revision: string) {
+/** Keep each pair unchanged across the two Helm steps and leave the previous pair for rollback. */
+async function applyPilotUpdate(owner: PackageOwner, previous: string, settings: string[],
+  sourceRevision: string, keys?: KeyCheckRelease)
+{
+  const { updatePilot } = await import('./pilot-update.ts');
+  if (keys)
+    settings.push(...privateRoleSettings(keys));
+  await updatePilot(owner, previous, settings, sourceRevision, keys);
+}
+
+/** Restrict manual rollback to a recorded revision of this installation. */
+export async function rollbackPackage(revision: string)
+{
   requirePilotOperator();
   if (!/^[1-9][0-9]*$/u.test(revision)) {
     throw new Error('Select a recorded Helm revision');
@@ -661,56 +942,71 @@ export async function rollbackPackage(revision: string) {
   await rollbackPilot(owner, revision);
 }
 
-export async function waitForPilot(owner: PackageOwner) {
+/** Confirm the selected workloads have started and no public endpoint has appeared. */
+export async function waitForPilot(owner: PackageOwner)
+{
   // Leave the recovery claim unbound until a recovery installation uses it.
   const values = await installedValues(owner);
   const deployments = ['backup-catalogue'];
-  if (values.models?.qualification) deployments.push('model-qualification');
-  await waitForPackageDeployments(owner, values.models?.mode === 'provider', deployments);
+  if (values.models?.qualification)
+    deployments.push('model-qualification');
+  await waitForPackageDeployments(owner, values.models?.mode === PackageMode.Provider, deployments);
   await checkLiveExposure(owner);
 }
 
-async function ownedReleaseSecretUid(owner: PackageOwner) {
+/** Record the release UID only if Helm created the Secret for this installation. */
+async function ownedReleaseSecretUid(owner: PackageOwner)
+{
   const secret = await releaseSecret(owner);
-  if (!secret) return undefined;
+  if (!secret)
+    return undefined;
   requireOwnedRelease(secret, owner);
   return secret.metadata.uid;
 }
 
-function completed(condition: { type: string; status: string }) {
-  return condition.type === 'Complete' && condition.status === 'True';
+/** Recognise a successful bootstrap before allowing application updates. */
+function completed(condition: JobCondition)
+{
+  return condition.type === completeCondition && condition.status === trueCondition;
 }
 
-function failed(condition: { type: string; status: string }) {
-  return condition.type === 'Failed' && condition.status === 'True';
+/** Recognise a failed bootstrap so installation can stop without waiting for the timeout. */
+function failed(condition: JobCondition)
+{
+  return condition.type === failedCondition && condition.status === trueCondition;
 }
 
-async function bootstrapConditions(owner: PackageOwner) {
+/** Read the current setup Job conditions while allowing an initial wait for status. */
+async function bootstrapConditions(owner: PackageOwner)
+{
   const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'job', 'bootstrap', '-o', 'json']);
-  const job = JSON.parse(output) as {
-    status?: { conditions?: Array<{ type: string; status: string }> };
-  };
+  const job = packageRecord(output, bootstrapJob);
   return job.status?.conditions ?? [];
 }
 
-async function waitForBootstrap(owner: PackageOwner) {
-  const deadline = Date.now() + 600_000;
+/** Stop installation on setup failure or when the bootstrap deadline expires. */
+async function waitForBootstrap(owner: PackageOwner)
+{
+  const deadline = Date.now() + bootstrapDeadlineMs;
   while (Date.now() < deadline) {
     const conditions = await bootstrapConditions(owner);
-    if (conditions.some(completed)) return;
+    if (conditions.some(completed))
+      return;
     if (conditions.some(failed)) {
       throw new Error('Package bootstrap Job failed');
     }
-    await delay(2000);
+    await delay(bootstrapPollMs);
   }
   throw new Error('Package bootstrap Job timed out');
 }
 
-export async function configureComputerGateway(owner: PackageOwner) {
+/** Give Computers the current private gateway address after install, upgrade or rollback. */
+export async function configureComputerGateway(owner: PackageOwner)
+{
   const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'service', 'server', '-o', 'json']);
-  const service = JSON.parse(output) as { spec?: { type?: string; clusterIP?: string } };
+  const service = packageRecord(output, gatewayService);
   const address = service.spec?.clusterIP;
-  if (service.spec?.type !== 'ClusterIP' || !address || isIP(address) === 0) {
+  if (service.spec?.type !== privateService || !address || isIP(address) === 0) {
     throw new Error('The private gateway Service has no ClusterIP');
   }
   const patch = JSON.stringify({ data: { gateway: `http://${address}:43000` } });
@@ -718,15 +1014,19 @@ export async function configureComputerGateway(owner: PackageOwner) {
     '--type=merge', '-p', patch]);
 }
 
-export async function installPackage(valuesFile: string) {
+/** Validate the target and reviewed settings before installing the package on its owner. */
+export async function installPackage(valuesFile: string)
+{
   const owner = await verifyPackageOwner();
+  /** Apply the same ownership and time checks to dependency probes during installation. */
   function checkedKubectl(args: string[], timeoutMs?: number, signal?: AbortSignal,
-    deadline?: number) {
+    deadline?: number)
+  {
     return ownedKubectl(owner, args, timeoutMs, signal, deadline);
   }
   const { values, review } = await readReviewedValues(valuesFile);
   const fleetTask = process.env['OPENCRANE_FLEET_TASK'] !== undefined;
-  requireFleetStandInProvider(values.models?.mode === 'provider' && !values.models.qualification);
+  requireFleetStandInProvider(values.models?.mode === PackageMode.Provider && !values.models.qualification);
   // Give the models container the same restriction even if preparation had no marker.
   const fleetSetting = `models.fleetTask=${fleetTask}`;
   await recordHostPreflight(owner, values.images['server']!);
@@ -739,42 +1039,57 @@ export async function installPackage(valuesFile: string) {
   }
   await checkNatsInputs(secrets);
   await checkRenderedPackage(valuesFile, review, fleetSetting);
-  if (await releaseSecret(owner)) throw new Error('A Helm release already uses this namespace');
+  if (await releaseSecret(owner))
+    throw new Error('A Helm release already uses this namespace');
   const nodeArgs = ['get', 'nodes', '-o', 'json'];
   const planned = computerPullNodes(await checkedKubectl(nodeArgs));
   const pullArguments = computerPullArguments(planned);
   const timeout = computerPullProcessTimeout(planned);
+  const keySettings: string[] = [];
+  if (!values.pilotRestore?.enabled)
+  {
+    const keys = await prepareKeyCheck(owner);
+    for (const setting of privateRoleSettings(keys))
+      keySettings.push('--set-string', setting);
+  }
   // Save the identity before Helm runs so interrupted cleanup can recognise this install.
   owner.installId = randomUUID();
   await saveOwner(owner);
   try {
     const location = valuesLocation(valuesFile);
     await packageConnectionArgs(owner);
-    await command('helm', ['install', release, chartDirectory,
+    await command(helm, ['install', release, chartDirectory,
       '--kube-context', owner.context, '--namespace', namespace, '--values', location.name,
       '--labels', `${installIdLabel}=${owner.installId}`,
-      '--wait=false', '--set', fleetSetting, ...pullArguments], timeout, location.directory);
+      '--wait=false', '--set', fleetSetting, ...keySettings, ...pullArguments], timeout, location.directory);
   } catch (error) {
     const releaseUid = await ownedReleaseSecretUid(owner);
-    if (releaseUid) owner.releaseSecretUid = releaseUid;
-    else delete owner.releaseSecretUid;
+    if (releaseUid)
+      owner.releaseSecretUid = releaseUid;
+    else
+      delete owner.releaseSecretUid;
     await saveOwner(owner);
     throw error;
   }
   const releaseUid = await ownedReleaseSecretUid(owner);
-  if (releaseUid) owner.releaseSecretUid = releaseUid;
-  else delete owner.releaseSecretUid;
-  if (!owner.releaseSecretUid) throw new Error('Helm did not record its release');
+  if (releaseUid)
+    owner.releaseSecretUid = releaseUid;
+  else
+    delete owner.releaseSecretUid;
+  if (!owner.releaseSecretUid)
+    throw new Error('Helm did not record its release');
   await saveOwner(owner);
   await configureComputerGateway(owner);
-  if (!values.pilotRestore?.enabled) await waitForBootstrap(owner);
+  if (!values.pilotRestore?.enabled)
+    await waitForBootstrap(owner);
   const storage = ['objects'];
-  if (values.pilotRestore?.enabled) storage.push('nats', 'postgres');
+  if (values.pilotRestore?.enabled)
+    storage.push('nats', 'postgres');
   for (const service of storage) {
     await checkedKubectl(['-n', namespace, 'rollout', 'status', `statefulset/${service}`,
-      '--timeout=120s'], 150_000);
+      '--timeout=120s'], storageTimeoutMs);
   }
-  await waitForPackageDeployments(owner, values.models?.mode === 'provider');
+  await waitForPackageDeployments(owner, values.models?.mode === PackageMode.Provider);
   await checkLiveExposure(owner);
   // Refuse readiness if a computer could now land on a node that missed the pull.
   const latest = computerPullNodes(await checkedKubectl(nodeArgs));
@@ -785,8 +1100,10 @@ export async function installPackage(valuesFile: string) {
   }
 }
 
+/** Wait for the workers required by this installation’s model and backup settings. */
 async function waitForPackageDeployments(owner: PackageOwner, providerMode: boolean,
-  extra: string[] = []) {
+  extra: string[] = [])
+{
   const deployments = [
     'scanner', 'server', 'web', 'worker-members', 'worker-mcp-catalogue', 'worker-computers',
     'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
@@ -794,11 +1111,13 @@ async function waitForPackageDeployments(owner: PackageOwner, providerMode: bool
   ];
   for (const deployment of deployments) {
     await ownedKubectl(owner, ['-n', namespace, 'rollout', 'status', `deployment/${deployment}`,
-      '--timeout=180s'], 240_000);
+      '--timeout=180s'], deploymentTimeoutMs);
   }
 }
 
-export async function removePackage(checkUnrecordedNamespace = true) {
+/** Delete only the original release and namespace after checking for other installations. */
+export async function removePackage(checkUnrecordedNamespace = true)
+{
   const owner = await readOwner();
   if (!owner) {
     // Ordinary Compose teardown must not depend on an unrelated Kubernetes check.
@@ -818,11 +1137,12 @@ export async function removePackage(checkUnrecordedNamespace = true) {
     return;
   }
   await verifyPackageOwner();
-  const listed = await command('helm', ['list', '--all', '--kube-context', context,
+  const listed = await command(helm, ['list', '--all', '--kube-context', context,
     '--namespace', namespace, '--output', 'json']);
-  const releases = JSON.parse(listed) as Array<{ name: string }>;
+  const releases = packageRecord(listed, helmReleases);
   for (const installed of releases) {
-    if (installed.name !== release) throw new Error('Another Helm release uses this namespace');
+    if (installed.name !== release)
+      throw new Error('Another Helm release uses this namespace');
   }
   const secret = await releaseSecret(owner);
   if (releases.length > 0 || secret) {
@@ -840,8 +1160,8 @@ export async function removePackage(checkUnrecordedNamespace = true) {
   }
   // Let the computer controller release its Pod and volumes while its warm pool still exists.
   await kubectl(['-n', namespace, 'delete', 'sandboxclaims', '--all',
-    '--ignore-not-found', '--wait=true', '--timeout=120s'], context, 150_000);
-  await command('helm', ['uninstall', release, '--kube-context', context,
+    '--ignore-not-found', '--wait=true', '--timeout=120s'], context, storageTimeoutMs);
+  await command(helm, ['uninstall', release, '--kube-context', context,
     '--namespace', namespace, '--ignore-not-found']);
   await kubectl(['delete', 'namespace', namespace, '--wait=true'], context);
   await rm(recordFile, { force: true });

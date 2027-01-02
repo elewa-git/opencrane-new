@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { demoStackId } from './demo-seed.ts';
 import { demoBudget } from './demo-prepare.ts';
 import { sanitiseEvidence } from './sanitise-evidence.mjs';

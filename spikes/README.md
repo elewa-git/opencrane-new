@@ -1,5 +1,19 @@
 # spikes
 
+[OpenCrane](../README.md) › Spikes
+
+**Choosing how OpenCrane is built**
+
+Raise a design question → **Try one approach and record results** → Record the choice or build it
+
+OpenCrane needed evidence before settling on its main parts, such as how to isolate a
+computer or where to keep the event log. This folder holds the early experiments that
+supplied it. Each one tested an approach before, or while, the working apps and libraries
+were built.
+
+Maintainers read the results to understand past decisions, while some current tests and the
+developer stack still use files from three of the experiment folders.
+
 ## What this is
 
 This folder holds early experiments, called [spikes](../GLOSSARY.md#spike), that tested

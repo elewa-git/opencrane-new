@@ -30,6 +30,9 @@ infra/dev-stack/*
 !infra/dev-stack/terminal-masking-example.ts
 !infra/dev-stack/exec-tool-call.ts
 !infra/dev-stack/secondary-models.ts
+!infra/dev-stack/private-services.ts
+!infra/dev-stack/private-gateway.ts
+!infra/dev-stack/private-approval.ts
 !infra/dev-stack/journey-guard.ts
 !infra/dev-stack/zitadel.json
 infra/odoo
@@ -54,6 +57,7 @@ infra/package/*
 !infra/package/bootstrap.ts
 !infra/package/worker.mjs
 !infra/package/model-settings.ts
+!infra/package/model-settings.types.ts
 !infra/package/provider-secrets.mjs
 !infra/package/kubeconfig.mjs
 !infra/package/scanner.mjs
@@ -61,6 +65,8 @@ infra/package/*
 !infra/package/object-lease-ready.mjs
 !infra/package/scheduled-backup.ts
 !infra/package/scheduled-backup-source.ts
+!infra/package/pilot-writers.ts
+!infra/package/writer-shutdown.ts
 !infra/package/scheduled-backup-checkpoints.ts
 !infra/package/scheduled-backup-run.ts
 !infra/package/event-backup.ts

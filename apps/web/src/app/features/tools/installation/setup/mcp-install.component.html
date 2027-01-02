@@ -1,0 +1,129 @@
+@if (store.phase() === phase.AccessLost) {
+  <h1>Integrations</h1>
+  <oc-integrations-access-lost />
+} @else {
+  @let showSources = !store.serverId && (store.source() !== source.Hosted || store.phase() === phase.Draft);
+  @let editable = store.phase() === phase.Draft || store.phase() === phase.Refused;
+  <nav aria-label="Breadcrumb" class="breadcrumbs">
+    <a href="/org/integrations">Integrations</a>
+    <span class="breadcrumb-step">
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{{ store.heading() }}</span>
+    </span>
+  </nav>
+  <h1 id="add-heading" tabindex="-1">
+    {{ store.heading() }}
+  </h1>
+  @if (showSources) {
+    <p>Find an app and review what it can do before you share it.</p>
+  }
+  <oc-add-flow-steps [current]="editable ? 1 : 2" />
+
+  @if (showSources) {
+    <fieldset class="sources">
+      <legend>Source</legend>
+      <label class="source-card" [class.selected]="store.source() === source.Catalogue">
+        <input type="radio" name="source" [checked]="store.source() === source.Catalogue"
+          [disabled]="!editable" (change)="store.chooseSource(source.Catalogue)"
+          aria-describedby="catalogue-source-detail" />
+        <span>
+          <strong>Browse apps</strong>
+          <span id="catalogue-source-detail">Search the official MCP Registry.</span>
+        </span>
+      </label>
+      <label class="source-card" [class.selected]="store.source() === source.Remote">
+        <input type="radio" name="source" [checked]="store.source() === source.Remote"
+          [disabled]="!editable" (change)="store.chooseSource(source.Remote)"
+          aria-describedby="remote-source-detail" />
+        <span>
+          <strong>Remote server (URL)</strong>
+          <span id="remote-source-detail">Enter the address from your provider.</span>
+        </span>
+      </label>
+      <label class="source-card" [class.selected]="store.source() === source.Hosted">
+        <input type="radio" name="source" [checked]="store.source() === source.Hosted"
+          [disabled]="!editable" (change)="store.chooseSource(source.Hosted)"
+          aria-describedby="package-source-detail" />
+        <span>
+          <strong>Package (OCI image)</strong>
+          <span id="package-source-detail">An exact image checked before it can run.</span>
+        </span>
+      </label>
+    </fieldset>
+  }
+
+  @if (!store.serverId && store.source() === source.Catalogue) {
+    <oc-registry-search (chosen)="store.useAddress($event)" (accessLost)="store.accessLost()" />
+  } @else if (!store.serverId && store.source() === source.Hosted) {
+    <oc-hosted-install (started)="store.startedPackage()" (editing)="store.editingPackage()" />
+  } @else {
+    @if (!store.serverId) {
+      <form [attr.aria-busy]="store.busy()" (submit)="submit($event)">
+        <label for="remote-url">Server URL</label>
+        <input #addressField id="remote-url" type="url" required autocomplete="off"
+          placeholder="https://mcp.example.com/mcp" [value]="store.locator()"
+          (input)="store.editAddress(addressField.value)"
+          [disabled]="!editable" />
+        <p>Use an HTTPS address without passwords or access tokens.</p>
+        <div class="form-actions">
+          @if (store.phase() === phase.Draft) {
+            <button type="submit" aria-label="Continue and discover tools" [disabled]="store.busy()">
+              Continue and discover tools
+            </button>
+          }
+          <a class="button secondary cancel" href="/org/integrations">Cancel</a>
+        </div>
+      </form>
+    }
+
+    <div id="mcp-status" class="status-region" role="status" aria-live="polite"
+      aria-atomic="true" tabindex="-1">
+      <oc-shared-state [kind]="store.presentationState()" [message]="store.message()"
+        [detail]="store.refusalDetail()" [changeReference]="store.changeRef()" [showAction]="false" />
+    </div>
+    @if (!editable) {
+      <div class="discovery-actions">
+        <button type="button" [disabled]="store.busy()" (click)="store.check()">
+          {{ store.busy() ? 'Checking status…' : 'Check status' }}
+        </button>
+        @if (store.phase() === phase.Review && store.inventory() && store.discoveredServerId()) {
+          <a class="button continue-tools" [href]="store.toolsUrl()">Continue to tools &amp; access</a>
+        }
+      </div>
+    }
+    @if (store.inventory(); as inventory) {
+      <section aria-label="Tool inventory" [attr.aria-busy]="store.busy()">
+        <h2>{{ inventory.serverInfo.name }} · {{ inventory.serverInfo.version }}</h2>
+        <p>{{ inventory.tools.length }} tools discovered · 0 allowed</p>
+        @for (readOnly of toolGroups; track readOnly) {
+          <h3>{{ readOnly ? 'Read' : 'Changes data or unclear' }}</h3>
+          @for (tool of inventory.tools; track tool.name) {
+            @if ((tool.readOnly && !tool.destructive) === readOnly) {
+              <article>
+                <strong>{{ tool.name }}</strong>
+                <oc-shared-state [kind]="blocked" message="Unreviewed" [showAction]="false" />
+                <details>
+                  <summary>Review definition and digest</summary>
+                  <code>{{ tool.revision }}</code>
+                  <pre>{{ tool.definition }}</pre>
+                </details>
+              </article>
+            }
+          }
+        }
+        <details>
+          <summary>Advanced</summary>
+          <p>Model Context Protocol · Inventory digest</p>
+          <code>{{ inventory.schemaDigest }}</code>
+        </details>
+        <p>Before anyone can use these tools, choose who has access and publish your review.</p>
+      </section>
+    }
+    @let canRestart = store.phase() === phase.Review
+      || store.phase() === phase.Failed
+      || store.phase() === phase.Refused;
+    @if (!store.serverId && canRestart) {
+      <button type="button" class="secondary" (click)="store.another()">Add another server</button>
+    }
+  }
+}

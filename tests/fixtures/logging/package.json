@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/logging-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Collect service logs in memory so tests can check what a service wrote.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-sink.ts",
+    "./record": "./src/record.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability-redaction": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

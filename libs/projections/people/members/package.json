@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/projections-people-members",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild the member directory and index the records that still refer to each member.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/members.ts",
+    "./inventory": "./src/inventory-inputs.ts",
+    "./inventory-categories": "./src/models/inventory-categories.model.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

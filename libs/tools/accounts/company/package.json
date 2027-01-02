@@ -1,0 +1,36 @@
+{
+  "name": "@opencrane/tools-accounts-company",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the installation a company account belongs to and record administrator consent.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./testing/preparation": "./src/company-oauth.ts",
+    "./opt-in": "./src/company-opt-in.ts",
+    "./profile": "./src/company-profile-reader.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
+    "@opencrane/tools-accounts-oauth-start": "0.1.0",
+    "@opencrane/tools-credentials-company": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-registration": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

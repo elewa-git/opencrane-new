@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/event-store-integration-cluster",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check event stream provisioning, failover, peer recovery and loss of quorum.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-cluster-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0"
+  }
+}

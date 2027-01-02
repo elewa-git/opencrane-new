@@ -16,8 +16,8 @@ Only prepared names a `rootId`, model and provider. The separate
 batch and input revision, plus its assistant, payer, computer, model, provider,
 price table and 100-cent allowance. Neither event proves a run, hold or charge.
 
-The audit route loads bounded history before one current organisation access
-check. It gives the personal owner a link to the existing memory status GET.
+The audit route loads bounded history and calls `readMembershipProgress` from
+`@opencrane/people` before one current organisation access check. It gives the personal owner a link to the existing memory status GET.
 That GET checks its own rights. Other admins see safe action and time metadata
 without the scope, member, root, event or night ids. The list, detail and
 reference filter accept the random public reference, not the saved event id.

@@ -1,11 +1,11 @@
 import { vi } from 'vitest';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { event } from '@opencrane/event-store/testing';
+import { event } from '@opencrane/nats-broker-fixture';
 
 import { postgresFixture } from '../src/postgres-fixture.ts';
 
 export { event };
-export { countReads } from '@opencrane/event-store/testing';
+export { countReads } from '@opencrane/nats-broker-fixture';
 
 export async function natsFixture() {
   const connectionString = process.env['PG_TEST_URL'];

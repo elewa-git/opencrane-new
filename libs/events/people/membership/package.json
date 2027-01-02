@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/events-people-membership",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate organisation, member and team changes for event writers and readers.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/membership.ts",
+    "./records": "./src/records.ts",
+    "./types": "./src/membership.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

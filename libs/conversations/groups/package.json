@@ -1,0 +1,35 @@
+{
+  "name": "@opencrane/conversations-groups",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check group membership and manage the participants in an existing conversation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/groups.ts",
+    "./participants": "./src/participants.ts",
+    "./participant-list": "./src/participant-list.procedure.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-commands": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/protocol-chat-participants": "0.1.0",
+    "@opencrane/protocol-people-members": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

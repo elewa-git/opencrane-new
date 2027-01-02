@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-models-chatgpt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check ChatGPT account replies and show usage while the readings are current.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/chatgpt.ts",
+    "./plan": "./src/plan.ts",
+    "./plan/types": "./src/plan.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

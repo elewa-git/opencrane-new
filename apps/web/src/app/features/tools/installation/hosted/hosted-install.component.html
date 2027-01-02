@@ -1,0 +1,87 @@
+@if (store.phase() === phase.AccessLost) {
+  <h2>Access refused</h2>
+  <p role="status">{{ store.message() }}</p>
+} @else {
+  @if (store.phase() === phase.Draft) {
+    <form (submit)="submit($event)">
+      <h2>Package details</h2>
+      <label for="image-locator">Image pinned by sha256 digest</label>
+      <input #imageField id="image-locator" type="text" autocomplete="off" required
+        placeholder="registry.example.com/team/image@sha256:…" [value]="store.locator()"
+        (input)="store.editLocator(imageField.value)" />
+      <p>A tag or image name without a digest cannot be submitted.</p>
+      <label for="image-platform">Platform</label>
+      <select #platformField id="image-platform" [value]="store.platform()"
+        (change)="store.editPlatform(platformField.value)">
+        <option [value]="platform.Amd64">{{ platform.Amd64 }}</option>
+        <option [value]="platform.Arm64">{{ platform.Arm64 }}</option>
+      </select>
+      <label for="upstream-host">Upstream host</label>
+      <input #hostField id="upstream-host" type="text" autocomplete="off" required
+        [value]="store.upstreamHost()" (input)="store.editHost(hostField.value)" />
+      <label for="upstream-port">Upstream port</label>
+      <input #portField id="upstream-port" type="number" min="1" max="65535" required
+        [value]="store.upstreamPort()" (input)="store.editPort(portField.value)" />
+      <div class="actions">
+        <button type="submit" [disabled]="store.busy()">Save package</button>
+        <a class="button" href="/org/integrations">Cancel</a>
+      </div>
+    </form>
+  }
+  <div class="status" role="status" aria-live="polite" tabindex="-1"
+    [class.refused]="store.admission()?.status === admissionStatus.rejected"
+    [class.waiting]="store.admission()?.status === admissionStatus.checking"
+    [class.unavailable]="store.admission()?.status === admissionStatus.unavailable">
+    <p>{{ store.message() }}</p>
+    @if (store.changeRef()) { <p>Change reference: {{ store.changeRef() }}</p> }
+  </div>
+  @if (store.phase() !== phase.Draft) {
+    <section aria-label="Package admission">
+      <h2>Admission checks</h2>
+      @if (store.admission(); as result) {
+        <p>Queued {{ store.date(result.queuedAt) }}</p>
+        <p class="digest">Image sha256:{{ result.imageDigest }}</p>
+        <ul>
+          <li>Signature: {{ store.checkLabel(result.checks?.signature) }}
+            @if (store.checkDate(result.checks?.signature); as checkedAt) {
+              <span>Checked {{ checkedAt }}</span>
+            }
+            @if (store.checkReason(result.checks?.signature); as reason) { <span>{{ reason }}</span> }
+          </li>
+          <li>Licence: {{ store.checkLabel(result.checks?.licence) }}
+            @if (store.checkDate(result.checks?.licence); as checkedAt) {
+              <span>Checked {{ checkedAt }}</span>
+            }
+            @if (store.checkReason(result.checks?.licence); as reason) { <span>{{ reason }}</span> }
+          </li>
+          <li>Vulnerability: {{ store.checkLabel(result.checks?.vulnerability) }}
+            @if (store.checkDate(result.checks?.vulnerability); as checkedAt) {
+              <span>Checked {{ checkedAt }}</span>
+            }
+            @if (store.checkReason(result.checks?.vulnerability); as reason) {
+              <span>{{ reason }}</span>
+            }
+          </li>
+          <li>Malware: {{ store.checkLabel(result.checks?.malware) }}
+            @if (store.checkDate(result.checks?.malware); as checkedAt) {
+              <span>Checked {{ checkedAt }}</span>
+            }
+            @if (store.checkReason(result.checks?.malware); as reason) { <span>{{ reason }}</span> }
+          </li>
+        </ul>
+      } @else {
+        <p>No dated check result has been returned.</p>
+      }
+      <p>Discovery is unavailable. No person or assistant gained access to this server.</p>
+      <div class="actions">
+        <button id="hosted-check-status" type="button" [disabled]="store.busy()"
+          (click)="store.checkStatus()">{{ store.busy() ? 'Checking status…' : 'Check status' }}</button>
+        <button id="hosted-continue" type="button" disabled>Continue</button>
+        @if (store.admission()?.status === admissionStatus.rejected) {
+          <button type="button" (click)="store.chooseAnotherVersion()">{{ store.alternativeLabel() }}</button>
+        }
+        <a class="button" href="/org/integrations">Back to integrations</a>
+      </div>
+    </section>
+  }
+}

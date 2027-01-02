@@ -130,7 +130,7 @@ those cases are unchanged. Logs are `changed-tests-1.log`, `changed-tests-2.log`
 `known-flake-rerun.log` and `known-flake-rerun-2.log`.
 
 PARTIAL: the remaining package run was stopped after main advanced. It had reported
-one failure in `apps/server/test/chat-http.test.ts`. The unchanged file then passed
+one failure in `apps/server/test/conversations/messages/chat-http.test.ts`. The unchanged file then passed
 alone on the same source. Its batch failure is not treated as the known memory flake.
 The interrupted run has no complete totals. Logs are `package-tests.log` and
 `chat-http-before.log`. The final source is tested again below.

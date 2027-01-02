@@ -1,0 +1,44 @@
+@if (store.reviewing()) {
+  <oc-modal-sheet [open]="true"
+    title="Forget this fact from your memory?" backLabel="Cancel"
+    [dismissDisabled]="store.state() !== ForgetState.Review"
+    [returnFocusTo]="target().opener"
+    (closed)="cancel()">
+    @if (store.state() === ForgetState.Review) {
+      <p>Only you lose it from memory.</p>
+      <ul>
+        <li>Removes the fact and dependent copies from usable memory</li>
+        <li>Files the assistant already made stay.</li>
+        <li>Independent chat messages and backups aren’t erased by this action</li>
+      </ul>
+    } @else if (store.state() === ForgetState.Sending) {
+      <p role="status">Forgetting…</p>
+    } @else if (store.state() === ForgetState.Unconfirmed) {
+      <p role="status">Outcome unknown</p>
+    } @else if (store.state() === ForgetState.Conflict) {
+      <p role="status">Changed before you forgot it</p>
+    }
+    <div overlayFooter class="forget-actions">
+      @if (store.state() === ForgetState.Review) {
+        <button type="button" class="forget-confirm" (click)="store.confirm(target())">
+          Forget from your memory</button>
+        <button type="button" (click)="cancel()">Cancel</button>
+      } @else if (store.state() === ForgetState.Unconfirmed) {
+        <button type="button" [disabled]="store.statusReading()" (click)="store.checkStatus()">Check status</button>
+      } @else if (store.state() === ForgetState.Conflict) {
+        <button type="button" (click)="reviewLatest.emit(target())">Review latest revision</button>
+      }
+    </div>
+  </oc-modal-sheet>
+} @else {
+  <div class="forget-outcome" role="status">
+    @if (store.state() === ForgetState.Pending) {
+      <strong>Hidden · cleanup pending</strong><p>Not used in any new turn</p>
+      <button type="button" [disabled]="store.statusReading()" (click)="store.checkStatus()">Check status</button>
+    } @else if (store.state() === ForgetState.Forgotten) {
+      <strong>Forgotten</strong><p>{{ formatDate() }}</p>
+    } @else {
+      <strong>Cleanup unavailable</strong><p>Stays hidden — it won’t reappear</p>
+    }
+  </div>
+}

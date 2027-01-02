@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/people-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check active membership, permission to use a paying group and access to shared conversations.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./member-authority": "./src/member-authority.ts",
+    "./member-permissions": "./src/member-authority.types.ts",
+    "./paying-group": "./src/paying-group.ts",
+    "./initial-joins": "./src/initial-joins.ts",
+    "./shared-admission": "./src/shared-admission-access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0"
+  }
+}

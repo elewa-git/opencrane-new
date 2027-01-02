@@ -86,7 +86,7 @@ The selected regression command names these files explicitly:
 ```sh
 nice -n 10 npm test -- \
   apps/server/test/personal-recall-tools.test.ts \
-  apps/server/test/turn-tools.test.ts \
+  apps/server/test/conversations/turns/tools/turn-tools.test.ts \
   apps/server/test/memory-admission.test.ts \
   apps/computer/test/turn-tools.test.ts \
   apps/computer/test/private-proxy.test.ts \

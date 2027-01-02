@@ -107,3 +107,24 @@ The existing three moderate `stream-json` advisories remain under MinIO 8.0.7.
 MinIO still requires `stream-json` 1.x, while the patched 3.x parser changes the
 import that MinIO uses. The production audit therefore passes at its existing high
 threshold, with the moderate findings still reported.
+
+## 24 December 2026 update
+
+The root production audit reported six affected packages, two of them high. Both
+high entries come from Axios 1.20.0, which reaches the server through
+`@opencrane/authz` → `@openfga/sdk`.
+
+| Package | Change | Licence |
+| --- | --- | --- |
+| `@openfga/sdk` | 0.9.7 → 0.9.8 | Apache-2.0 |
+| `axios` | 1.20.0 → 1.22.0 | MIT |
+| `proxy-from-env` | Removed, because Axios no longer uses it | MIT |
+
+This fixes [GHSA-6746-99mh-37fc](https://github.com/advisories/GHSA-6746-99mh-37fc)
+and [GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r).
+Keep the Axios override. SDK 0.9.8 pins 1.21.1, which the second advisory still
+affects. Version 1.22.0 is the first release outside both ranges. The SDK also
+hides credentials in the request data kept on an error.
+
+Four moderate entries remain: MinIO, its `stream-json` parser, `fast-xml-parser`
+and `semver`. No audit ignore or threshold change is added.

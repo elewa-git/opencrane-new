@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/authz-integration-routines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check how membership, ownership and later events affect access to a routine.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-backfill": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

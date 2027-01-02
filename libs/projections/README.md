@@ -1,95 +1,131 @@
-# libs/projections
+# Projections
+
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Projections
+
+**Keeping the member directory up to date**
+
+Invited person joins → **Update the directory table** → Colleagues find the new member
 
 ## What this is
 
-Build and read rebuildable PostgreSQL tables from events.
-A [read table](../../GLOSSARY.md#read-table-projection) is a copy arranged so
-screens can load data quickly. This library builds tables for people, chats,
-files, computers, tools, personal tool choices, add-on requests, spending and memory.
-The saved event log remains the record of what happened.
+Opening the member directory should be quick, even after years of invitations, role changes
+and departures. Projections reads those saved changes and keeps a current table that people
+can browse and search. It does the same for conversations, files, spending and other
+records.
 
 ## Where it fits
 
-This library belongs to the event core.
-[apps/ops](../../apps/ops/README.md) runs its workers;
-[apps/server](../../apps/server/README.md) reads its tables.
-It reads saved events, checks their definitions and stores the results in PostgreSQL.
-Callers check access before returning private data.
+Background workers keep the tables current, and the server checks a person's current access
+before returning private data from them.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -.->|resumes live reads and updates tables| projections["libs/projections<br/>read tables"]
-  server["apps/server<br/>back end"] -.->|reads facts and checks their sources| projections
-  models["libs/models<br/>AI access rules"] -.->|prove saved decision records| projections
-  projections -.-> store["libs/event-store<br/>saved event log"]
-  projections -.->|checks event and built-in Memory definitions| events["libs/events<br/>event definitions"]
-  projections -->|reads and writes tables through small connection pools| pg["PostgreSQL<br/>content database"]
+  log["NATS JetStream<br/>event log"] -->|saved changes| ops["Ops workers"]
+  ops -.->|run updates| main["Main package<br/>shared runner"]
+  ops -.->|choose tables| topics["Topic packages<br/>table definitions and queries"]
+  ops -.->|run profile index| profiles["Connection profiles"]
+  topics -.->|check built-in tools| review["Memory installation review"]
+  main -->|tables and progress| db["PostgreSQL"]
+  profiles -->|identifiers and positions| db
+  db -->|read tables| server["Server and Models"]
+  db -->|page of identifiers| tools["Tool accounts"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Were the table and position saved together?"} -->|Yes| yesPath["Continue from the new position"]
+  decision -->|No| noPath["Keep the last confirmed position"]
+```
+
+- Table changes and the worker's position are saved together, so a failed update is
+  discarded and can start again from the last confirmed position.
+- A missing event stops progress, which prevents a change from being skipped silently.
+- A table can be behind the saved history, so callers receive the information needed to tell
+  whether it has caught up.
+- Operators can rebuild a table from the saved events without sending messages, changing
+  permissions or starting assistant work.
+
+<details>
+<summary>Technical details</summary>
+
+Projections belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Its [main package](main/README.md) provides the shared database interfaces, the runner
+that applies changes and the Routine read tables. Each topic package defines its own
+tables and queries. The [database package](database/README.md) connects them to PostgreSQL.
+The [rebuild package](rebuild/README.md) prepares separate tables from saved history
+and replaces the live tables together.
+[Pagination](pagination/README.md) keeps the next page tied to the same
+list and saved position.
+The [Connections folder](connections/README.md) holds the
+[profile index](connections/profiles/README.md). It lists each member's
+saved tool accounts in creation order.
+The [Conversations folder](conversations/README.md) reads
+[member lists](conversations/list/README.md) and indexes
+[unfinished side conversations](conversations/children/README.md) for recovery.
+The [Tools folder](tools/README.md) holds the [add-on request list](tools/addons/README.md)
+and the [catalogue rows](tools/catalogue/README.md) that feed the organisation register.
+The [Memory folder](memory/README.md) contains the
+[installation review](memory/installation/README.md). It checks the review
+saved when the installation first made its own tools available.
+
+[Ops](../../apps/ops/src/worker.ts) runs the worker. It reads the event log
+in NATS JetStream through [Event Store](../event-store/README.md) and updates
+PostgreSQL. The log is the source of truth. Operators can rebuild the tables
+by reading those events again. [Server](../../apps/server/README.md) checks
+current access before returning private data from a table.
+
+</details>
 
 ## What it is responsible for
 
-- Turn saved events into tables and keep each worker's saved position with its changes.
-- Share the database through two-connection pools, unless a caller supplies its own limit.
-- Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
-- Keep chat messages, activity, files and each person's private list choices.
-  Keep checks used to share files out of the message list, including rows saved by older workers.
-- Keep tool reviews, publication records and provider choices separate from permission to act.
-  Accept installation review only for the exact built-in Memory tool definitions.
-- Keep spending records as integer euro cents.
-- Build a safe organisation history without copying private text or credentials.
-- Project readable conversations and keep memory keys separate from searchable text.
-- Index words and full hyphenated identifiers in saved facts. Count the links to earlier facts so
-  Recall can detect an incomplete set after a rebuild.
-- Hide forgotten memory facts and dependent copies before opening their text.
-- Rebuild tables without sending messages, changing permissions or starting work.
-
-Not built yet:
-
-- Run the optional private tool-instance worker in the normal stack.
+- Build searchable views of members, conversations, files, spending and other saved changes.
+- Commit table changes and the worker's position together.
+- Give callers the information needed to tell whether a table has caught up.
+- Rebuild a view without sending messages, changing permissions or starting assistant work.
 
 ## Processes it handles
 
-1. **A change is saved.** A worker reads the event and updates the matching tables.
-   The table changes and worker position commit together, so a failed update leaves
-   the event available to try again. Live workers can resume an interrupted read.
-   A missing event stops the worker. A manual rebuild stops on either problem.
-2. **A person opens a chat.** The server reads the newest visible messages and can
-   request older pages. The tables preserve participation and closing records;
-   the server checks current access before returning them.
-3. **A memory fact is forgotten.** The worker hides it and its dependent copies from
-   search. Rebuilding checks those saved deletion records before decrypting any text.
-4. **An operator rebuilds data.** Replay reads saved events and restores the tables.
-   Conversation, memory and routine rebuilds require readers and workers to stop first.
-   Rebuilding never repeats outside actions.
+1. **An invited person joins.** The worker applies the saved membership event.
+   The next directory read can show the person as a member instead of an invitee.
+2. **An update fails.** PostgreSQL discards the unfinished changes and keeps
+   the last confirmed position. The worker can start from that position again.
+   A missing event stops progress so the worker cannot silently skip a change.
+3. **An operator rebuilds the directory.** The worker replays saved events to
+   recreate the member tables. [Handlers](../handlers/README.md) manages jobs
+   such as setting up an assistant separately.
 
 ## How to run or test it
 
-Run these commands from the repository root. Focused tests need the local NATS test server;
-[README.robot.md](README.robot.md#test-dependencies) explains database setup.
+Run from the repository root. The [runner tests](main/test/runner.test.ts) use
+a local [NATS test server](../../scripts/fetch-nats.sh) and PGlite, an embedded
+PostgreSQL database. With `PG_TEST_URL` set, they also run against a PostgreSQL
+server where the test user can create and remove disposable databases.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/projections
-sh scripts/fetch-nats.sh
-nice -n 10 npx vitest run libs/projections/test --maxWorkers=2
+nice -n 10 npm run typecheck -w @opencrane/projections
+nice -n 10 npx vitest run libs/projections/main/test/runner.test.ts
 ```
 
-With an initialised `ProjectionRunner` named `runner`, fill the member tables:
+Preview the words used to find a saved fact. This in-memory check returns
+`workshop` and `booking` without opening a database.
 
 ```ts
-import { members } from '@opencrane/projections';
+import { memorySearchTerms } from '@opencrane/projections-memory-facts/search';
 
-await runner.initialise(members);
-await runner.run(members);
+const terms = memorySearchTerms('Workshop booking');
 ```
-
-The [complete example](README.robot.md) shows how to connect and close the services.
-The connection helper also accepts a pool size for callers that run more work at once.
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): table contracts, settings, recovery and tests.
-- [Event store](../event-store/README.md): saved events used to build tables.
-- [Background workers](../../apps/ops/README.md): running workers and replay commands.
-- [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-- [Glossary](../../GLOSSARY.md): plain meanings of shared terms.
+- [Members](people/members/README.md) covers the directory and membership history.
+- [Conversations](conversations/feed/README.md) covers chat history and chat lists.
+- [Memory facts](memory/facts/README.md) covers searchable facts and their revisions.
+- [Tool policy](tools/policy/README.md) covers the saved records used to assess tools.
+- [Model access](models/access/README.md) covers the list administrators review.
+- [Budgets](budgets/README.md) covers spending records and replay checks.
+- [Audit history](audit/history/README.md) covers searchable history entries.
+- [Worker code](main/src/runner.ts) shows where progress is saved.
+- [PostgreSQL example](main/README.robot.md#postgresql-runner-example) shows how to update member tables.
+- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains replay.

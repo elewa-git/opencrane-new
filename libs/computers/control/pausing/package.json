@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/computers-control-pausing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that a Computer has stopped work before a member takes control of its desktop.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./writer": "./src/bridge-pausing.ts",
+    "./observation": "./src/pause-observation.ts",
+    "./options": "./src/options.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

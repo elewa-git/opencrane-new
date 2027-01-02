@@ -1,5 +1,19 @@
 # Correct on a private thread
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Correct on a private thread
+
+**Correcting a personal memory**
+
+Load the saved fact → **Replace it with Correct** → Return a receipt for the new version
+
+Personal details change, and an assistant should be able to replace a fact that is out of
+date. This record explains how a private thread corrects one loaded fact while keeping its
+other references. The feature stays switched off for deployments, and live checks are
+unfinished.
+
+The memory backend receives the correction through the gateway, saves the new version and
+returns a receipt without the fact's text.
+
 ## What this is
 
 Correct replaces a loaded personal fact and returns its saved receipt.

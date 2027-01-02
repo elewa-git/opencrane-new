@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
@@ -258,6 +259,14 @@ function checkReleaseChange(args) {
 function applyRuntimeSettings(args) {
   values.images.computer = newImage;
   for (const argument of args) {
+    if (argument.startsWith('keyCheckRevision='))
+      values.keyCheckRevision = argument.slice('keyCheckRevision='.length);
+    if (argument.startsWith('keyCheckFingerprint='))
+      values.keyCheckFingerprint = argument.slice('keyCheckFingerprint='.length);
+    if (argument.startsWith('personalApprovalRevision='))
+      values.personalApprovalRevision = argument.slice('personalApprovalRevision='.length);
+    if (argument.startsWith('personalApprovalFingerprint='))
+      values.personalApprovalFingerprint = argument.slice('personalApprovalFingerprint='.length);
     if (argument.startsWith('runtimeSettings=')) {
       values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
     }
@@ -302,6 +311,11 @@ function helm(args) {
     return JSON.stringify(history);
   }
   if (args[0] === 'get') {
+    if (condition === 'malformed-release')
+    {
+      const invalid = { ...values, exposure: { public: { enabled: 'private-value-canary' } } };
+      return JSON.stringify(invalid);
+    }
     return JSON.stringify(args.includes('--revision') ? previousValues : values);
   }
   if (args[0] === 'upgrade' || args[0] === 'rollback') {
@@ -310,7 +324,16 @@ function helm(args) {
   return '';
 }
 
+const privateSecrets = new Map();
+let rollbackFiles;
 function secret(args) {
+  const name = args[args.indexOf('secret') + 1];
+  if (name.startsWith('gateway-key-check-') || name.startsWith('personal-key-approval-'))
+    return privateSecrets.get(name) ?? '';
+  if (name === secretReferences.runtime)
+    return JSON.stringify({ data: originalRuntimeData });
+  if (name === secretReferences.runtimeFiles && rollbackFiles)
+    return JSON.stringify({ data: rollbackFiles });
   if (condition === 'expired-valid-target' && args.includes(targetSecret) &&
       args.includes('--ignore-not-found')) {
     return '';
@@ -400,6 +423,8 @@ function clusterResource(args) {
     return JSON.stringify(result);
   }
   if (args.includes('namespace')) {
+    if (condition === 'truncated-namespace')
+      return 'private-value-canary';
     const recordedSlot = condition === 'expired-wrong-slot' ? 'other' : slot;
     const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': recordedSlot };
     const result = { metadata: { uid: owner.namespaceUid, annotations } };
@@ -585,6 +610,18 @@ function addComputerDuringBuild() {
 }
 
 function build(args) {
+  if (condition === 'key-check-approval-target-lost') {
+    for (const name of privateSecrets.keys()) {
+      if (name.startsWith('personal-key-approval-approver-'))
+        privateSecrets.delete(name);
+    }
+  }
+  if (condition === 'key-check-target-lost') {
+    for (const name of privateSecrets.keys()) {
+      if (name.startsWith('gateway-key-check-server-'))
+        privateSecrets.delete(name);
+    }
+  }
   if (condition === 'computer-created-during-build') {
     addComputerDuringBuild();
   }
@@ -604,8 +641,28 @@ function build(args) {
   return '';
 }
 
-async function execute(program, args) {
+const realExec = promisify(childProcess.execFile);
+async function execute(program, args, options) {
+  if (program === 'openssl') {
+    if (seeding && condition !== 'key-check-healthy' && args.includes('365')) {
+      const short = [...args];
+      short[short.indexOf('365')] = '7';
+      return realExec(program, short, options);
+    }
+    return realExec(program, args, options);
+  }
   calls.push([program, ...args]);
+  if (program === 'kubectl' && args.includes('create') && args.includes('secret.json')) {
+    const text = readFileSync(`${options.cwd}/secret.json`, 'utf8');
+    const secret = JSON.parse(text);
+    const name = secret.metadata.name;
+    if (name.startsWith('gateway-key-check-') || name.startsWith('personal-key-approval-')) {
+      assert.equal(privateSecrets.has(name), false);
+      assert.equal(secret.immutable, true);
+      privateSecrets.set(name, text);
+      return { stdout: '', stderr: '' };
+    }
+  }
   try {
     let stdout;
     if (program === 'helm') {
@@ -631,6 +688,52 @@ function execFixture() {
 execFixture[promisify.custom] = execute;
 childProcess.execFile = execFixture;
 syncBuiltinESMExports();
+
+let seeding = false;
+if (condition.startsWith('key-check-')) {
+  const { ensureKeyCheckSecrets, personalApprovalSecrets, upgradeKeyCheckSecrets } =
+    await import('../../package/key-check-secrets.ts');
+  async function readRole(name)
+  {
+    return privateSecrets.get(name) ?? '';
+  }
+  async function issueRole(role)
+  {
+    privateSecrets.set(role.metadata.name, JSON.stringify(role));
+  }
+  seeding = condition !== 'key-check-approval-only';
+  const active = await ensureKeyCheckSecrets(directory, readRole, issueRole);
+  seeding = condition !== 'key-check-renew';
+  const approvals = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
+  const approval = await approvals.install(directory, readRole, issueRole);
+  seeding = false;
+  Object.assign(previousValues, active, approval);
+  Object.assign(values, active, approval);
+  if (condition === 'key-check-prepared') {
+    await upgradeKeyCheckSecrets(directory, readRole, issueRole, active);
+    await approvals.upgrade(directory, readRole, issueRole, approval);
+  }
+  if (condition === 'key-check-foreign-stage') {
+    // A different installation has a valid, independent issuer with the same role names.
+    const foreign = new Map();
+    async function stage(role)
+    {
+      foreign.set(role.metadata.name, role);
+    }
+    async function readForeign(name)
+    {
+      const found = foreign.get(name);
+      if (!found)
+        return '';
+      return JSON.stringify(found);
+    }
+    await ensureKeyCheckSecrets(directory, readForeign, stage);
+    for (const role of foreign.values()) {
+      role.metadata.name += '-' + active.keyCheckFingerprint.slice(0, 24);
+      await issueRole(role);
+    }
+  }
+}
 
 function replacementModule(source) {
   return { format: 'module', source, shortCircuit: true };
@@ -663,7 +766,8 @@ function load(url, context, nextLoad) {
     return replacementModule(`
       export async function checkPackageHosts() {
         globalThis.packageUpdateEffects.push('host preflight');
-        return {};
+        const host = { name: 'fixture-node', uid: 'node-id', failures: [] };
+        return { checkedAt: new Date().toISOString(), nodes: [host] };
       }
       export function publicHostRefusal() {
         return undefined;
@@ -728,6 +832,16 @@ function replaceUpdateIdentity(selected) {
 }
 
 function prepareRollback() {
+  if (condition === 'wrong-custody-settings')
+    previousValues.runtimeSettings = { CONNECTION_CUSTODY_FILE: '/private-custody-path' };
+  if (condition === 'wrong-custody-runtime')
+    originalRuntimeData.CONNECTION_CUSTODY_FILE = '';
+  if (condition === 'wrong-custody-files')
+    rollbackFiles = { 'connection-custody.json': '' };
+  if (condition === 'key-check-approval-lost-before-rollback')
+    privateSecrets.delete('personal-key-approval-agent-gateway');
+  if (condition === 'key-check-lost-before-rollback')
+    privateSecrets.delete('gateway-key-check-server');
   if (condition === 'rollback-recovery') {
     values.pilotRestore = { enabled: true };
   }

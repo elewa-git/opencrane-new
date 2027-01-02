@@ -1,22 +1,37 @@
-import { recordIdSchema } from '@opencrane/events';
+/** @file Show admins the organisation's history and members the history of their own chats. */
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { auditFilterSchema, auditDetailFilterSchema, type AuditDetailFilter,
-  type AuditRow, type AuditRecord } from '@opencrane/protocol';
-import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
-import { currentMembership } from '@opencrane/models';
-import { readAccountingProgress } from './accounting-progress.ts';
-import { readMembershipProgress } from './membership-progress.ts';
-import { sessionFor } from '../members/routes.ts';
-import { chatAccess, isChatRefused } from '../chat/access.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { auditFilterSchema, auditDetailFilterSchema } from '@opencrane/protocol-record-history';
+import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protocol-record-history/types';
+import { readAudit, readAuditDetail } from '@opencrane/projections-audit-history';
+import type { Query } from '@opencrane/projections/db';
+import type { connectMemberFeed } from '@opencrane/projections-database/postgres';
+import { currentMembership } from '@opencrane/people-ownership/state';
+import { readAccountingProgress } from '@opencrane/budgets-accounting/progress';
+import { readMembershipProgress } from '@opencrane/people-inventory/membership-progress';
+import { sessionFor } from '@opencrane/auth-sessions/request';
+import { chatAccess } from '@opencrane/conversations-participation/access';
+import { isChatRefused } from '@opencrane/conversations-participation/chat-refusals';
 
+/** Supply the saved history and the services that check who may read it. */
 export interface AuditOptions {
-  silo: string; store: EventStore; db: Query; binding: Binding;
+  /** Read history only for this customer installation. */
+  silo: string;
+  /** Check current membership and chat access against the event log. */
+  store: EventStore;
+  /** Read history entries from the projection tables. */
+  db: Query;
+  /** Check permissions here. Requests are refused if its silo differs. */
+  binding: Binding;
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
 }
+/** Serve history only after checking access again once the entries have loaded. */
 export function registerAuditRoutes(app: FastifyInstance, config: AuthConfig, options?: AuditOptions) {
   // Require this organisation even when development sign-in allows named outsiders.
   const organisationConfig = { ...config, extraIdentities: [] };

@@ -1,0 +1,16 @@
+{
+  "name": "@opencrane/test-events-registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Check every registered event for unexpected fields, unsafe text and invalid amounts.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

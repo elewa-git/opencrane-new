@@ -1,0 +1,39 @@
+{
+  "name": "@opencrane/projections-conversations-feed",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild conversation activity, participant lists and messages from recorded events.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/conversation-projection.infra.ts",
+    "./reading": "./src/conversations.ts",
+    "./rebuild": "./src/conversation-rebuild.procedure.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-decisions": "0.1.0",
+    "@opencrane/projections-conversations-preferences": "0.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-computers": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0"
+  }
+}

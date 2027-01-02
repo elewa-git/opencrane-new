@@ -1,135 +1,124 @@
-# Event store
+# Event Store
+
+[OpenCrane](../../README.md) › [Libraries](../README.md) › Event Store
+
+**Saving a change reliably**
+
+Caller checks permission → **Try to save in order** → Report the outcome
 
 ## What this is
 
-Store events in NATS JetStream and read them in order.
-An [event](../../GLOSSARY.md#event) is a saved record of something that happened,
-such as a message being sent. NATS JetStream, a service that stores and passes on messages, keeps this log
-for one customer’s private OpenCrane installation, called a
-[silo](../../GLOSSARY.md#silo).
+A connection can drop just after someone sends a message, leaving them unsure whether it was
+saved. This step keeps an ordered history that can be checked for the answer. That history
+can confirm a saved message even when the chat list has yet to catch up.
 
 ## Where it fits
 
-This is one of the packages that build everything from the
-[event log](../../GLOSSARY.md#event-log-event-store).
-The [back end](../../apps/server/README.md),
-[AI access library](../models/README.md) and
-[background workers](../../apps/ops/README.md) save changes through it.
-[infra/dev-stack](../../infra/dev-stack/README.md) uses its certificate issuer
-for local NATS services.
-[libs/projections](../projections/README.md) reads it to rebuild database tables.
-[libs/events](../events/README.md) supplies the rules for checking every stored record.
+Server and Ops save and read changes here, and workers use the ordered records to rebuild
+the tables people browse.
+
+Event Store belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Each library here has one part of the work.
+
+- The [main package](main/README.md) saves and reads events through NATS JetStream,
+  which keeps the authoritative log.
+- [Event writing](commands/README.md) prepares events and makes checked writes.
+- [Single event reads](reads/positions/README.md) returns one known or first event.
+- [History summaries](reads/summary/README.md) adds new events to a summary of current facts.
+- [NATS connection](nats/connection/README.md) helps callers connect to NATS.
+- [NATS identity](nats/identity/README.md) chooses NATS identities and checks public keys.
+- The [receipts package](receipts/README.md) names the possible results of a write.
+
+[Events](../events/README.md) defines the records. The caller decides whether the
+person may make the change.
+
+[Server](../../apps/server/src/main.ts) accepts requests and [Ops](../../apps/ops/src/worker.ts)
+runs background work. Both use Event Store. Workers can rebuild PostgreSQL
+tables by reading the saved events through [Projections](../projections/README.md).
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> store["libs/event-store<br/>builds and saves events"]
-  server["apps/server<br/>back end"] -->|checks positions and saves changes| store
-  models["libs/models<br/>AI access and spending"] <-->|reads saved ranges and complete summaries| store
-  ops["apps/ops<br/>background workers"] -->|saves events and cancels reads on shutdown| store
-  projections["libs/projections<br/>read tables"] -.->|reads the log| store
-  store -->|stores the log| nats["NATS JetStream<br/>saved copies and recovery"]
-  store -.->|checks event shapes| events["libs/events<br/>event definitions"]
+  server["apps/server<br/>member requests"] -.-> store["libs/event-store<br/>ordered event history"]
+  ops["apps/ops<br/>background workers"] -.-> store
+  ops -.-> views["libs/projections<br/>read table updates"]
+  views -.-> store
+  views -->|rebuilds tables| db["PostgreSQL<br/>read tables"]
+  store -.->|includes| commands["Event writing"]
+  store -.->|includes| reads["Single event reads<br/>and history summaries"]
+  store -.->|includes| access["NATS connections<br/>and identities"]
+  store -.->|includes| receipts["Write receipts"]
+  store -.-> events["libs/events<br/>record checks"]
+  store -->|saves and reads changes| nats["NATS JetStream<br/>event log"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Does the history match the checked position?"} -->|Yes| yesPath["Try to save the change"]
+  decision -->|No| noPath["Report a conflict"]
+```
+
+- A change is saved only if the history still matches the position the caller checked, and
+  otherwise the caller gets a conflict and reloads the facts.
+- A write can succeed, conflict, be refused or remain uncertain, and an uncertain result
+  must never be assumed to have failed.
+- Repeating a command with its original identifier can recover the earlier result after a
+  lost reply.
+- A restarted worker resumes after its last confirmed position while members continue
+  sending messages.
+- The caller remains responsible for deciding whether the person may make the change.
 
 ## What it is responsible for
 
-- Build server events with the same source, keeping supplied ids and timestamps.
-- Save a valid event only if the relevant history has not changed since the caller
-  read it. Report a conflict when another change came first. For some changes,
-  check the whole log position as well as one item's history.
-- Check that saved memory facts belong to the right person or group before saving them.
-- Accept hosted image scan claims and results only from the models system writer.
-- Read saved ranges and recheck creation events from their recorded positions.
-- Stop retrying when the caller cancels or its access time limit runs out.
-  Repeat the caller's access check before saving when requested.
-- Distinguish a saved change, a definite refusal and an uncertain reply. Keep earlier
-  uncertainty when a later attempt is refused.
-- Return the earlier result when the same request is repeated, rather than save it twice.
-- Read one record, one item's history or the whole log in order.
-- Check several item histories against one point in the log. A caller can use
-  that point to make its next saved change conditional.
-- Keep [stream summaries](../../GLOSSARY.md#stream-summary), small sets of facts
-  from an item's history, in memory. Read new events before using them and drop
-  older summaries when their memory allowance is full.
-- Check that the log keeps its history, disallows deletion and uses encrypted
-  connections with the right credentials for each program.
-- Give the setup job time to create the log on a busy NATS server. Report a
-  timeout if the server does not reply within five seconds.
-- Create private NATS certificates and user keys for local setup and test services.
+- Save a change only if the history still matches the position the caller checked.
+- Report whether a write succeeded, conflicted, was refused or remains uncertain.
+- Find a previous result when the caller repeats a command after a lost reply.
+- Supply ordered records so a worker can catch up or rebuild a table.
 
 ## Processes it handles
 
-1. **The server records a change.** It sends an event and the last position it
-   read for that item. The store checks the record, then saves it or reports a
-   conflict. The caller reloads and checks its decision again after a conflict.
-2. **A worker catches up.** It reads events after its saved position and handles
-   them in order. A worker that shuts down can stop waiting for the latest
-   position. When it restarts, it continues from its saved position.
-3. **A reader uses a summary.** The library adds new events before returning the
-   saved facts. A reader that runs out of time refuses the call; catch-up can
-   continue so the next call can use its progress. Readers can also ask for an already
-   complete summary without starting another history read.
-4. **Local setup creates credentials.** It makes a private certificate issuer and
-   separate keys for each service that connects to NATS.
+1. **Two changes arrive together.** The first changes the saved position.
+   A second write that expected the old position gets a conflict. The caller
+   reloads the facts and checks whether the change still makes sense.
+2. **A reply goes missing.** The caller keeps the original command ID.
+   If the event was saved, a matching retry can recover its position. Until a
+   result is confirmed, the caller cannot assume the change failed.
+3. **A worker restarts.** It resumes reading after its last confirmed position.
+   It can catch up while members continue to send messages.
 
 ## How to run or test it
 
-Timing tests can supply a manual clock to advance deadlines without waiting.
-Tests can save an event with named fields through `appendEvent` from
-`@opencrane/event-store/testing`. The calling test applies any read tables afterwards.
-
-Tests share a helper that chooses unused listening ports outside the ranges used
-by outgoing connections and the secondary dev stacks. Each fixture starts its own
-NATS server and keeps its own event history. Cluster fixtures keep their ports
-reserved until each server is ready to start, so other tests cannot take them
-during certificate setup. Tests reuse certificates to reduce
-setup time. A separate cluster test checks authenticated connections between
-three NATS servers, conditional writes and rebuilding a PostgreSQL read table.
-It checks each server’s routes until every required connection is present,
-then waits for a named JetStream metadata leader and current peers with storage
-statistics. It waits for three current event copies before checking which connections and
-writes the cluster refuses. If routes stay missing, it reports the routes it saw
-and the full list it needed. A timed-out monitoring request retries within the
-same time limit. If metadata stays unready, the error includes both the queried
-server's report and the leader's report, with their names.
-Another test stops the server leading
-the saved event log, checks that the other two can still save changes, then starts
-the same server with its original files. It compares saved records, their order
-and the returning server’s copy.
-A further test stops two servers. The remaining server must refuse writes and
-cannot pass the check for three current copies. After both servers return with
-their original files, the test repeats requests whose result was uncertain,
-keeping each request’s original id. It checks each returning server’s stored copy.
-A lost reply must not save a second event.
-
-The operator backup tests restore native event bytes on a fresh NATS server.
-They also check that every required computer home is saved in one encrypted set.
-They compare saved event identities and positions, check private file permissions,
-and confirm that a repeated command still returns its earlier result. Restore tests
-also check that existing streams survive refusals and that uncertain transfers are
-never erased or retried automatically.
-
-These commands run from the repository root. The test command fetches the required
-tools before running the tests. The helper `wireSubject` turns an event stream
-name into its NATS name:
+Run from the repository root. The [write outcome tests](../../tests/integration/event-store/writes/test/append-outcomes.test.ts)
+start a local NATS server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
 
 ```sh
-nice -n 10 npm run typecheck -w libs/event-store
-nice -n 10 npm test -- libs/event-store/test
+nice -n 10 npm run typecheck -w @opencrane/event-store
+nice -n 10 npx vitest run tests/integration/event-store/writes/test/append-outcomes.test.ts
 ```
 
-```ts
-import { wireSubject } from '@opencrane/event-store';
+Unit tests sit next to their code. Integration tests cover [clusters](../../tests/integration/event-store/cluster/README.md),
+[recovery](../../tests/integration/event-store/recovery/README.md) and [writes](../../tests/integration/event-store/writes/README.md).
+They use the [broker](../../tests/fixtures/nats-broker/README.md),
+[network](../../tests/fixtures/nats-network/README.md) and
+[cluster](../../tests/fixtures/nats-cluster/README.md) fixtures, which are for tests only.
+Run the tests for the whole domain with this command.
 
-const subject = wireSubject('member-alice');
-// Expect 'ev.member.alice'.
+```sh
+nice -n 10 npx vitest run libs/event-store tests/integration/event-store tests/fixtures/nats-broker tests/fixtures/nats-network tests/fixtures/nats-cluster
+```
+
+Find the NATS name of a conversation stream without connecting to the server.
+The result is `ev.conversation.planning`.
+
+```ts
+import { wireSubject } from '@opencrane/event-store/contract';
+
+const subject = wireSubject('conversation-planning');
 ```
 
 ## Where to read more
 
-- [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../README.md).
-- [README.robot.md](README.robot.md): settings, exact behaviour, recovery and tests.
-- [Events](../events/README.md): the event shapes checked before saving.
-- [Projections](../projections/README.md): tables built from the saved event log.
-- [Why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
-- [Glossary](../../GLOSSARY.md): plain meanings of shared terms.
+- [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains the storage choice.
+- [Package contracts](main/README.robot.md) cover time limits and recovery.
+- The [background jobs guide](../handlers/README.md) explains what happens after a change is saved.

@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/conversations-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Choose the message and uploads for a Computer and check which turn reports can finish.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./input": "./src/bridge-input.ts",
+    "./input/types": "./src/bridge-input.types.ts",
+    "./report-kind": "./src/bridge-report-kind.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-admission": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-conversations-session": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

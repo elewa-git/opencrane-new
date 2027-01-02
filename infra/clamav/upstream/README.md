@@ -1,8 +1,14 @@
 # Earlier upload scanner
 
-This folder keeps a copy of the upload scanner from the earlier OpenCrane product.
-It is a reference for how to run a virus check and interpret its result. The current
-product uses a separate scanner connection in the server.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [File and image part scanner](../README.md) › Earlier upload scanner
+
+**Studying the earlier upload scanner**
+
+Read the earlier scanner → **Compare how it judged files** → Open the current scanner guide
+
+OpenCrane had an earlier upload scanner, and its code is kept here with the original
+licence. Developers can see how it ran a virus check, stopped a slow or cancelled scan and
+read the answer. Uploads today go through a separate scanning service.
 
 ## What it is responsible for
 
@@ -20,9 +26,11 @@ product uses a separate scanner connection in the server.
 
 ## How it connects
 
+Developers read this copy as a reference, and the current server does not import it.
+
 The [upload scanner package](../README.md) runs
 [ClamAV](../../../GLOSSARY.md#clamav-virus-scanner), a virus scanner.
-The current [server scanner](../../../apps/server/src/files/scanner.ts) sends file
+The current [server scanner](../../../libs/files/scanning/src/scanner.ts) sends file
 contents to that running service. It does not import this reference code.
 
 ```mermaid
@@ -30,6 +38,10 @@ flowchart LR
   scanner["Upload scanner package"] --> upstream["upstream<br/>earlier scanner"]
   scanner --> image["Dockerfile and settings<br/>current scanner service"]
 ```
+
+### Business logic
+
+- The earlier scanner accepted a file only after an explicit clean result.
 
 ### Scope
 

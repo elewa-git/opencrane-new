@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/projections-memory-installation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check saved installation reviews against the Memory tools supplied by OpenCrane.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./review": "./src/memory-policy-review.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-envelope",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the fields every saved change carries.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/envelope.ts",
+    "./fields": "./src/fields.ts",
+    "./testing": "./test/saved-fields.ts",
+    "./types": "./src/envelope.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

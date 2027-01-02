@@ -1,22 +1,21 @@
 # File and image part scanner
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › File and image part scanner
+
+**Checking files for viruses**
+
+Choose a file to upload → **Scan it for viruses** → Save the clean file
+
 ## What this is
 
-This package runs [ClamAV](../../GLOSSARY.md#clamav-virus-scanner), a virus scanner,
-for files uploaded to OpenCrane and bounded parts of container images. The server
-accepts an upload only after an explicit clean result. A private image walk checks
-every regular file in every supplied layer, including files removed by later layers.
-It ties the scan to one saved installation attempt and checks that no part is skipped
-or repeated. It does not admit the image for use.
+A file from a colleague or supplier can carry a virus without anyone knowing. OpenCrane
+checks each upload here before storing it. The same scanner also checks the files inside
+container images, the packages that programs run from.
 
 ## Where it fits
 
-This is infrastructure beside the development stack and event log settings.
-The Helm package runs the authenticated service with an approved signature set.
-It verifies the database files and keeps scanning with the last approved virus list
-if an update is late. The development adapter remains separate.
-[apps/server](../../apps/server/README.md), the back end, checks uploads with this
-scanner before saving them in [MinIO](../../GLOSSARY.md#minio-file-storage).
+The server sends uploaded files for scanning and stores only those with a clean result,
+while a private worker uses the scanner to gather evidence about an image.
 
 ```mermaid
 flowchart LR
@@ -24,10 +23,44 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|fetches the approved package| clamav
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
   server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
-  worker["apps/ops<br/>image worker"] -->|checks bounded files through HTTPS| launcher
-  worker -->|claims the scan, then sends proof and checks| models["libs/models<br/>image result writer"]
+  worker["Private image worker"] -->|supplies the saved attempt| walk["Ops image walk"]
+  walk -->|checks bounded files through HTTPS| launcher
+  worker -->|claims the scan| catalogue["Tool catalogue"]
+  worker -->|submits proof| writer["Ops image writer"]
+  writer -->|checks the current attempt| catalogue
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
 ```
+
+### Business logic
+
+- An infected file or an unfinished scan is refused, and the upload stays out of storage.
+- If the last virus list check was at least 24 hours ago, a member can still upload a clean
+  file and sees a warning. Screenshots, assistant files and image parts need a current list.
+- An image fails if any regular file in a supplied layer cannot be read or scanned
+  completely.
+- A complete image scan does not approve the image for use. Separate signature,
+  vulnerability and licence checks are still needed.
+- A new virus list is prepared for review while the running scanner keeps its approved one.
+- After a lost reply, the image worker looks up the saved claim or result before doing
+  anything else. This avoids blindly repeating the scan.
+
+<details>
+<summary>Technical details</summary>
+
+This package runs [ClamAV](../../GLOSSARY.md#clamav-virus-scanner), a virus scanner,
+for files uploaded to OpenCrane and bounded parts of container images. The server
+accepts an upload only after an explicit clean result. The private [Ops image walk](../../apps/ops/src/dispatcher/images/image-walk.ts) checks
+every regular file in every supplied layer, including files removed by later layers.
+It ties the scan to one saved installation attempt and checks that no part is skipped
+or repeated. It does not admit the image for use.
+
+The Helm package runs the authenticated service with an approved signature set.
+It verifies the database files and keeps scanning with the last approved virus list
+if an update is late. The development adapter remains separate.
+[apps/server](../../apps/server/README.md), the back end, checks uploads with this
+scanner before saving them in [MinIO](../../GLOSSARY.md#minio-file-storage).
+
+</details>
 
 ## What it is responsible for
 
@@ -63,19 +96,18 @@ flowchart LR
    their hash and size, and sends them to its own daemon. It checks database age
    and the running container before and after the scan. Results last at most two minutes.
 
-7. **An image worker requests a part scan.** The separate image route accepts only
-   image-worker passes. It returns the part hash and size with the silo, server,
-   installation attempt, platform and image digest. A separate client checks these
-   facts, the approved scanner digests and unchanged bytes again when used.
-8. **A private image walk checks supplied layers.** It checks the image hashes,
-   unpacks each layer into private temporary files and scans every regular file.
-   It counts the size of sparse files before writing them. It refuses links, unsafe
-   paths, nested archives including hidden RAR files, and unfinished work. The result
-   must still match the current image, saved attempt and scanner when used. A private
-   worker reads that attempt before preparing bytes and checks it again after scanning.
+7. **The scanner checks a file.** The route accepts only image-worker passes.
+   The [client](../../libs/tools/images/malware/README.md) checks the returned
+   hash, size, silo, server, attempt, platform, image and scanner digests.
+   It checks the bytes again before using the reply.
+8. **The worker checks the saved attempt before and after scanning.** It verifies
+   image hashes and scans every regular file in private, counting sparse file sizes.
+   Links, unsafe paths, nested archives, hidden RAR files and incomplete scans fail.
+   The image, scanner and attempt must still match when the worker uses the result.
 9. **The private worker saves a complete result.** It claims the saved attempt
    in the event log before preparing image bytes. It checks the saved attempt,
-   scanner list and every part again before asking the models library to save one
+   scanner list and every part again before asking the
+   [Ops writer](../../apps/ops/src/dispatcher/images/image-admission-writer.ts) to save one
    image result. The result also needs separate signature, vulnerability and licence
    checks. A second worker reads the saved claim and cannot scan that attempt.
    After a lost reply, a restarted worker reads the claim or saved result before
@@ -131,7 +163,7 @@ before removing the lock, as described in [README.robot.md](README.robot.md).
 
 ```sh
 infra/dev-stack/up.sh
-nice -n 10 npm test -- apps/server/test/upload.test.ts
+nice -n 10 npm test -- apps/server/test/files/delivery/upload.test.ts
 infra/clamav/refresh.sh /absolute/scratch/candidate-signatures
 ```
 

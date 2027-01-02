@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Write service logs with request details and check each complete line before output.",
+  "main": "./src/logger.ts",
+  "types": "./src/logger.ts",
+  "exports": {
+    ".": "./src/logger.ts",
+    "./service-logger.types": "./src/service-logger.types.ts",
+    "./testing/recording-logger": "./test/recording-logger.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability-context": "0.1.0",
+    "@opencrane/observability-sanitisation": "0.1.0",
+    "pino": "10.3.1"
+  },
+  "devDependencies": {
+    "@opencrane/logging-fixture": "0.1.0",
+    "@opencrane/observability-redaction": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/models-chatgpt-account-routes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Handle signed requests to link or confirm a personal ChatGPT plan at Agent Gateway.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/route.ts",
+    "./types": "./src/route.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

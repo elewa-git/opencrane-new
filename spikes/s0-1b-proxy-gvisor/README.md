@@ -1,5 +1,18 @@
 # The isolated computer
 
+[OpenCrane](../../README.md) › [Spikes](../README.md) › The isolated computer
+
+**Keeping an assistant's computer isolated**
+
+Choose fixed Codex packages → **Test what programs can reach** → Reuse the files in computer image tests
+
+An assistant runs programs, so its computer needs firm limits on what those programs can
+reach. This experiment showed that a computer can limit its network access. It also included
+checks that file tools cannot use the computer's private access.
+
+The computer package still builds its test image from these files, and other isolation
+experiments reuse the provider and gateway scripts.
+
 ## What this is
 
 An experiment that tested a computer which limits what its programs can reach.

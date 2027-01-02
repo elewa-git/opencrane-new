@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
+import { appendEvent, natsFixture } from '@opencrane/nats-broker-fixture';
 import { expect, it } from 'vitest';
 import { providerEventDisclosureScript } from './provider-probe.ts';
 

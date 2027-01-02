@@ -1,5 +1,18 @@
 # docs/design
 
+[OpenCrane](../../README.md) › [Docs](../) › Design
+
+**Designing OpenCrane screens**
+
+Agree what a person needs to do → **Draw the screen and its states** → Build and compare the website screen
+
+Before a screen is built, people need to agree how it should look when it is loading, empty
+or showing an error. These drawings and notes give designers and builders a shared
+reference. Some show ideas that are still waiting to be built.
+
+The web team builds each screen separately in the website, then compares it with the design
+kept here.
+
 ## What this is
 
 This folder holds pictures and notes about how OpenCrane screens should look and work.

@@ -60,7 +60,13 @@ test('the packaging job can invoke its licence downloader with the checked file 
 async function requiredRuntimeHelpersReachBuildContext() {
   const ignored = await readFile('.dockerignore', 'utf8');
   const entries = ignored.split('\n');
-  for (const file of ['infra/clamav/database.mjs', 'infra/package/object-lease-ready.mjs']) {
+  const helpers = [
+    'infra/clamav/database.mjs',
+    'infra/package/object-credentials.mjs',
+    'infra/package/object-lease-ready.mjs',
+    'infra/package/pilot-storage.ts',
+  ];
+  for (const file of helpers) {
     expect(entries, `${file} must reach the image build`).toContain(`!${file}`);
   }
 }

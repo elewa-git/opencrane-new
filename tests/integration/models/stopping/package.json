@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/models-integration-stopping",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check how a budget stop reaches active work and which message is returned.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-stopped-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

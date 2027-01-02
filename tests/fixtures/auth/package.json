@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/auth-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provide a local sign-in provider, sample sessions and altered cookies for tests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./test/fixtures.ts",
+    "./provider": "./src/mock-oidc-provider.ts",
+    "./provider-types": "./src/mock-oidc-provider.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/auth-sessions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "fastify": "5.12.6",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4"
+  }
+}

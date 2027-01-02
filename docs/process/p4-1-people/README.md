@@ -1,5 +1,19 @@
 # People & groups browser checks
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › People & groups browser checks
+
+**Managing groups in an organisation**
+
+Open the group list → **Review a group or membership change** → See the confirmed, refused or unknown result
+
+Administrators need to see who belongs to a group and what someone loses when they are
+removed. This record compares the finished group screens with their original designs and
+explains each difference. Its captures use sample data in a browser, so a fresh installation
+remains untested.
+
+The People screens send group requests to the server, which owns the records and returns the
+results shown.
+
 The website reads group rows and sends group commands to the server. The server owns
 the group records. These captures use sample data in Chromium. They do not test a
 fresh installation. The checks use the final commits from both draft pull requests.

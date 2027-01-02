@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/routines-company-approval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Match a saved routine run and its owner's approval to the proposed company tool call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./run": "./src/run.logic.ts",
+    "./approval": "./src/approval.logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-routines-state": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0"
+  }
+}

@@ -1,0 +1,41 @@
+<!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
+@let view = panel();
+<button #navigationOpener class="navigation-toggle" type="button" id="navigation-toggle"
+  aria-label="Open session navigation" aria-controls="workspace-navigation"
+  [attr.aria-expanded]="view.navigation.open()" (click)="view.navigation.toggle()"><oc-icon [name]="icons.Menu" /></button>
+<div class="header-title">
+  <div class="header-main">
+    @if (chat.selected()) { <span class="hash" aria-hidden="true">#</span> }
+    <h1 tabindex="-1" [title]="title()">
+      {{ title() }}
+    </h1>
+  </div>
+  <span class="header-status" [class.waiting-status]="view.approvalWaiting() && chat.selected() && !chat.denied()"
+    aria-live="polite">
+    @if (isClosedConversation()) {
+      🔒 Closed
+    } @else if (view.approvalWaiting() && chat.selected() && !chat.denied()) {
+      <span aria-hidden="true"><span class="approval-dot"></span> Waiting on you</span>
+    } @else if (chat.active()?.state === turnState.Stopping) {
+      <oc-icon [name]="icons.Agent" /> Agent stopping
+    } @else if (chat.active()) { <oc-icon [name]="icons.Agent" /> Agent working }
+  </span>
+</div>
+@if (chat.teamSession()) { <span class="private-session-label">Private session</span> }
+@if (!chat.selected() && !chat.denied() && !chat.requestedUnavailable()
+  && !chat.requestedLookupFailed()) { <span class="draft-label">Draft</span> }
+@if (chat.selected() && !chat.denied() && !chat.requestedUnavailable()) {
+  <oc-close-review-dialog [row]="chat.selectedConversation()" [title]="title()"
+    [closed]="isClosedConversation()" [review]="closeReview()" />
+}
+@if (!chat.requestedUnavailable() && !chat.requestedLookupFailed()) {
+<span class="avatar agent"
+  [attr.aria-label]="chat.teamSession() ? 'Shared assistant' : 'Personal agent'">
+  <oc-icon [name]="icons.Agent" />
+</span>
+}
+<button id="panel-toggle" type="button" aria-label="Session panel"
+  [disabled]="chat.requestedUnavailable() || chat.requestedLookupFailed()"
+  [attr.aria-expanded]="view.expanded()" (click)="view.toggle()">
+  <oc-icon [name]="icons.Panel" />
+</button>

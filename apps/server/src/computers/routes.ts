@@ -1,21 +1,30 @@
+/** @file Let owners and admins see the organisation's computers and their current state. */
 import type { FastifyInstance } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/models';
-import type { connectComputers, connectMemberFeed } from '@opencrane/projections';
-import type { ComputersResponse } from '@opencrane/protocol';
-import { sessionFor } from '../members/routes.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import type { connectComputers, connectMemberFeed } from '@opencrane/projections-database/postgres';
+import type { ComputersResponse } from '@opencrane/protocol-computers-inventory/types';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
+/** Supply the computer list and the services that check who may read it. */
 export interface ComputerOptions {
+  /** List computers only for this customer installation. */
   silo: string;
+  /** Check the reader's current membership against the event log. */
   store: EventStore;
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  /** Read the saved list of computers. */
   computers: Pick<ReturnType<typeof connectComputers>, 'rows'>;
+  /** Check administrator rights here. Requests are refused if its silo differs. */
   binding: Binding;
+  /** Replace the system clock in tests. */
   now?: () => Date;
 }
 
+/** Check administrator rights on every request before returning the list. */
 export function registerComputerRoutes(app: FastifyInstance, config: AuthConfig, options?: ComputerOptions): void {
   app.get('/api/org/computers', async (request, reply) => {
     const now = options?.now ?? (() => new Date());

@@ -1,12 +1,22 @@
 # Local Odoo test setup
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Local Odoo test setup
+
+**Testing access to business records**
+
+Create made-up sales orders → **Sign in as reader or writer** → Confirm which changes are allowed
+
 ## What this is
 
-This package runs a local copy of Odoo Community with made-up sales orders and
-accounts. Odoo is business software for sales, stock and accounts; this copy lets
-developers check each account's rights without touching real company data.
+A person who may read a sales order should not automatically be able to change it. This
+setup runs a local copy of Odoo, a business program for sales, stock and accounts, filled
+with invented orders. Developers can test each account's rights without touching real
+company data.
 
 ## Where it fits
+
+Local checks sign in to Odoo directly as a reader and a writer, then confirm what each
+account can do.
 
 This is a fixture, a ready-made test setup with fake data, in the infrastructure
 layer. It has its own database and runs separately from the development stack.
@@ -21,6 +31,19 @@ flowchart LR
   fixture -->|runs| database["PostgreSQL<br/>separate database"]
   checks["Local access checks"] -->|sign in as reader or writer| odoo
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"May this account make changes?"} -->|Yes| yesPath["Save and name the writer"]
+  decision -->|No| noPath["Leave the record alone"]
+```
+
+- Refused changes must leave the record as it was, and allowed changes must name the writer.
+- Resetting deletes the database and files, recreates the fake orders and issues new keys.
+  Stopping and starting keeps the data.
+- Starting this copy does not connect Odoo to OpenCrane or publish an app there.
 
 ## What it is responsible for
 

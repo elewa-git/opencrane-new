@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-computers-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the task and the provider saved when a Computer turn starts or ends.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/turns.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

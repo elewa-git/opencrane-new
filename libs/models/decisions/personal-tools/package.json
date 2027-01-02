@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/models-decisions-personal-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the member’s saved account choice and assistant consent before approving a personal tool call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/personal-tool-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/models-decisions-turn-claims": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "@opencrane/tools-credentials-choice": "0.1.0",
+    "@opencrane/tools-credentials-consent": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-personal-preparation": "0.1.0",
+    "@opencrane/tools-credentials-profiles": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

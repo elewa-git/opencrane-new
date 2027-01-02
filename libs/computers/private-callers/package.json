@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/computers-private-callers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify which local Computer processes can use the private proxy.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/private-callers.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0"
+  }
+}

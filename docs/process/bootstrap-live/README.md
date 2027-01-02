@@ -1,5 +1,19 @@
 # Secondary bootstrap qualification (#12)
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Secondary bootstrap qualification (#12)
+
+**Setting up a new organisation**
+
+Install OpenCrane and receive a token → **Sign in and claim ownership** → Start the first assistant chat
+
+A new installation needs one trusted person to become its first owner. This record shows how
+that claim was tested on temporary local installations with real sign-in and a stand-in AI
+model. It keeps the early failures beside the later successful run, so readers can see what
+was proved and when.
+
+Maintainers use the results to judge whether first-owner set-up works and which source
+checks were still failing at each stage.
+
 The earlier rounds below are historical. The latest source and live results are
 recorded under [requalification on main](#requalification-on-main).
 

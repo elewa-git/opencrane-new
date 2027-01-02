@@ -1,0 +1,147 @@
+@if (store.reviewSnapshot(); as snapshot) {
+  <oc-integration-detail [serverId]="serverId()" view="changes"
+    [initialPolicy]="snapshot" (accessEnded)="store.clearOnAccessLoss($event)" />
+} @else if (store.state() === ToolPolicyState.Access) {
+  <h1>Integrations</h1>
+  <oc-integrations-access-lost />
+} @else {
+  <section class="tool-policy">
+    <nav aria-label="Breadcrumb" class="breadcrumbs">
+      <a href="/org/integrations">Integrations</a>
+      <span class="breadcrumb-step">
+        <span aria-hidden="true">›</span>
+        <a [href]="'/org/integrations/' + serverId()">Integration details</a>
+      </span>
+      <span class="breadcrumb-step">
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Tools &amp; access</span>
+      </span>
+    </nav>
+    <h1>Tools &amp; access</h1>
+    <p class="intro">Choose a mode for each tool. New tools start Block.</p>
+    @if (!store.policy()?.published) {
+      <oc-add-flow-steps [current]="3" />
+    }
+
+    <div id="tool-status" class="status-region" [class.status-failed]="store.statusKind() === PresentationState.Failed"
+      [class.status-unknown]="store.statusKind() === PresentationState.Unknown"
+      [class.status-conflict]="store.state() === ToolPolicyState.Conflict" role="status" aria-live="polite"
+      aria-atomic="true" tabindex="-1">
+      @if (store.message()) {
+        <oc-shared-state [kind]="store.statusKind()" [message]="store.message()" [detail]="store.detail()"
+          [changeReference]="store.changeReference()"
+          [showAction]="false" />
+      }
+    </div>
+    @if (store.state() === ToolPolicyState.Unknown && store.pendingCommand()) {
+      <div class="notice-actions">
+        <button type="button" class="state-action" (click)="store.statusAction()">
+          Check status
+        </button>
+        @if (store.showReload()) {
+          <button type="button" class="secondary" (click)="store.reloadTools()">
+            Reload tools
+          </button>
+        }
+      </div>
+    }
+    @if (store.state() === ToolPolicyState.Conflict) {
+      <div class="notice-actions">
+        <button type="button" (click)="store.reviewCurrentModes()">Review the current modes</button>
+        <button type="button" class="secondary" (click)="store.discardEdits()">
+          Discard my edits
+        </button>
+      </div>
+    }
+    @if (store.state() === ToolPolicyState.Failed || (store.showReload() && store.state() !== ToolPolicyState.Unknown)) {
+      <div class="notice-actions">
+        <button type="button" class="secondary" (click)="store.reloadTools()">Reload tools</button>
+      </div>
+    }
+
+    @if (store.policy(); as policy) {
+      <p class="editing-summary">{{ store.summary() }}</p>
+      @if (policy.connectionId === null && policy.tools.length > 0) {
+        <p id="connection-note" class="connection-note">
+          Modes can't be saved yet: this server has no validation connection.
+        </p>
+      }
+      @if (policy.tools.length === 0) {
+        <p>No tool list has been read yet. Discovery fills it in.</p>
+      } @else {
+        <section class="tools-card" aria-label="Tool modes" [attr.aria-busy]="store.toolsBusy()">
+          <h2>{{ policy.tools.length }} {{ policy.tools.length === 1 ? 'tool' : 'tools' }}</h2>
+          @for (tool of policy.tools; track tool.name) {
+            <fieldset [disabled]="!store.canEdit(tool)"
+              [attr.aria-describedby]="policy.connectionId === null ? 'connection-note' : null">
+              <legend>{{ tool.name }}</legend>
+              <span class="data-chip">{{ tool.readOnly ? 'Reads data' : 'May change data' }}</span>
+              @let needsDetails = store.modeDisabled(tool, ToolMode.allow);
+              @if (needsDetails) {
+                <p [id]="toolDescriptionId(tool)">
+                  <oc-shared-state [kind]="PresentationState.Blocked" message="This tool must stay blocked"
+                    detail="OpenCrane needs confirmation that the tool is free to run and a description of its effects."
+                    [showAction]="false" />
+                </p>
+              } @else if (!tool.reviewed) {
+                <p [id]="toolDescriptionId(tool)">
+                  <oc-shared-state [kind]="PresentationState.Blocked"
+                    message="Unreviewed — blocked until reviewed" [showAction]="false" />
+                </p>
+              } @else if (tool.mode === ToolMode.block && store.selected(tool) === ToolMode.block) {
+                <oc-shared-state [kind]="PresentationState.Draft" message="Blocked — nobody can use it"
+                  [showAction]="false" />
+              } @else {
+                <p class="saved-mode">Saved mode: {{ store.modeWords(tool.mode) }}</p>
+              }
+              @if (store.hasUnsavedChoice(tool)) {
+                <p class="unsaved-choice">Your unsaved choice</p>
+              }
+              @if (!needsDetails) {
+                <p class="suggestion">{{ suggestion(tool) }}</p>
+              }
+              <div class="modes" role="radiogroup" [attr.aria-label]="'Mode for ' + tool.name">
+                @for (mode of modeOptions; track mode.value) {
+                  <label>
+                    <input type="radio" [name]="'mode-' + tool.name" [value]="mode.value"
+                      [checked]="store.selected(tool) === mode.value"
+                      [disabled]="store.modeDisabled(tool, mode.value)"
+                      [attr.aria-describedby]="needsDetails || !tool.reviewed ? toolDescriptionId(tool) : null"
+                      (change)="store.choose(tool, mode.value)" />
+                    <span>{{ mode.label }}</span>
+                  </label>
+                }
+              </div>
+              @if (!store.isInitial()) {
+                <button type="button" [attr.aria-label]="saveLabel(tool)"
+                  [disabled]="store.saveDisabled(tool)" (click)="store.save(tool)">Save</button>
+              }
+            </fieldset>
+          }
+        </section>
+      }
+      @if (store.showAudience(policy, serverId())) {
+        <oc-tool-audience [serverId]="serverId()" [published]="policy.published"
+          [toolName]="policy.tools[0]?.name ?? noToolName"
+          [disabled]="store.state() !== ToolPolicyState.Ready" (ready)="store.setAudienceReady($event)"
+          (pendingChange)="store.setAudiencePending($event)"
+          (accessEnded)="store.clearOnAccessLoss($event)" />
+      }
+      @if (store.canReviewUnpublished(policy) && policy.tools.length > 0) {
+        <button class="review-action" type="button" [disabled]="store.state() !== ToolPolicyState.Ready || !store.audienceReady()"
+          (click)="store.openReview()">
+          Review access
+        </button>
+        <a class="review-back" [href]="'/org/integrations/' + serverId()">Back</a>
+      }
+      @if (!store.showAudience(policy, serverId())) {
+      <section class="audience" aria-labelledby="audience-heading">
+        <h2 id="audience-heading">Audience</h2>
+        <oc-shared-state [kind]="PresentationState.NotConfigured" message="Not available yet"
+          detail="Grants can't be read here yet. Check the app’s discovery status in Integration details."
+          [showAction]="false" />
+      </section>
+      }
+    }
+  </section>
+}

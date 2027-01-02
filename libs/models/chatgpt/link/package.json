@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/models-chatgpt-link",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Link a personal ChatGPT account and validate the responses.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./responses.types": "./src/responses.types.ts",
+    "./responses": "./src/responses.ts",
+    "./types": "./src/link.types.ts",
+    ".": "./src/link.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/models-chatgpt-sign-in": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-requests": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-chatgpt": "0.1.0",
+    "@opencrane/secrets-chatgpt": "0.1.0",
+    "@opencrane/secrets-redaction": "0.1.0",
+    "@opencrane/secrets-replies": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

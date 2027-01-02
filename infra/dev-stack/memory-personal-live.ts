@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { promisify } from 'node:util';
 import { chromium, type Request, type Response } from 'playwright';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { requireStageBStack } from './stage-b-guard.ts';
 import { requireStandInJourney } from './journey-guard.ts';
 import { directory, readEnv, root } from './config.ts';

@@ -1,5 +1,18 @@
 # Fresh organisation journey
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Fresh organisation journey
+
+**Running an organisation**
+
+Sign in as owner and member → **Check organisation tasks** → Review the saved evidence
+
+An organisation depends on people being able to manage groups, share assistants, chat and
+hand over ownership. This record follows those tasks in a real browser on a fresh local
+installation. A stand-in model answers requests, so the runs make no paid provider calls.
+
+Developers use the receipts to compare what each person saw with what the server saved, and
+a failure means that part of the organisation journey still needs investigation.
+
 ## What this is
 
 This folder records what the organisation journey does in a real browser. It uses a claimed

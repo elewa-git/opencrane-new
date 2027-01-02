@@ -1,10 +1,19 @@
 # Auth
 
-This folder handles signing in and out of OpenCrane. It sends the browser to the sign-in service, checks the returning identity and keeps the person's session in an encrypted browser cookie.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Auth
+
+**Signing in to an organisation**
+
+Choose to sign in → **Confirm who you are** → Return to a safe page
+
+Before showing private chats, OpenCrane needs to know who is at the browser. This step sends
+the person to the sign-in service, checks the identity that comes back and keeps their
+session in an encrypted cookie. It also handles signing out.
 
 ## What it is responsible for
 
-- Starts sign-in and returns the person to a safe page afterwards.
+- Starts sign-in and returns the person to a safe page afterwards. If the request
+  gives more than one destination or the welcome check fails, send them home.
 - Checks the reply from [Zitadel](../../../../GLOSSARY.md#zitadel-sign-in-service), the sign-in service.
 - Reports whether the browser has a valid session, with safe profile details.
 - Handles a recent sign-in when a particular tool approval requires it.
@@ -20,18 +29,35 @@ Session requests and live connections require the configured organisation. Produ
 | File | What it does |
 | --- | --- |
 | [session-sockets.ts](session-sockets.ts) | Tracks live browser connections by a one-way hash of their cookie and closes them on sign-out. |
-| [routes.ts](routes.ts) | Handles sign-in, callback, sign-out and current-session requests. |
+| [routes.ts](routes.ts) | Handles sign-in, callbacks, sessions and sign-out. Defines the sign-out path for recovery. |
 
 ## How it connects
 
-The [server](../../README.md) registers these requests for the [website](../../../web/README.md). The [auth library](../../../../libs/auth/README.md) owns sign-in and cookie rules. [Members](../members/README.md) maps a valid session to a member; signing in alone does not grant access to chats or organisation settings.
+The website uses the session to recognise the person, and later requests still check access
+to each chat or setting.
+
+The [server](../../README.md) registers these requests for the
+[website](../../../web/README.md). The [OpenID Connect client](../../../../libs/auth/oidc/README.md)
+checks sign-in. [Auth](../../../../libs/auth/main/README.md) protects the contents
+of each cookie. [Cookie helpers](../../../../libs/auth/cookies/README.md) prepare
+the browser headers. [Members](../members/README.md) maps a valid session to a member.
+The [shared sign-in contract](../../../../libs/protocol/identity/sessions/src/sign-in.ts)
+names the reasons Server can send to the browser. Web chooses the wording.
+The route still checks access to chats or organisation settings.
 
 Browse [all server entry points and request handlers](../README.md).
+
+### Business logic
+
+- An unclear destination or failed welcome check sends the person home.
+- A recent sign-in for a tool approval must use the same account and browser session.
+- If the sign-in service cannot end its session, the page explains that only the OpenCrane
+  session ended.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/auth-flow.test.ts
+nice -n 10 npm test -- apps/server/test/identity/auth-flow.test.ts
 ```

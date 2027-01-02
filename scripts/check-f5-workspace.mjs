@@ -91,25 +91,34 @@ async function capture(page, name, width, motion) {
   captures.push(filename);
 }
 
-async function checkToolAndBudget(page) {
+/** Follow a failed command from its keyboard disclosure to the saved result and back. */
+async function checkToolAndBudget(page)
+{
   const toolLine = page.locator('oc-tool-activity-line').first();
   await toolLine.waitFor();
   const button = toolLine.locator('.tool-line');
-  assert.equal((await button.textContent())?.trim(), 'Command failed');
+  const commandLabel = 'Ran a command · Failed (exit code 1)';
+  assert.equal((await button.textContent())?.trim(), commandLabel);
+  assert.equal(await button.getAttribute('aria-expanded'), 'false');
   await button.focus();
   assert.deepEqual(await button.evaluate(outline),
     ['2px', 'rgb(10, 132, 151)', '2px']);
   await page.keyboard.press('Enter');
-  const details = page.getByRole('dialog', { name: 'Command failed' });
+  const details = toolLine.getByRole('region', { name: commandLabel, exact: true });
   await details.waitFor();
   assert.equal(await details.getByRole('button', { name: /retry/i }).count(), 0,
     'Tool details do not suggest a fresh message retry');
-  assert((await details.innerText()).includes('Failed · Exit code 1'));
+  assert.equal(await button.getAttribute('aria-expanded'), 'true');
+  assert.equal(await button.getAttribute('aria-controls'), await details.getAttribute('id'));
+  const result = details.getByText('Failed (exit code 1)', { exact: true });
+  assert(await result.isVisible(), 'Show the recorded exit code in the details');
   assert.equal(await details.locator('[data-state="failed"]').count(), 0);
   assert((await button.innerHTML()).includes('data-state="failed"'));
-  await page.keyboard.press('Escape');
-  assert(await button.evaluate(node => node.ownerDocument.activeElement === node),
-    'Closing tool details returns focus to its button');
+  assert(await button.evaluate(focused), 'The inline details keep focus on the command');
+  await page.keyboard.press('Enter');
+  await details.waitFor({ state: 'hidden' });
+  assert.equal(await button.getAttribute('aria-expanded'), 'false');
+  assert(await button.evaluate(focused), 'Closing details keeps focus on the command');
   await page.getByText('Reply failed', { exact: true }).waitFor();
 
   const budgetNotice = page.locator('oc-budget-stop-notice');
@@ -168,7 +177,9 @@ async function imageHasLoaded(image) {
   return image.naturalWidth > 0;
 }
 
-async function checkReadFailures(browser) {
+/** Distinguish a failed history read from lost access or a new, empty conversation. */
+async function checkReadFailures(browser)
+{
   for (const status of [500, 503, 403]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.route(`${origin}/**`, serveAssets);
@@ -177,7 +188,11 @@ async function checkReadFailures(browser) {
     if (status === 403) {
       await page.getByText('You no longer have access').waitFor();
     } else {
-      await page.getByRole('alert').waitFor();
+      const warning = page.getByRole('status').filter({ hasText: "Couldn't load newer messages" });
+      await warning.waitFor();
+      assert.equal(await warning.getAttribute('aria-live'), 'polite');
+      const retry = warning.getByRole('button', { name: 'Try again', exact: true });
+      assert(await retry.isVisible(), 'A failed history read offers another attempt');
     }
     assert.equal(await page.getByText('No messages yet', { exact: true }).count(), 0);
     assert.equal(await page.getByText('No screenshots yet', { exact: true }).count(), 0);

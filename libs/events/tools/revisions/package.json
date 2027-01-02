@@ -1,0 +1,18 @@
+{
+  "name": "@opencrane/events-tools-revisions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that a saved tool list still matches its definitions and reviews.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-catalogue.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0"
+  }
+}

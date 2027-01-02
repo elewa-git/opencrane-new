@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/models-integration-dispatch",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check spending and turn identity before sending a request.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-root": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

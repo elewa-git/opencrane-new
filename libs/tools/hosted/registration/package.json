@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/tools-hosted-registration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Register hosted tools and queue the required image checks for installation or retry.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./image-check": "./src/hosted-image-check.ts",
+    "./registration": "./src/hosted-registration.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/tools-hosted-admission": "0.1.0",
+    "@opencrane/tools-images-contracts": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

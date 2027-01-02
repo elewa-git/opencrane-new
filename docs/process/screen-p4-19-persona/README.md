@@ -1,5 +1,20 @@
 # Saved persona review receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Saved persona review receipt
+
+**Joining and setting up an assistant**
+
+Finish the welcome survey → **Review the suggested persona** → Open the workspace
+
+After the welcome survey, a new person needs to check the persona created from their answers
+before starting work. This record shows the review and approval screens, including what
+appears when the persona has changed or access is lost. Editing, replacement and restart
+controls were unavailable when it was made.
+
+Reviewers use these desktop and phone captures to judge the screens with simulated replies.
+The captures do not prove server integration, and neither a live welcome journey nor the
+full test suite was run.
+
 The screen creates a persona from four saved survey steps when there is none yet.
 It then reads the current persona revision.
 Approval names that exact version. A changed version reloads for review, and

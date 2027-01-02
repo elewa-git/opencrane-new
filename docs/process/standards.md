@@ -33,7 +33,7 @@ Owner decision (12 November 2026). The review of 10 November 2026 found 821 merg
 - **A slice is something a person can do.** After a slice merges, a person can do one more thing from start to finish in the running product, with the feature switched on, on a fresh dev stack (`infra/dev-stack/up.sh --fresh`). A refusal counts only where a person can trigger it and see it there. The PR's Evidence names that journey and shows PASS. With NOT RUN the PR does not merge.
 - **Every merged PR counts as a slice**, whatever it is called: part, row, groundwork, test harness, qualification, fix or rebase. A PR that only adds a part nobody can reach yet does not merge on its own. It waits inside the slice that makes it reachable.
 - **At most five slices per feature.** Most tickets need two or three; five is a ceiling, not a target. Before the first build, the orchestrator posts one comment on the issue that begins `**Slices:**` and lists them, one line each, saying what a person can do after that slice merges. A design that needs more than five is too big: the owner splits the ticket or cuts its scope first. Only the owner changes the list after the first build.
-- **Count the code that ships.** Aim for at most about 800 added plus deleted lines per slice, generated files not counted, in everything the feature needs in order to run: `apps/*/src`, `libs/*/src`, `infra/package`, and any code the slice adds under `scripts/`, `tools/` or `infra/`. Test files, documents, release notes and receipts are not counted. Explain a larger slice before starting it.
+- **Count the code that ships.** Aim for at most about 800 added plus deleted lines per slice, generated files not counted, in everything the feature needs in order to run: `apps/*/src`, `libs/**/src`, `infra/package`, and any code the slice adds under `scripts/`, `tools/` or `infra/`. Test files, documents, release notes and receipts are not counted. Explain a larger slice before starting it.
 - **Specs set no smaller limits.** A design or spec must not set its own limit on lines per PR, and must not divide a slice into several PRs to meet one. Limits of that kind in earlier specs no longer apply.
 - **Fix inside the slice.** A blocking finding from review is fixed in the same PR before it merges. A fix finding still open after pass two, and a fault found after the merge, are fixed in the ticket's next slice. If no slice remains, the fix is its own PR and counts towards the five.
 
@@ -58,7 +58,7 @@ Only the owner opens, splits or renames a feature ticket. Never get round a limi
 - **Where a waiting ticket goes on the board.** Owner decision (1 December 2026). A ticket that needs the owner's input goes to the Needs input column, with the question as the reason for the move. A ticket that waits for anything else goes to Ready. The older Awaiting feedback column is not used for new waits.
 - **Start a new ticket only below six.** Finishing a ticket, or parking it, makes room.
 - **Parked means stopped.** The orchestrator adds the `parked` label, removes `ready-for-agent` and posts one comment: `**Parked** (owner decision, <date>): no builder time until the owner removes this label.` A parked ticket gets no new task of any kind. An open PR merges only if its review has already passed and CI is green without another builder task; otherwise the orchestrator closes it unmerged, keeps the branch and names it in the comment. The ticket's code stays switched off. Only the owner removes `parked`.
-- **Order of work.** First repair a failing `main`. Then the pilot track in `plan.md`. Then at most one builder at a time on the debt tickets of the clean-code map (#1031); the map's product tickets are feature tickets under these rules. Then everything else.
+- **Order of work.** First repair a failing `main`. Follow the [current cleanup priority](../../plan.md#domain-cleanup) while the pilot is paused. Parallel builders on this cleanup use separate worktrees and integrate serially. When the pilot resumes, follow the pilot track in `plan.md`. Then at most one builder at a time on the debt tickets of the clean-code map (#1031); the map's product tickets are feature tickets under these rules. Then everything else.
 - **Starting these rules.** On the day they take effect, the orchestrator starts no new task except a repair of a failing `main`; tasks already running finish. It opens one issue titled "Delivery rules start: feature tickets in progress", labelled `needs-owner`, with one row for each feature ticket in progress: issue, board column, agent-hours, moves into Fixing, merged PRs, open PRs, what a person can do today, and whether `plan.md` puts it on the pilot track or the parked list. The owner answers there with the tickets that continue (at most six, the pilot track included) and new limits for each. The orchestrator then posts those limits and a `**Slices:**` list on each continuing ticket, parks the rest, and resumes.
 
 ## Engineering discipline: make it work, then make it right
@@ -70,7 +70,7 @@ The reason is the review of 10 November 2026. It found the same id check written
 ### First make it work
 
 - **One decision lives in one place.** Search for an existing schema, digest, comparison, event envelope, guard, test builder, server call or style rule before writing one, and import it. If you need the same decision a second time (the same rule, format, check or sequence of steps), move it to a shared home first and use it in the code you write and in the copy you took it from. Leave the other old copies to their issue. Code that only looks alike but follows different rules stays separate, and code that is clear and used in one place stays where it is.
-- **Shared homes.** `libs/events` holds contract-level schemas and digests. `libs/protocol` holds shapes the website shares (the website may not import `libs/events`). Other shared code goes to the library that owns the subject. Test helpers go to the owning library's `testing` entry point (`libs/auth`, `libs/authz`, `libs/event-store`, `libs/models` and `libs/projections` have one), or to an app's `test/support/` folder when only that app's tests use them. Shared website components and styles go to `apps/web/src/app/ui`.
+- **Shared homes.** `libs/events` holds contract-level schemas and digests. `libs/protocol` holds shapes the website shares (the website may not import `libs/events`). Other shared code goes to the library that owns the subject. Test helpers go to the owning library's `testing` entry point (`libs/auth`, `libs/authz`, `libs/event-store`, `libs/models` and `libs/projections` have one), or to an app's `test/support/` folder when only that app's tests use them. Shared website components and styles go to `apps/web/src/app/elements`.
 - **Get the data shape right before the logic.** Name the types. Parse outside data once, where it comes in, and trust the parsed value inside. Keep each business rule in a pure function that takes values and returns a result.
 - **Write the failing test first** when you change behaviour. See it fail for the reason you expect, then make the smallest change that passes. If an honest test is impractical, say so and report NOT RUN. Never write a test that would still pass if the code did nothing.
 - **Fix the cause.** When you fix a failure, reproduce it first with a test that fails for that reason, then fix what caused it. A guard, retry, longer timeout, sleep or catch that only hides the failure is not a fix. This holds for a test that fails by chance as much as for product code.
@@ -84,7 +84,7 @@ Do this before review. Code you add must meet every row below. For code that alr
 
 To restructure code safely, first pin what it does with tests, then change the structure, then show the behaviour did not change.
 
-"Counted lines" leave out blank lines and comment lines. The size rows apply to hand-written production code in `apps/*/src` and `libs/*/src`.
+"Counted lines" leave out blank lines and comment lines. The size rows apply to hand-written production code in `apps/*/src` and `libs/**/src`.
 
 | Concern | Rule | How it is checked |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ To restructure code safely, first pin what it does with tests, then change the s
 | Errors | Follow the Errors row under [Code](#code-strict-where-behaviour-depends-on-it). Keep the cause (`new Error(message, { cause })`) and log it through the structured logger, which hides credentials and private content, before returning the safe message. A refusal carries a `reason` from a named union type, as existing routes do, not only a sentence. | Review. |
 | Tests | Follow [Tests and evidence](#tests-and-evidence): check what the user of the code would see, use the shared test helpers, control time (pass it in, or use Vitest fake timers) instead of sleeping, and delete tests the change makes redundant. | Review and ESLint `max-lines` error at 1,500 counted lines for test files. |
 | Test strength | Tests of access checks, approvals and money must fail when the rule they protect is broken. | Today: when you add or change such a test, break the rule by hand once, see the test fail, restore the code and say so in your report. `mutator` on those packages, on a schedule, when #1034 merges. |
-| READMEs | Describe the package as it is now. Edit the sentence that changed; never append a note per change. | Use `npm run lint:readmes` for folder coverage, heading order, package descriptions, diagrams and size. Review the boundaries and the test instructions. |
+| READMEs | Explain the problem, the steps and the decisions in plain words. Keep examples and diagrams current. | Check [guide coverage, syntax, links and examples](#readme-checks). Reviewers judge layout, clarity and accuracy. |
 
 A check marked "when … merges" is not enabled yet. The manual clean-code probe below
 installs and measures `dryer`, `crapper` and `mutator`; it enables no check. Outside
@@ -116,7 +116,7 @@ that probe, wait for #1034 before using their scores as gates.
 | --- | --- |
 | Types and modules | Keep Node 22, ESM and NodeNext. Keep `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax` and `erasableSyntaxOnly`. Add `noImplicitReturns` and `noEmitOnError` for emitting projects. Every production workspace must participate in typecheck. |
 | Runtime imports | Use explicit relative extensions matching the execution model: `.ts` for the current stripped-TypeScript setup; `.js` for emitted JavaScript where appropriate. Let `tsc` and a real startup test verify resolution. Do not copy OC1's extension-stripping script. |
-| Typed lint | Keep type-aware recommended ESLint rules; explicitly enforce `no-floating-promises`, `no-misused-promises`, the `no-unsafe-*` rules, `no-explicit-any`, `only-throw-error` and `switch-exhaustiveness-check`. Unknown external data starts as `unknown` and is validated once at entry. |
+| Typed lint | Keep type-aware recommended ESLint rules; explicitly enforce `no-floating-promises`, `no-misused-promises`, the `no-unsafe-*` rules, `no-explicit-any`, `only-throw-error` and `switch-exhaustiveness-check`. Reject `any` and `unknown` types, including inferred results. Validate each external reply at entry and return the checked domain type. |
 | Errors | Distinguish rejected input, conflict, unavailable dependency and unexpected failure. Preserve the underlying cause internally; return a stable, sanitised error. No empty catches, silent fallback success or unbounded retries. Each background promise has an error path; retries declare deadline and idempotency behaviour. |
 | Readability | Follow the owner's code style in [AGENTS.md](../../AGENTS.md#style): build only what is needed, as verbose, clear code; small atomic named functions; no chaining, inline definitions with logic or nested ternaries; why-comments at invariants and boundaries. Use Prettier output, braces and descriptive names. No underscore taxonomy, one-line import requirement, blanket arrow ban, enum mandate or mandatory paired `.types.ts` file. Keep types with the behaviour unless separating a public contract helps. Formatter enforcement is a separate rollout, not a prerequisite hidden in the first change. |
 | Size | ESLint `complexity` maximum 15 and `max-depth` maximum 4; `max-lines` maximum 500 excluding blank/comment lines for hand-written production modules. `max-lines-per-function` errors at 80 and `max-params` at five. Test files (`*.test.ts`, `*.spec.ts`, `*.test.mjs`) have at most 1,500 counted lines. Split by responsibility; do not compress statements to pass. |
@@ -195,137 +195,167 @@ Older committed evidence remains accessible through its original commit.
 
 Update the affected README, event catalogue, API documentation or ADR in the same change as its contract. One document owns each fact; others link to it. Implementers own routine documentation. A documentation agent is optional for substantial writing.
 
+### Library packages
+
+Give each library domain a directory in `libs/`. Put domain-wide code in the
+`main` package. Give a subdomain with its own operations a separate npm workspace
+beside it. Use further grouping folders where they help a reader find the package.
+
+For example, `libs/agents/shared/src` and
+`libs/agents/personal/onboarding/welcome/src` belong to two packages. Never mix a
+domain-level `src` with a subdomain package. A directory that groups packages has
+a README and no package manifest or source root. Each package has a manifest,
+source, tests where needed and its own guides. List individual implementation and type files in the
+package exports. Import the operation from the module that owns it. Do not use
+barrels in any package. Create `main` only when it owns domain-wide behaviour.
+
+A library has no limit on files (owner decision, 27 December 2026). Create a package for a separate
+purpose, never to lower a file count. Inside a package, give each file one job. Put data shapes in
+`src/models`, one per file, such as `provider-fact.model.ts` and `provider-state.model.ts`. Keep the
+rules that act on them apart from the code that reads or saves tables. The size limits on files and
+functions still apply. Keep each app folder to five files.
+Use the [quality checks](../architecture/migration-plan.md#repository-quality-checks)
+to find app folders that need attention.
+
+### File roles
+
+When you split a file, end each new name with the role it plays. A reader can then tell from the
+file list where a rule, a query or a sequence of steps lives.
+
+| Ending | Holds |
+| --- | --- |
+| `.model.ts` | A data shape, with the constants that name its values |
+| `.logic.ts` | Rules and calculations that read and write nothing |
+| `.infra.ts` | Access to a database, the event store, the network or a process |
+| `.procedure.ts` | Several steps in order, using logic and infra files |
+| `.procedure-step.ts` | One step that a larger procedure calls |
+| `.schema.ts` | Checks on incoming or saved data |
+
+Older files keep their names until someone splits them. The public file that a package is named
+after, such as `decision.ts`, needs no ending.
+
+The domain README introduces the problem, the people involved and the boundaries
+with other domains. Link to each package and say when to use it. In each package
+README, briefly locate the domain, then describe the code, callers, infrastructure
+and tests specific to that package. Give a nested grouping directory its own map.
+Avoid copying the same introduction into every guide.
+
+Prefer a small named type in the package that uses it when a caller's options
+also describe unrelated work. Keep the required fields, optional fields and
+their meanings intact. Let the caller extend that type with its own settings.
+Use type-only imports for these contracts. The library must be able to compile
+without importing an application's routes, launchers or workers.
+
 ### README standard
 
-Owner decision (5 October 2026): each package README carries one small diagram.
-
-Each package gets a README.md for people. When it needs one, it also gets a README.robot.md for agents.
+A person who opens a folder from a search result should recognise the wider task,
+see which step belongs here and understand why it matters. The headings and visual
+examples below are guidance for writers and reviewers. Adapt them to the reader.
 
 #### README.md, for people
 
-It is written for a new engineer, or for a manager who is not an engineer. It uses these fixed headings, in this order:
+Write in everyday UK English. Give the guide a clear title. Under it, add a
+breadcrumb with relative links from OpenCrane through each parent guide. Skip
+missing guides and leave the current name as plain text. Omit it at the root.
 
-1. `## What this is`: the first sentence is the one-line summary. If the folder has a package.json, use the same words as its `description`. Then add two to four short sentences.
-2. `## Where it fits`: which layer the package belongs to (the root README names the layers), who talks to it and what it talks to. Then one small diagram.
-3. `## What it is responsible for`: one line per job, each starting with a verb. If part of the job is not built yet, end with a short "Not built yet" list in plain words.
-4. `## Processes it handles`: short stories from start to finish, two or three sentences each. For example: "A person uploads a file. The server scans it, stores it and passes it to their computer."
-5. `## How to run or test it`: the two or three commands people actually use. For a library, add one short real example of calling it.
-6. `## Where to read more`: README.robot.md, related packages, and decisions in `docs/adr`, each linked with a plain description of the decision, not its file title, for example [why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
+Name the wider process before introducing services. Show the previous step,
+**this step** and what happens next. Link to the product journey where one exists.
+For example, the [personal onboarding guide](../../libs/agents/personal/onboarding/README.md)
+can show the path for someone invited with a personal assistant.
 
-An optional `## Folders` heading may appear straight before `## Where to read more`.
-Keep `## What this is` at or under 10 non-blank lines and the whole file at or under
-150 lines. `npm run lint:readmes` enforces these limits, the heading order and the
-opening description for package READMEs directly inside `apps`, `libs`, `infra` and
-`tools`. It ignores headings inside fenced code blocks.
+Accept an invitation and sign in → **Set up the assistant and answer the welcome question** → Start a personal chat
 
-Rules for the diagram:
+Explain why someone needs the step and which problem it solves. For example,
+a member can edit draft instructions while their assistant keeps using the last
+version they approved. Explain any technical term when it first appears or link
+to the [glossary](../../GLOSSARY.md). Update the affected sentences and diagrams
+with the code. Describe what works today and identify plans clearly. Keep ticket
+numbers, evidence codes and the history of changes in the technical companion.
 
-- Use a Mermaid `flowchart` (GitHub draws it) with at most 8 boxes.
-- Put the package in the middle. Show its parent layer or main callers, and the packages and services it deals with directly. Leave out anything further away.
-- Each box holds the folder or service name, then two to four plain words. Put labels in double quotes and use `<br/>` for a line break.
-- A solid arrow is something that happens while the system runs. A dotted arrow points from a package to the shared code it uses, or marks a part that is only planned. Label every solid arrow with a few words. A dotted 'uses' arrow, or an arrow from a folder to a part inside it, may stay unlabelled.
-- Check every arrow against the real imports and calls. The drafts in the sub-issues are a head start, not proof.
+For a domain, app or package, use these sections as a starting point.
 
-Writing rules:
+| Section | What a reader should learn |
+| --- | --- |
+| What this is | Who needs this part, what they can do and why. Keep the package description consistent with the opening. |
+| Where it fits | How the caller uses the result, which process runs the code, which record is authoritative and what can be rebuilt. Say when work happens only in memory. Link to the entry point and [domain map](../architecture/areas.md). |
+| What it is responsible for | Which decisions belong here and which belong to a neighbour. Start each job with a verb. |
+| Processes it handles | Follow a real action from start to finish. Show what the person sees on success and after a failure or retry. |
+| How to run or test it | Give prerequisites, one verified command from the repository root and the expected result. Show a short working example for a library. |
+| Folders | Where useful, link to each child by the question it answers. |
+| Where to read more | Link to the technical guide, related code and relevant decisions by purpose, such as [why NATS JetStream holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md). |
 
-- No ticket, issue, board, phase, experiment, handoff or wireframe codes.
-- No evidence or receipt links, and no test status codes such as PASS or NOT RUN. Say plainly what works and what does not work yet.
-- Use short sentences and everyday words. Explain a technical word in a few words the first time, or link it to GLOSSARY.md.
-- Name other parts by their folder (`apps/server`) and say what they are the first time.
-- Describe today's code. Mark anything planned as planned.
-- Keep it current, not chronological. When a change alters a fact, edit the sentence that states it. Never add a paragraph per change: the PR and the release note record what changed.
-- Use UK English and the active voice.
-- Aim for about 50 to 120 lines. The limit is 150 lines; put further detail in README.robot.md.
+#### Business logic and diagrams
 
-Template:
+Under **Where it fits** or **How it connects**, follow the caller and result with
+a **Business logic** subsection. Cover the decisions this folder owns at a high
+level. Group rules by the questions people ask. Show conditions and outcomes,
+including defaults, exceptions, refusals and which rule takes priority. Explain
+the effects of edits and retries. Link to the child that owns each detailed rule.
+If the code simply passes information along, point to the owner instead.
 
-````markdown
-# apps/example
+Let each picture answer a different question. Use Mermaid so GitHub can display
+the diagrams alongside the text. Give each a short explanation that also works
+when the drawing is unavailable.
 
-## What this is
+- **Where does the work happen?** Draw an architecture diagram of the direct
+  neighbours. Aim for eight boxes or fewer. Label runtime actions on solid arrows.
+  Use dotted arrows for imports so a reader can distinguish a library from a service.
+- **What happens in my case?** Use a decision tree for branching rules. Label the
+  paths and outcomes. Use a table when comparing roles and permissions.
+- **What changes after an edit or approval?** Draw a state diagram. Identify what
+  stays in effect while a change is pending.
+- **Who finishes the work?** Show a sequence of requests, events and background
+  checks where order matters. Make the difference between saving an answer and
+  confirming it visible.
 
-One plain sentence, the same as the package.json description. Then two to four short
-sentences. Explain a technical word the first time, or link it to
-[the glossary](../../GLOSSARY.md).
-
-## Where it fits
-
-Which layer it belongs to, who talks to it and what it talks to.
-
-```mermaid
-flowchart LR
-  caller["apps/caller<br/>what it is"] -->|what travels| me["apps/example<br/>what it is"]
-  me -.->|uses| lib["libs/shared<br/>what it is"]
-```
-
-## What it is responsible for
-
-- One line per job, starting with a verb.
-- Not built yet: say it plainly, only if true.
-
-## Processes it handles
-
-1. **A person signs in.** Two or three sentences, from what starts it to the result.
-
-## How to run or test it
-
-```sh
-npm test -w @opencrane/example
-```
-
-## Where to read more
-
-- [README.robot.md](README.robot.md): exact contracts, settings, limits, test detail and history.
-- Related packages, and decisions described in plain words.
-````
-
-#### README.robot.md, for agents and maintainers
-
-Keep each file at or under 1,500 lines. `npm run lint:readmes` enforces this for every
-README.robot.md under `apps`, `libs`, `infra` and `tools`.
-
-Existing offenders are listed in `scripts/readme-baseline.json`. Listed package
-READMEs may not grow beyond their recorded line or opening-section counts. Listed
-robot files may grow until they are tidied. Remove an entry when its file passes.
-Against the base commit, no entry may be added and no recorded count may rise.
-The first introduction of the list, or a checkout without a base commit, skips that
-comparison. Heading and opening exceptions last only until the file passes.
-
-- **What goes in it.** Everything agents need and people do not:
-  - ticket and issue ids, handoff and state codes, phase numbers;
-  - dated owner decisions;
-  - evidence and receipt links, and test status;
-  - exact limits and full API contracts;
-  - one table of all settings (environment variables);
-  - test commands and what each one proves;
-  - licence audit notes and implementation detail.
-- **Moved, not deleted.** For each package, start with `git mv README.md README.robot.md`, then write a fresh README.md. Git and GitHub show this as a rewritten README.md and a new README.robot.md. To prove nothing was lost, run `git diff -B -M --stat main...HEAD`: each move must show as `…/README.md => …/README.robot.md` with only a few changed lines. Old history is found with `git log -B -M --follow -- <folder>/README.robot.md`. Old section links keep working once the link points at the new file name.
-- **First line.** Keep the existing title as the first line. Put one line straight under it that points back: `For people, read [README.md](README.md) first.` (The Markdown check needs a title on the first line.) Fix statements that are plainly wrong, and otherwise keep the content as it is. Tidying the robot file is optional.
-- **Ordered by topic, edited in place.** Group the file by subject (contracts, settings, limits, tests, recovery), not by the order changes arrived. A change replaces the lines it makes out of date; it does not add a dated paragraph. Git holds the history.
-- **Only when needed.** If a package has nothing for agents beyond its README.md, it has no robot file.
-
-#### What the standard covers
-
-- Each direct child of `apps/`, `libs/`, `infra/` and `tools/` uses the six package sections above, including packages without a manifest.
-- Each of those four areas, `scripts/` and every grouped folder below them has its own `README.md`. Include source roots, test folders, fixtures and assets. Use the short guide below or retain a complete package guide.
-- `npm run lint:readmes` checks tracked and new local files, respecting Git ignores and excluding dependency and build output.
-- The root README is the system map.
-- `docs/design` and `spikes` follow a lighter rule. Each has one index README.md with one diagram. Each folder inside gets a short README.md of about 3 to 15 lines. It says what the folder is, whether live code still uses it, and links to its README.robot.md. Notes copied from the design tool stay word for word in README.robot.md, under one line on top that says what is out of date.
-- Not covered: the evidence folders under `docs/process`, `docs/adr/README.md` and `docs/specs`. They are records for agents, not guides.
+Check every arrow against the code. The [GitHub README guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+and [Google's package guide](https://google.github.io/styleguide/docguide/READMEs.html)
+cover entry points and examples. See [arc42](https://arc42.org/overview) for runtime
+and deployment views and [C4](https://c4model.com/diagrams/component) for direct neighbours.
 
 #### Short folder guide
 
-Start with a title and one sentence describing the outcome. Use these four
-headings in order. Keep the guide close enough to the code that a change to an
-entry point, dependency or test command can update both together.
+For a source, test or fixture folder, keep the breadcrumb, the wider task and
+the reason for this step. Use **What it is responsible for**, **Main files**,
+**How it connects** and **How to run or test it** to help someone find the
+right starting point and verify a change. For test data, explain what it
+represents and whether it is synthetic when known. Include diagrams where they
+make a decision or an exchange easier to follow.
 
-1. `## What it is responsible for` explains what belongs here and who owns neighbouring work.
-2. `## Main files` links to the best starting points and explains when to open each one.
-3. `## How it connects` names callers, dependencies and any trust or data boundary.
-4. `## How to run or test it` gives a command from the repository root and any prerequisites. For static files, describe a concrete check.
+Design, decision and experiment guides keep their own purpose. Explain the
+question, what was learnt and what remains unproven. Preserve indexes, dates,
+evidence, links, status and the original design records. Distinguish earlier
+findings from today's product behaviour.
 
-See the [ChatGPT connection guide](../../libs/models/src/chatgpt/README.md)
-for a working example.
+#### README.robot.md, for agents and maintainers
+
+Keep the visible effect of a limit in the human guide. Link to the technical
+companion for precise contracts, settings, limits, permissions, recovery steps,
+troubleshooting and test details. A small folder can share its parent's companion.
+Group details by topic and link back to the human guide. Preserve the technical
+history, evidence, licence notes and links that other documents rely on.
+Update facts in place when the code changes.
+
+#### What the standard covers
+
+Give each folder under `apps/`, `libs/`, `infra/`, `tools/`, `tests/` and
+`scripts/` a human guide, including the top level of each area. Cover source,
+tests, fixtures and assets. Each app, library and shared test workspace also
+needs a technical companion.
+
+#### README checks
+
+Run `nice -n 10 npm run quality:docs` before review.
+
+- `lint:readmes` checks for non-empty folder guides in tracked and new local
+  files. It respects Git ignores and skips dependency and build output. It also
+  checks the library layout and workspace declarations.
+- `lint:guides` checks workspace companions, Mermaid syntax, npm script names,
+  JavaScript and TypeScript examples and their OpenCrane imports. It does not
+  execute guide commands or fully typecheck the examples.
+- `lint:links` checks local links and page fragments offline.
+- Reviewers judge the wording, organisation, length and choice of diagrams.
+  Trace the business rules to the code and verify that examples work.
 
 ### The root README: the system map
 
@@ -334,7 +364,7 @@ The root README.md is the front page for the whole system. It:
 - explains OpenCrane in a few sentences: every person gets an AI assistant with its own safe computer, and the company sets the rules (models, tools, approvals and spending);
 - names the layers that every package README refers to: browser app, back end, background workers, personal computers, event core, shared libraries, infrastructure, developer tools, design notes and early experiments;
 - has a folder map with one plain line for every folder;
-- has one whole-system diagram of the parts that exist today, with about 12 boxes (the only diagram allowed more than 8);
+- shows how the parts of the running system work together in a diagram, with links to more detailed views;
 - walks through one request in plain words;
 - says honestly what works today on the dev stack and what is still planned;
 - states the open-source licence rule in one line;
@@ -350,6 +380,38 @@ Deployable packages also document, in README.robot.md, required configuration/de
 
 Every ADR records date/status, the concrete problem, decision and reason, meaningful alternatives, costs/risks, supporting evidence and supersession links. Normally 40–100 lines; longer proof belongs in linked evidence. “Accepted” means a decision was accepted, not that it passed live. Do not write ADRs for routine refactors or scheduling. Supersede decisions with a link instead of deleting a referenced record.
 
+### File introductions and public values
+
+Start each production JavaScript or TypeScript file with a JSDoc `@file` tag.
+Explain what this module contributes to its service, library or caller. Include
+files that define only types. Keep the introduction separate from the first
+declaration so each description still makes sense when read on its own.
+
+Explain each exported constant where it is declared. Give each one a separate
+declaration, even when a later export renames it. Describe when to use the value
+or what behaviour depends on it. Put a separate summary above an anonymous
+default export. A file introduction, tags alone and a restatement of the name
+cannot serve as that summary. For example, the
+[log redaction helper](../../libs/observability/redaction/src/redact.ts) explains
+which data it removes and why operators need a marker for a hidden field.
+
+Describe each exported type, class, function and public member separately. Include
+nested object fields, index signatures, enum members and choices in exported
+`as const` objects. Explain what a caller can infer from a value. For example,
+the [catalogue comparison](../../apps/web/state/tools/comparison/tool-changes.types.ts)
+explains which changes count towards each total. Document local exports where
+they are declared, even when an export renames them.
+
+`nice -n 10 npm run lint:jsdoc` rejects new gaps in app and library source. It compares
+each file and public declaration with the [quality baseline](../../scripts/ci/baseline.mjs)
+in Git. A missing description on one type cannot excuse a missing description
+on another. The [checker](../../scripts/check-jsdoc.mjs) also checks `reviewedModules`
+in full, including the shared demo fixture.
+
+Use `nice -n 10 npm run lint:jsdoc -- --modules <path>` to check selected files or
+folders without existing allowances. Use `--modules-all` to list every outstanding
+file introduction and public description across apps and libraries.
+
 ### Function documentation
 
 Write a short JSDoc summary for **every named JavaScript and TypeScript implementation**
@@ -363,7 +425,7 @@ failure, retry or ordering rule when a caller could otherwise use the function
 incorrectly. Describe persisted states and their consequences. Skip redundant
 type annotations and ticket references. Check the behaviour before writing a reason.
 
-For example, the [Kubernetes client](../../apps/ops/src/kubernetes.ts) documents
+For example, the [computer readiness check](../../libs/isolation/workloads/kubernetes/src/computer-readiness.logic.ts) documents
 `confirmsNoPod` with `/** Ignore termination reports left over from an earlier sandbox generation. */`.
 This tells a maintainer why comparing the observed generation matters.
 
@@ -385,7 +447,7 @@ home-directory paths, private dev-stack paths and email addresses. Public eviden
 uses placeholders such as `<home>`, `<worktree>`, `<stack-dir-1>` and `<email>`.
 Screenshots need visual inspection before publication.
 
-Use [markdownlint](https://github.com/DavidAnson/markdownlint) for headings, lists, fences and duplicate headings. Use [Lychee](https://lychee.cli.rs/) for local file links in required checks and external links on a scheduled run; transient remote failures should not block an unrelated code change. Keep site dead-link checking when there is a website. Use [Vale](https://docs.vale.sh/) as an advisory UK-English/clarity check with a short domain allowlist, not a ban on technical vocabulary. Tools cannot verify that a claim is true: review consequential promises against code and evidence.
+Use [markdownlint](https://github.com/DavidAnson/markdownlint) for headings, lists and fences in other documentation. Human guides follow the [README checks](#readme-checks). Use [Lychee](https://lychee.cli.rs/) for local file links in required checks and external links on a scheduled run; transient remote failures should not block an unrelated code change. Keep site dead-link checking when there is a website. Use [Vale](https://docs.vale.sh/) as an advisory UK-English/clarity check with a short domain allowlist, not a ban on technical vocabulary. Tools cannot verify that a claim is true: review consequential promises against code and evidence.
 
 ## Prompt set to keep
 
@@ -408,7 +470,7 @@ Dropped from OpenCrane 1:
 - Grep-based formatting and prose compliance tables: established linters do the repeatable work.
 - Per-file ownership inventories and SQL business-authority gates: wrong abstraction for rebuildable projections and event-only truth.
 - Decorative diagrams, comments on every data field and ASK quotas rewarded document shape over useful explanations.
-  Package READMEs now carry one small diagram (owner decision, 5 October 2026). Large or decorative diagrams stay out.
+  Choose diagrams that help a reader understand a process, decision or dependency.
 - Pre-MVP release trains, version-to-version migration machinery and mandatory semantic-search setup: no demonstrated need in the present build loop.
 - Standing reaper/observability/specialist passes: use tools and targeted questions inside the one review.
 
@@ -436,8 +498,8 @@ Defer Prettier's formatting rollout (`.prettierrc.json`, `.prettierignore`, pinn
 
 The first implementation is installed. `lint` runs code, recorded size debt, dependency direction,
 unused code, Markdown and offline local-link checks in that order. Spikes and
-infrastructure code stay separately qualified. Markdown inputs are root documents,
-`docs/**/*.md`, and README.md and README.robot.md files under apps, libs and infra.
+infrastructure code stay separately qualified. See the [README checks](#readme-checks)
+for the checks that apply to guides.
 Generated builds, dependency trees and vendored material stay outside those inputs. ESLint explicitly excludes dependency/build/cache output, spikes and infra.
 
 Typed lint enforces every `no-unsafe-*` rule plus the named promise, `any`, error and
@@ -507,14 +569,15 @@ export XDG_CACHE_HOME="$PWD/.tools/clean-code/cache"
 nice -n 10 npx vitest run libs/events --maxWorkers=2
 nice -n 10 npx vitest run libs/events --maxWorkers=2 --coverage \
   --coverage.reporter=lcov --coverage.reporter=text \
-  --coverage.include='libs/events/src/**'
+  --coverage.include='libs/events/main/src/**' --coverage.include='libs/events/models/providers/src/**'
 nice -n 10 .tools/clean-code/venv/bin/crapper --use-existing-coverage libs/events
 nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 libs/events
-nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 apps/*/src libs/*/src
+shopt -s globstar
+nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 apps/*/src libs/**/src
 nice -n 10 .tools/clean-code/venv/bin/mutator --use-existing-coverage \
   --mutate-all --max-workers 2 \
-  --test-command 'npx vitest run libs/events/test/provider-turn-validation.test.ts --maxWorkers=2' \
-  libs/events/src/turn-binding.ts
+  --test-command 'npx vitest run tests/events/budgets/test/provider-turn-validation.test.ts --maxWorkers=2' \
+  libs/events/models/providers/src/turn-binding.ts
 ```
 
 Crapper reads the v8-generated `coverage/lcov.info`, using branch hits when present,

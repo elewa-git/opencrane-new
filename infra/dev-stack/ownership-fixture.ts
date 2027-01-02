@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { APIRequestContext } from 'playwright';
-import type { OwnershipCommand, OwnershipResponse } from '@opencrane/protocol';
+import type {
+  OwnershipCommand, OwnershipResponse,
+} from '@opencrane/protocol-people-ownership/types';
 
 export const separateOwnerId = 'jente-rosseel';
 export const browserOwnerId = 'zitadel-owner';

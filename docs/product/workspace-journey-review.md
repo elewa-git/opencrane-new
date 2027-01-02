@@ -68,7 +68,7 @@ is a useful reference for the range of tasks.
 
 ## Where to simplify
 
-- Keep one [chat setup read](../../apps/server/src/chat/personal-chat-setup.ts).
+- Keep one [chat setup read](../../apps/server/src/chat/commands/personal-chat-setup.ts).
   Reuse provider selection, access and spending rules. Avoid an extra persistent
   ready flag that goes stale when an admin changes a model. Actual sends still
   check current permissions and reserve the price of the request.

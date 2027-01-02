@@ -1,18 +1,22 @@
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+/** @file Choose which changed memory needs a nightly review and record that choice once. */
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
-import { history, memoryReferences } from '@opencrane/models';
-import { memoryErasureHistory, selectMaintenanceInputs,
-  shouldReplaceMemoryRevision } from '@opencrane/projections';
-import type { MaintenanceFact } from '@opencrane/projections';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
+import { history } from '@opencrane/event-store/event-history';
+import { memoryErasureHistory } from '@opencrane/projections-memory-key-custody/erasure';
+import { selectMaintenanceInputs } from '@opencrane/projections-memory-maintenance';
+import { shouldReplaceMemoryRevision } from '@opencrane/projections-memory-facts/revision';
+import type { MaintenanceFact } from '@opencrane/projections-memory-maintenance';
 import {
   memoryMaintenanceBoundDataSchema,
   memoryMaintenanceRecordedDataSchema,
   memoryValueEventSchema,
   memoryForgottenDataSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { Query } from '@opencrane/projections';
+} from '@opencrane/events-memory-records';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { Query } from '@opencrane/projections/db';
 import { createLogger } from '@opencrane/observability';
 
 const logger = createLogger('nightly-memory');
@@ -182,6 +186,10 @@ async function claimNight(store: EventStore, event: EventEnvelope, expectedSeque
   }
 }
 
+/**
+ * Record at most one review decision for each changed memory scope and night. Nothing is sent to
+ * a computer. The scan fails if the memory tables are behind the event log, so the job can retry.
+ */
 export async function scanNightlyMemory(db: Query, store: EventStore, silo: string,
   occurrence: Date, clock: () => Date = currentTime,
   log: { info(message: string): void } = logger) {

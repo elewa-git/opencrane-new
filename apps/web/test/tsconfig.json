@@ -15,6 +15,6 @@
   },
   "include": [
     ".",
-    "../src/app/live-view/novnc.d.ts"
+    "../src/app/features/computers/live-view/viewer/novnc.d.ts"
   ]
 }

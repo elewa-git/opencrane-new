@@ -1,4 +1,4 @@
-import { rfbHandshake } from './rfb-fixture.mjs';
+import { rfbHandshake, viewerAdmission } from './rfb-fixture.mjs';
 
 function exposeFixtureSocketMethods() {
   const prototype = globalThis.WebSocket.prototype;
@@ -12,7 +12,9 @@ function exposeFixtureSocketMethods() {
   }
 }
 
-export async function computerFixture(page, options = {}) {
+/** Let browser checks control when the desktop connects and when permission ends. */
+export async function computerFixture(page, options = {})
+{
   const leaseUntilMs = options.leaseUntilMs ?? 1500;
   const { version, replies } = rfbHandshake(1024, 768);
   await page.evaluate(exposeFixtureSocketMethods);
@@ -23,9 +25,12 @@ export async function computerFixture(page, options = {}) {
   let release;
   function holdAdmission(resolve) { release = resolve; }
   const admission = new Promise(holdAdmission);
-  async function admitView(route) {
+  /** Start the simulated desktop only when the browser check releases admission. */
+  async function admitView(route)
+  {
     await admission;
-    await route.fulfill({ json: { ticket: 'fixture-ticket' } });
+    const reply = { json: viewerAdmission };
+    await route.fulfill(reply);
   }
   function attachViewer(socket) {
     activeSocket = socket;

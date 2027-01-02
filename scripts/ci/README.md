@@ -1,11 +1,17 @@
 # CI test jobs
 
+[OpenCrane](../../README.md) › [Scripts](../README.md) › CI test jobs
+
+**Running automated CI checks**
+
+Push a change → **Run split CI jobs** → Verify every test ran
+
 ## What this is
 
-These scripts share the root tests between GitHub Actions jobs and find the base
-commit for debt checks, and report test size. Separate jobs run
-tests that need the computer image and tests that need Chromium. Other test jobs
-avoid that setup.
+Automated checks keep broken guides, architecture mistakes and failing tests out of the
+repository without slowing down every pull request. These scripts spread tests across four
+balanced parallel jobs, keep heavy computer-image and browser tests separate, and find the
+base commit needed to stop new changes from increasing existing lint and file-size issues.
 
 ## Where it fits
 
@@ -23,8 +29,54 @@ flowchart LR
   ci -->|pulls exact Linux images and retries downloads| docker["Docker<br/>test containers"]
 ```
 
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is this an allowed documentation-only pull request?"} -->|Yes| yesPath["Run documentation and security checks only"]
+  decision -->|No| noPath["Run all test jobs"]
+```
+
+- Documentation-only pull requests run only the documentation and security checks when the
+  base commit allows it, whereas pushes to the main branch always run every test job.
+- The final check fails if any test file is missed or run twice, or if an excluded
+  development-stack test has no recorded reason.
+- Temporary image registry errors are retried with longer waits, while missing images and
+  refused access fail straight away.
+- Computer test builds reuse a matching pinned package image or rebuild from saved Debian
+  packages, while recall checks use local scripted replies.
+- README checks verify required guides, offline links, Mermaid syntax and workspace imports,
+  while people decide the heading order and wording.
+
 ## What it is responsible for
 
+- List app folders above five files, largest first. Run
+  `nice -n 10 npm run lint:architecture` to see which ones grew.
+  Check that every OpenCrane package loaded by a service or library appears in
+  its runtime dependencies. Find re-exports and service listeners in libraries.
+  Check which process starts each child and handles
+  shutdown signals. Run `nice -n 10 npm run audit:architecture` for
+  every path that needs attention.
+- Check [which service can call another](service-access.mjs). For example, the
+  dispatcher alone can read Budget's address or send saved event references.
+  Tests alone use the encrypted settlement connection. Only Agent Gateway
+  starts the signed command receiver. Check the four approved clients and flag a new
+  consumer of the private command address. Keep Approver on Authz's read-only
+  turn check. Reject Routines imports in its listener, handler and retry checks,
+  including callbacks imported under other names. Only Server may create
+  the private personal key client. Only Agent Gateway may run the verification
+  agent's fixed account check.
+- Resolve names in the [supplied source files](bindings.mjs) for architecture checks
+  and the [event writer check](../event-writers.mjs). A local variable can hide an
+  imported name, so both checks look at the declaration visible at the point of use.
+- Compare [moved modules](module-moves.mjs) by their code and import bindings.
+  A path change may split an import or add JSDoc. A changed function or
+  removed summary requires its own review.
+- Check package guides, examples, JSDoc and Angular state ownership.
+- Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).
+  Find every [Protocol project](protocol-types.mjs), including nested packages,
+  and check that each one covers its tests.
+  Compare new code with Git and keep the full list available for review.
 - Run image and browser tests in parallel jobs.
 - Balance four test jobs, called shards, using saved test durations and two workers each.
 - Download pinned test images before tests, retrying temporary registry failures.
@@ -32,7 +84,8 @@ flowchart LR
 - Skip expensive jobs for documentation changes only when the base commit permits it.
 - Refuse a passing result if a root test file is missing or runs twice.
 - Require every dev-stack test to run in CI or have an exclusion with a reason.
-- Find the base commit so lint can refuse increases in recorded size debt.
+- Find the [base commit](baseline.mjs) so lint can refuse increases in recorded
+  size debt. Read related files from the same revision when checking a move.
 - Save test reports on main so future changes can use measured times.
 
 ## Processes it handles
@@ -80,18 +133,33 @@ The checks job also compares every dev-stack test file with its Node test comman
 Any excluded test needs a named reason. It reuses Chromium for the budget editor
 and ownership controls, running those two browser files one at a time.
 
-Documentation checks also require folder guides and reject ticket and phase
-references in those guides. The README check uses Node and Git without extra installs.
+The [size report](size-report.mjs) shows source and test lines for each app and
+library package. A library can have several packages. For example,
+`libs/agents/shared` and `libs/agents/personal/onboarding/welcome` each have a row.
+The report also compares the last two weeks on main and shows what a pull
+request adds and removes. It sets no pass or fail threshold.
 
-The checks job reports size without a limit or failing check. Source means tracked
-`.ts`, `.html` and `.css` under `apps/*/src` and `libs/*/src`, except test files.
-Tests mean `*.test.ts` and `*.spec.ts` anywhere under `apps` and `libs`, plus all
-other files under `apps/*/test` and `libs/*/test`. Evidence means `docs/process/**`;
-other paths count as other. Counts match `wc -l`. Test/source has one decimal place
-or `n/a` when source is zero. Main changes cover two seven-day periods through the
-PR base (the main merge base locally); PR changes compare the selected base and head.
+The [counting rules](README.robot.md#size-report) explain which files contribute
+to each total and how the report handles a package move.
 
 ## How to run or test it
+
+Run these from the repository root. The [quality runner](quality.mjs) prints
+each result, continues after a failure and returns a failed status if any
+check failed. The summary shows outstanding findings and how many block
+this change. A strict audit treats every outstanding finding as blocking.
+
+| Command | What it checks |
+| --- | --- |
+| `nice -n 10 npm run quality:docs` | Guides, workspace graph, links, release notes and event catalogue |
+| `nice -n 10 npm run quality` | All lint commands, source types, event catalogue and CI tools |
+| `nice -n 10 npm run quality:strict` | The complete inventory for checks being introduced gradually |
+| `nice -n 10 npm run quality:full` | Source checks, Angular build and tests, then the root test suite |
+
+Run the full suite only when no live-view qualification batch is running.
+GitHub Actions distributes these tests across jobs and also checks the built
+images, infrastructure and shipped dependencies. Verify a fresh installation
+and review the domain decisions separately.
 
 ```sh
 nice -n 10 node --test scripts/ci/*.test.mjs

@@ -1,0 +1,41 @@
+{
+  "name": "@opencrane/people-invitations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check invitations and record when a member joins or a membership request is refused.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./admission": "./src/admission.ts",
+    ".": "./src/invitations.ts",
+    "./join": "./src/join.ts",
+    "./access": "./src/invitation-access.ts",
+    "./refusals": "./src/refusals.ts",
+    "./account-membership": "./src/account-membership.logic.ts",
+    "./join-request": "./src/join-request.schema.ts",
+    "./models/join-result": "./src/models/join-result.model.ts",
+    "./saved-invitation": "./src/saved-invitation.logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-people-members": "0.1.0",
+    "fastify": "5.12.6",
+    "zod": "4.6.6"
+  }
+}

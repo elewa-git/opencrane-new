@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-routines-schedule",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Calculate the local dates and times at which a saved routine schedule falls due.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/routine-schedule.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "@opencrane/events-routines-records": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

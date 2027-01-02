@@ -1,4 +1,4 @@
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { jetstream } from '@nats-io/jetstream';
 import { TimeoutError } from '@nats-io/transport-node';

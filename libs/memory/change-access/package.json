@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/memory-change-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check whether a person or assistant may use a source or change a saved fact.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./change-authority": "./src/change-authority.ts",
+    "./change-authority.types": "./src/change-authority.types.ts",
+    "./sources": "./src/sources.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-history": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/protocol-memory-reads": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

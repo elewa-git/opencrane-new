@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/models-integration-startup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that managed services start independently and use isolated test databases.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/agents-verification": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/budgets-settlement": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/isolation-network-relay": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
+    "@opencrane/models-egress-fixture": "0.1.0",
+    "@opencrane/models-gateway-runtime": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/models-providers-registry": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

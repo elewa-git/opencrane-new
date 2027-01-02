@@ -1,9 +1,13 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { assertComputerLabels, assertHomeOwnership, isFullySuspended } from
-  '../../apps/ops/src/kubernetes.ts';
-import { ownedKubectl, type PackageOwner } from './packaged.ts';
+import {
+  assertComputerLabels,
+  assertHomeOwnership,
+} from '@opencrane/isolation-workloads-kubernetes/ownership';
+import { isFullySuspended } from '@opencrane/isolation-workloads-kubernetes/readiness';
+import { ownedKubectl } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 
-type NamedVolume = { name: string; [field: string]: unknown };
+type NamedVolume = { name: string };
 type ComputerPod = {
   containers: Array<{ name: string; image: string; volumeMounts?: NamedVolume[] }>;
   volumes?: NamedVolume[];

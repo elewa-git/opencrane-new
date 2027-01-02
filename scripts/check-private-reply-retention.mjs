@@ -1,3 +1,5 @@
+/** @file Check that clearing a private reply releases the Markdown and diagrams during a copy. */
+
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
@@ -51,24 +53,33 @@ function observeCancellation() {
   globalThis.replyOperations = operations;
 }
 
+/** Count the two real clipboard operations for the reply being cleared. */
 function observeCopies(selector) {
-  function watchCopy(component, methodName) {
-    const original = component[methodName];
+  /** Wrap the operation on each rendered component’s own clipboard store. */
+  function watchCopy(element) {
+    const component = globalThis.ng.getComponent(element);
+    const clipboard = component.clipboard;
+    if (typeof clipboard?.copy !== 'function') {
+      throw new Error('Expected a reply clipboard store on ' + element.localName);
+    }
+    const original = clipboard.copy;
+    /** Count rejection as well as completion when the reply disappears. */
     function settled() {
       globalThis.replyOperations.copiesSettled += 1;
     }
+    /** Keep the original receiver and promise so cancellation still reaches the caller. */
     function copy(...argumentsList) {
       globalThis.replyOperations.copiesStarted += 1;
       const pending = original.apply(this, argumentsList);
       void pending.then(settled, settled);
       return pending;
     }
-    component[methodName] = copy;
+    clipboard.copy = copy;
   }
   const markdown = globalThis.document.querySelector(selector);
-  const diagram = globalThis.document.querySelector('oc-mermaid-diagram');
-  watchCopy(globalThis.ng.getComponent(markdown), 'copyCode');
-  watchCopy(globalThis.ng.getComponent(diagram), 'copySource');
+  const diagram = markdown.querySelector('oc-mermaid-diagram');
+  watchCopy(markdown);
+  watchCopy(diagram);
 }
 
 function rememberReply(selector) {

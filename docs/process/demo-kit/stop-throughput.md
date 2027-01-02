@@ -70,7 +70,7 @@ PASS: installation; 542 broader tests including unchanged authority tests and al
 438 security checks; 70 repeated bridge checks; 23 focused tests twice; 71 browser
 tests twice; typecheck, event catalogue and the full lint chain, including knip and
 changelog checks. The first CI run on `afe27448d` failed the old report-conflict
-expectation in `chat-summary.test.ts`. Its corrected check now verifies the new
+expectation in `apps/server/test/conversations/summary/chat-summary.test.ts`. Its corrected check now verifies the new
 stream position, the competing event and duplicate recovery. Those 12 tests passed
 twice. The final pushed-head CI result is in the PR.
 Paid calls: **none**. Charged: **0 cents**. Held with real providers: **0 cents**.
@@ -242,7 +242,7 @@ No owner resources were removed.
 ### CI correction
 
 FAIL: the first CI run on `5d2a84fc0` exposed a shared-summary regression.
-`chat-http.test.ts` could no longer post a later message after an old memory record
+`apps/server/test/conversations/messages/chat-http.test.ts` could no longer post a later message after an old memory record
 that strict memory reads reject. That record must still refuse memory operations,
 but previously did not block ordinary chat commands. A new failing-first test,
 `313ce3bc6`, reproduces that error. The summary now retains the memory refusal
@@ -316,7 +316,7 @@ Each mutation was run separately and restored before the passing runs.
 | Keep the first position for a repeated stored id | The later position replaced the first one, 4 instead of 3. |
 
 PASS: 31 focused tests in four files, twice, under `nice -n 10` with one worker.
-Files: server `chat-summary.test.ts` and `chat-summary-memory.test.ts`; computer
+Files: server `apps/server/test/conversations/summary/chat-summary.test.ts` and `apps/server/test/conversations/summary/chat-summary-memory.test.ts`; computer
 `bridge-socket.test.ts` and `report-pressure.test.ts`. Both runs used
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres`; these selected
 files require no PostgreSQL fixture. Safe local logs are

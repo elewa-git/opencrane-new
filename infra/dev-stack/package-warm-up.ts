@@ -1,9 +1,12 @@
+/** @file Check the restarted package before the operator receives a readiness report. */
 import { randomUUID } from 'node:crypto';
+import { PackageMode } from '../package/model-settings.types.ts';
 import { createLogger } from '@opencrane/observability';
 import { checkComputerPullCoverage, computerPullNodes,
   type NodeIdentity } from './computer-image-pull.ts';
 import { PackageWarmUpRefused, type PackageWarmUpStep } from './package-error.ts';
-import { installedValues, ownedKubectl, type PackageOwner } from './packaged.ts';
+import { installedValues, ownedKubectl } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 import { runPilotBackup } from './pilot-update-backup.ts';
 
 const logger = createLogger('package-warm-up');
@@ -14,12 +17,12 @@ if (response.status !== 302) {
   throw new Error('Sign-in provider discovery failed');
 }`;
 
+/** Prove the package can catch up, take a backup and serve sign-in before reporting readiness. */
 export async function warmUpPackage(owner: PackageOwner, planned: NodeIdentity[]) {
   let step: PackageWarmUpStep = 'catch-up';
   try {
     const values = await installedValues(owner);
-    let mode = 'stub';
-    if (values.models?.mode === 'provider') mode = 'provider';
+    const mode = values.models?.mode === PackageMode.Provider ? PackageMode.Provider : PackageMode.Stub;
     await ownedKubectl(owner, ['-n', owner.namespace, 'exec', 'deployment/server', '-c', 'server',
       '--', 'node', '--experimental-strip-types',
       'infra/package/scheduled-backup-checkpoints.ts', mode], 140_000);

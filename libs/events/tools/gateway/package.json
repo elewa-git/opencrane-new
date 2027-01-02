@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-tools-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the requested gateway routes and what the running gateway confirms.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/gateway-configuration.ts",
+    "./types": "./src/gateway-configuration.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

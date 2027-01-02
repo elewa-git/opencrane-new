@@ -1,8 +1,11 @@
+/** @file Choose CI jobs for a change and check their results before accepting the run. */
+
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+/** Keep workflow and evidence changes on the full run even when the file looks like a guide. */
 function isDocumentation(file) {
   const protectedFiles = [
     'scripts/ci/select.mjs', 'scripts/ci/sequencer.mjs', 'scripts/ci/test-timings.json',
@@ -15,6 +18,7 @@ function isDocumentation(file) {
     file.endsWith('.md') || file.endsWith('.png');
 }
 
+/** Choose the shorter run only for a non-empty pull request that changes documentation alone. */
 export function selectRun(eventName, files) {
   if (eventName === 'pull_request' && files.length > 0 && files.every(isDocumentation)) {
     return 'docs';
@@ -22,10 +26,12 @@ export function selectRun(eventName, files) {
   return 'full';
 }
 
+/** Require the exact documentation decision so a missing result cannot skip tests. */
 export function isDocsDecision(decision) {
   return decision === 'docs';
 }
 
+/** Require successful checks and verify that each test job ran or skipped as requested. */
 export function jobsPassed(decision, checks, tests, image, browser) {
   if (checks !== 'success') {
     return false;
@@ -36,6 +42,10 @@ export function jobsPassed(decision, checks, tests, image, browser) {
   return tests === 'success' && image === 'success' && browser === 'success';
 }
 
+/**
+ * Publish the selected mode to GitHub Actions or check the completed jobs in gate mode.
+ * Fail the gate when a required result is missing or disagrees with the selected mode.
+ */
 function main() {
   const [eventName, base, head] = process.argv.slice(2);
   if (eventName === 'gate') {

@@ -1,0 +1,169 @@
+<section class="history" aria-label="Change history">
+  <header class="heading">
+    <div>
+      <h1>{{ conversationId() ? 'Action history' : 'Change history' }}</h1>
+      <p>Safe history of decisions and observations. It never contains private conversation text,
+        memory facts, arguments, secrets or approval content.</p>
+    </div>
+  </header>
+  @if (conversationId()) { <a class="back" href="/workspace">‹ Back to workspace</a> }
+  @if (!conversationId()) {
+    <div class="families-and-search">
+    <nav class="families" aria-label="History families">
+      <button type="button" [class.selected]="store.family() === all" (click)="store.selectFamily(all)">All</button>
+      <button type="button" [class.selected]="store.family() === groups.members"
+        (click)="store.selectFamily(groups.members)">Members &amp; owners</button>
+      <button type="button" [class.selected]="store.family() === groups.tools"
+        (click)="store.selectFamily(groups.tools)">Tools &amp; models</button>
+      <button type="button" [class.selected]="store.family() === groups.spending"
+        (click)="store.selectFamily(groups.spending)">Spending &amp; effects</button>
+      <button type="button" [class.selected]="store.family() === groups.memory"
+        (click)="store.selectFamily(groups.memory)">Memory</button>
+      <button type="button" [class.selected]="store.family() === groups.routines"
+        (click)="store.selectFamily(groups.routines)">Routines</button>
+    </nav>
+    <form class="reference-search" (submit)="filter($event)" aria-label="History search">
+      <label class="sr-only" for="history-reference">Safe reference</label>
+      <input #searchReference id="history-reference" aria-label="Safe reference" type="search"
+        placeholder="Safe reference, e.g. chg_7F3K" [value]="store.reference()"
+        (input)="store.setReference(searchReference.value)" maxlength="300">
+      <button type="submit">Search</button>
+    </form>
+    </div>
+  }
+  <div class="compact-filters" aria-label="History filters">
+    @if (!conversationId()) {
+      <fieldset class="choices">
+        <legend>Date range</legend>
+        <button type="button" [class.selected]="store.dateRange() === days.Day"
+          (click)="store.selectDate(days.Day)">Today</button>
+        <button type="button" [class.selected]="store.dateRange() === days.Week"
+          (click)="store.selectDate(days.Week)">7 days</button>
+        <button type="button" [class.selected]="store.dateRange() === days.Month"
+          (click)="store.selectDate(days.Month)">30 days</button>
+      </fieldset>
+      <fieldset class="choices">
+        <legend>Outcome</legend>
+        <button type="button" [class.selected]="store.outcomeFilter() === all"
+          (click)="store.selectOutcome(all)">Any</button>
+        <button type="button" [class.selected]="store.outcomeFilter() === outcomes.success"
+          (click)="store.selectOutcome(outcomes.success)">Confirmed</button>
+        <button type="button" [class.selected]="store.outcomeFilter() === outcomes.unknown"
+          (click)="store.selectOutcome(outcomes.unknown)">Unknown</button>
+        <button type="button" [class.selected]="store.outcomeFilter() === outcomes.error"
+          (click)="store.selectOutcome(outcomes.error)">Failed</button>
+      </fieldset>
+    }
+  </div>
+  <div class="history-status" role="status" aria-live="polite">
+    @if (store.state() === progress.Access) {
+      <p>Access changed. Protected history has been cleared.</p>
+    } @else if (store.state() === progress.Unavailable) {
+      <p>History unavailable.
+        @if (store.evidenceAt()) { Showing saved results last checked {{ store.evidenceAt() }}. }
+        <button type="button" (click)="store.load()">Try again</button></p>
+    } @else if (store.state() === progress.Loading) {
+      <p>Loading history…</p><div class="loading-skeleton" aria-hidden="true"></div>
+    } @else if (!store.rows().length) {
+      <div class="empty-card"><p>No entries match {{ store.reference() || 'this selection' }}.</p>
+      <button type="button" (click)="store.clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <span class="sr-only">History loaded</span>
+    }
+  </div>
+  <div class="history-list" [attr.aria-busy]="store.state() === progress.Loading">
+    @for (row of store.rows(); track row.id) {
+      <article>
+        <button #rowButton class="row-button" type="button" (click)="openDetail(row, rowButton)">
+          <time [attr.datetime]="row.records[0]?.recordedAt">{{ shortDate(row.records[0]?.recordedAt) }}</time>
+          <span class="row-main">
+            <strong><span class="family-icon" aria-hidden="true">{{ familyIcon(row.records[0]) }}</span>
+              {{ title(row) }}</strong>
+            <small>Decision: {{ row.decision === decisions.not_recorded ? 'Not recorded' : row.decision }}
+              · Observation: {{ outcome(row) }}
+              @if (changeReference(row.id); as reference) { · {{ reference }} }
+            </small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+        @if (row.outcome === outcomes.unknown) {
+          <p class="unknown-note">Observation missing. Check status before repeating an external action.</p>
+          <button #statusButton type="button" (click)="checkStatus(row, statusButton)">Check status</button>
+        }
+        @if (!conversationId()) {
+          @for (record of row.records; track record.eventId) {
+            @if (safeLink(record); as href) {
+              <a class="row-link" [href]="href">Open permitted chat</a>
+            }
+          }
+        }
+        @if (conversationId()) {
+          <div class="conversation-evidence">
+            @for (record of row.records; track record.eventId) {
+              <span>{{ record.type }} · {{ record.status }}</span>
+              @if (safeLink(record); as href) {
+                <a [href]="href">Open permitted chat</a>
+              }
+            }
+          </div>
+        }
+      </article>
+    }
+    @if (store.nextBefore() && store.state() !== progress.Access) {
+      <button class="older-history" type="button" (click)="store.load(store.nextBefore())">Older history</button>
+    }
+  </div>
+</section>
+@if (store.detailId(); as selected) {
+  <dialog #historyDetail class="history-detail" aria-labelledby="history-detail-title"
+    (cancel)="store.closeDetail()" (close)="store.closeDetail()">
+    <button class="close-detail" type="button" (click)="store.closeDetail()">‹ Back to history</button>
+    <h2 id="history-detail-title" tabindex="-1">{{ store.selectedRow() ? title(store.selectedRow()!) : 'Change detail' }}</h2>
+    <time [attr.datetime]="store.selectedRow()?.records?.[0]?.recordedAt">
+      {{ fullDate(store.selectedRow()?.records?.[0]?.recordedAt) }}</time>
+    @if (store.detailState() === progress.Loading && !store.detail().length) { <p role="status">Loading evidence…</p> }
+    @if (store.detailState() === progress.Unavailable) {
+      <p role="status">Evidence unavailable. Saved evidence may be stale.</p>
+      <button type="button" (click)="store.loadDetail(selected)">Check status</button>
+    }
+    @if (store.detailState() === progress.Ready && store.selectedRow(); as row) {
+      @if (row.settledCents !== undefined) {
+        <dl aria-label="Turn spending">
+          <div><dt>Charge</dt><dd>{{ centsLabel(row.settledCents) }}</dd></div>
+        </dl>
+      }
+    }
+    @for (record of store.detail(); track record.eventId) {
+      <section class="evidence">
+        <h3>{{ recordTitle(record) }}</h3>
+        <div class="results">
+          <div><span>Decision</span><strong>{{ decisionLabel(store.selectedRow()?.decision) }}</strong></div>
+          <div><span>Observation</span><strong>{{ observationLabel(record) }}</strong></div>
+        </div>
+        <dl>
+          <div><dt>Affected scope</dt><dd>{{ affectedScope(record) }}</dd></div>
+          <div><dt>Verified actor</dt><dd>{{ actorLabel(record) }}</dd></div>
+          @if (changeReference(record.eventId); as reference) {
+            <div><dt>Reference</dt><dd>{{ reference }}</dd></div>
+          }
+          @if (record.joinStatus === joins.unavailable) { <div><dt>Related record</dt><dd>Unavailable</dd></div> }
+          @if (record.progress; as progress) {
+            <div><dt>Content update</dt><dd>{{ progress.readModel }}</dd></div>
+            <div><dt>Access update</dt><dd>{{ progress.iam }}</dd></div>
+          }
+        </dl>
+        @if (record.operation) { <a class="task-link" href="/org/people">Open People &amp; groups</a> }
+        @if (safeLink(record); as href) { <a class="task-link" [href]="href">Open permitted chat</a> }
+      </section>
+    }
+    @if (store.detailBefore()) {
+      <button class="more-evidence" type="button" (click)="store.loadDetail(selected, store.detailBefore())">
+        Older evidence
+      </button>
+    }
+    @if (store.detail().length && store.detail()[0]?.status === observations.unknown) {
+      <button type="button" (click)="store.loadDetail(selected)">Check status</button>
+    }
+  </dialog>
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/models-decisions-tool-preparation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recheck the member and assistant before permitting a personal tool call.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-authority.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/models-decisions-activity": "0.1.0",
+    "@opencrane/models-decisions-memory": "0.1.0"
+  }
+}

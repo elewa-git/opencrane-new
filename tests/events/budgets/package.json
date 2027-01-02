@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/test-events-budgets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Check the budget registry against provider choices, reservations and final charges.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-budgets-records": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0"
+  }
+}

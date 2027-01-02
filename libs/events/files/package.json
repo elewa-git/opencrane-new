@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-files",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check file publication, upload and delivery records shared by Server and Computer.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/file-events.ts",
+    "./delivery": "./src/file-delivery.ts",
+    "./changes": "./src/file-changes.ts",
+    "./names": "./src/file-event-type.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

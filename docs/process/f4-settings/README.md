@@ -1,5 +1,18 @@
 # F4 Personal settings shell receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › F4 Personal settings shell receipt
+
+**Managing your personal settings**
+
+Sign in → **Open your settings** → Check the name on your account
+
+After signing in, people need a place to check their own account and see which personal
+choices they can make. This record shows the first version of those settings pages, where
+Account could show only the signed-in name.
+
+Developers extending personal settings can use it to see which details were missing and how
+the pages differed from the design.
+
 For the later signed-in Account journey, see the [fresh installation result](account.md).
 The original shell captures below record what worked at the time.
 

@@ -1,0 +1,30 @@
+<form (submit)="search($event)" role="search" aria-label="Official MCP Registry">
+  <label for="registry-search">Find an app by name</label>
+  <div class="query">
+    <input #field id="registry-search" type="search" autocomplete="off"
+      [maxLength]="store.nameLength.Maximum"
+      placeholder="Try Linear or GitHub" (input)="store.edit(field.value)"
+      aria-describedby="registry-help" />
+    <button type="submit" [disabled]="store.busy() || store.term().length < store.nameLength.Minimum">
+      Search
+    </button>
+  </div>
+  <p id="registry-help">Search sends the name to the public MCP Registry.
+    Your organisation reviews each app before anyone can use it.</p>
+</form>
+<div role="status" aria-live="polite">{{ store.message() }}</div>
+@if (store.rows().length) {
+  <ul>
+    @for (row of store.rows(); track row.locator) {
+      <li class="registry-result">
+        <div>
+          <h2><bdi>{{ row.name }}</bdi> <small>v<bdi>{{ row.version }}</bdi></small></h2>
+          <p><bdi>{{ row.description }}</bdi></p>
+          <bdi dir="ltr" class="address">{{ row.locator }}</bdi>
+        </div>
+        <button type="button" [attr.aria-label]="'Use address ' + row.locator"
+          (click)="chosen.emit(row.locator)">Use address</button>
+      </li>
+    }
+  </ul>
+}

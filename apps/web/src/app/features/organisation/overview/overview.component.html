@@ -1,0 +1,141 @@
+<section class="overview" aria-label="Organisation overview">
+  <header class="overview-heading">
+    <div>
+      <h1>Overview</h1>
+      <p>See what needs your attention and what your team has already checked.</p>
+      @if (store.sourceCheckedAt(); as sourceTime) {
+        <small>Sources checked {{ store.readableTime(sourceTime) }}</small>
+      }
+    </div>
+    @if (store.state() !== viewState.Access && store.state() !== viewState.Stale) {
+      <button type="button" (click)="store.refresh()">Refresh list</button>
+    }
+  </header>
+
+  @if (store.state() === viewState.Access) {
+    <div class="overview-notice" role="status">
+      <strong>Access changed</strong>
+      <p>Sign in or ask an Owner for access. Organisation tasks have been cleared.</p>
+    </div>
+  } @else {
+    @if (store.state() === viewState.Loading) {
+      <p role="status">Loading organisation tasks…</p>
+    }
+    @if (store.state() === viewState.Stale) {
+      <div class="overview-notice stale" role="status">
+        @if (store.loadedAt()) {
+          <strong>Showing what we loaded at {{ store.readableTime(store.loadedAt()) }}</strong>
+          <p>We could not refresh the list. Check again for current tasks.</p>
+        } @else {
+          <strong>Organisation tasks are unavailable</strong>
+          <p>We could not load the list. Check again shortly.</p>
+        }
+        <button type="button" (click)="store.refresh()">Refresh list</button>
+      </div>
+    }
+    @if (store.unavailableSources().length) {
+      <div class="overview-notice" role="status">
+        <strong>Some tasks are unavailable</strong>
+        <p>
+          @for (source of store.unavailableSources(); track source.name) {
+            {{ store.sourceLabels[source.name] }}{{ $last ? '.' : ', ' }}
+          }
+          Other tasks are shown below.
+        </p>
+      </div>
+    }
+    @if (store.needsProvider()) {
+      <div class="overview-notice setup" role="status">
+        <strong>Start by connecting a model provider</strong>
+        <p>To get your first assistant reply, connect OpenAI, choose a default model
+          and switch on member chats.</p>
+        <a href="/org/models">Connect a provider</a>
+      </div>
+    }
+    @if (store.allClear()) {
+      <div class="overview-notice clear" role="status">
+        <strong>Nothing needs your attention</strong>
+        <p>Last checked {{ store.readableTime(store.checkedAt()) }}.</p>
+      </div>
+    }
+
+    @if (store.taskRows().length) {
+      <div class="overview-list overview-tasks" [class.stale-rows]="store.state() === viewState.Stale">
+        <div class="overview-list-head" aria-hidden="true">
+          <span>Task</span><span>Affects</span><span>Status</span><span>Action</span>
+        </div>
+        @for (row of store.taskRows(); track row.source + ':' + row.id) {
+          <article class="overview-row" tabindex="0"
+            [attr.aria-label]="store.rowTitle(row) + ', ' + store.priorityLabels[row.priority]">
+            <div class="overview-task">
+              <strong>{{ store.rowTitle(row) }}</strong>
+              <small>{{ store.sourceLabels[row.source] }}</small>
+            </div>
+            <div class="overview-affects">
+              <span class="mobile-label">Affects</span>
+              <span>{{ row.affectedPeople || store.sourceLabels[row.source] }}</span>
+            </div>
+            <div class="overview-status">
+              <span class="mobile-label">Status</span>
+              <span class="status-text" [class.ready]="row.priority === priority.Ready">
+                <span aria-hidden="true">{{ store.prioritySymbol(row) }}</span>
+                {{ store.priorityLabels[row.priority] }}
+              </span>
+              @if (row.eventAt) {
+                <small>{{ store.readableTime(row.eventAt) }}</small>
+              }
+            </div>
+            <div class="overview-action">
+              @if (store.destination(row); as href) {
+                <a [href]="href">{{ store.actionLabels[row.action] }}</a>
+              } @else {
+                <span>Evidence unavailable</span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+    @if (store.readyRows().length) {
+      <section class="overview-ready" aria-label="Recent checks">
+        <h2>Recent checks</h2>
+        <div class="overview-list" [class.stale-rows]="store.state() === viewState.Stale">
+          <div class="overview-list-head" aria-hidden="true">
+            <span>Evidence</span><span>Affects</span><span>Status</span><span>Action</span>
+          </div>
+          @for (row of store.readyRows(); track row.source + ':' + row.id) {
+            @let status = row.source === sourceName.Providers ? 'Checks passed' : 'Ready';
+            <article class="overview-row" tabindex="0"
+              [attr.aria-label]="store.rowTitle(row) + ', ' + status">
+              <div class="overview-task">
+                <strong>{{ store.rowTitle(row) }}</strong>
+                <small>{{ store.sourceLabels[row.source] }}</small>
+              </div>
+              <div class="overview-affects">
+                <span class="mobile-label">Affects</span>
+                <span>{{ row.affectedPeople || store.sourceLabels[row.source] }}</span>
+              </div>
+              <div class="overview-status">
+                <span class="mobile-label">Status</span>
+                <span class="status-text ready"><span aria-hidden="true">✓</span> {{ status }}</span>
+                @if (row.eventAt) {
+                  <small>{{ store.readableTime(row.eventAt) }}</small>
+                }
+              </div>
+              <div class="overview-action">
+                @if (store.destination(row); as href) {
+                  <a [href]="href">{{ row.source === sourceName.Providers ? 'Check chat setup' : store.actionLabels[row.action] }}</a>
+                } @else {
+                  <span>Evidence unavailable</span>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+    @if (store.next()) {
+      <button class="overview-more" type="button" (click)="store.more()">Load more tasks</button>
+    }
+  }
+</section>

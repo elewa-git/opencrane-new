@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/models-chatgpt-sign-in",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Register the client and renew access to a linked ChatGPT account.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./registration": "./src/registration.ts",
+    "./types": "./src/provider.types.ts",
+    "./provider": "./src/provider.ts",
+    "./renewal": "./src/renewal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0",
+    "@opencrane/models-chatgpt-plan": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/secrets-chatgpt": "0.1.0",
+    "@opencrane/secrets-replies": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

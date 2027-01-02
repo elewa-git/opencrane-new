@@ -1,0 +1,118 @@
+@if (selected(); as colleague) {
+  <section class="recipient-card" aria-label="Conversation recipient">
+    <span class="to-label">To</span>
+    <span class="recipient-name">{{ displayName(colleague) }}</span>
+    <button type="button" class="change-recipient" [disabled]="disabled()"
+      (click)="change()">{{ draft() ? 'Change' : 'New chat' }}</button>
+    @if (draft()) {
+      <p class="draft-note">Draft — nothing is sent or created until your first message.</p>
+    }
+  </section>
+} @else {
+  <section class="draft" aria-label="Conversation recipients">
+    <div class="to-label">To</div>
+    <p class="draft-note">Choose people or review a snapshot of one of your groups.</p>
+    @if (store.snapshot(); as reviewed) {
+      <p class="snapshot-note">Group snapshot: later membership changes don’t change this
+        conversation’s participants.</p>
+      <button class="snapshot-title" type="button" [disabled]="disabled()"
+        (click)="clearGroup()">
+        {{ reviewed.name }} ({{ reviewed.members.length }} people, as of now) · Change</button>
+    } @else {
+      <label class="sr-only" for="colleague-search">Search colleagues</label>
+      <input #searchField id="colleague-search" type="search" autocomplete="off"
+        [value]="query()" [disabled]="disabled()" (input)="queryChanged($event)" />
+      @if (store.groups().length) {
+        <label class="group-label" for="own-group">Your groups</label>
+        <select #groupSelector id="own-group" [disabled]="disabled()"
+          (change)="groupChanged($event)">
+          <option value="">Choose a group</option>
+          @for (group of store.groups(); track group.groupId) {
+            <option [value]="group.groupId">{{ group.name }}</option>
+          }
+        </select>
+        @if (store.nextGroupPage()) {
+          <button class="load-groups" type="button" [disabled]="store.loadingMoreGroups()"
+            (click)="store.loadMoreGroups()">
+            {{ store.loadingMoreGroups() ? 'Loading more groups…' : 'Load more groups' }}
+          </button>
+        }
+      }
+    }
+    @if (!store.snapshot()) {
+      <button class="assistant-choice" type="button" [disabled]="disabled()"
+        (click)="chooseAssistant()">Choose one assistant</button>
+    }
+    @if (store.selectionError()) { <p class="selection-error" role="alert">{{ store.selectionError() }}</p> }
+    @if (!store.snapshot() && searchState() === search.Loading) {
+      <p>Loading colleagues…</p>
+    } @else if (!store.snapshot() && searchState() === search.Failed) {
+      <p>Could not search colleagues. Try again.</p>
+    } @else if (!store.snapshot() && colleagues().length) {
+      <div class="colleague-options" role="group" aria-label="Colleagues">
+        @for (colleague of colleagues(); track colleague.memberId) {
+          <button type="button" class="colleague-option" [disabled]="disabled()"
+            (click)="store.select(colleague)">
+            <span>{{ displayName(colleague) }}</span><small>Add person</small>
+          </button>
+        }
+      </div>
+    } @else if (!store.snapshot() && query().trim()) {
+      <p class="empty-search">No colleagues match this search.</p>
+    } @else if (!store.snapshot() && !store.groups().length && searchState() === search.Ready) {
+      <p class="empty-search">No colleagues or groups are available yet.</p>
+    }
+    @if (store.people().length) {
+      <div class="selected-people" aria-label="Selected people">
+        @for (colleague of store.visiblePeople(); track colleague.memberId) {
+          <span class="person-chip">
+            {{ displayName(colleague) }}
+            @if (!store.snapshot()) {
+              <button type="button" [attr.aria-label]="'Remove ' + displayName(colleague)"
+                [disabled]="disabled()" (click)="store.remove(colleague)">×</button>
+            }
+          </span>
+        }
+      </div>
+      @if (store.hasMorePeople()) {
+        <button #audienceReviewButton class="review-audience" type="button"
+          (click)="openAudienceReview()">
+          Review all {{ store.people().length }} people
+        </button>
+        @if (requireAudienceReview()) {
+          <p class="review-needed" role="status">
+            Review everyone who will receive this message before sending.
+          </p>
+        }
+        <dialog #audienceDialog class="audience-review" aria-labelledby="audience-title">
+          <header>
+            <h2 id="audience-title" tabindex="-1">Review everyone who will receive this message</h2>
+            <p>{{ store.people().length }} people</p>
+          </header>
+          <ul aria-label="Message recipients">
+            @for (colleague of store.people(); track colleague.memberId) {
+              <li>{{ displayName(colleague) }}</li>
+            }
+          </ul>
+          <button class="audience-back" type="button" (click)="closeAudienceReview()">
+            Back to recipients
+          </button>
+        </dialog>
+      }
+      @if (store.overLimit()) {
+        <p class="selection-error" role="alert">
+          A conversation can have no more than 97 people, including you.</p>
+      }
+      <p class="mode-note">
+        @if (store.snapshot()) { Group conversation · {{ store.people().length }} people }
+        @else if (store.people().length > 1) { Group conversation · {{ store.people().length + 1 }} people }
+        @else { Direct conversation · 2 people }
+      </p>
+      @if (store.people().length === 1 && !store.snapshot()) {
+        <button class="finish-selection" type="button" [disabled]="disabled()"
+          (click)="finishSelection()">Use selection</button>
+      }
+    }
+    <p class="draft-note">Draft — nothing is sent or created until your first message.</p>
+  </section>
+}

@@ -1,5 +1,19 @@
 # Welcome survey work step screen receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Welcome survey work step screen receipt
+
+**Completing the welcome survey**
+
+Enter a name → **Describe work and check groups** → Resume at the third step
+
+The second welcome step asks a new person about their work and shows their current group.
+This record covers saving that answer, recovering from errors and warning that a change will
+clear later answers. The style and task steps were unavailable at the time.
+
+Reviewers use the captures and 35 passing test cases to check the step with simulated
+replies, where a failure could mean later answers are cleared without confirmation. Live
+membership changes and a fresh installation remain unproved.
+
 These screens use intercepted replies and reduced motion. They do not use a
 development stack. The capture checked both 1280px and 390px widths for horizontal
 overflow, visible 44px controls and a Back link that stays in the viewport.

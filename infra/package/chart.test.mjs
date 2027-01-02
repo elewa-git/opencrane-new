@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import { test } from 'node:test';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync,
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync,
   writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -164,9 +164,11 @@ function certificateIssuerUsesAbsolutePaths() {
   const directory = mkdtempSync(join(tmpdir(), 'package-certificate-paths-'));
   const binaryDirectory = join(directory, 'bin');
   const traceFile = join(directory, 'openssl-arguments');
-  const issuerUrl = pathToFileURL(resolve('libs/event-store/src/certificates.ts')).href;
+  const issuerUrl = pathToFileURL(resolve('libs/secrets/certificates/src/issue.ts')).href;
+  const launcherUrl = pathToFileURL(resolve('apps/ops/src/provisioning/openssl.ts')).href;
   const childSource = `import { issueCertificate } from ${JSON.stringify(issuerUrl)};
-await issueCertificate(process.argv[1], 'server', '/CN=nats');`;
+import { runOpenSsl } from ${JSON.stringify(launcherUrl)};
+await issueCertificate(runOpenSsl, process.argv[1], 'server', '/CN=nats');`;
   try {
     mkdirSync(binaryDirectory);
     const openssl = '#!/bin/sh\nprintf "CALL\\n" >> "$OPENSSL_TRACE"\n' +
@@ -334,7 +336,11 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
   }
   async function readAuthFixture() {
     const credential = readFileSync(join(directory, 'zitadel-client-secret'), 'utf8');
-    return { OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
+    return {
+      OIDC_ISSUER_URL: 'https://login.example.test',
+      OIDC_CLIENT_ID: 'public-client',
+      OIDC_COOKIE_SECRET: 'fixture-session-key-for-the-test-organisation',
+      OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
       DEV_OIDC_CLIENT_SECRET: credential, OIDC_EXTRA_IDENTITIES: 'development-exception' };
   }
   const commands = [];
@@ -379,8 +385,9 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
     './public-settings.mjs': { readPublicSettings: publicSettingsFixture },
     'node:child_process': { execFile: executeFixture },
     'node:crypto': { ...crypto, randomBytes: randomFixtureBytes },
-    '../../libs/event-store/src/certificates.ts': { issueCertificate: async () => {} },
-    '@opencrane/auth': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
+    '@opencrane/secrets-certificates/issue': { issueCertificate: async () => {} },
+    '../../apps/ops/src/provisioning/openssl.ts': { runOpenSsl: executeFixture },
+    '@opencrane/auth-tokens': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
     '../dev-stack/config.ts': {
       authEnv: readAuthFixture,
       directory, generate: generateFixture, readEnv: readFixture,
@@ -516,17 +523,25 @@ test('the computer can reach only the private gateway without DNS', () => {
   assert.doesNotMatch(config.data.gateway, /server|\.svc/u);
 });
 
+/** Supply the slot claim as text and the current namespace receipt as serialised JSON. */
+function ownerFiles(owner)
+{
+  /** Keep the same read boundary as the package ownership validator. */
+  async function read(path)
+  {
+    if (path.endsWith('/stack-owner'))
+      return `worktree=${owner.worktree}\n`;
+    assert.ok(path.endsWith('/package-owner.json'), path);
+    return JSON.stringify(owner);
+  }
+  return read;
+}
+
 test('the installer sets the computer gateway from a validated Service IP', async () => {
   let service = { spec: { type: 'ClusterIP', clusterIP: '10.43.0.27' } };
   const patches = [];
   const owner = { worktree: process.cwd(), slot: 'test', context: 'k3d-test-target',
     namespace: 'opencrane-package-test', namespaceUid: 'original', release: 'opencrane-package-test' };
-  async function readOwnerFixture() {
-    return owner;
-  }
-  async function readClaimFixture() {
-    return `worktree=${owner.worktree}\n`;
-  }
   async function targetConnectionFixture() {
     return { context: 'k3d-test-target', kubeconfig: '/tmp/package-test/target.kubeconfig' };
   }
@@ -553,7 +568,7 @@ test('the installer sets the computer gateway from a validated Service IP', asyn
   const configureGateway = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'configureComputerGateway', {
       'node:child_process': { execFile: executeFixture },
-      './bounded-input.ts': { readBoundedText: readClaimFixture, readBoundedJson: readOwnerFixture },
+      './bounded-input.ts': { readBoundedText: ownerFiles(owner) },
       './config.ts': { directory: '/tmp/package-test', root: process.cwd() },
       './identity.ts': { secondary: true, stackId: 'test' },
       './target.ts': { targetConnection: targetConnectionFixture },
@@ -720,16 +735,6 @@ async function refusesReplacedPackageNamespace() {
   const owner = { worktree: process.cwd(), slot: '1', context: 'k3d-test-target',
     namespace: 'opencrane-package-1', namespaceUid: 'original', release: 'opencrane-package-1' };
   const current = { ...owner };
-  async function readFileFixture(path) {
-    if (path.endsWith('/stack-owner')) {
-      return `worktree=${process.cwd()}\n`;
-    }
-    return JSON.stringify(current);
-  }
-  async function readJsonFixture(path) {
-    const contents = await readFileFixture(path);
-    return JSON.parse(contents);
-  }
   async function targetConnectionFixture() {
     return { context: current.context, kubeconfig: '/private/target.kubeconfig' };
   }
@@ -744,7 +749,7 @@ async function refusesReplacedPackageNamespace() {
   const connectionArgs = await loadPrivateFunction('infra/dev-stack/packaged.ts',
     'packageConnectionArgs', {
       'node:child_process': { execFile: executeFixture },
-      './bounded-input.ts': { readBoundedText: readFileFixture, readBoundedJson: readJsonFixture },
+      './bounded-input.ts': { readBoundedText: ownerFiles(current) },
       './config.ts': { directory: '/private/slot', root: process.cwd() },
       './identity.ts': { secondary: true, stackId: '1' },
       './target.ts': { targetConnection: targetConnectionFixture },
@@ -757,6 +762,174 @@ async function refusesReplacedPackageNamespace() {
 }
 test('preparation and forwarding refuse a replacement namespace despite an updated owner record',
   refusesReplacedPackageNamespace);
+
+/** Give the installer real certificate files and keep every cluster request in this test. */
+async function websiteOwnerFixture(directory)
+{
+  const owner = {
+    worktree: process.cwd(), slot: '1', context: 'k3d-test-target',
+    namespace: 'opencrane-package-1', namespaceUid: 'website-original',
+    release: 'opencrane-package-1',
+  };
+  const namespace = { uid: owner.namespaceUid, annotations: {
+    'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': owner.slot,
+  } };
+  const target = { context: owner.context, kubeconfig: join(directory, 'target.kubeconfig') };
+  const secrets = new Map();
+  const writes = [];
+  const replacement = 'new-namespace';
+  const scenario = { replaceAfterWrite: false, redirectOnRead: false, replaceDirectory: false };
+  const identity = { secondary: true, stackId: owner.slot };
+
+  async function connection()
+  {
+    return target;
+  }
+
+  function execute(program, args, options, callback)
+  {
+    assert.equal(program, 'kubectl');
+    assert.equal(args[0], '--context=k3d-test-target');
+    assert.equal(options.env.KUBECONFIG, target.kubeconfig);
+    let stdout = '';
+    if (args.includes('namespace'))
+    {
+      assert.equal(args[3], owner.namespace);
+      stdout = JSON.stringify({ metadata: namespace });
+    }
+    else
+    {
+      assert.equal(args[1], '-n');
+      assert.equal(args[2], owner.namespace);
+      if (args[3] === 'get')
+      {
+        assert.equal(args[4], 'secret');
+        if (scenario.redirectOnRead)
+        {
+          const moved = directory + '-moved';
+          renameSync(directory, moved);
+          if (scenario.replaceDirectory)
+            mkdirSync(directory, { mode: 0o700 });
+          else
+            symlinkSync(moved, directory);
+          scenario.redirectOnRead = false;
+        }
+        const saved = secrets.get(args[5]);
+        if (saved)
+          stdout = JSON.stringify(saved);
+      }
+      else
+      {
+        assert.equal(args.join(' '),
+          '--context=k3d-test-target -n opencrane-package-1 create -f secret.json');
+        const temporary = secretFromDirectory(options.cwd);
+        const secret = JSON.parse(temporary['secret.json']);
+        const name = secret.metadata.name;
+        assert.equal(secret.metadata.namespace, owner.namespace);
+        assert(!secrets.has(name));
+        writes.push(name);
+        secrets.set(name, secret);
+        if (scenario.replaceAfterWrite)
+        {
+          namespace.uid = replacement;
+          owner.namespaceUid = replacement;
+        }
+      }
+    }
+    callback(null, { stdout, stderr: '' });
+  }
+
+  const replacements = {
+    'node:child_process': { execFile: execute },
+    './bounded-input.ts': { readBoundedText: ownerFiles(owner) },
+    './config.ts': { directory, root: owner.worktree },
+    './identity.ts': identity,
+    './target.ts': { targetConnection: connection },
+  };
+  const prepare = await loadPrivateFunction('infra/dev-stack/packaged.ts',
+    'prepareWebsitePermissionSecrets', replacements);
+  return { prepare, owner, namespace, target, secrets, writes, scenario, identity };
+}
+
+async function refuseOtherWebsiteOwner()
+{
+  const directory = mkdtempSync(join(tmpdir(), 'website-slot-'));
+  const slot = join(directory, 'slot');
+  const alias = join(directory, 'other-slot');
+  mkdirSync(slot, { mode: 0o700 });
+  symlinkSync(slot, alias);
+  try
+  {
+    const redirected = await websiteOwnerFixture(alias);
+    await assert.rejects(redirected.prepare(), /unsafe/u);
+    for (const replaceDirectory of [false, true])
+    {
+      const isolated = join(directory, 'substituted-' + String(replaceDirectory));
+      mkdirSync(isolated, { mode: 0o700 });
+      const changed = await websiteOwnerFixture(isolated);
+      changed.scenario.redirectOnRead = true;
+      changed.scenario.replaceDirectory = replaceDirectory;
+      await assert.rejects(changed.prepare(), /unsafe/u);
+      assert.deepEqual(readdirSync(isolated), []);
+    }
+    const fixture = await websiteOwnerFixture(slot);
+    const { owner, target, namespace, prepare } = fixture;
+    const original = owner.worktree;
+    fixture.identity.secondary = false;
+    await assert.rejects(prepare(), /secondary slot/u);
+    fixture.identity.secondary = true;
+    owner.worktree = alias;
+    await assert.rejects(prepare(), /own the slot/u);
+    owner.worktree = original;
+    target.context = 'k3d-other';
+    await assert.rejects(prepare(), /ownership differs/u);
+    target.context = owner.context;
+    namespace.annotations['opencrane.dev/slot'] = '2';
+    await assert.rejects(prepare(), /ownership differs/u);
+    namespace.annotations['opencrane.dev/slot'] = owner.slot;
+    assert.deepEqual(readdirSync(slot), []);
+    assert.equal(fixture.writes.length, 0);
+    fixture.scenario.replaceAfterWrite = true;
+    await assert.rejects(prepare(), /target changed/u);
+    assert.deepEqual(fixture.writes, ['website-request-admin-api']);
+  }
+  finally
+  {
+    rmSync(directory, { recursive: true });
+  }
+}
+
+test('refuse a redirected website slot and stop on namespace replacement', refuseOtherWebsiteOwner);
+
+async function bindWebsiteRolesToOwner()
+{
+  const directory = mkdtempSync(join(tmpdir(), 'website-owned-slot-'));
+  try
+  {
+    const { prepare, secrets, writes } = await websiteOwnerFixture(directory);
+    const receipt = await prepare();
+    assert.match(receipt.websitePermissionFingerprint, /^[a-f0-9]{64}$/u);
+    const current = await prepare();
+    assert.deepEqual(current, receipt);
+    const admin = 'website-request-admin-api';
+    const gateway = 'website-request-agent-gateway';
+    const reviewer = 'website-approval-agent-gateway';
+    assert.deepEqual(writes, [admin, gateway, reviewer, 'website-approval-approver']);
+    const original = secrets.get(gateway);
+    const wrong = { ...original, data: secrets.get(reviewer).data };
+    secrets.set(gateway, wrong);
+    await assert.rejects(prepare());
+    assert.equal(writes.length, 4);
+    assert.equal(readdirSync(directory).length, 1);
+  }
+  finally
+  {
+    rmSync(directory, { recursive: true });
+  }
+}
+
+test('issue only website roles for the checked slot and refuse swapped Gateway roles',
+  bindWebsiteRolesToOwner);
 
 async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   let now = 1000;
@@ -788,12 +961,9 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   }
   const started = new Promise(waitForStart);
   async function accessFixture() {}
-  async function readClaim() {
-    return `worktree=${owner.worktree}\n`;
-  }
   async function readRecord(path) {
-    if (path.endsWith('/target-owner.json')) return target;
-    return owner;
+    assert.ok(path.endsWith('/target-owner.json'), path);
+    return target;
   }
   function executeFixture(program, args, options, callback) {
     const timeoutSampledAt = sampledAt;
@@ -856,7 +1026,7 @@ async function stopsOwnershipChild(kind, cancellation, dispatchDelayMs = 0) {
   const replacements = {
     'node:child_process': { execFile: executeFixture },
     'node:fs/promises': { access: accessFixture },
-    './bounded-input.ts': { readBoundedText: readClaim, readBoundedJson: readRecord },
+    './bounded-input.ts': { readBoundedText: ownerFiles(owner), readBoundedJson: readRecord },
     './config.ts': { directory: '/private/slot', root: owner.worktree },
     './identity.ts': { secondary: true, stackId: '1' },
     './command-limits.ts': { commandTimeout },
@@ -984,6 +1154,7 @@ test('restore installation holds bootstrap, writers and models until verified ad
   values.pilotRestore = { enabled: true, backupId: '11111111-1111-4111-8111-111111111111' };
   try {
     const restored = resources();
+    assert.equal(namedResource('Deployment', 'admin-api').spec.replicas, 0);
     assert.equal(restored.some(isBootstrapJob), false);
     for (const resource of restored) {
       if (resource?.kind !== 'Deployment') continue;
@@ -1043,7 +1214,7 @@ function restoreScalingIsRestricted() {
     }
   }
   assert.deepEqual([...scalable].sort(), ['openfga', 'server']);
-  assert.deepEqual([...readable].sort(), ['backup-catalogue', 'openfga', 'server',
+  assert.deepEqual([...readable].sort(), ['admin-api', 'backup-catalogue', 'openfga', 'server',
     'worker-audit', 'worker-budgets', 'worker-computers', 'worker-conversations',
     'worker-dispatcher', 'worker-files', 'worker-mcp-catalogue', 'worker-members',
     'worker-routines']);
@@ -1208,7 +1379,10 @@ async function preparesOnlyProviderSettings() {
   }
   assert.equal(files.includes('model-stub-key'), false);
   assert.equal(secrets.get('runtime-files')['model-stub-key'], undefined);
-  assert.equal(runtime.MODEL_DECISION_URL, 'http://server:43001');
+  assert.equal(runtime.MODEL_DECISION_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_PORT, undefined);
+  assert.equal(runtime.MODEL_DECISION_PORT, '43001');
 }
 test('provider preparation writes no stand-in key or stand-in settings', preparesOnlyProviderSettings);
 
@@ -1271,6 +1445,8 @@ function containerEnvironment(container, secrets) {
     const reference = setting.valueFrom?.secretKeyRef;
     if (reference) {
       const data = secrets.get(reference.name);
+      if (reference.optional && data && !Object.hasOwn(data, reference.key))
+        continue;
       const description = `Resolve ${reference.name}.${reference.key}`;
       assert.ok(data && Object.hasOwn(data, reference.key), description);
       environment[setting.name] = data[reference.key];
@@ -1327,6 +1503,11 @@ function comparePreparedContainers(prepared, result) {
     for (let index = 0; index < containers.length; index++) {
       const expected = containerEnvironment(containers[index], freshSecrets);
       const actual = containerEnvironment(replacements[index], installedSecrets);
+      // Helm masks the old URL wherever envFrom reads the original runtime Secret.
+      for (const source of containers[index].envFrom ?? []) {
+        if (source.secretRef?.name === freshValues.secrets.runtime)
+          expected.MODEL_DECISION_URL = '';
+      }
       if (name === 'Deployment/server' && containers[index].name === 'server') {
         // Select the new scanner approval when updating the server.
         expected.SCANNER_MANIFEST_DIGEST = `sha256:${freshValues.scanner.approvedSha}`;
@@ -1342,6 +1523,7 @@ function previousRuntimeFixture(prepared) {
   // Keep the installed keys fixed so new preparation defaults cannot enter the old Secret.
   const names = [
     'NODE_ENV', 'OIDC_EXPECTED_ORG_ID', 'OIDC_COOKIE_SECURE', 'OIDC_REDIRECT_URI',
+    'OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_COOKIE_SECRET',
     'BOOTSTRAP_TOKEN_FILE', 'NATS_URL', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
     'NATS_NKEY_SEED_FILE', 'NATS_INBOX_PREFIX', 'NATS_REPLICAS', 'COMMAND_NATS_URL',
     'COMMAND_NATS_CA_FILE', 'COMMAND_NATS_CERT_FILE', 'COMMAND_NATS_KEY_FILE',
@@ -1352,7 +1534,7 @@ function previousRuntimeFixture(prepared) {
     'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
   ];
   const generated = prepared.settings.get('package-runtime');
-  const runtime = {};
+  const runtime = { MODEL_DECISION_URL: 'http://server:43001' };
   for (const name of names) {
     if (Object.hasOwn(generated, name)) {
       runtime[name] = generated[name];

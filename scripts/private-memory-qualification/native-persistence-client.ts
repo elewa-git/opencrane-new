@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import type { ToolClass } from './persistence-attempt.ts';
+import type { ToolClass } from './persistence-tools.types.ts';
 import { z } from 'zod';
 
 const replySchema = z.strictObject({ ready: z.boolean().optional(),

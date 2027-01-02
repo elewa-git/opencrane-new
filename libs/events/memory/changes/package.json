@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/events-memory-changes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify a saved fact, a correction, a request to forget or a cleanup receipt.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-changes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

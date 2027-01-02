@@ -1,11 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Pool } from 'pg';
-import type { EventStore } from '@opencrane/event-store';
-import { initialiseBudgetProjection } from '@opencrane/models';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { initialiseBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
 import {
-  connectProjectionDb, conversationKeys, initialiseMemoryProjectionSchema, memoryKeys,
-  memoryProjection, memoryProjectionDatabaseUrl, personalSettings, ProjectionRunner, type Db,
-} from '@opencrane/projections';
+  initialiseMemoryProjectionSchema, memoryProjectionDatabaseUrl,
+} from '@opencrane/projections-memory-maintenance/database';
+import { memoryKeys } from '@opencrane/projections-memory-key-custody';
+import { memoryProjection } from '@opencrane/projections-memory-facts';
+import { personalSettings } from '@opencrane/projections-people-settings';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Db } from '@opencrane/projections/db';
 import { createLogger } from '@opencrane/observability';
 import { pilotProjectionsFor, pilotProjectionNames } from './pilot-projections.ts';
 import { grantPackageReads } from './package-database.ts';

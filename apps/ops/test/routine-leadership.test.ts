@@ -1,22 +1,25 @@
+/** @file Exercise worker handover with a real database lock and interrupted scans. */
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { createLogger, type Logger } from '@opencrane/observability';
-import { memorySink } from '@opencrane/observability/testing';
-import { connectProjectionDb } from '@opencrane/projections';
-import { withRoutineLeadership } from '../src/routine-leadership.ts';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
+import { memorySink } from '@opencrane/logging-fixture';
+import { connectProjectionDb } from '@opencrane/projections-database/postgres';
+import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
 import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
-import * as projections from '@opencrane/projections';
-import * as models from '@opencrane/models';
-import * as tools from '../../../libs/models/src/mcp-dispatch.ts';
-import * as broker from '../../../libs/models/src/credential-broker.ts';
-import { foldRoutine } from '@opencrane/events';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
-import { natsFixture, event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
-import { SandboxClient } from '../src/kubernetes.ts';
+import * as projections from '@opencrane/projections-database/postgres';
+import * as gateway from '@opencrane/models-gateway-runtime/gateway-process';
+import * as tools from '../../../libs/tools/mcp/sender/src/mcp-dispatch.ts';
+import * as broker from '../../../libs/tools/credentials/broker/src/credential-broker.ts';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { natsFixture, event } from '@opencrane/nats-broker-fixture';
+import { openfga } from '@opencrane/authz-fixture';
+import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
+import { claimRoutineDue } from '../src/routines/occurrences/routine-due.ts';
+import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
 
 const databaseUrl = process.env['PG_TEST_URL']!;
 type Leadership = Parameters<Parameters<typeof withRoutineLeadership>[1]>[0];
@@ -195,7 +198,7 @@ async function dueFixture() {
   await auth.handler.handle(created, db);
   const modeSpy = vi.spyOn(SandboxClient.prototype, 'mode');
   modeSpy.mockImplementation(forbidden);
-  const gatewaySpy = vi.spyOn(models, 'startGateway');
+  const gatewaySpy = vi.spyOn(gateway, 'prepareGateway');
   gatewaySpy.mockImplementation(forbidden);
   const dispatchSpy = vi.spyOn(tools, 'mcpDispatch');
   dispatchSpy.mockImplementation(forbidden);

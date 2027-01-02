@@ -1,30 +1,37 @@
-# Worker test controls
+# Routine test controls
 
-These helpers let a test choose when a routine is due and interrupt a worker
-at a known point in its work.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Background workers](../../README.md) › [Background worker tests](../README.md) › Routine test controls
+
+**Checking scheduled routines**
+
+A test sets the time → **One worker is paused** → The other worker is checked
+
+Problems between two workers often depend on exact timing. These controls let a test set the
+clock and hold one database operation open while it watches the other worker. If a replay
+writes events or contacts a service, the test fails because old work could have been
+repeated.
 
 ## What it is responsible for
 
-Provide controlled clocks, database sessions and worker processes. Keeping
-these controls in the test setup lets a scenario reproduce a lost connection
-or handover without relying on a lucky delay.
+Supply a clock and hold individual database operations open while the test
+checks the other worker. The production worker still decides when to act.
 
 ## Main files
 
-- [routine-clock.ts](routine-clock.ts) controls the time the routine sees.
-- [routine-leadership.ts](routine-leadership.ts) captures the database session holding the lock.
-- [reaction-worker.ts](reaction-worker.ts) prepares a worker for event tests.
-- [worker-faults.ts](worker-faults.ts) introduces failures for recovery tests.
+- [Clock](routine-clock.ts) controls the time seen by the routine.
+- [Leadership](routine-leadership.ts) identifies the session holding the database lock.
+- [Claims](routine-claim.ts) and [handovers](routine-handoff.ts) let a test coordinate workers.
+- [Effects](routine-effects.ts) fail the test if replay writes events or contacts a service.
 
 ## How it connects
 
-The [worker tests](../README.md) choose the fault and check the result.
+The routine tests choose where to pause and what to check, while the production worker still
+makes its own decisions about when to act and how to recover.
+
+The [worker tests](../README.md) choose a point to pause and check the outcome.
 The [worker](../../src/worker.ts) owns the real recovery behaviour.
 
 ## How to run or test it
 
 From the repository root, run
-
-```sh
-nice -n 10 npm test -- apps/ops/test/routine-leadership.test.ts
-```
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/routine-leadership.test.ts`.

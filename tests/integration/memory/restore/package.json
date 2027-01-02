@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/memory-integration-restore",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that restoring Memory from an event backup leaves the installation isolated until it is safe to resume.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/isolation-workloads-kubernetes": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-memory-facts": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
+  }
+}

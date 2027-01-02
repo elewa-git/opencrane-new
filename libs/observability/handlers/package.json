@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/observability-handlers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Record the timing and outcome of one attempt to handle a saved event.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/handler-log.ts",
+    "./types": "./src/handler-log.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability-context": "0.1.0",
+    "@opencrane/observability-redaction": "0.1.0",
+    "@opencrane/observability-sanitisation": "0.1.0",
+    "@opentelemetry/api": "1.9.1",
+    "pino": "10.3.1",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/observability": "0.1.0",
+    "@opentelemetry/sdk-trace-base": "2.11.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-agents-survey",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check welcome survey answers and changes to the survey or persona.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/survey.ts",
+    "./commands": "./src/survey-commands.ts",
+    "./types": "./src/survey.types.ts",
+    "./choices": "./src/choices.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

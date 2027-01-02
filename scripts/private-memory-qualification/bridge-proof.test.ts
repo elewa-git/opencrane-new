@@ -1,11 +1,12 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { runInContainer } from './container-process.ts';
-import { proveComputerBridge } from './bridge-proof.ts';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
+import { containerIdentity, proveComputerBridge } from './bridge-proof.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('./container-process.ts', { spy: true });
+vi.mock('../../apps/server/src/qualification/container-process.ts', { spy: true });
 
 const containerId = 'a'.repeat(64);
 const otherContainerId = 'b'.repeat(64);
@@ -15,7 +16,7 @@ const startedAt = '2026-11-08T00:00:00Z';
 let observedContainerId = containerId;
 let observedStart = startedAt;
 let observedImage = imageDigest;
-let reply: Record<string, unknown>;
+let reply: Record<string, string | number | boolean>;
 let mounts: { Destination: string }[];
 
 function inspectContainer(_file: string, args?: readonly string[]): string {
@@ -26,13 +27,18 @@ function inspectContainer(_file: string, args?: readonly string[]): string {
   return JSON.stringify(observation);
 }
 
-function answerProbe(_container: string, _args: string[], input = ''): Promise<unknown> {
-  const parsed: unknown = JSON.parse(input);
-  const request = z.record(z.string(), z.unknown()).parse(parsed);
+function answerProbe<Reply>(
+  _container: string, _args: string[], input: string, validator: z.ZodType<Reply>,
+): Promise<Reply>
+{
+  const fields = z.record(z.string(), z.string());
+  const request = fields.parse(JSON.parse(input));
   if (reply['result'] === 'swap_not_disabled') {
-    return Promise.resolve({ ...request, ...reply });
+    const payload = { ...request, ...reply };
+    return Promise.resolve(validator.parse(payload));
   }
-  return Promise.resolve({ ...request, result: true, pid: 42, startTime: '100', ...reply });
+  const payload = { ...request, result: true, pid: 42, startTime: '100', ...reply };
+  return Promise.resolve(validator.parse(payload));
 }
 
 function reset(): void {
@@ -121,3 +127,69 @@ async function refusesUnprovedBridge(): Promise<void> {
     .toBe('swap_not_disabled');
 }
 it('keeps the fixed failure category without process details', refusesUnprovedBridge);
+
+async function refusesSupervisorAsBridge()
+{
+  reply = { pid: 1 };
+  const result = await proveComputerBridge(containerId, installationId);
+  assert.equal(result, 'private_process_unreadable');
+}
+
+it('refuses the supervisor process as proof of a live bridge', refusesSupervisorAsBridge);
+
+function inspectionFailure(replyText: string, message: string)
+{
+  function replyFromDocker()
+  {
+    return replyText;
+  }
+
+  function inspect()
+  {
+    return containerIdentity(containerId);
+  }
+
+  const docker = vi.mocked(execFileSync);
+  docker.mockImplementation(replyFromDocker);
+  assert.throws(inspect, { message });
+}
+
+function ambiguousInspection(text: string)
+{
+  inspectionFailure(text, 'private_process_unreadable');
+}
+
+it.each(['{}', '[]', '[null]', '[{}, {}]'])(
+  'distinguishes an unreadable Docker response %s from a changed installation',
+  ambiguousInspection,
+);
+
+function invalidProcess(processId: number)
+{
+  const observations = [{
+    Id: containerId, Image: imageDigest,
+    State: { Running: true, StartedAt: startedAt, Pid: processId },
+    HostConfig: { ReadonlyRootfs: true },
+    Mounts: [],
+  }];
+  inspectionFailure(JSON.stringify(observations), 'private_process_identity_changed');
+}
+
+it.each([0, -1, 10.5, Number.MAX_SAFE_INTEGER + 1])(
+  'refuses an invalid process ID %s before making a challenge',
+  invalidProcess,
+);
+
+async function refusesSimilarPath(destination: string)
+{
+  mounts = [{ Destination: destination }];
+  const result = await proveComputerBridge(containerId, installationId);
+  assert.equal(result, 'private_process_identity_changed');
+  const launcher = vi.mocked(runInContainer);
+  assert.equal(launcher.mock.calls.length, 0);
+}
+
+it.each(['/runner', '/variable', '/home/agent/program', '/tmp/command'])(
+  'refuses a mount at %s before launching a check',
+  refusesSimilarPath,
+);

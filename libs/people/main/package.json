@@ -1,0 +1,43 @@
+{
+  "name": "@opencrane/people",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Apply member roles, removal and departure cleanup across the organisation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./departure": "./src/membership/departure/cleanup.ts",
+    "./member-refusal": "./src/membership/guard.ts",
+    "./personal-assistant-id": "./src/membership/personal-assistant-id.ts",
+    "./removal": "./src/membership/removal.ts",
+    "./removal-review": "./src/membership/removal-review.logic.ts",
+    "./roles": "./src/membership/roles.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-inventory": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "@opencrane/protocol-people-members": "0.1.0",
+    "@opencrane/protocol-people-removal": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/event-store-nats-connection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Connect to NATS over TLS and keep retries within the caller’s time limit.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/nats-connection.ts",
+    "./clock": "./src/clock.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

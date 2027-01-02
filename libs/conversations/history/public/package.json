@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/conversations-history-public",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare checked conversation pages and summaries for the chat list.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/rows.ts",
+    "./types": "./src/rows.types.ts",
+    "./display": "./src/display.ts",
+    "./list-summary": "./src/list-summary.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/events-conversations-activity": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/protocol-chat-directory": "0.1.0",
+    "@opencrane/protocol-chat-feed": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

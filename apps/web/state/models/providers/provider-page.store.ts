@@ -1,0 +1,570 @@
+/** @file Keep model provider setup and recovery with the organisation’s checked registry. */
+
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
+import { ProviderFeedbackStore } from './visit/provider-feedback.store';
+import { ProviderKeyInputStore } from './visit/provider-key-input.store';
+import { ProviderCommandsStore } from './visit/provider-commands.store';
+import { ProviderSelectionStore } from './visit/provider-selection.store';
+import { ProviderCatalogueStore } from './visit/provider-catalogue.store';
+import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
+import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
+import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
+
+import type { PresentationState } from '../../../src/app/core/presentation.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
+import { ProviderResult, type ApiResult, type ProviderFailure } from './requests/provider-api.types';
+import {
+  SetupStep, LoadState, SetupProgress,
+  type ProviderView, type PendingChange,
+} from './setup/provider-setup.types';
+
+/** Distinguish loss of permission from an unsuccessful provider check. */
+const accessLost = 'access_changed';
+
+/** Keep one visit’s connection list, drafts and pending requests together. */
+export abstract class ProviderPageStore
+{
+  /** Show the same step labels in navigation and the current form. */
+  readonly stepNames = stepNames;
+  /** Announce progress without giving either screen a writable signal. */
+  protected readonly feedback = new ProviderFeedbackStore();
+  /** Clear initial and replacement key fields separately. */
+  protected readonly keys = new ProviderKeyInputStore();
+  /** Remember which original commands belong to each connection. */
+  protected readonly commands = new ProviderCommandsStore();
+  /** Keep unsaved choices and the current step for this visit. */
+  protected readonly selection = new ProviderSelectionStore();
+  /** Tie model choices and prices to the current provider list. */
+  protected readonly catalogue = new ProviderCatalogueStore();
+
+  /** List the provider connections visible to the current administrator. */
+  readonly providers = this.catalogue.providers;
+  /** Show the model identifiers available to this organisation. */
+  readonly registry = this.catalogue.registry;
+  /** Identify which tasks use each model before changing its access. */
+  readonly routing = this.catalogue.routing;
+  /** Distinguish a delayed registry read from a refusal of access. */
+  readonly loadState = this.catalogue.loadState;
+  /** Tell the member when the displayed list was read. */
+  readonly loadedAt = this.catalogue.loadedAt;
+  /** Explain a failed refresh while showing the last usable list. */
+  readonly refreshError = this.catalogue.refreshError;
+  /** Announce changes to the provider list and setup controls. */
+  readonly liveStatus = this.feedback.liveStatus;
+  /** Show setup controls only during a visit to the setup dialog. */
+  readonly setupOpen = this.selection.setupOpen;
+  /** Show the selected part of provider setup. */
+  readonly step = this.selection.step;
+  /** Keep the chosen provider and connection name until creation succeeds. */
+  readonly draft = this.selection.draft;
+  /** List the models the administrator wants to make available. */
+  readonly selectedModels = this.selection.selectedModels;
+  /** Keep the saved revision for each model whose setup is confirmed. */
+  readonly confirmedModels = this.selection.confirmedModels;
+  /** Indicate which selected models still need an access decision. */
+  readonly pendingAccessModels = this.selection.pendingAccessModels;
+  /** Identify the connection being configured before the next saved read. */
+  readonly providerIdDraft = this.selection.providerIdDraft;
+  /** Keep the initial key in the setup form only until it can be submitted. */
+  readonly keyDraft = this.keys.keyDraft;
+  /** Explain why the initial key needs attention without displaying it. */
+  readonly keyError = this.keys.keyError;
+  /** Block overlapping requests while a change is being submitted. */
+  readonly busy = this.feedback.busy;
+  /** Associate the model test with the prices shown to the member. */
+  readonly priceTableId = this.catalogue.priceTableId;
+  /** Check that the member agreed to this model, connection and price table. */
+  readonly modelTestConsent = this.commands.modelTestConsent;
+  /** Distinguish a repeat test from the first connection check. */
+  readonly testingAgain = this.commands.testingAgain;
+  /** Limit a key replacement to the connection being reviewed. */
+  readonly replaceProviderId = this.keys.replaceProviderId;
+  /** Check for a saved connection before submitting another creation request. */
+  readonly pendingCreates = this.commands.pendingCreates;
+  /** Retain the change references needed to check pending key updates. */
+  readonly pendingKeys = this.commands.pendingKeys;
+  /** Track unconfirmed model selections for each provider. */
+  readonly pendingModels = this.commands.pendingModels;
+  /** Find the outcome of earlier verification requests. */
+  readonly pendingChecks = this.commands.pendingChecks;
+  /** Explain the last confirmed result or why another check is needed. */
+  readonly resultText = this.feedback.resultText;
+  /** Select the appropriate notice for the latest result. */
+  readonly resultKind = this.feedback.resultKind;
+  /** Show which request the latest result belongs to. */
+  readonly commandReference = this.feedback.commandReference;
+  /** Show the saved connection selected for review. */
+  readonly selectedProvider = this.selection.selectedProvider;
+  /** Display the replacement form separately from setup. */
+  readonly replaceOpen = this.keys.replaceOpen;
+  /** Keep the proposed replacement out of the initial key field. */
+  readonly replaceKeyDraft = this.keys.replaceKeyDraft;
+  /** Explain a replacement failure without disclosing the proposed key. */
+  readonly replaceKeyError = this.keys.replaceKeyError;
+
+  protected readonly view: ProviderView;
+
+  /** Keep the screen’s focus and navigation actions separate from the setup state. */
+  constructor(view: ProviderView)
+  {
+    this.view = view;
+  }
+
+  protected readonly request = new AbortController();
+  private listReadInFlight = false;
+
+  /** Stop outstanding provider requests when the settings view closes. */
+  close(): void
+  {
+    // Stop late replies from changing a page that has been removed.
+    this.request.abort();
+  }
+
+  /**
+   * Refresh providers and model choices together while distinguishing a retry from the first
+   * load.
+   */
+  async load(): Promise<void>
+  {
+    if (this.listReadInFlight || this.request.signal.aborted)
+    {
+      return;
+    }
+    this.listReadInFlight = true;
+    this.feedback.announce('Refreshing providers.');
+    const hadRows = this.loadedAt() !== undefined;
+    this.catalogue.markRead(hadRows ? LoadState.Retrying : LoadState.Loading);
+    const [providerResult, modelResult] = await Promise.all([
+      this.checkReadAccess(readProviders(this.request.signal)),
+      this.checkReadAccess(readRegistry(this.request.signal)),
+    ]);
+    this.listReadInFlight = false;
+    if (this.request.signal.aborted)
+    {
+      return;
+    }
+    if (providerResult.kind !== ProviderResult.Ok || modelResult.kind !== ProviderResult.Ok)
+    {
+      this.catalogue.readFailed(hadRows, hadRows ? LoadState.Ready : LoadState.Failed);
+      if (hadRows)
+        this.feedback.announce('Refresh failed. The last loaded provider and model data is still shown.');
+      else
+        this.feedback.announce('Providers or models could not be loaded. Refresh to try again.');
+      return;
+    }
+    this.catalogue.showProviders(providerResult.value.rows);
+    this.restoreUnfinishedChecks(providerResult.value.rows);
+    this.catalogue.showModels(modelResult.value.models, modelResult.value.priceTableId);
+    this.commands.clearConsent();
+    this.catalogue.finishRefresh(modelResult.value.taskRouting, providerResult.value.loadedAt);
+    this.feedback.announce('Providers and models loaded.');
+  }
+
+  /** Handle an access refusal immediately even if another read is still running. */
+  private async checkReadAccess<T>(read: Promise<ApiResult<T>>): Promise<ApiResult<T>>
+  {
+    const result = await read;
+    if (this.request.signal.aborted)
+    {
+      return result;
+    }
+    // Clear access as soon as either read refuses it, even if the other read never finishes.
+    if (result.kind === ProviderResult.Access)
+    {
+      this.clearProtectedData();
+    }
+    else if (result.kind === ProviderResult.Forbidden)
+    {
+      this.clearForbiddenData();
+    }
+    return result;
+  }
+
+  /** Show when a refresh is already under way. */
+  retryLabel(): string
+  {
+    if (this.loadState() === LoadState.Retrying)
+      return 'Refreshing…';
+    return 'Refresh';
+  }
+  /** Prevent another refresh during a retry or after the view has closed. */
+  canRefresh(): boolean
+  {
+    return this.loadState() !== LoadState.Retrying && !this.request.signal.aborted;
+  }
+  /** Require a completed read before displaying saved providers. */
+  showProviderList(): boolean
+  {
+    return this.loadedAt() !== undefined && this.providers().length > 0;
+  }
+  /** Focus on the connection named in the incoming link when it is available. */
+  visibleProviders(): ProviderRow[]
+  {
+    const requestedId = this.view.requestedId();
+    if (!requestedId)
+      return this.providers();
+    for (const provider of this.providers())
+    {
+      if (provider.providerId === requestedId)
+        return [provider];
+    }
+    return this.providers();
+  }
+  /** Offer first-time setup only after a successful empty read. */
+  showEmptyProviders(): boolean
+  {
+    return this.loadedAt() !== undefined && this.providers().length === 0;
+  }
+  /** Let editing controls recognise a stale provider list after a failed refresh. */
+  hasRefreshError(): boolean
+  {
+    return this.refreshError();
+  }
+  /** Keep loading, missing setup and permission problems visually distinct. */
+  statusKind(): PresentationState
+  {
+    if (this.loadState() === LoadState.Loading)
+    {
+      return SetupProgress.Checking;
+    }
+    if (this.loadState() === LoadState.Access)
+    {
+      return accessLost;
+    }
+    if (this.loadState() === LoadState.Forbidden)
+    {
+      return SetupProgress.Refused;
+    }
+    if (this.loadState() === LoadState.Failed)
+    {
+      return SetupProgress.Failed;
+    }
+    return SetupProgress.NotConfigured;
+  }
+  /** Explain why the current provider list cannot be shown. */
+  statusMessage(): string
+  {
+    if (this.loadState() === LoadState.Loading)
+    {
+      return 'Loading providers and models…';
+    }
+    if (this.loadState() === LoadState.Access)
+    {
+      return 'Access changed';
+    }
+    if (this.loadState() === LoadState.Forbidden)
+    {
+      return 'Owner or Admin role required';
+    }
+    return 'Provider data is unavailable';
+  }
+  /** Give the viewer an appropriate recovery step for the current access state. */
+  statusDetail(): string
+  {
+    if (this.loadState() === LoadState.Access)
+    {
+      return 'Provider data was cleared. Ask an Owner or Admin.';
+    }
+    if (this.loadState() === LoadState.Forbidden)
+    {
+      return 'Provider settings can be changed by an Owner or Admin.';
+    }
+    return 'Refresh to try loading the provider list again.';
+  }
+  /** Show when the displayed provider data was last obtained. */
+  checkedWhen(): string
+  {
+    const loaded = this.loadedAt();
+    if (loaded)
+      return formatTime(loaded);
+    return '';
+  }
+  /** Advance only after the current change finishes and discard previous test consent. */
+  nextStep(): void
+  {
+    if (this.busy() || this.hasUnresolvedActiveChange())
+    {
+      return;
+    }
+    this.clearActionMessage();
+    this.commands.clearConsent();
+    const index = steps.indexOf(this.step());
+    if (index < steps.length - 1)
+    {
+      this.selection.showStep(steps[index + 1] ?? SetupStep.Done);
+      this.focusStepHeadingAfterRender();
+    }
+  }
+
+  /** Keep unfinished changes on their current step when navigating backwards. */
+  previousStep(): void
+  {
+    if (this.busy() || this.hasUnresolvedActiveChange())
+    {
+      return;
+    }
+    this.clearActionMessage();
+    this.commands.clearConsent();
+    const index = steps.indexOf(this.step());
+    if (index > 0)
+    {
+      this.selection.showStep(steps[index - 1] ?? SetupStep.Provider);
+      this.focusStepHeadingAfterRender();
+    }
+  }
+
+  /** Use a consistent title for the current setup step. */
+  stepLabel(): string
+  {
+    return stepLabels[this.step()];
+  }
+  /** Count setup steps from one for the progress indicator. */
+  stepNumber(): number
+  {
+    return steps.indexOf(this.step()) + 1;
+  }
+  /** Look up a saved connection by its stable identifier. */
+  providerFor(id: string | undefined): ProviderRow | undefined
+  {
+    if (!id)
+    {
+      return undefined;
+    }
+    const providers = this.providers();
+    const matches = matchesProvider(id);
+    return providers.find(matches);
+  }
+
+  /** Resolve the setup draft against the latest list of saved providers. */
+  activeProvider(): ProviderRow | undefined
+  {
+    return this.providerFor(this.providerIdDraft());
+  }
+  /** Use the draft name until the provider is available in the saved list. */
+  activeProviderName(): string
+  {
+    return this.activeProvider()?.name ?? this.draft().name;
+  }
+  /** Prevent competing actions on a provider with an outstanding command. */
+  hasPendingFor(id: string): boolean
+  {
+    return Boolean(this.pendingCreates()[id] || this.pendingKeys()[id]
+      || this.pendingModels()[id] || this.pendingChecks()[id]);
+  }
+  /** Keep setup on the current connection until its changes have a known outcome. */
+  hasUnresolvedActiveChange(): boolean
+  {
+    return this.hasPendingFor(this.providerIdDraft());
+  }
+
+  /** Recover unresolved provider checks after a reload without replacing local attempts. */
+  restoreUnfinishedChecks(rows: ProviderRow[]): void
+  {
+    const pending = { ...this.pendingChecks() };
+    for (const row of rows)
+    {
+      if (pending[row.providerId])
+      {
+        continue;
+      }
+      const modelAnswer = unfinishedCheck(row.modelAnswer, row.revision, CheckAction.Test);
+      const reachability = unfinishedCheck(row.reachable, row.revision, CheckAction.Reachability);
+      // Recover the paid test first if both attempts are still being checked.
+      const original = modelAnswer ?? reachability;
+      if (original)
+      {
+        pending[row.providerId] = original;
+      }
+    }
+    this.commands.trackChecks(pending);
+  }
+
+  /** Choose a safe recovery action for refusals, conflicting edits and uncertain saves. */
+  async showCommandFailure(
+    kind: ProviderFailure['kind'],
+    reference: string, label: string,
+  ): Promise<void>
+  {
+    if (kind === ProviderResult.Access)
+    {
+      this.clearProtectedData();
+      return;
+    }
+    if (kind === ProviderResult.Forbidden)
+    {
+      // A command can refuse a provider setting without removing the person's role.
+      this.feedback.begin();
+      const access = await readProviders(this.request.signal);
+      this.feedback.finish();
+      if (this.request.signal.aborted)
+      {
+        return;
+      }
+      if (access.kind === ProviderResult.Access)
+      {
+        this.clearProtectedData();
+        return;
+      }
+      if (access.kind === ProviderResult.Forbidden)
+      {
+        this.clearForbiddenData();
+        return;
+      }
+      this.feedback.track(reference);
+      const readRefused = 'The server refused this read. Nothing was sent.';
+      const changeRefused = 'The server refused this change. The provider list is still shown.';
+      const explanation = label.endsWith('read') ? readRefused : changeRefused;
+      this.feedback.report(explanation, SetupProgress.Refused);
+      return;
+    }
+    if (kind === ProviderResult.Unpriced)
+    {
+      this.feedback.report(
+        'No price is available for this model, so it was not tested.',
+        SetupProgress.Refused,
+      );
+      return;
+    }
+    if (kind === ProviderResult.Invalid || kind === ProviderResult.Conflict)
+    {
+      this.feedback.track(reference);
+      const invalid = `${label} was refused. Check the entered values.`;
+      const conflict = 'Provider settings changed. Refresh the provider before continuing.';
+      const explanation = kind === ProviderResult.Invalid ? invalid : conflict;
+      this.feedback.report(explanation, SetupProgress.Refused);
+      return;
+    }
+    if (kind === ProviderResult.NotFound)
+    {
+      this.feedback.track(reference);
+      this.feedback.report(
+        'The server could not find this provider. Refresh before trying again.',
+        SetupProgress.Refused,
+      );
+      return;
+    }
+    this.feedback.track(reference);
+    const action = label.toLowerCase();
+    const lostReply = `${label} reply was lost. We could not tell whether ${action} was recorded. `;
+    this.feedback.report(
+      lostReply
+        + 'Check its status before sending again.',
+      SetupProgress.Uncertain,
+    );
+    this.feedback.announce(`${label} outcome is unknown. Check status before sending again.`);
+  }
+
+  /** Ask about the original command without sending another change. */
+  async readChangeStatus(id: string, pending: PendingChange)
+  {
+    this.feedback.begin();
+    this.feedback.explain('Checking the original change. Nothing is being sent again.');
+    const result = await readProviderChange(id, pending.commandId, this.request.signal);
+    this.feedback.finish();
+    if (this.request.signal.aborted)
+    {
+      return undefined;
+    }
+    if (result.kind === ProviderResult.Access)
+    {
+      this.clearProtectedData();
+      return undefined;
+    }
+    if (result.kind === ProviderResult.Forbidden)
+    {
+      this.clearForbiddenData();
+      return undefined;
+    }
+    return result;
+  }
+
+  /** Remove the preceding result and reference before showing another action. */
+  clearActionMessage(): void
+  {
+    this.feedback.clear();
+  }
+
+  /** Prevent a previous agreement to a paid test from carrying over to another attempt. */
+  resetTestConsent(): void
+  {
+    this.commands.endTest();
+  }
+
+  /** Discard the secret once setup no longer needs the typed value. */
+  clearKeyDraft(): void
+  {
+    this.keys.discardInitial();
+  }
+
+  /** Wait for Angular to display the next step before moving focus to its title. */
+  focusStepHeadingAfterRender(): void
+  {
+    this.view.focusStep();
+  }
+
+  /** Cancel pending reads and discard private provider state when the viewer loses access. */
+  clearProtectedData(): void
+  {
+    this.request.abort();
+    this.commands.forgetChanges();
+    this.selection.forgetAccess();
+    this.commands.trackChecks({});
+    this.selection.edit({ provider: ProviderKind.openai, name: '' });
+    this.keys.explainInitial('');
+    this.keys.explainReplacement('');
+    this.feedback.finish();
+    this.catalogue.clearError();
+    this.selection.forgetSelection();
+    this.keys.forgetProvider();
+    this.resetTestConsent();
+    this.feedback.clear();
+    this.catalogue.loseAccess();
+    this.selection.close();
+    this.keys.hideReplacement();
+    this.clearKeyDraft();
+    this.keys.discardReplacement();
+    this.feedback.announce('Access changed. Provider data was cleared. Ask an Owner or Admin.');
+  }
+
+  /** Remove protected data before explaining the role required to change provider settings. */
+  clearForbiddenData(): void
+  {
+    this.clearProtectedData();
+    this.catalogue.markRead(LoadState.Forbidden);
+    this.feedback.announce('Provider settings need the Owner or Admin role.');
+  }
+
+  /** Keep the current dialog in place until the changed provider has been read again. */
+  async refreshOne(providerIdValue: string): Promise<void>
+  {
+    // Keep the dialog in place until the updated provider has been read.
+    this.feedback.begin();
+    const result = await readProvider(providerIdValue, this.request.signal);
+    this.feedback.finish();
+    if (this.request.signal.aborted)
+    {
+      return;
+    }
+    if (result.kind === ProviderResult.Access)
+    {
+      this.clearProtectedData();
+      return;
+    }
+    if (result.kind === ProviderResult.Forbidden)
+    {
+      this.clearForbiddenData();
+      return;
+    }
+    if (result.kind !== ProviderResult.Ok)
+    {
+      return;
+    }
+    const updatedProviders = replaceProvider(this.providers(), result.value);
+    this.catalogue.showProviders(updatedProviders);
+    this.restoreUnfinishedChecks(updatedProviders);
+    if (this.providerIdDraft() === providerIdValue)
+    {
+      this.selection.chooseProvider(result.value);
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/models-accounts-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Set up test accounts and record publication, consent and credential release.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./oauth-selection": "./test/oauth-selection.ts",
+    "./publication": "./test/connection-publication.ts",
+    "./release": "./test/connection-release.ts",
+    "./consent": "./test/consent-waits.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  }
+}

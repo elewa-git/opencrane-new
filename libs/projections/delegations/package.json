@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/projections-delegations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track delegated tasks and the Computer turns that carry them out.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/delegations.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

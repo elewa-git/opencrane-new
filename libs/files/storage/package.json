@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/files-storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Connect to MinIO using the current short-lived storage credentials.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/storage.ts",
+    "./lease": "./src/storage-lease.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/files": "0.1.0",
+    "minio": "8.0.7",
+    "zod": "4.6.6"
+  }
+}

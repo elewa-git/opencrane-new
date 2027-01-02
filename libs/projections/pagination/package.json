@@ -1,0 +1,18 @@
+{
+  "name": "@opencrane/projections-pagination",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Continue a list from a signed position after checking the token belongs to this view.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/list-cursor.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

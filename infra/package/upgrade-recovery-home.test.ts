@@ -5,8 +5,8 @@ import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { recoveryHomes } from '../../apps/server/test/support/recovery-homes.ts';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
+import { recoveryHomes } from '../../apps/server/test/support/recovery/recovery-homes.ts';
 import { captureBounds, collectEventBackup } from './event-backup.ts';
 import { provisionComputerHomeTarget, restoreComputerVolumeBackup }
   from './computer-volume-restore.ts';

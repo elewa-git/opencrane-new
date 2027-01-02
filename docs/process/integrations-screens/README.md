@@ -1,5 +1,18 @@
 # Integrations screens
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Integrations screens
+
+**Connecting tools for an organisation**
+
+Add a remote tool server → **Review the tools it offers** → Save a mode for each tool
+
+An admin needs to see what an outside tool can do before the assistant relies on it. This
+record covers the screens for finding integrations, adding a server and choosing how each of
+its tools is treated.
+
+Developers finishing the integration screens can use it to see which design features still
+lacked server support.
+
 The web app shows the organisation's integrations. An admin can search the register, add a
 remote MCP server, review its tools and see the facts the server can provide. Missing
 connection and access details say “Not available yet”. The server owns every saved change.

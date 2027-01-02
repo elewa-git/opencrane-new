@@ -1,0 +1,16 @@
+{
+  "name": "@opencrane/observability-redaction",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep private addresses and sensitive field values out of service logs.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/redact.ts",
+    "./names": "./src/names.ts",
+    "./types": "./src/sanitize.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

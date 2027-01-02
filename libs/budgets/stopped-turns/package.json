@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/budgets-stopped-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Find turns funded by a stopped budget and record their stop requests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/budget-stop-handler.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@opencrane/conversations-preferences",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Save a member’s archive choice and read position for their current join.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/state.ts",
+    "./list-preference": "./src/list-preference.logic.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/projections-conversations-preferences": "0.1.0",
+    "@opencrane/protocol-chat-changes": "0.1.0",
+    "@opencrane/protocol-conversations-list": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

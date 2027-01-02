@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { setImmediate as nextEventLoopTurn } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { uploadPdf } from '../../apps/server/test/support/upload-pdf.ts';
+import { uploadPdf } from '../../tests/fixtures/files/src/upload-pdf.ts';
 import { developmentWebsiteReady } from './web-server.mjs';
 
 async function unusedPort() {

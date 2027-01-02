@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-definitions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pair each event name and stream with its data check and a working example.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/definition.ts",
+    "./example": "./src/example.ts",
+    "./types": "./src/definition.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

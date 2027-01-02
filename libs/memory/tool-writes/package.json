@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/memory-tool-writes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Save a fact for a private assistant and return a receipt only while the turn remains authorised.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./remember": "./src/remember.ts",
+    "./tool-receipts.types": "./src/tool-receipts.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-agent-evidence": "0.1.0",
+    "@opencrane/memory-changes": "0.1.0",
+    "@opencrane/memory-operations": "0.1.0",
+    "@opencrane/memory-recall": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0"
+  }
+}

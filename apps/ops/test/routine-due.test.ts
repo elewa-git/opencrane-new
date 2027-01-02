@@ -1,19 +1,26 @@
+/** @file Check whether a due occurrence can be claimed once under the current access rules. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { parseEventByType, foldRoutine, getEventDefinition, routineControlSchema,
-  type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
-import { event } from '@opencrane/event-store/testing';
-import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { TupleClient, objectId } from '../../../libs/authz/src/client.ts';
-import { openfga } from '../../../libs/authz/test/services.ts';
-import { createEventStore } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { parseEventByType } from '@opencrane/events/parse';
+import { foldRoutine } from '@opencrane/events-routines-state';
+import type { RoutineState } from '@opencrane/events-routines-state/models/routine-state';
+import { routineControlSchema } from '@opencrane/events-routines-records';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { AppendCommand } from '@opencrane/event-store/models/append-command';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { event } from '@opencrane/nats-broker-fixture';
+import { createStore, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
+import { openfga } from '@opencrane/authz-fixture';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
-import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '../src/kubernetes.ts';
-import { routine, joinedMember } from '../../../libs/authz/test/routine-fixture.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
+  from '../../server/test/support/process/events/duplicate-window.ts';
+import { HandlerRuntime } from '@opencrane/handlers-queue';
+import { SandboxClient } from '@opencrane/isolation-workloads-kubernetes';
+import { routine, joinedMember } from '@opencrane/authz-fixture/routines';
+import { claimRoutineDue } from '../src/routines/occurrences/routine-due.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -203,7 +210,7 @@ it('accepts exactly sixty seconds of lateness and never extends startBy', allows
 async function refusesHistory(kind: string) {
   const original = creation();
   const definition = original.data;
-  let data: unknown = { ...definition, status: 'paused' };
+  let data: EventPayload = { ...definition, status: 'paused' };
   let event = { ...original, id: kind, commandId: kind, type: 'routine.updated', data };
   if (kind === 'legacy') {
     data = { routineId: 'orders', schedule: '* * * * *', updatedBy: 'alice' };
@@ -237,7 +244,7 @@ async function racesControl(type: string) {
   const append = nats.store.append.bind(nats.store);
   async function changeBeforeAppend(change: AppendCommand) {
     const example = routineControlSchema.parse(getEventDefinition('routine.paused')!.example);
-    let data: object = { ...example, controlRevision: 2 };
+    let data: EventPayload = { ...example, controlRevision: 2 };
     if (type === 'routine.reassigned') {
       const saved = creation().data;
       data = { ...data, source: 'admin', definition: { ...saved.definition, ownerId: 'bob' } };

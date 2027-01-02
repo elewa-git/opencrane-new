@@ -1,7 +1,13 @@
+/** @file Run one CI test group and warm the web build cache for browser and image fixtures. */
+
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { testArguments } from './fixture-tests.mjs';
 
+/**
+ * Stream npm output to the job log and return a failing status if npm was interrupted.
+ * Let a launch error stop the job before it can start the next step.
+ */
 function runNpm(argumentsList) {
   const executionOptions = { stdio: 'inherit' };
   const result = spawnSync('npm', argumentsList, executionOptions);

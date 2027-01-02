@@ -1,0 +1,10 @@
+.connection { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap;
+    margin: .5rem 1rem; padding: 1rem; border: 1px solid var(--oc-border-default);
+    border-radius: var(--oc-radius-card); background: var(--oc-surface-raised); }
+  p { flex: 1 1 16rem; margin: 0; min-width: 0; overflow-wrap: anywhere;
+    color: var(--oc-ink-muted); line-height: 1.5; }
+  strong { display: block; color: var(--oc-ink-strong); font-size: 1.05rem; }
+  a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+    border-radius: var(--oc-radius-button); color: var(--oc-on-strong);
+    background: var(--oc-accent-active); text-decoration: none; font-weight: 600; }
+  a:hover, a:focus-visible { background: var(--oc-accent-dark); text-decoration: underline; }

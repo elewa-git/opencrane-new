@@ -1,5 +1,18 @@
 # Architecture decision records
 
+[OpenCrane](../../README.md) › [Docs](../) › Architecture decision records
+
+**Choosing how OpenCrane is built**
+
+Try the options in a small experiment → **Record the choice and its reasons** → Apply the consequences elsewhere in the system
+
+Large technical choices are hard to understand later if nobody wrote down the reasons. Each
+page here covers one question, such as where events are stored or which assistant program to
+use. It gives the options, the choice and what follows from it.
+
+Maintainers use these pages to see which choices are drafts, proposals or already built, and
+which checks are still incomplete.
+
 One page per decision: the question, the options, the choice, and why.
 Each spike in [plan.md](../../plan.md)'s Phase 0 produces one ADR here.
 

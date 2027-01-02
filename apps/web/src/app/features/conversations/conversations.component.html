@@ -1,0 +1,79 @@
+<div class="conversations-screen">
+  <aside class="rail" aria-label="Workspace navigation">
+    <a class="brand" [href]="address.Assistant"><strong>Open<span>Crane</span></strong></a>
+    <nav aria-label="Workspace">
+      <a [href]="address.Assistant">Ask your assistant</a>
+      <a [href]="address.Direct">New direct chat</a>
+      <a [href]="address.Conversations" [attr.aria-current]="list.section() === sections.Recent ? 'page' : null">
+        Recent
+      </a>
+      <a [href]="address.Archived"
+        [attr.aria-current]="list.section() === sections.Archived ? 'page' : null">Archived</a>
+    </nav>
+    <footer><a href="/account">Account</a></footer>
+  </aside>
+  <main>
+    <header class="screen-header">
+      <button #navigationOpener type="button" class="menu-toggle"
+        aria-label="Open navigation" [attr.aria-expanded]="navigation.open()"
+        (click)="navigation.show()"><oc-icon name="menu" /></button>
+      <h1>Conversations</h1>
+    </header>
+    <div class="content">
+      <nav class="sections" aria-label="Conversation sections">
+        <button type="button" [attr.aria-current]="list.section() === sections.Recent ? 'page' : null"
+          (click)="choose(sections.Recent)">Recent</button>
+        <button type="button" [attr.aria-current]="list.section() === sections.Archived ? 'page' : null"
+          (click)="choose(sections.Archived)">Archived</button>
+      </nav>
+      <label for="conversation-search">Search conversations</label>
+      <input id="conversation-search" type="search" maxlength="100" autocomplete="off"
+        [value]="list.query()" (input)="searchChanged($event)" />
+      <p class="sr-only" role="status" aria-live="polite">{{ list.announcement() }}</p>
+      @if (list.denied()) {
+        <div class="notice" role="alert">Access to conversations changed.</div>
+      } @else {
+        @if (list.error()) {
+          <div class="notice" role="alert">
+            <span>{{ list.error() }}</span>
+            <button type="button" (click)="list.loadMore()">Retry</button>
+          </div>
+        }
+        @if (list.empty()) {
+          <div class="empty">
+            @if (list.noMatches()) {
+              <h2>No matches</h2>
+              <p>Try a different search.</p>
+              <button type="button" (click)="clearSearch()">Clear search</button>
+            } @else {
+              <h2>No conversations here</h2>
+            }
+          </div>
+        }
+        <ul class="conversation-list">
+          @for (row of list.rows(); track rowId(row)) {
+            <li><a [href]="href(row)">
+              <oc-icon [name]="glyph(row)" />
+              <span><small>{{ mode(row) }}</small><strong>{{ row.title || 'Untitled conversation' }}</strong></span>
+              <oc-icon name="chevron" />
+            </a></li>
+          }
+        </ul>
+        @if (list.loading()) {
+          <p class="loading">{{ list.rows().length ? 'Loading more…' : 'Loading conversations…' }}</p>
+        }
+        @if (list.cursor() && !list.loading()) {
+          <button class="load-more" type="button" (click)="list.loadMore()">Load more</button>
+        }
+      }
+    </div>
+  </main>
+</div>
+<oc-navigation-menu [open]="navigation.open()" label="Workspace navigation"
+  [returnFocusTo]="menuOpener()?.nativeElement" (closed)="navigation.close()">
+  <a [href]="address.Assistant">Ask your assistant</a>
+  <a [href]="address.Direct">New direct chat</a>
+  <a [href]="address.Conversations">Recent</a>
+  <a [href]="address.Archived">Archived</a>
+  <a href="/account">Account</a>
+</oc-navigation-menu>

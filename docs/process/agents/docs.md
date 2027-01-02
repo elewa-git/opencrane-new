@@ -16,23 +16,25 @@ branch under `changes/unreleased/`; do not edit `CHANGELOG.md` directly.
    holds exact contracts, settings, limits, test detail and history. ADRs hold decisions
    and alternatives. Link to deeper material instead of repeating it. Preserve referenced
    historical records.
-3. Write package READMEs to the README standard: the six fixed headings, plain words, one
-   diagram of at most 8 boxes checked against real imports and calls, and about 50–120
-   lines. Deployables put configuration, defaults, startup, permissions, state ownership
-   and recovery in README.robot.md. Name unfinished work plainly.
+3. Follow the [README standard](../standards.md#readme-standard). Add a breadcrumb,
+   place the folder in a real process and say why this step matters. Explain how
+   callers use the result and what decisions the folder owns. Show dependencies,
+   branches and changes of state visually where useful. Check diagrams against the
+   code. Keep configuration, defaults, startup, permissions, state ownership and
+   recovery in README.robot.md. Name unfinished work plainly.
 4. Comments explain non-obvious ordering, invariants, caller duties and trust boundaries.
    For persisted values explain their meaning, next state, terminal status and compatibility.
    Remove comments that merely restate a name. Do not require every field to have JSDoc.
 5. Use plain UK English. In README.md, explain a technical word the first time or link
    GLOSSARY.md, and leave out ticket, phase, handoff and evidence codes. Write comments
    to 'Writing for people' in AGENTS.md. In README.robot.md, use precise protocol terms.
-   Say what the code guarantees and what does not work yet. No comment ratios, and no
-   diagrams beyond the one small README diagram.
+   Say what the code guarantees and what does not work yet. Choose the headings
+   and number of diagrams that best answer the reader’s questions.
 6. Describe shipped changes by what the reader can now do. Do not turn a commit list
    into release notes or claim an unqualified capability is complete.
 7. If a documentation site exists, fit its existing navigation and validate its build
    and links. Site publication is separate work requiring the caller's authorisation.
 
-Run `npm run lint:docs` and `npm run lint:links`. Verify important examples through
-normal contract tests. Rerun affected runtime tests only when examples or code changed.
+Run `nice -n 10 npm run quality:docs`. Verify important examples through normal
+contract tests. Rerun affected runtime tests only when examples or code changed.
 Report files, consequential corrections, validation and explicitly uncertain claims.

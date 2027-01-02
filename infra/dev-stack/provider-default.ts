@@ -1,22 +1,27 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-export type ProviderBindings = { rows?: Array<{ kind: string; position: number }> };
+import { ProviderBindingKind } from '@opencrane/protocol-models-chat-default/setup';
+import { type ProviderBindingPositions } from '@opencrane/protocol-models-chat-default/setup.types';
 
-function isDefault(row: { kind: string }) {
-  return row.kind === 'silo_default';
+/** Only the silo default can supply the previous position for a change to that default. */
+function _isDefault(row: ProviderBindingPositions['rows'][number]): boolean
+{
+  return row.kind === ProviderBindingKind.silo_default;
 }
 
-export async function waitForSeededDefault<Bindings extends ProviderBindings>(
+/** Wait for the worker to save the first choice before attempting the owner's selection. */
+export async function waitForSeededDefault<Bindings extends ProviderBindingPositions>(
   read: () => Promise<Bindings | undefined>,
-) {
+)
+{
   // Give the background worker the same time as a fresh secondary service start.
   const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline)
+  {
     const bindings = await read();
-    const previous = bindings?.rows?.find(isDefault);
-    if (bindings && previous) {
+    const previous = bindings?.rows.find(_isDefault);
+    if (bindings && previous)
       return { bindings, previous };
-    }
     await delay(100);
   }
   throw new Error('Provider setup default: timeout');

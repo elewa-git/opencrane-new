@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/models-lifecycle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Finish each private service's shutdown before releasing a silo lease.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./shutdown": "./src/shutdown.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

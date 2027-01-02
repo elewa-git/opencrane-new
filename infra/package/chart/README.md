@@ -1,8 +1,14 @@
 # Local installation package
 
-This folder describes the programs and settings installed together for a local
-OpenCrane trial. It lets developers try an installation with its own services and
-saved data on a spare test stack. It is part of the work towards a customer installer.
+[OpenCrane](../../../README.md) › [Infrastructure](../../README.md) › [Local Helm package](../README.md) › Local installation package
+
+**Installing an OpenCrane trial**
+
+Prepare private settings → **Combine them with the package** → Start the programs
+
+Installing OpenCrane means starting many programs with matching settings and storage. These
+templates describe the programs, settings and storage for a local trial. They are part of
+the work towards a customer installer.
 
 ## What it is responsible for
 
@@ -12,8 +18,14 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 - Can preview recovery from an exact backup and log position; installation refuses.
 - Lists the required program images and names of private settings.
 - Keeps public network access switched off in the default settings.
+- Runs Admin API in its own Pods. Only Web can reach its private Service.
+- Keeps the candidate key on the encrypted connection from Server to Gateway on Pod loopback.
+- Runs [Approver](../../../apps/approver/README.md) in its own Pods for personal key checks.
+  Gateway presents its own client certificate and sends only a saved reference.
+  Set `approver.replicas` independently of `adminApi.replicas`.
 - Pulls the approved assistant computer image before a fresh install of the apps.
 - Schedules one nightly pilot backup on a separate volume with a read-only catalogue.
+  The Job checks the original Gateway’s exit before reading the event log.
 - Includes persistent file storage and a private virus scanner for chat attachments.
 - Keeps the welcome survey, persona and Memory keys on private persistent storage.
 - Lets the package replace that scanner while the other programs keep running.
@@ -32,6 +44,9 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 
 ## How it connects
 
+The local installation tools supply the settings, then Helm combines them with these
+templates for Kubernetes to run.
+
 The [local installation tools](../README.md) prepare settings and check the chosen
 images before installation. [Helm](../../../GLOSSARY.md#helm), a package installer,
 combines those settings with the templates.
@@ -43,6 +58,21 @@ flowchart LR
   package --> prepare["Preparation and checks"]
   chart --> templates["templates<br/>programs, computer image pull, private keys and scanner updates"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Provider mode chosen?"} -->|Yes| yesPath["Use a connected provider or restricted stand-in"]
+  decision -->|No| noPath["Use the default stand-in model"]
+```
+
+- A stand-in replaces the AI model unless provider mode is chosen. Provider mode can also
+  use a restricted free stand-in to test spending limits.
+- Personal ChatGPT connections stay off unless OpenAI has approved the hosted integration.
+- The nightly pilot backup is separate from the encrypted database backup and recovery
+  settings. Those settings can only be previewed, and installation refuses them.
+- Installation also refuses the three-server event log.
 
 ### Optional personal ChatGPT connections
 

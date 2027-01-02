@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 export async function memoryGatewayGeneration(directory: string) {
   const file = `${directory}/memory-mcp-generation`;

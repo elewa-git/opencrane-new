@@ -162,8 +162,17 @@ async function checksLeaseValidity() {
   await leases.issueObjectLease(identity, leaseFile, endpoint);
   expect(await objectLeaseReady(leaseFile)).toBe(true);
   const lease = JSON.parse(await readFile(leaseFile, 'utf8'));
-  for (const expiresAt of [checked, checked - 1, checked + 900001]) {
+  for (const expiresAt of [checked + 1, checked + 900000]) {
     await writeFile(leaseFile, JSON.stringify({ ...lease, expiresAt }));
+    expect(await objectLeaseReady(leaseFile)).toBe(true);
+  }
+  for (const expiresAt of [checked, checked - 1, checked + 1.5, checked + 900001]) {
+    await writeFile(leaseFile, JSON.stringify({ ...lease, expiresAt }));
+    expect(await objectLeaseReady(leaseFile)).toBe(false);
+  }
+  for (const field of ['accessKey', 'secretKey', 'sessionToken']) {
+    const invalid = { ...lease, expiresAt: checked + 1, [field]: '' };
+    await writeFile(leaseFile, JSON.stringify(invalid));
     expect(await objectLeaseReady(leaseFile)).toBe(false);
   }
   await writeFile(leaseFile, '{}');

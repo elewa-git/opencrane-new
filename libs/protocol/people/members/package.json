@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/protocol-people-members",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check account details, directory entries, invitations and changes to a member's access.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/members.ts",
+    "./types": "./src/members.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/protocol-agents-onboarding": "0.1.0",
+    "@opencrane/protocol-people-updates": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/protocol-identity-sessions": "0.1.0"
+  }
+}

@@ -5,6 +5,7 @@
 // string, wait-until) built on top of that. One test file uses this, so
 // everything runs as a handful of real local processes, not mocks.
 
+import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -74,10 +75,31 @@ async function waitForHealth(url: string, timeoutMs = 15_000): Promise<void> {
   throw new Error(`service at ${url} never became healthy: ${String(lastErr)}`);
 }
 
-/** Parses a fetch Response body as JSON, typed loosely -- this is test code reading ad-hoc JSON shapes. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function jsonOf(res: Response): Promise<any> {
-  return res.json();
+/** Only JSON objects can hold fields such as a refusal reason or an MCP result. */
+function _isObject(value: unknown): value is Record<string, unknown>
+{
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Reject malformed replies at the field being inspected. */
+export function _ReplyObject(value: unknown): Record<string, unknown>
+{
+  assert.ok(_isObject(value), "Expected a JSON object");
+  return value;
+}
+
+/** The test server returns a different object for each route and refusal. */
+export async function jsonOf(response: Response): Promise<Record<string, unknown>>
+{
+  const value: unknown = await response.json();
+  return _ReplyObject(value);
+}
+
+/** Never use a missing token, credential hash or reservation ID as evidence. */
+export function _ReplyText(value: unknown): string
+{
+  assert.ok(typeof value === "string", "Expected a text field");
+  return value;
 }
 
 export function sleep(ms: number): Promise<void> {
@@ -114,13 +136,24 @@ export async function stopOpenFga(): Promise<void> {
   await killProcess("openfga");
 }
 
-export async function startTokenIssuer(): Promise<void> {
-  spawnLogged("token-issuer", "npx", ["tsx", "src/token-issuer/server.ts"]);
+/** Keep the listening process as the child so stopping a service closes its port. */
+function _startService(name: string): void
+{
+  const entry = `src/${name}/server.ts`;
+  spawnLogged(name, process.execPath, ["--import", "tsx", entry]);
+}
+
+/** Start the issuer before the tests ask it for short-lived credentials. */
+export async function startTokenIssuer(): Promise<void>
+{
+  _startService("token-issuer");
   await waitForHealth(`${URLS.tokenIssuer}/healthz`);
 }
 
-export async function startDecisionService(): Promise<void> {
-  spawnLogged("decision-service", "npx", ["tsx", "src/decision-service/server.ts"]);
+/** Wait for a fresh decision service after each deliberate outage. */
+export async function startDecisionService(): Promise<void>
+{
+  _startService("decision-service");
   await waitForHealth(`${URLS.decisionService}/healthz`);
 }
 
@@ -128,13 +161,17 @@ export async function stopDecisionService(): Promise<void> {
   await killProcess("decision-service");
 }
 
-export async function startMcpStub(): Promise<void> {
-  spawnLogged("mcp-stub", "npx", ["tsx", "src/mcp-stub/server.ts"]);
+/** Capture which tool requests the gateway forwards. */
+export async function startMcpStub(): Promise<void>
+{
+  _startService("mcp-stub");
   await waitForHealth(`${URLS.mcpStub}/healthz`);
 }
 
-export async function startModelStub(): Promise<void> {
-  spawnLogged("model-stub", "npx", ["tsx", "src/model-stub/server.ts"]);
+/** Provide usage records for the model budget tests. */
+export async function startModelStub(): Promise<void>
+{
+  _startService("model-stub");
   await waitForHealth(`${URLS.modelStub}/healthz`);
 }
 
@@ -198,8 +235,8 @@ export async function mintComputerToken(overrides: Partial<{ silo: string; compu
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ silo: "acme", computer: "computer-alice", assistant: "assistant-alice", ...overrides }),
   });
-  const body = (await res.json()) as { token: string };
-  return body.token;
+  const body = await jsonOf(res);
+  return _ReplyText(body.token);
 }
 
 export async function mintTurnToken(overrides: Partial<{ silo: string; conversation: string; turn: string; requester: string; assistant: string; ttlSeconds: number }> = {}): Promise<string> {
@@ -208,8 +245,8 @@ export async function mintTurnToken(overrides: Partial<{ silo: string; conversat
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ silo: "acme", conversation: "conv-1", turn: "turn-1", requester: "user-alice", assistant: "assistant-alice", ...overrides }),
   });
-  const body = (await res.json()) as { token: string };
-  return body.token;
+  const body = await jsonOf(res);
+  return _ReplyText(body.token);
 }
 
 /**
@@ -320,15 +357,18 @@ export async function testGrant(user = "user-alice", assistant = "assistant-alic
 }
 export async function testCredentialHash(): Promise<string> {
   const res = await fetch(`${URLS.decisionService}/_test/credential-hash`);
-  return ((await res.json()) as { hash: string }).hash;
+  const body = await jsonOf(res);
+  return _ReplyText(body.hash);
 }
 export async function testCredentialRaw(): Promise<string> {
   const res = await fetch(`${URLS.decisionService}/_test/credential-raw`);
-  return ((await res.json()) as { value: string }).value;
+  const body = await jsonOf(res);
+  return _ReplyText(body.value);
 }
 export async function testModelCredentialHash(): Promise<string> {
   const res = await fetch(`${URLS.decisionService}/_test/model-credential-hash`);
-  return ((await res.json()) as { hash: string }).hash;
+  const body = await jsonOf(res);
+  return _ReplyText(body.hash);
 }
 export async function testSetBudget(ceilingUsd: number): Promise<void> {
   await fetch(`${URLS.decisionService}/_test/set-budget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ceilingUsd }) });

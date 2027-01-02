@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/models-integration-authority",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that access remains current under concurrent changes and long histories.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-ceilings": "0.1.0",
+    "@opencrane/budgets-choices": "0.1.0",
+    "@opencrane/budgets-limits": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-requests-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "jose": "6.2.12"
+  }
+}

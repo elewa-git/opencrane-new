@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 
 const inventoryFile = new URL('./native-runtime-inventory.json', import.meta.url);
 const inventory = JSON.parse(readFileSync(inventoryFile, 'utf8'));

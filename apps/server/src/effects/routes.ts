@@ -1,18 +1,22 @@
-import { recordIdSchema } from '@opencrane/events';
+/** @file Let admins review calls with an uncertain outcome and record what really happened. */
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
-import { authorityFence, currentMembership, listEffects, MemberAccessRefused,
-  readActiveMember, readEffect, readEffectChange, resolveEffect } from '@opencrane/models';
-import type { EventStore } from '@opencrane/event-store';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { authorise, authoriseRead } from '@opencrane/budgets-reconciliation/access';
+import { listEffects, readEffect, readEffectChange, resolveEffect } from '@opencrane/budgets-reconciliation';
+import { MemberAccessRefused } from '@opencrane/people-access/member-authority';
+import type { EffectAccessOptions as EffectOptions } from '@opencrane/budgets-reconciliation/types';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
-type EffectOptions = IntegrationOptions & { store: EventStore };
 const changeId = recordIdSchema;
 const effectChangeParamsSchema = z.object({ permitId: changeId, commandId: changeId }).strict();
+/** Accept any JSON value. The reconciliation rules check the proposal itself. */
+const proposalSchema = z.json();
+
+/** Keep the request body as text here, so the reconciliation rules can check it exactly. */
 export function registerEffectRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions) {
   void app.register((scope, _options, done) => {
     scope.removeContentTypeParser('application/json');
@@ -42,29 +46,6 @@ function registerRoutes(app: FastifyInstance, config: AuthConfig, options?: Inte
       } catch (error) { return routeError(reply, error); }
     } });
   }
-}
-
-async function authorise(options: EffectOptions, issuer: string, sub: string, write = true) {
-  const memberId = await options.feed.memberId(options.silo, issuer, sub);
-  if (!memberId) throw new Error('Access changed');
-  let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
-  if (write) {
-    fresh = await authorityFence(options.store, performance.now(), [`member-${memberId}`]);
-  }
-  const auth = memberAuthorisation(options.binding);
-  const membership = await currentMembership(options.store, options.silo, memberId, fresh);
-  if (!['owner', 'admin'].includes(membership.role)) {
-    throw new Error('Access changed');
-  }
-  for (const row of membership.facts) {
-    if (!await auth.applied(row.event.id)) {
-      throw new Error('IAM behind');
-    }
-  }
-  const permission = await auth.check(memberId, 'admin');
-  if (permission.status === 'unavailable') throw new Error('IAM unavailable');
-  if (!permission.allowed) throw new Error('Access changed');
-  return { memberId, fresh };
 }
 
 async function handleEffectRead(url: string, request: FastifyRequest, reply: FastifyReply,
@@ -103,12 +84,6 @@ async function handleEffectChange(request: FastifyRequest, reply: FastifyReply,
   return reply.send({ status: 'recorded', receipt: loaded.value });
 }
 
-async function authoriseRead(options: EffectOptions, issuer: string, sub: string) {
-  const memberId = await options.feed.memberId(options.silo, issuer, sub);
-  if (!memberId) throw new MemberAccessRefused();
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
-}
-
 function requestPermitId(request: FastifyRequest) {
   const params = z.object({ permitId: recordIdSchema });
   return params.parse(request.params).permitId;
@@ -120,6 +95,7 @@ function effectCsrf(request: FastifyRequest, config: AuthConfig, permitId: strin
   return hmac.digest('hex');
 }
 
+/** Check the session, the token and current access before saving an operator's decision. */
 async function handleEffect(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: EffectOptions,
   sub: string) {
@@ -136,8 +112,9 @@ async function handleEffect(request: FastifyRequest, reply: FastifyReply,
     }
     await operator.fresh?.();
   }
+  const proposal = proposalSchema.parse(request.body);
   const result = await resolveEffect(
-    options.store, options.silo, permitId, memberId, request.body, fresh);
+    options.store, options.silo, permitId, memberId, proposal, fresh);
   const codes = { appended: 202, not_found: 404, unavailable: 503, conflict: 409, held: 409, rejected: 409 };
   return reply.code(codes[result.status]).send({ status: result.status });
 }

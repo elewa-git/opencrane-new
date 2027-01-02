@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/projections-tools-instances",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track the latest run of each member’s personal tool server.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp-instances.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-instances": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 import tarfile
 import unittest
@@ -9,8 +10,14 @@ from pathlib import Path, PurePosixPath
 
 REMOVED_PATHS = (
     "app/node_modules/@opencrane/computer",
+    "app/node_modules/@opencrane/demo-mcp",
+    "app/node_modules/@opencrane/logging-fixture",
+    "app/tests/events",
+    "app/tests/fixtures",
     "app/node_modules/secure-json-parse/benchmarks",
     "app/node_modules/pino/test",
+    "app/libs/tools/discovery/node_modules/fast-uri/test",
+    "app/libs/tools/discovery/node_modules/json-schema-traverse/spec",
     "usr/local/lib/node_modules/npm",
     "usr/local/bin/npm",
     "usr/local/bin/npx",
@@ -39,6 +46,25 @@ def read_checked_blob(archive, digest):
 
 
 class SourceReviewTests(unittest.TestCase):
+    def test_runtime_cleanup_follows_nested_validator_packages(self):
+        """Keep the removal paths in step with npm when a validator changes workspace."""
+        lock = json.loads(Path("package-lock.json").read_text())
+        dockerfile = Path("infra/package/Dockerfile").read_text()
+        cleanup = dockerfile.split("RUN rm -rf /app/apps/computer", 1)[1]
+        command = cleanup.replace("\\\n", " ").splitlines()[0]
+        removed = set(shlex.split(command))
+        fixtures = {"fast-uri": "test", "json-schema-traverse": "spec"}
+        for location, package in lock["packages"].items():
+            if not location.startswith("libs/") or package.get("dev"):
+                continue
+            path = PurePosixPath(location)
+            if path.parent.name != "node_modules" or path.name not in fixtures:
+                continue
+            expected = PurePosixPath("app") / path / fixtures[path.name]
+            with self.subTest(package=location):
+                self.assertIn("/" + str(expected), removed)
+                self.assertIn(str(expected), REMOVED_PATHS)
+
     def check_development_context(self, contents):
         rules = []
         for line in contents.splitlines():
@@ -55,6 +81,15 @@ class SourceReviewTests(unittest.TestCase):
             self.assertTrue(rule.startswith("!infra/dev-stack/"), rule)
             checker.paths.add("app/" + rule.removeprefix("!"))
         checker.test_development_files_stay_within_the_narrow_allowlist()
+
+    def test_registry_tests_and_npm_links_are_refused_in_runtime_layers(self):
+        checker = ImageLayerTests("test_registry_test_packages_are_not_installed")
+        checker.paths = {"app/node_modules/@opencrane/test-events-example"}
+        with self.assertRaisesRegex(AssertionError, "test-events-example"):
+            checker.test_registry_test_packages_are_not_installed()
+        checker.paths = {"app/tests/events/example/test/record.test.ts"}
+        with self.assertRaisesRegex(AssertionError, "app/tests/events"):
+            checker.test_removed_files_are_absent_from_every_shipped_layer()
 
     def test_docker_context_development_files_use_the_image_allowlist(self):
         self.check_development_context(Path(".dockerignore").read_text())
@@ -79,7 +114,7 @@ class SourceReviewTests(unittest.TestCase):
 
     def test_instruction_files_have_reviewed_hashes(self):
         review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
-        required = ["app/apps/computer/src/assistant-brief.ts"]
+        required = ["app/apps/computer/src/codex/assistant-brief.ts"]
         for name in NATIVE_PROMPTS:
             required.append("app/apps/computer/src/prompts/" + name)
         for path in required:
@@ -102,7 +137,8 @@ class SourceReviewTests(unittest.TestCase):
         checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
         checker.paths = {
             "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
-            "app/infra/package/model-settings.ts", "app/infra/dev-stack/journey-guard.ts",
+            "app/infra/package/model-settings.ts", "app/infra/package/model-settings.types.ts",
+            "app/infra/dev-stack/journey-guard.ts",
             "app/infra/package/pilot-memory-history.ts",
             "app/infra/package/pilot-memory-evidence.ts",
             "app/infra/package/memory-restore-check.ts",
@@ -209,7 +245,8 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_missing_transitive_import_refuses_even_with_bootstrap_present(self):
         required = ("infra/dev-stack/config.ts", "infra/dev-stack/identity.ts",
-                    "infra/dev-stack/private-directories.ts", "libs/event-store/src/certificates.ts")
+                    "infra/dev-stack/private-directories.ts", "libs/event-store/nats/identity/src/certificates.ts",
+                    "apps/ops/src/provisioning/openssl.ts")
         for module in required:
             with self.subTest(module=module):
                 sources = dict(self.sources)
@@ -234,7 +271,12 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/model-stub.ts", "infra/dev-stack/stage-b-model.ts",
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
-                    "apps/server/src/models-main.ts")
+                    "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
+                    "infra/dev-stack/private-approval.ts",
+                    "apps/admin-api/src/main.ts", "apps/approver/src/main.ts",
+                    "apps/approver/src/personal-main.ts",
+                    "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
+                    "apps/budget/src/main.ts", "apps/server/src/models-main.ts")
         for module in required:
             with self.subTest(module=module):
                 sources = dict(self.sources)
@@ -247,6 +289,7 @@ class ImageLayerTests(unittest.TestCase):
     def test_missing_backup_import_refuses_even_with_entry_point_present(self):
         required = ("infra/package/scheduled-backup.ts",
                     "infra/package/scheduled-backup-source.ts",
+                    "infra/package/pilot-writers.ts", "infra/package/writer-shutdown.ts",
                     "infra/package/scheduled-backup-checkpoints.ts", "infra/package/event-backup.ts",
                     "infra/package/pilot-file-inventory.ts",
                     "infra/package/object-credentials.mjs", "infra/package/backup-bytes.ts")
@@ -281,12 +324,14 @@ class ImageLayerTests(unittest.TestCase):
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
                    "memory-tool-model.ts",
                    "terminal-masking-example.ts",
-                   "secondary-models.ts", "journey-guard.ts", "zitadel.json"}
+                   "secondary-models.ts", "private-services.ts", "private-gateway.ts", "private-approval.ts",
+                   "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
-                         "model-settings.ts", "provider-secrets.mjs",
+                         "model-settings.ts", "model-settings.types.ts", "provider-secrets.mjs",
                          "scheduled-backup-run.ts", "scheduled-backup.ts",
                          "scheduled-backup-source.ts", "scheduled-backup-checkpoints.ts",
+                         "pilot-writers.ts", "writer-shutdown.ts",
                          "event-backup.ts", "backup-bytes.ts",
                          "event-restore.ts", "package-database.ts", "pilot-projections.ts",
                          "pilot-backup-contract.ts", "pilot-member-keys.ts", "pilot-file-inventory.ts",
@@ -305,7 +350,7 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_provider_startup_is_present_with_exact_source_bytes(self):
         required = ("infra/package/provider-secrets.mjs", "infra/package/model-settings.ts",
-                    "infra/dev-stack/journey-guard.ts")
+                    "infra/package/model-settings.types.ts", "infra/dev-stack/journey-guard.ts")
         for path in required:
             with self.subTest(module=path):
                 self.assertIn("app/" + path, self.paths)
@@ -321,6 +366,43 @@ class ImageLayerTests(unittest.TestCase):
                    "await import('./infra/clamav/packaged.mjs')"]
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, "Packaged scanner imports are incomplete")
+
+    def test_storage_clients_can_load_without_a_mounted_lease(self):
+        required = ("app/infra/package/pilot-storage.ts", "app/infra/package/object-credentials.mjs",
+                    "app/libs/files/storage/src/storage.ts")
+        for path in required:
+            with self.subTest(path=path):
+                self.assertIn(path, self.paths)
+        source = """
+            import assert from 'node:assert/strict';
+            import { storageClient } from '@opencrane/files-storage';
+            import { objectLeaseReady } from './infra/package/object-lease-ready.mjs';
+            import { pilotStorage } from './infra/package/pilot-storage.ts';
+
+            assert.equal(typeof storageClient, 'function');
+            assert.equal(typeof pilotStorage, 'function');
+            assert.equal(await objectLeaseReady('/missing-test-lease.json'), false);
+        """
+        command = ["docker", "run", "--rm", "--network", "none", "--read-only",
+                   self.inspection["Id"], "node", "--experimental-strip-types",
+                   "--input-type=module", "-e", source]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, "Packaged storage client imports are incomplete")
+
+    def test_document_worker_inspects_files_in_the_packaged_server(self):
+        source = """
+            import assert from 'node:assert/strict';
+            import { inspectFile } from './apps/server/src/files/inspection/inspect-file.ts';
+
+            const bytes = Buffer.from('Meeting at ten.');
+            assert.equal(await inspectFile('notes.txt', bytes), 'text/plain');
+            await assert.rejects(inspectFile('notes.pdf', bytes), { reason: 'content_mismatch' });
+        """
+        command = ["docker", "run", "--rm", "--network", "none", "--read-only",
+                   self.inspection["Id"], "node", "--experimental-strip-types",
+                   "--input-type=module", "-e", source]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, "Packaged document inspection failed")
 
     def test_worker_scanner_import_is_packaged(self):
         command = ["docker", "run", "--rm", "--network", "none", "--read-only",
@@ -368,6 +450,10 @@ class ImageLayerTests(unittest.TestCase):
                     if path == removed or path.startswith(removed + "/"):
                         matches.append(path)
                 self.assertEqual(len(matches), 0, f"Shipped files remain under {removed}")
+
+    def test_registry_test_packages_are_not_installed(self):
+        for path in self.paths:
+            self.assertFalse(path.startswith("app/node_modules/@opencrane/test-events-"), path)
 
     def test_cleaned_filesystem_has_one_nonempty_layer(self):
         # Allow the empty layer that Docker may add when restoring WORKDIR.
@@ -429,16 +515,16 @@ class ImageLayerTests(unittest.TestCase):
             "/opt/native/node_modules/@openai/codex/bin/codex.js",
         )
         computer_paths = {path for path in self.paths if path.startswith("app/apps/computer/")}
-        expected = {"app/apps/computer/src"}
+        expected = {"app/apps/computer/src", "app/apps/computer/src/codex"}
         for name in NATIVE_HELPERS:
-            expected.add("app/apps/computer/src/" + name)
+            expected.add("app/apps/computer/src/codex/" + name)
         expected.add("app/apps/computer/src/prompts")
         for name in NATIVE_PROMPTS:
             expected.add("app/apps/computer/src/prompts/" + name)
         self.assertEqual(computer_paths, expected)
         for name in NATIVE_HELPERS:
-            path = "app/apps/computer/src/" + name
-            source = Path("apps/computer/src", name).read_text()
+            path = "app/apps/computer/src/codex/" + name
+            source = Path("apps/computer/src/codex", name).read_text()
             self.assertEqual(self.sources[path[4:]], source)
         private_files = (
             path for path in self.paths
@@ -459,17 +545,17 @@ class ImageLayerTests(unittest.TestCase):
                 for (const facts of sessions) {
                     config.computerSessionInstructions(facts);
                 }
-                return import('/app/apps/computer/src/assistant-brief.ts');
+                return import('/app/apps/computer/src/codex/assistant-brief.ts');
             }
             function renderAssistantBrief(brief) {
                 brief.renderSoul('Approved identity');
                 process.stdout.write('ready');
             }
             const helpers = Promise.all([
-                import('/app/apps/computer/src/private-codex.ts'),
-                import('/app/apps/computer/src/codex-config.ts'),
-                import('/app/apps/computer/src/codex-connection.ts'),
-                import('/app/apps/computer/src/http.ts'),
+                import('/app/apps/computer/src/codex/private-codex.ts'),
+                import('/app/apps/computer/src/codex/codex-config.ts'),
+                import('/app/apps/computer/src/codex/codex-connection.ts'),
+                import('/app/apps/computer/src/codex/http.ts'),
             ]);
             const assistantBrief = helpers.then(loadAssistantBrief);
             assistantBrief.then(renderAssistantBrief);

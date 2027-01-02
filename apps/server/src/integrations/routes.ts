@@ -1,41 +1,81 @@
-import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
-import { readToolModeChange } from '@opencrane/models';
+/** @file Connect organisation settings to the services that manage tools and spending. */
+import { sha256Hex } from '@opencrane/events-digest';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readIntegrationFacts } from './facts.ts';
-import { readCompanyOptIn } from './company-opt-in-read.ts';
-import { writeCompanyOptIn } from './company-opt-in-write.ts';
-import { budgetChange } from '@opencrane/models';
-import { readPublication, publicationChange } from '@opencrane/projections';
-import { readHostedAdmission, requestHostedCheck } from '@opencrane/models';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
-import { AuthorityApplying, registerHosted, hostedRegistrationChange } from '@opencrane/models';
-import { activeMember, readActiveMember, GroupRefused } from '../members/groups.ts';
+import { readCompanyOptIn } from './company/company-opt-in-read.ts';
+import { writeCompanyOptIn } from './company/company-opt-in-write.ts';
+import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
+import { budgetReply } from '@opencrane/budgets-commands';
+import { budgetChange } from '@opencrane/budgets-ceilings/change';
+import { readPublication, publicationChange } from '@opencrane/projections-tools-register/publication';
+import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import {
+  hostedCheckCommandSchema, missingHostedImage, requestHostedCheck,
+} from '@opencrane/tools-hosted-admission/request';
+import { hostedAdmissionSchema } from '@opencrane/protocol-tools-hosted';
+import { registerHosted, hostedRegistrationChange }
+  from '@opencrane/tools-hosted-registration/registration';
+import { AuthorityApplying } from '@opencrane/people-access/paying-group';
+import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people-access/member-authority';
 import { searchRegistry } from './registry-search.ts';
-import { installWorker } from './install-worker.ts';
-import type { RemoteNetwork } from './remote.ts';
-import { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
-import { budgetCommandSchema } from '@opencrane/protocol';
+import { registerRemote, discoveryStatus, remoteReference }
+  from '@opencrane/tools-catalogue/registration';
+import { budgetCommandPath, budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
-import { readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, models, taskRouting, priceTableId, shortContextTokens, totals, readBudget, budgetSummary } from '@opencrane/models';
-import type { Query } from '@opencrane/projections';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import {
+  publishToolPolicy,
+  readToolModeChange,
+  reviewToolPolicy,
+  setToolPolicy,
+  toolModeCommandSchema,
+  toolPublicationCommandSchema,
+  toolReviewCommandSchema,
+} from '@opencrane/tools-review/policy';
+import { taskRouting } from '@opencrane/models-routing';
+import { readBudget } from '@opencrane/budgets-pages';
+import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
+import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
+import type { Query } from '@opencrane/projections/db';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
-import type { IntegrationsResponse } from '@opencrane/protocol';
-import { sessionFor } from '../members/routes.ts';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { tokenIssuer } from '@opencrane/auth-tokens';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections-database/postgres';
+import {
+  integrationAdminRequired,
+  IntegrationRefusal,
+  integrationRefused,
+} from '@opencrane/protocol-tools-register';
+import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
+import { sessionFor } from '@opencrane/auth-sessions/request';
 
+/** Supply the tool and spending records, and the services that check who may change them. */
 export interface IntegrationOptions {
+  /** Manage tools and spending only for this customer installation. */
   silo: string;
-  discovery?: RemoteNetwork;
+  /** Find the member who belongs to the signed-in identity. */
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
+  /** List registered tool servers and the tools found on them. */
   catalogue: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows' | 'tools'>;
+  /** Save changes in the event log. Without it, changes are unavailable. */
   store?: EventStore;
+  /** Check permissions here. Its silo must match this installation. */
   binding: Binding;
+  /** Replace the system clock in tests. */
   now?: () => Date;
+  /** Read model spending and publication status. Without it, those pages are unavailable. */
   modelDb?: Query;
-  budget?: { decisionUrl: string; tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'> };
+  /** Leave budget changes disabled when the command port or signer is unavailable. */
+  budget?: {
+    /** Address the gateway that checks the signed change for this installation. */
+    gatewayCommandUrl: string;
+    /** Limit the signer to the budget operation. */
+    tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'>;
+  };
 }
 
 const registryPath = '/api/org/integrations/registry';
@@ -45,7 +85,6 @@ const budgetChangeParameters = z.object({
 
 /** Attach organisation model and app settings to the shared access checks. */
 export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions): void {
-  if (options?.store && options.discovery) installWorker(app, options.store, options.silo, options.discovery).start();
   const authorisation = options && memberAuthorisation(options.binding);
   const now = options?.now ?? (() => new Date());
   const paths = [
@@ -74,16 +113,21 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
         reply.header('cache-control', 'no-store');
       }
       const session = sessionFor(request, config, now());
-      if (!session) return reply.code(401).send({ status: 'refused', reason: 'no_session' });
-      if (!options || !authorisation || !config.expectedOrgId) return reply.code(503).send({ status: 'unavailable' });
+      if (!session) {
+        const missing = { status: integrationRefused, reason: IntegrationRefusal.no_session };
+        return reply.code(401).send(missing);
+      }
+      if (!options || !authorisation || !config.expectedOrgId)
+        return reply.code(503).send({ status: AppendStatus.Unavailable });
       if (!isOrganisationSession(config, session)
         || options.silo !== options.binding.silo) {
-        return reply.code(403).send({ status: 'refused', reason: 'wrong_silo' });
+        const mismatch = { status: integrationRefused, reason: IntegrationRefusal.wrong_silo };
+        return reply.code(403).send(mismatch);
       }
       try {
         const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
         if (!memberId) {
-          return reply.code(403).send({ status: 'refused', reason: 'admin_required', requiredRole: 'Owner or Admin' });
+          return reply.code(403).send(integrationAdminRequired);
         }
         return await checkedIntegrationRequest(path, request, reply, config, options, memberId, now());
       } catch (error) {
@@ -111,6 +155,7 @@ export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConf
   }
 }
 
+/** Route the signed-in member’s request to the checks for the selected integration action. */
 async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   reply: FastifyReply, config: AuthConfig, options: IntegrationOptions,
   memberId: string, now: Date) {
@@ -149,7 +194,7 @@ async function checkedIntegrationRequest(path: string, request: FastifyRequest,
   const permission = await authorisation.check(memberId, 'admin');
   if (permission.status === 'unavailable') return reply.code(503).send({ status: 'unavailable' });
   if (!permission.allowed) {
-    return reply.code(403).send({ status: 'refused', reason: 'admin_required', requiredRole: 'Owner or Admin' });
+    return reply.code(403).send(integrationAdminRequired);
   }
   if (options.store) {
     if (request.method === 'GET') {
@@ -250,10 +295,11 @@ async function integrationStatus(path: string, request: FastifyRequest, reply: F
   return reply.send(hostedAdmissionSchema.parse(admission));
 }
 
+/** Check the browser origin before registering a hosted or remote MCP server. */
 async function registerIntegration(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: IntegrationOptions, memberId: string) {
   if (request.headers.origin !== new URL(config.redirectUri).origin) {
-    return reply.code(403).send({ status: 'refused' });
+    return reply.code(403).send({ status: integrationRefused });
   }
   if (!options.store) return reply.code(503).send({ status: 'unavailable' });
   const body = z.object({ kind: z.string().optional() }).parse(request.body);
@@ -272,98 +318,159 @@ async function registerIntegration(request: FastifyRequest, reply: FastifyReply,
   return reply.code(202).send(result);
 }
 
-async function tools(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string) {
-        const { serverId } = z.object({ serverId: recordIdSchema }).parse(request.params);
-        if (request.method === 'GET') return reply.send(await options.catalogue.tools(options.silo, serverId));
-        if (request.headers.origin !== new URL(config.redirectUri).origin) return reply.code(403).send({ status: 'refused' });
-        if (!options.store) return reply.code(503).send({ status: 'unavailable' });
-        const result = await setToolPolicy(options.store, options.binding, memberId, serverId, request.body);
-        if (result.status === 'appended' && 'receipt' in result) {
-          const policy = await readToolPolicy(options.store, options.silo, serverId);
-          const response = { status: result.status, receipt: result.receipt, policy };
-          return reply.send(response);
-        }
-        const statusCode = result.status === 'unavailable' ? 503 : 409;
-        const response = { status: result.status };
-        return reply.code(statusCode).send(response);
+const toolParameters = z.object({ serverId: recordIdSchema });
+
+/** Return the choices for this server or record a mode for the reviewed revision. */
+async function tools(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  config: AuthConfig,
+  options: IntegrationOptions,
+  memberId: string,
+)
+{
+  const { serverId } = toolParameters.parse(request.params);
+  if (request.method === 'GET') {
+    const catalogue = await options.catalogue.tools(options.silo, serverId);
+    return reply.send(catalogue);
+  }
+  if (request.headers.origin !== new URL(config.redirectUri).origin)
+    return reply.code(403).send({ status: integrationRefused });
+  if (!options.store)
+    return reply.code(503).send({ status: AppendStatus.Unavailable });
+  const command = toolModeCommandSchema.parse(request.body);
+  const result = await setToolPolicy(options.store, options.binding, memberId, serverId, command);
+  if (result.status === AppendStatus.Appended && 'receipt' in result) {
+    const policy = await readToolPolicy(options.store, options.silo, serverId);
+    const response = { status: result.status, receipt: result.receipt, policy };
+    return reply.send(response);
+  }
+  const statusCode = result.status === AppendStatus.Unavailable ? 503 : 409;
+  const response = { status: result.status };
+  return reply.code(statusCode).send(response);
 }
 
-async function review(request: FastifyRequest, reply: FastifyReply, config: AuthConfig,
-  options: IntegrationOptions, memberId: string) {
-  if (request.method !== 'POST') {
-    return reply.code(405).send({ status: 'refused' });
+/** Validate the command for the requested route before loading any tool history. */
+async function review(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  config: AuthConfig,
+  options: IntegrationOptions,
+  memberId: string,
+)
+{
+  if (request.method !== 'POST')
+    return reply.code(405).send({ status: integrationRefused });
+  if (request.headers.origin !== new URL(config.redirectUri).origin)
+    return reply.code(403).send({ status: integrationRefused });
+  if (!options.store)
+    return reply.code(503).send({ status: AppendStatus.Unavailable });
+  const { serverId } = toolParameters.parse(request.params);
+  const { store, binding } = options;
+  let result: Awaited<ReturnType<typeof reviewToolPolicy | typeof publishToolPolicy>>;
+  if (request.routeOptions.url?.endsWith('/publication')) {
+    const command = toolPublicationCommandSchema.parse(request.body);
+    result = await publishToolPolicy(store, binding, memberId, serverId, command);
+  } else {
+    const command = toolReviewCommandSchema.parse(request.body);
+    result = await reviewToolPolicy(store, binding, memberId, serverId, command);
   }
-  if (request.headers.origin !== new URL(config.redirectUri).origin) {
-    return reply.code(403).send({ status: 'refused' });
-  }
-  if (!options.store) return reply.code(503).send({ status: 'unavailable' });
-  const params = z.object({ serverId: recordIdSchema });
-  const { serverId } = params.parse(request.params);
-  const command = request.routeOptions.url?.endsWith('/publication') ? publishToolPolicy : reviewToolPolicy;
-  const result = await command(options.store, options.binding, memberId, serverId, request.body);
   let statusCode = 409;
-  if (result.status === 'appended') {
+  if (result.status === AppendStatus.Appended)
     statusCode = 200;
-  }
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable)
     statusCode = 503;
-  }
-  const receipt = { status: result.status,
-    ...(result.status === 'appended' && 'sequence' in result ? { sequence: result.sequence } : {}),
-    ...(result.status === 'appended' && 'receipt' in result ? { receipt: result.receipt } : {}) };
+  const appended = result.status === AppendStatus.Appended;
+  const receipt = {
+    status: result.status,
+    ...(appended && 'sequence' in result ? { sequence: result.sequence } : {}),
+    ...(appended && 'receipt' in result ? { receipt: result.receipt } : {}),
+  };
   return reply.code(statusCode).send(receipt);
 }
 
+/** Report access and validation failures without returning the request or credentials. */
 function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   if (error instanceof AuthorityApplying) {
     return reply.code(503).send({ status: 'unavailable' });
   }
   if (error instanceof GroupRefused) {
-    return reply.code(403).send({ status: 'refused' });
+    return reply.code(403).send({ status: integrationRefused });
   }
       if (error instanceof z.ZodError || error instanceof Error && error.message === 'invalid_endpoint') return reply.code(400).send({ status: 'invalid_request' });
-      if (error instanceof Error && error.message === 'Access changed') return reply.code(403).send({ status: 'refused' });
+      if (error instanceof Error && error.message === 'Access changed')
+        return reply.code(403).send({ status: integrationRefused });
       request.log.error({ operation: 'mcp-catalogue.read' }, 'MCP catalogue unavailable');
       return reply.code(503).send({ status: 'unavailable' });
 }
 
-async function setBudget(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string) {
-  if (request.headers.origin !== new URL(config.redirectUri).origin) return reply.code(403).send({ status: 'refused' });
+const budgetTimeoutMs = 5_000;
+
+/** Send a signed budget change to Agent Gateway using the active member identity. */
+async function setBudget(
+  request: FastifyRequest, reply: FastifyReply, config: AuthConfig,
+  options: IntegrationOptions, memberId: string,
+)
+{
+  if (request.headers.origin !== new URL(config.redirectUri).origin)
+  {
+    reply.code(403);
+    return reply.send({ status: BudgetChoiceRefusal.Refused });
+  }
   const command = budgetCommandSchema.parse(request.body);
-  if (!options.budget) return reply.code(503).send({ status: 'unavailable' });
+  if (!options.budget)
+  {
+    reply.code(503);
+    return reply.send({ status: AppendStatus.Unavailable });
+  }
   const body = JSON.stringify(command);
   const commandDigest = sha256Hex(body);
-  const token = await options.budget.tokens.budget({ silo: options.silo, memberId, commandDigest });
+  const claims = { silo: options.silo, memberId, commandDigest };
+  const token = await options.budget.tokens.budget(claims);
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
-  // Never follow a redirect: it would send the budget token and the change to another server.
-  const budgetRequest: RequestInit = { method: 'POST', headers, body, redirect: 'manual',
-    signal: AbortSignal.timeout(5000) };
-  const response = await fetch(`${options.budget.decisionUrl}/budgets`, budgetRequest);
-  const raw: unknown = await response.json();
-  return reply.code(response.status).send(raw);
+  // Never let a redirect take the budget token and the change to another server.
+  const budgetRequest: RequestInit = {
+    method: 'POST', headers, body, redirect: 'manual',
+    signal: AbortSignal.timeout(budgetTimeoutMs),
+  };
+  const target = options.budget.gatewayCommandUrl + budgetCommandPath;
+  const response = await fetch(target, budgetRequest);
+  const result = await budgetReply(response, command, memberId);
+  reply.code(response.status);
+  return reply.send(result);
 }
 
+/**
+ * Check the browser origin and ask Catalogue to authorise a new scan for this member.
+ * Return the saved request only when Catalogue confirms it. Keep failure details private.
+ */
 async function requestImageCheck(request: FastifyRequest, reply: FastifyReply,
-  config: AuthConfig, options: IntegrationOptions, memberId: string) {
+  config: AuthConfig, options: IntegrationOptions, memberId: string)
+{
   if (request.headers.origin !== new URL(config.redirectUri).origin) {
-    return reply.code(403).send({ status: 'refused' });
+    return reply.code(403).send({ status: integrationRefused });
   }
-  if (!options.store) return reply.code(503).send({ status: 'unavailable' });
+  if (!options.store)
+  {
+    const unavailable = reply.code(503);
+    return unavailable.send({ status: AppendStatus.Unavailable });
+  }
   const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
+  const command = hostedCheckCommandSchema.parse(request.body);
   const result = await requestHostedCheck(options.store, options.binding, memberId,
-    serverId, request.body);
+    serverId, command);
   let statusCode = 409;
-  if (result.status === 'appended') {
+  if (result.status === AppendStatus.Appended) {
     statusCode = 202;
   }
-  if (result.status === 'not_found') {
+  if (result.status === missingHostedImage) {
     statusCode = 404;
   }
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable) {
     statusCode = 503;
   }
-  if (result.status !== 'appended') {
+  if (result.status !== AppendStatus.Appended) {
     return reply.code(statusCode).send({ status: result.status });
   }
   return reply.code(statusCode).send(result);

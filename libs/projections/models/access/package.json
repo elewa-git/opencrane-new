@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/projections-models-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild model access and find the grants that still refer to a tool.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/model-access.ts",
+    "./rebuild": "./src/model-access-rebuild.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-groups": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0"
+  }
+}

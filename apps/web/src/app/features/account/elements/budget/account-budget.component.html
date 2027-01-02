@@ -1,0 +1,55 @@
+<section class="budget" aria-labelledby="budget-heading">
+  <header>
+    <h2 id="budget-heading">Monthly budget</h2>
+    @if (budget(); as current) {
+      @if (!memberId() && !store.accessLost() && current.leftCents !== null) {
+        <strong class="remaining" aria-live="polite">{{ money(current.leftCents) }} left</strong>
+      }
+    }
+  </header>
+  @if (store.accessLost()) {
+    <oc-shared-state [kind]="notices.AccessChanged" message="Your budget is no longer available"
+      detail="Sign in again to check your access." [showAction]="false" />
+  } @else if (budget(); as current) {
+    @if (current.limitCents === null) {
+      <p>No limit set. Ask an owner to set a monthly limit for your assistant or paying group.</p>
+    } @else if (memberId() && current.limitCents > 0) {
+      <meter min="0" [max]="current.limitCents" [value]="current.usedCents"
+        aria-label="Monthly budget used by you"
+        [attr.aria-valuetext]="money(current.usedCents) + ' used of ' + money(current.limitCents)">
+        {{ money(current.usedCents) }} used of {{ money(current.limitCents) }}
+      </meter>
+    } @else if (current.limitCents > 0 && current.leftCents !== null) {
+      <meter min="0" [max]="current.limitCents" [value]="current.leftCents"
+        aria-label="Monthly budget remaining"
+        [attr.aria-valuetext]="money(current.leftCents) + ' left of ' + money(current.limitCents)">
+        {{ money(current.leftCents) }} left of {{ money(current.limitCents) }}
+      </meter>
+    }
+    <dl class="totals" aria-live="polite">
+      @if (current.limitCents !== null) {
+        <div><dt>Monthly limit</dt><dd>{{ money(current.limitCents) }}</dd></div>
+      }
+      <div><dt>Used by you</dt><dd>{{ money(current.usedCents) }}</dd></div>
+    </dl>
+    @if (current.models.length) {
+      <h3>Your use by model</h3>
+      <dl class="models">
+        @for (row of current.models; track row.model) {
+          <div><dt>{{ row.model }}</dt><dd>{{ money(row.usedCents) }}</dd></div>
+        }
+      </dl>
+    } @else {
+      <p>You have not used a model this month.</p>
+    }
+    <p class="reset">Resets {{ resetDate(current.resetAt) }} at 00:00 UTC.</p>
+    <p class="note">Only reported charges count towards your budget. Totals are rounded up to the next cent.
+      Shared spending may reduce
+      what’s available sooner. Your provider sets separate usage limits.</p>
+  } @else if (store.connectionState() === connection.Closed || store.connectionState() === connection.Reconnecting) {
+    <oc-shared-state [kind]="notices.Failed" message="Couldn't load your budget"
+      detail="Reconnecting to live updates." [safeToRetry]="true" (action)="store.connect()" />
+  } @else {
+    <oc-shared-state [kind]="notices.Checking" message="Loading your budget" [showAction]="false" />
+  }
+</section>

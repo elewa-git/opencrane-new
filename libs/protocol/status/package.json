@@ -1,0 +1,18 @@
+{
+  "name": "@opencrane/protocol-status",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the status of a service before Web displays its explanation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/shared-state.ts",
+    "./types": "./src/shared-state.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

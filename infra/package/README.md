@@ -1,17 +1,21 @@
 # Local Helm package
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Local Helm package
+
+**Running an OpenCrane pilot**
+
+Claim a spare test stack → **Install and check OpenCrane** → Invite members to chat
+
 ## What this is
 
-This package installs OpenCrane on a developer's local Kubernetes system.
-It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
+A pilot needs sign-in, chat, files and spending limits working together before members
+arrive. This package installs those parts on a local Kubernetes cluster, the system that
+keeps the programs running. It also covers backups, updates and removal.
 
 ## Where it fits
 
-This package belongs to infrastructure, beside
-[infra/dev-stack](../dev-stack/README.md) and [infra/devbox](../devbox/README.md).
-It runs only in a claimed [spare stack](../../GLOSSARY.md#slot-spare-dev-stack).
-The development stack manages ownership; this package installs and checks the product
-in the recorded Kubernetes cluster.
+Developers and operators use it to run a trial, which excludes customer installs and full
+recovery of assistant computers.
 
 ```mermaid
 flowchart LR
@@ -19,32 +23,65 @@ flowchart LR
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package -->|starts services and Memory policy, warms sign-in and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
-  apps --> models["Model gateway<br/>model and personal Memory calls"]
+  package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
+  apps --> models["Agent Gateway<br/>Commands, personal key checks, model and Memory calls"]
+  package -->|independent replicas| admin["Admin API<br/>permission settings"]
+  models ---|personal connection reference| approver["Approver<br/>independent replicas"]
+  package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Updated release healthy?"} -->|Yes| yesPath["Keep the new release"]
+  decision -->|No| noPath["Restore previous release if still approved"]
+```
+
+- Installation starts only after host, image and settings checks pass on the cluster
+  recorded for the claimed stack.
+- When spending exceeds the monthly ceiling, chat explains the limit and stops the next turn
+  before it reaches the AI provider.
+- Infected files and unfinished scans are refused. An overdue virus list gives members a
+  warning on scanned attachments.
+- Updates need a verified backup and a scanner approval with an hour left. Failed health
+  checks restore the previous release while its approval is valid.
+- A restore needs an empty installation. The site stays closed if keys or the current record
+  of Memory deletions are missing.
+
+<details>
+<summary>Technical details</summary>
+
+Install OpenCrane on local Kubernetes with [Helm](../../GLOSSARY.md#helm).
+
+[Devbox](../devbox/README.md) prepares local Kubernetes. The [development stack](../dev-stack/README.md)
+manages ownership. Install and check OpenCrane only on the cluster recorded for a claimed
+[spare stack](../../GLOSSARY.md#slot-spare-dev-stack). The backup inventory uses
+[Isolation](../../libs/isolation/README.md) to check each computer and its home volume.
+
+</details>
 
 ## What it is responsible for
 
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
-- Keep listeners private and check the pilot route before switching HTTPS.
+- Run [Admin API](../../apps/admin-api/README.md) privately. Pause every replica for backup.
+- Run [Approver](../../apps/approver/README.md) separately for personal key checks.
+  Ordinary tool permits still share a process with Agent Gateway.
+  [Website role tests](key-check-secrets-websites.ts) prepare credentials offline only.
+- Check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
-- Wait for events, run a backup and check sign-in before reporting ready.
-- Keep services within the shared database limit during startup and updates.
-- Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
+- Check event delivery, backup, sign-in and the shared database connection limit.
+- Keep provider keys, [ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) and custody settings private.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.
 - Back up events, databases, files and encrypted keys together.
 - Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
-Not built yet:
-
-- Install on a customer's system.
-- Enable the optional PostgreSQL standby, database backup and recovery previews.
-- Admit the three-peer event-log option with the shipped image review.
-- Restore retained computer homes onto live mounted volumes or prove full recovery.
+The trial excludes customer installs, a live PostgreSQL standby, database backup and recovery,
+image approval for a three-peer event log and full computer home recovery on mounted volumes.
 
 ## Processes it handles
 
@@ -52,11 +89,11 @@ Not built yet:
    Preparation records ownership and creates private settings in the chosen cluster.
 2. **The package starts.** Host, image and settings checks run before Helm installs.
    The approved computer image must reach every eligible node. Failed pulls stop setup or update.
-   Setup prepares the databases, event log and development owner;
-   public-address mode waits for a signed-in person to claim with a one-time token.
-   Workers start computers when needed. Routine read tables support removal reviews;
-   routine execution stays off. Readiness checks events, backup, sign-in and images.
-   Survey, persona and Memory keys survive restarts on private storage.
+   Setup prepares databases, the log and a development owner or a one-time public claim.
+   Workers start computers on demand. Routines stay off but removal reviews can read them.
+   Setup waits for tables filled from events to catch up. After backup restarts Server,
+   it opens sign-in once and checks that each eligible node has the Computer image.
+   Member keys persist. [Key checks](key-check-secrets.ts) use separate identities for approval.
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** In provider mode, welcome guides the owner
@@ -76,9 +113,9 @@ Not built yet:
 7. **A host timer checks for updates twice a day.** It switches to an approved
    replacement only when it is ready. If a refresh fails, scans continue with the
    installed list. Image checks, assistant files and screenshots need a current list.
-8. **A backup runs.** It stops writes and saves matching events, databases, files and
-   encrypted member keys. It checks that every saved object has an event reference.
-   The backup becomes available only after services restart successfully.
+8. **A backup runs.** It stops writes and waits for the original Gateway to confirm
+   it saved all usage. It captures events, databases, files and encrypted member keys.
+   It checks every object has an event reference and publishes only after services restart.
    Operators keep database backups, including readable Memory search text, private.
 9. **A developer restores a pilot.** An empty installation checks the backup and current
    Memory deletion evidence, returns the encrypted keys to private storage, and

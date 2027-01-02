@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/auth-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Issue and verify short-lived tokens for Computers, turns, scanners and budget commands.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tokens.ts",
+    "./command-capability": "./src/command-capability.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-workloads": "0.1.0",
+    "@opencrane/events-conversations-session": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@types/node": "22.20.4"
+  }
+}

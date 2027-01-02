@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/protocol-conversations-children",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the review, start, status and retry messages for a side conversation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/child-requests.ts",
+    "./origin": "./src/origin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-children": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

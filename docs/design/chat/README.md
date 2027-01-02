@@ -1,5 +1,17 @@
 # docs/design/chat
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Design](../README.md) › Chat
+
+**Designing the chat workspace**
+
+Sketch the early screen ideas → **Set out sign-in, onboarding and chat** → Compare the built chat with the design
+
+Someone new to OpenCrane signs in, gets set up and starts talking to an assistant. This is
+the first design for that path, with early sketches, screen references and pictures of the
+built version. Some of the features drawn here have yet to be built.
+
+The web team uses these references to compare the working chat with the original intention.
+
 The first design for sign-in, onboarding and the chat workspace.
 The live chat is in [apps/web](../../../apps/web/README.md), and some designed features
 are not built yet.

@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/isolation-network-https",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Send a request to a checked public address while verifying the original site name.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/remote-https.ts",
+    "./types": "./src/remote-https.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/isolation-network-addresses": "0.1.0"
+  }
+}

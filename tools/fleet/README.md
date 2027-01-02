@@ -1,12 +1,22 @@
 # Fleet coding helpers
 
+[OpenCrane](../../README.md) › [Tools](../README.md) › Fleet coding helpers
+
+**Building OpenCrane with AI coding agents**
+
+Give a coding task → **Run it and keep results** → Scan changes before sharing
+
 ## What this is
 
-This folder holds two developer scripts: one runs an AI coding task and keeps its
-results; the other checks changes for possible passwords or keys before sharing.
-[Fleet](../../GLOSSARY.md#fleet) means the group of AI coding agents that build OpenCrane.
+Developers sometimes hand a coding task, such as fixing a small bug, to an AI helper that
+runs without an interactive screen. One script runs the task and keeps a record to review
+afterwards. Another looks for likely passwords or keys in changes before they are shared,
+because a leaked secret is hard to take back.
 
 ## Where it fits
+
+A developer or planning assistant starts the task and reads its saved log, final reply and
+exit code, then anyone about to share changes can run the scanner and act on its findings.
 
 This is developer tooling under `tools`, alongside the repository's check scripts.
 OpenCrane apps do not call it. It uses [Codex](../../GLOSSARY.md#codex) as a coding
@@ -22,6 +32,34 @@ flowchart LR
   fleet -->|saves results| logs["Task records<br/>local files"]
   fleet -->|checks changes| git["Git changes<br/>files to share"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Likely secret found?"} -->|Yes| yesPath["Report it with text hidden"]
+  decision -->|No| noPath["Print CLEAN"]
+```
+
+- The coding helper has full control of the machine it runs on, so use this setup only on a
+  disposable machine.
+- Each task runs at low priority so other work can continue, and it is marked so it cannot
+  start or test the owner's own copy of the product.
+- The scanner runs only when someone calls it, so changes shared without that step have not
+  been checked by it.
+- Likely passwords and keys are reported with the sensitive text hidden, and a clean result
+  means only that no known pattern or listed private content was found.
+- Contents of private files are checked only when those files are explicitly listed, and
+  their values are never printed.
+
+<details>
+<summary>Technical details</summary>
+
+This folder holds two developer scripts: one runs an AI coding task and keeps its
+results; the other checks changes for possible passwords or keys before sharing.
+[Fleet](../../GLOSSARY.md#fleet) means the group of AI coding agents that build OpenCrane.
+
+</details>
 
 ## What it is responsible for
 

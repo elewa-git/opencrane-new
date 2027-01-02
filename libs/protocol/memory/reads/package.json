@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-memory-reads",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the Memory facts a member may read and the sources they may open.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/reads.ts",
+    "./types": "./src/reads.types.ts",
+    "./values": "./src/read-values.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

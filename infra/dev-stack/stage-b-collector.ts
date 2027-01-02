@@ -2,7 +2,8 @@ import {
   closeSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, writeFileSync,
 } from 'node:fs';
 import assert from 'node:assert/strict';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 export function createStageBCollector(output: string) {
   mkdirSync(output, { recursive: true });

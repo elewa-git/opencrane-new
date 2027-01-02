@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/models-providers-registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who may configure a provider and record authorised changes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/providers.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/projections-models-providers": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0",
+    "@opencrane/secrets-files": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

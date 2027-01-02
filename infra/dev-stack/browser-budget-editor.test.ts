@@ -6,7 +6,8 @@ import { resolve } from 'node:path';
 import { before, test } from 'node:test';
 import { promisify } from 'node:util';
 import { chromium, type Page, type Route } from 'playwright';
-import { budgetCommandSchema, type BudgetSummary } from '@opencrane/protocol';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { budgetFieldAmount, loadBudgetEditor } from './browser-budgets.ts';
 
 const root = resolve(import.meta.dirname, '../..');

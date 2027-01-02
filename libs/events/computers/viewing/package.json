@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-computers-viewing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check read-only desktop sessions, refusals and the reasons a view stopped.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./views": "./src/views.ts",
+    "./views.types": "./src/views.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

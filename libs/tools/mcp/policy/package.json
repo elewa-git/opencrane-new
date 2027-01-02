@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/tools-mcp-policy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which tools and Memory operations a caller may use with the published policy.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/mcp.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/projections-tools-policy": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "@opencrane/tools-catalogue-authority": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

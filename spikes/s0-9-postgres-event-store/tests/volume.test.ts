@@ -1,17 +1,17 @@
 import { appendFile } from 'node:fs/promises';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
-import { grantStream } from '@opencrane/authz';
-import { currentAuthority } from '@opencrane/models';
-import {
-  reviewCatalogue, catalogueEvidence, fixture, toolEvidence,
-} from '../../../libs/models/test/fixture.ts';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { grantStream } from '@opencrane/authz/members';
+import { currentAuthority } from '@opencrane/authz-checks/authority';
+import { reviewCatalogue, fixture } from '@opencrane/models-runtime-fixture';
+import { catalogueEvidence, toolEvidence } from '@opencrane/models-runtime-fixture/catalogue';
 
 type ModelFixture = Awaited<ReturnType<typeof fixture>>;
 
 async function mockTesting(importOriginal: () => Promise<
-  typeof import('@opencrane/event-store/testing')>) {
+  typeof import('@opencrane/nats-broker-fixture')>) {
   const original = await importOriginal();
   async function natsFixture() {
     const nats = await original.natsFixture();
@@ -35,7 +35,7 @@ async function mockTesting(importOriginal: () => Promise<
   }
   return { ...original, natsFixture };
 }
-vi.mock('@opencrane/event-store/testing', mockTesting);
+vi.mock('@opencrane/nats-broker-fixture', mockTesting);
 
 function unrelated(index: number): EventEnvelope {
   const id = `unrelated-${index}`;

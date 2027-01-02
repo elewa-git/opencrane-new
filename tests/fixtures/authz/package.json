@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/authz-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provide isolated OpenFGA and database services and example routine events for tests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./routines": "./test/routine-fixture.ts",
+    ".": "./test/services.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@opencrane/events-routines-records": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@types/pg": "8.15.5"
+  }
+}

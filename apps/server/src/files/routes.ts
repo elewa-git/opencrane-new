@@ -1,99 +1,144 @@
-import { sha256Hex as sha256Digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+/** @file Authorise chat file requests before listing, uploading or streaming private content. */
 import type {
-  FastifyBodyParser,
   FastifyError,
   FastifyInstance,
   FastifyReply,
   FastifyRequest,
   HookHandlerDoneFunction,
+  RouteOptions,
 } from 'fastify';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
-import type { AuthConfig } from '@opencrane/auth';
-import { listFiles } from '@opencrane/projections';
-import type { ChatOptions } from '../chat/routes.ts';
-import { chatHistory } from '../chat/commands.ts';
-import { sessionFor } from '../members/routes.ts';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
-import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
+
+import type { AuthConfig } from '@opencrane/auth/config';
+import { sessionFor } from '@opencrane/auth-sessions/request';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { maximumFileBytes } from '@opencrane/events-files';
+import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
 import {
+  FileDependency,
   FileRefusal,
+  FileRefusalKind,
+  FileReplyStatus,
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
-} from './refusals.ts';
-import { inspectionReason } from './inspection-refusal.ts';
-import type { ScanVerdict } from './scanner.ts';
-import { inspectFile } from './types.ts';
-import { fileListApplying } from './list.ts';
+} from '@opencrane/files/refusals';
+import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files-delivery';
+import { ownConversation } from '@opencrane/files-submission/commands';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
 
-export interface FileOptions extends Omit<ChatOptions, 'keys'> {
-  objects: Client;
-  scan(bytes: Buffer, binding: { silo: string; fileId: string }):
-    Promise<() => ScanVerdict | Promise<ScanVerdict>>;
-}
+import { requireMember } from '../members/guard.ts';
+import { uploadFile } from './inspection/upload.ts';
+import type { FileOptions } from './routes.types.ts';
 
+const unexpectedFailure = 'Unexpected failure';
+const bodyTooLarge = 'FST_ERR_CTP_BODY_TOO_LARGE';
+const inlinePreview = 'true';
 const id = recordIdSchema;
-const limit = 20 * 1024 * 1024;
 const conversationParams = z.object({ conversationId: id });
 const viewQuery = z.object({ path: z.string(), preview: z.string().optional() });
 const filename = z.string().regex(/^[\w][\w .()-]{0,119}$/u);
-type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
+/** Register the conversation file list, upload and download routes with Server. */
 export function registerFileRoutes(
   app: FastifyInstance,
   config: AuthConfig,
   options?: FileOptions,
-) {
-  async function viewHandler(request: FastifyRequest, reply: FastifyReply) {
-    return handleFileView(options, config, request, reply);
+)
+{
+  /** Use the same access and failure checks before reading or changing chat files. */
+  async function serveFile(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    handle: typeof handleFileView,
+  )
+  {
+    reply.header('cache-control', 'no-store');
+    if (!options) {
+      const response = { status: FileReplyStatus.Unavailable };
+      reply.code(503);
+      return reply.send(response);
+    }
+    try {
+      const context = await authorise(options, config, request, reply);
+      return await handle(options, context, request, reply);
+    } catch (error) {
+      if (error instanceof Error) {
+        return refuse(reply, error);
+      }
+      const failure = new Error(unexpectedFailure, { cause: error });
+      return refuse(reply, failure);
+    }
+  }
+
+  /** Check membership and file visibility before opening the storage stream. */
+  function viewHandler(request: FastifyRequest, reply: FastifyReply)
+  {
+    return serveFile(request, reply, handleFileView);
   }
   app.get('/api/conversations/:conversationId/files/view', viewHandler);
 
-  function fileRoutes(scope: FastifyInstance, _settings: unknown, done: () => void) {
+  const limits = { bodyLimit: maximumFileBytes };
+
+  /** Limit the raw upload parser and its refusal responses to this group of file routes. */
+  function fileRoutes(scope: FastifyInstance, settings: typeof limits, done: () => void)
+  {
+    /** Refuse an expired session before Fastify allocates space for the body. */
     function authenticateUpload(
       request: FastifyRequest,
       _reply: FastifyReply,
       authenticated: HookHandlerDoneFunction,
-    ) {
+    )
+    {
       if (!sessionFor(request, config, new Date())) {
-        authenticated(new FileRefusal('unauthenticated'));
+        authenticated(new FileRefusal(FileRefusalKind.Unauthenticated));
         return;
       }
       authenticated();
     }
-    async function fileHandler(request: FastifyRequest, reply: FastifyReply) {
-      return handleFileRequest(options, config, request, reply);
+    /** Use the same membership check for file lists and new uploads. */
+    function fileHandler(request: FastifyRequest, reply: FastifyReply)
+    {
+      return serveFile(request, reply, handleFileRequest);
     }
     scope.setErrorHandler(handleParserError);
     // One raw file per request bounds memory without multipart or presigned credentials.
-    const parserOptions = { parseAs: 'buffer' as const, bodyLimit: limit };
+    const { bodyLimit } = settings;
+    const parserOptions = { parseAs: 'buffer' as const, bodyLimit };
     scope.addContentTypeParser('application/octet-stream', parserOptions, parseFileBody);
-    const route = {
-      method: ['GET', 'POST'] as ('GET' | 'POST')[],
+    const route: RouteOptions = {
+      method: ['GET', 'POST'],
       url: '/api/conversations/:conversationId/files',
-      bodyLimit: limit,
+      bodyLimit,
       onRequest: authenticateUpload,
       handler: fileHandler,
     };
     scope.route(route);
     done();
   }
-  void app.register(fileRoutes);
+  void app.register(fileRoutes, limits);
 }
 
-const parseFileBody: FastifyBodyParser<Buffer> = function parseFileBody(_request, body, done) {
+/** Keep the parser's bounded buffer intact so the scanner sees the exact uploaded bytes. */
+function parseFileBody(
+  _request: FastifyRequest,
+  body: Buffer,
+  done: (error: null, bytes: Buffer) => void,
+)
+{
   done(null, body);
-};
+}
 
-function handleParserError(error: FastifyError, _request: FastifyRequest, reply: FastifyReply) {
+/** Give an oversized body the same public response as an oversized file submission. */
+function handleParserError(error: FastifyError, _request: FastifyRequest, reply: FastifyReply)
+{
   reply.header('cache-control', 'no-store');
-  if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+  if (error.code === bodyTooLarge) {
     const cause = { cause: error };
-    const refusal = new FileRefusal('file_too_large', cause);
+    const refusal = new FileRefusal(FileRefusalKind.TooLarge, cause);
     return refuse(reply, refusal);
   }
   if (error instanceof FileRefusal) {
@@ -102,176 +147,145 @@ function handleParserError(error: FastifyError, _request: FastifyRequest, reply:
   return reply.send(error);
 }
 
+/** Keep a missing path private unless the requester created the conversation. */
 async function handleFileView(
-  options: FileOptions | undefined,
-  config: AuthConfig,
+  options: FileOptions,
+  context: Awaited<ReturnType<typeof authorise>>,
   request: FastifyRequest,
   reply: FastifyReply,
-) {
-  reply.header('cache-control', 'no-store');
-  if (!options) {
-    const response = { status: 'unavailable' };
-    reply.code(503);
+)
+{
+  const { memberId, conversationId, joinPosition, createdBy } = context;
+  const query = viewQuery.safeParse(request.query);
+  const { path, preview } = parseFileInput(query);
+  const file = await findFileAtPath(options, conversationId, path, joinPosition);
+  if (!file) {
+    if (createdBy !== memberId) {
+      throw new FileRefusal(FileRefusalKind.Conversation);
+    }
+    const response = { status: FileReplyStatus.NotFound };
+    reply.code(404);
     return reply.send(response);
   }
+  if (!file.screenshot && createdBy !== memberId) {
+    throw new FileRefusal(FileRefusalKind.Conversation);
+  }
+  let stream: Awaited<ReturnType<Client['getObject']>>;
   try {
-    const context = await authorise(options, config, request, reply);
-    const { memberId, conversationId, joinPosition, createdBy } = context;
-    const { path, preview } = parseFileInput(viewQuery, request.query);
-    const file = await findFileAtPath(options, conversationId, path, joinPosition);
-    if (!file) {
-      if (createdBy !== memberId) throw new FileRefusal('conversation_refused');
-      const response = { status: 'not_found' };
-      reply.code(404);
-      return reply.send(response);
-    }
-    if (!file.screenshot) {
-      if (createdBy !== memberId) throw new FileRefusal('conversation_refused');
-    }
-    let stream: Awaited<ReturnType<Client['getObject']>>;
-    try {
-      stream = await options.objects.getObject('files', file.objectKey);
-    } catch (error) {
-      if (isDependencyOutage(error)) {
-        const cause = { cause: error };
-        throw new FileUnavailable('object_store', cause);
-      }
-      throw error;
-    }
-    let disposition = 'attachment';
-    if (preview === 'true') {
-      disposition = 'inline';
-    }
-    reply.header('Content-Type', file.mime);
-    reply.header('Content-Length', file.size);
-    reply.header('Cache-Control', 'private, no-store');
-    reply.header('X-Content-Type-Options', 'nosniff');
-    reply.header('Content-Security-Policy', "default-src 'none'; sandbox");
-    reply.header('Content-Disposition', `${disposition}; filename="${file.name}"`);
-    return reply.send(stream);
+    stream = await options.objects.getObject('files', file.objectKey);
   } catch (error) {
-    return refuse(reply, error);
-  }
-}
-
-async function findFileAtPath(options: FileOptions, conversationId: string, path: string,
-  joinPosition: number) {
-  const result = await options.db.query<{ position: string; data: unknown }>(
-    `SELECT position, data FROM conversation_files WHERE silo = $1 AND conversation_id = $2
-      AND position >= $3 ORDER BY position`, [options.silo, conversationId, joinPosition]);
-  for (const row of result.rows) {
-    const candidate = fileUploadedDataSchema.parse(row.data);
-    if (path !== `uploads/${conversationId}/${candidate.fileId}/${candidate.name}`) continue;
-    const saved = await options.store.readEvent(Number(row.position), performance.now() + 10_000);
-    const file = fileUploadedDataSchema.parse(saved.event.data);
-    if (saved.event.type !== 'file.uploaded' || saved.event.silo !== options.silo ||
-        saved.event.subject !== `conversation-${conversationId}` ||
-        file.conversationId !== conversationId || file.fileId !== candidate.fileId) {
-      throw new FileRefusal('conversation_refused');
+    if (error instanceof Error && isDependencyOutage(error)) {
+      const cause = { cause: error };
+      throw new FileUnavailable(FileDependency.ObjectStore, cause);
     }
-    return file;
+    throw error;
   }
-  return undefined;
+  let disposition = 'attachment';
+  if (preview === inlinePreview) {
+    disposition = 'inline';
+  }
+  reply.header('Content-Type', file.mime);
+  reply.header('Content-Length', file.size);
+  reply.header('Cache-Control', 'private, no-store');
+  reply.header('X-Content-Type-Options', 'nosniff');
+  reply.header('Content-Security-Policy', "default-src 'none'; sandbox");
+  reply.header('Content-Disposition', `${disposition}; filename="${file.name}"`);
+  return reply.send(stream);
 }
 
+/** Return a current list or submit the validated upload on behalf of this member. */
 async function handleFileRequest(
-  options: FileOptions | undefined,
+  options: FileOptions,
+  context: Awaited<ReturnType<typeof authorise>>,
+  request: FastifyRequest,
+  reply: FastifyReply,
+)
+{
+  const { memberId, conversationId, joinPosition, createdBy } = context;
+  if (request.method === 'GET') {
+    if (await fileListApplying(options, conversationId)) {
+      const response = { status: FileReplyStatus.Applying };
+      reply.code(425);
+      return reply.send(response);
+    }
+    const rows = await visibleFiles(options, conversationId, memberId, joinPosition, createdBy);
+    const response = { rows };
+    return reply.send(response);
+  }
+  const name = parseUploadName(request.headers['x-file-name']);
+  const header = id.safeParse(request.headers['idempotency-key']);
+  const key = parseFileInput(header);
+  if (!Buffer.isBuffer(request.body)) {
+    throw new FileRefusal(FileRefusalKind.InvalidRequest);
+  }
+  const input = { key, name, bytes: request.body };
+  const result = await uploadFile(options, memberId, conversationId, input);
+  const status = uploadStatus(result.status);
+  reply.code(status);
+  return reply.send(result);
+}
+
+/** Check the chat before reading a file and check upload rights before accepting a write. */
+async function authorise(
+  options: FileOptions,
   config: AuthConfig,
   request: FastifyRequest,
   reply: FastifyReply,
-) {
-  reply.header('cache-control', 'no-store');
-  if (!options) {
-    const response = { status: 'unavailable' };
-    reply.code(503);
-    return reply.send(response);
-  }
-  try {
-    const context = await authorise(options, config, request, reply);
-    const { memberId, conversationId, joinPosition, createdBy } = context;
-    if (request.method === 'GET') {
-      if (await fileListApplying(options, conversationId)) {
-        const response = { status: 'applying' };
-        return reply.code(425).send(response);
-      }
-      const rows = await visibleFiles(options, conversationId, memberId, joinPosition, createdBy);
-      const response = { rows };
-      return reply.send(response);
-    }
-    const name = parseUploadName(request.headers['x-file-name']);
-    const key = parseFileInput(id, request.headers['idempotency-key']);
-    if (!Buffer.isBuffer(request.body)) {
-      throw new FileRefusal('invalid_request');
-    }
-    const input = { key, name, bytes: request.body };
-    const result = await uploadFile(options, memberId, conversationId, input);
-    const status = uploadStatus(result.status);
-    reply.code(status);
-    return reply.send(result);
-  } catch (error) {
-    return refuse(reply, error);
-  }
-}
-
-async function visibleFiles(options: FileOptions, conversationId: string, memberId: string,
-  joinPosition: number, createdBy: string) {
-  const rows = await listFiles(options.db, options.silo, conversationId, joinPosition);
-  if (createdBy === memberId) return rows;
-  function isScreenshot(file: (typeof rows)[number]) {
-    return Boolean(file.screenshot);
-  }
-  const visible = rows.filter(isScreenshot);
-  if (!visible.length) throw new FileRefusal('conversation_refused');
-  return visible;
-}
-
-async function authorise(options: FileOptions, config: AuthConfig,
-  request: FastifyRequest, reply: FastifyReply) {
-  const { conversationId } = parseFileInput(conversationParams, request.params);
+)
+{
+  const parameters = conversationParams.safeParse(request.params);
+  const { conversationId } = parseFileInput(parameters);
   const checks = { write: request.method === 'POST', conversationId };
   const context = await requireMember(request, reply, config, options, checks);
   const { memberId, access } = context;
   const { historyPosition: joinPosition, createdBy } = access;
-  if (access.mode !== 'agent_session' || !createdBy) {
-    throw new FileRefusal('conversation_refused');
+  if (access.mode !== ConversationMode.Assistant || !createdBy) {
+    throw new FileRefusal(FileRefusalKind.Conversation);
   }
   if (request.method === 'POST') {
-    await ownConversation(options.store, options.silo, conversationId, memberId, false, true);
+    const upload = { uploading: true };
+    await ownConversation(options.store, options.silo, conversationId, memberId, upload);
   }
   return { memberId, conversationId, joinPosition, createdBy };
 }
 
-type UploadStatus = 'appended' | 'infected' | 'unavailable' | 'conflict';
+type UploadStatus = Awaited<ReturnType<typeof uploadFile>>['status'];
 
-function uploadStatus(status: UploadStatus) {
+/** Choose the HTTP status for a saved upload, scanner refusal or conflict. */
+function uploadStatus(status: UploadStatus)
+{
   switch (status) {
-    case 'infected':
+    case FileScanResult.Infected:
       return 422;
-    case 'appended':
+    case AppendStatus.Appended:
       return 201;
-    case 'unavailable':
-      return 503;
-    case 'conflict':
+    case AppendStatus.Conflict:
       return 409;
   }
 }
 
-function refuse(reply: FastifyReply, error: unknown) {
-  // Keep the file API's existing refusal messages.
+/** Return the public file error without sending validation data or service details. */
+function refuse(reply: FastifyReply, error: Error)
+{
   if (error instanceof MemberRefusal) {
     if (error.statusCode === 401) {
-      const refusal = new FileRefusal('unauthenticated');
+      const refusal = new FileRefusal(FileRefusalKind.Unauthenticated, { cause: error });
       return refuse(reply, refusal);
     }
     if (error.statusCode === 403) {
-      const refusal = new FileRefusal('conversation_refused');
+      const refusal = new FileRefusal(FileRefusalKind.Conversation, { cause: error });
       return refuse(reply, refusal);
     }
-    return reply.code(error.statusCode).send({ status: error.status });
+    const response = { status: error.status };
+    reply.code(error.statusCode);
+    return reply.send(response);
   }
   if (error instanceof FileRefusal) {
-    const response = { status: 'refused', error: error.message,
-      ...(error.reason ? { reason: error.reason } : {}) };
+    const response = {
+      status: FileReplyStatus.Refused,
+      error: error.message,
+      ...(error.reason ? { reason: error.reason } : {}),
+    };
     if (error.reason) {
       const details = { reason: error.reason };
       reply.log.info(details, 'Upload refused');
@@ -280,167 +294,24 @@ function refuse(reply: FastifyReply, error: unknown) {
     return reply.send(response);
   }
   if (error instanceof FileUnavailable) {
-    const response = { status: 'unavailable', error: error.message };
+    const response = { status: FileReplyStatus.Unavailable, error: error.message };
     reply.code(error.statusCode);
     return reply.send(response);
   }
-  const response = { status: 'failed', error: 'Unexpected failure' };
+  const details = { status: FileReplyStatus.Failed, errorName: error.name };
+  reply.log.error(details, 'File request failed');
+  const response = { status: FileReplyStatus.Failed, error: unexpectedFailure };
   reply.code(500);
   return reply.send(response);
 }
 
-function parseUploadName(value: unknown) {
+/** Reject an unsafe name before accepting the request as a conversation attachment. */
+function parseUploadName(value: FastifyRequest['headers']['x-file-name'])
+{
   const parsed = filename.safeParse(value);
   if (!parsed.success) {
-    const details = { reason: 'unsafe_name' as const };
-    throw new FileRefusal('invalid_request', details);
+    const details = { reason: DocumentRefusal.UnsafeName, cause: parsed.error };
+    throw new FileRefusal(FileRefusalKind.InvalidRequest, details);
   }
   return parsed.data;
-}
-
-async function inspectUpload(name: string, bytes: Buffer) {
-  try {
-    return await inspectFile(name, bytes);
-  } catch (error) {
-    const details = { reason: inspectionReason(error) };
-    throw new FileRefusal('unsupported_file', details);
-  }
-}
-
-export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
-  for (const row of rows) {
-    if (row.event.id === `file-upload-${fileId}`) {
-      return row;
-    }
-  }
-  return undefined;
-}
-
-function infectedUpload(fileId: string) {
-  return { status: 'infected' as const, error: 'File rejected: malware detected', fileId };
-}
-
-export function uploadIdentity(silo: string, conversationId: string, memberId: string, key: string) {
-  const identity = JSON.stringify([silo, conversationId, memberId, key]);
-  return sha256Digest(identity);
-}
-
-export interface UploadInput {
-  key: string;
-  name: string;
-  bytes: Buffer;
-  turnId?: string;
-  screenshot?: NonNullable<UploadedFile['screenshot']>;
-  checkAccess?: () => Promise<void>;
-}
-
-/** Inspect, scan and record one file, returning the original receipt on retry. */
-export async function uploadFile(
-  options: FileOptions,
-  memberId: string,
-  conversationId: string,
-  input: UploadInput,
-) {
-  const { key, name, bytes, screenshot, turnId, checkAccess } = input;
-  const { store, silo } = options;
-  if (!bytes.length) {
-    throw new FileRefusal('invalid_request');
-  }
-  if (screenshot && !checkAccess) {
-    throw new FileRefusal('conversation_refused');
-  }
-  if (bytes.length > limit) {
-    throw new FileRefusal('file_too_large');
-  }
-  const mime = await inspectUpload(name, bytes);
-  const sha256 = sha256Digest(bytes);
-  const fileId = uploadIdentity(options.silo, conversationId, memberId, key);
-  const data = {
-    conversationId,
-    fileId,
-    uploadedBy: memberId,
-    ...(turnId ? { turnId } : {}),
-    name,
-    size: bytes.length,
-    sha256,
-    ...(screenshot ? { screenshot } : {}),
-  };
-  const rows = screenshot
-    ? await chatHistory(store, silo, conversationId)
-    : await ownConversation(store, silo, conversationId, memberId, false, true);
-  const previous = findPreviousUpload(rows, fileId);
-  if (previous) {
-    const saved = verifySavedUpload(previous, data);
-    if (!saved) return infectedUpload(fileId);
-    const warning = scanNotice(saved.scanWarning);
-    return { status: 'appended' as const, sequence: previous.sequence, fileId, ...warning };
-  }
-  const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
-  const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
-  // Only a member attaching their own file can proceed with an overdue virus list.
-  if (verdict === 'outdated' && (turnId !== undefined || screenshot !== undefined)) {
-    throw new FileUnavailable('scanner');
-  }
-  const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
-  const { type, details } = scanned;
-  const eventData = { ...data, ...details };
-  const command = { silo, memberId, eventId: `file-upload-${fileId}`, type, value: eventData,
-    ...(checkAccess ? { checkAccess } : {}) };
-  const result = await fileCommand(store, command);
-  return uploadedResult(result, fileId, verdict);
-}
-
-/** Recheck access before using the scanner result for exactly these bytes. */
-async function scanUpload(options: FileOptions, bytes: Buffer,
-  identity: { fileId: string; sha256: string }, checkAccess?: () => Promise<void>) {
-  const binding = { silo: options.silo, fileId: identity.fileId };
-  const validate = await options.scan(bytes, binding);
-  await checkAccess?.();
-  const verdict = await validate();
-  if (sha256Digest(bytes) !== identity.sha256) {
-    throw new FileUnavailable('scanner');
-  }
-  return verdict;
-}
-
-/** Carry the same warning into the event and the upload receipt. */
-function scanNotice(verdict: ScanVerdict | undefined) {
-  if (verdict === 'outdated') return { scanWarning: verdict };
-  return {};
-}
-
-/** Keep detected malware out of storage, even when the list needs an update. */
-async function storeScannedFile(options: FileOptions,
-  input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
-  const { verdict, objectKey, bytes, mime } = input;
-  if (verdict === 'infected') {
-    return { type: 'file.rejected' as const, details: { reason: 'infected' } };
-  }
-  const metadata = { 'Content-Type': mime };
-  try {
-    await options.objects.putObject('files', objectKey, bytes, bytes.length, metadata);
-  } catch (error) {
-    if (isDependencyOutage(error)) {
-      const cause = { cause: error };
-      throw new FileUnavailable('object_store', cause);
-    }
-    throw error;
-  }
-  const details = { mime, objectKey, ...scanNotice(verdict) };
-  return { type: 'file.uploaded' as const, details };
-}
-
-/** Report a warning only after the file event was saved. */
-function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId: string, verdict: ScanVerdict) {
-  if (result.status === 'unavailable') {
-    if (result.cause instanceof FileRefusal) throw result.cause;
-    throw new FileUnavailable('event_store', { cause: result.cause });
-  }
-  if (result.status === 'rejected') {
-    throw new Error('File event rejected');
-  }
-  if (result.status === 'appended' && verdict === 'infected') {
-    return infectedUpload(fileId);
-  }
-  return { ...result, fileId };
 }

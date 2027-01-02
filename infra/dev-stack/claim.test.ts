@@ -1123,3 +1123,10 @@ async function losesRecordsAfterHelm() {
 }
 test('cleanup never falls back after the recorded target disappears', losesTargetAfterNamespace);
 test('cleanup retains its checked context when both owner records disappear', losesRecordsAfterHelm);
+
+async function skipsBudgetPort()
+{
+  await claimWithHeldPort(25115);
+}
+
+test('claim skips a slot whose Budget settlement port is occupied', skipsBudgetPort);

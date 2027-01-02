@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/handlers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Queue and run background reactions to events.",
+  "exports": {
+    "./registration": "./src/registration.ts",
+    "./queue.types": "./src/queue.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers-subscriptions": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/observability": "0.1.0"
+  }
+}

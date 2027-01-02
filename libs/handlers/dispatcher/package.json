@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/handlers-dispatcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reserve the dispatcher, queue saved events and upgrade subscriptions from a checked position.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/dispatcher.ts",
+    "./upgrade": "./src/upgrade.ts",
+    "./testing/upgrade-scan": "./src/upgrade-scan.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers-jobs": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/handlers-recovery": "0.1.0",
+    "@opencrane/handlers-subscriptions": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

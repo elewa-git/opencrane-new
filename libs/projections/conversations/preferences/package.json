@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/projections-conversations-preferences",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild each member’s archive choices and read receipts for the conversations they joined.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/conversation-list-state.ts",
+    "./types": "./src/conversation-list-state.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

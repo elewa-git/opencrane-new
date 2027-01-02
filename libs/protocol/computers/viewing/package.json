@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-computers-viewing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the ticket and time limit for viewing an assistant’s desktop.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/live-view.ts",
+    "./types": "./src/live-view.types.ts",
+    "./values": "./src/lease-values.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

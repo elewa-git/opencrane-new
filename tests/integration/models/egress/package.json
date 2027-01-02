@@ -1,0 +1,36 @@
+{
+  "name": "@opencrane/models-integration-egress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which outbound connections may open and what evidence the relay records.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/isolation-network-egress": "0.1.0",
+    "@opencrane/isolation-network-relay": "0.1.0",
+    "@opencrane/models-decisions-egress": "0.1.0",
+    "@opencrane/models-egress-fixture": "0.1.0",
+    "@opencrane/models-gateway-routes": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-audit-history": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@openfga/sdk": "0.9.8",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

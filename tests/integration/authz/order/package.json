@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/authz-integration-order",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that permission changes, receipts and role updates are applied in the right order.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers-dispatcher": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

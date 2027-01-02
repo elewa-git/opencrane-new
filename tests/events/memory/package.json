@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/test-events-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Check how Memory records pass through the event registry and replay checks.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-memory-context": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

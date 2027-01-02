@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { baseCommit, readAtBase, mustNotRise } from './baseline.mjs';
+import { baseCommit, qualityBase, readAtBase, mustNotRise } from './baseline.mjs';
 
 const originalDirectory = process.cwd();
 const originalBase = process.env.BASE_SHA;
@@ -67,3 +67,27 @@ function comparesCounts() {
   assert.equal(mustNotRise('lines', 4, 3), undefined);
 }
 test('reports only increases', comparesCounts);
+
+function checksLocalEdits()
+{
+  writeFileSync('input.ts', 'export const active = true;');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'Initial state');
+  const first = git('rev-parse', 'HEAD');
+  assert.equal(qualityBase(), first);
+
+  writeFileSync('input.ts', 'export const active = false;');
+  git('commit', '-am', 'Changed an existing file');
+  process.env.BASE_SHA = first;
+  assert.equal(qualityBase(), first);
+}
+
+test('quality checks use HEAD in a local clone and honour the PR base', checksLocalEdits);
+
+function refusesBadRevision()
+{
+  process.env.BASE_SHA = 'missing-comparison';
+  assert.throws(qualityBase);
+}
+
+test('an invalid comparison cannot pass a quality check', refusesBadRevision);

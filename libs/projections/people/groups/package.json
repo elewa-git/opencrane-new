@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/projections-people-groups",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build and verify the organisation’s groups and their membership.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/groups.ts",
+    "./rebuild": "./src/group-rebuild.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

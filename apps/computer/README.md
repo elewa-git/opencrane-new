@@ -1,16 +1,16 @@
 # Assistant computers
 
+[OpenCrane](../../README.md) › [Applications](../README.md) › Assistant computers
+
+**Running an assistant's computer**
+
+Start or wake the computer → **Work on the request** → Report progress and results
+
 ## What this is
 
-A private cloud computer where each person's assistant does its work.
-It contains an AI agent, a desktop with a read-only terminal, and document tools.
-Assistant commands use the installed Python tools to create slide decks and spreadsheets.
-The assistant uses the member's approved onboarding persona in personal chats,
-including chats with Memory on.
-Each assistant keeps one computer across its chats, including a group's shared assistant.
-Anyone who can read a chat using that computer can watch its whole desktop and terminal.
-Its bridge receives work from the server and reports progress and results.
-It tells the server when the gateway refuses a model because access was removed.
+An assistant needs its own place to run commands, create documents and keep files. This app
+gives each personal or shared assistant one private cloud computer that it uses across its
+chats. Files and saved context from personal chats stay on its disk while it sleeps.
 
 ## Where it fits
 
@@ -24,14 +24,27 @@ The assistant names this gateway when explaining what it can do.
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>assistant computer"]
+  ops["apps/ops<br/>background workers"] -->|starts and pauses| computer["apps/computer<br/>Codex, shell and read-only terminal"]
   server["apps/server<br/>back end"] -->|sends work, persona and files| computer
   computer -->|reports results and access refusals| server
-  computer -->|sends instructions and current tools| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
-  computer -.-> models["libs/models<br/>private caller checks"]
+  computer -.-> protocol["libs/protocol/json<br/>message validation"]
+  computer -.-> isolation["libs/isolation<br/>process protection"]
+  computer -.-> callers["libs/computers/private-callers<br/>private caller checks"]
+  computer -.-> routing["libs/models/routing<br/>model routing"]
 ```
+
+### Business logic
+
+- Anyone who can read a chat using the computer can watch its whole desktop and terminal,
+  but they cannot control it.
+- The terminal hides secrets it recognises, but viewers should not assume that every private
+  detail on the desktop is hidden.
+- Stopping a shared assistant's work clears its unsent private reply, while a reply from a
+  personal chat with Memory on is kept for delivery.
+- After a restart, the computer resends unconfirmed reports without repeating private work
+  whose outcome is uncertain.
 
 ## What it is responsible for
 
@@ -108,6 +121,7 @@ nice -n 10 npm run test:image -w apps/computer
 nice -n 10 npm run typecheck -w apps/computer
 ```
 
+The image tests use [Auth](../../libs/auth/main/README.md) to issue temporary passes.
 The build needs the Linux Codex downloads. It runs image checks and updates the saved
 computer image setting. [README.robot.md](README.robot.md#build-and-check) lists
 focused checks and the separate CI test image.

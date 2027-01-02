@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/models-mcp-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Emulate a remote tool, replay approvals and provide recorded Codex requests for tests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./remote": "./test/remote-mcp.ts",
+    "./dispatch": "./test/mcp-dispatch-fixture.ts",
+    "./replay": "./test/projection-replay.ts",
+    "./tools-call.json": "./test/codex-0.159.2-tools-call.json",
+    "./follow-up.json": "./test/codex-0.159.2-follow-up.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/isolation-network-https": "0.1.0",
+    "@opencrane/models-accounts-fixture": "0.1.0",
+    "@opencrane/models-runtime-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0",
+    "@opencrane/protocol-tools-policy": "0.1.0",
+    "@opencrane/tools-approval-decisions": "0.1.0",
+    "@opencrane/tools-gateway-delivery": "0.1.0",
+    "@opencrane/tools-gateway-publication": "0.1.0",
+    "@opencrane/tools-review": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

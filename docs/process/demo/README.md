@@ -1,5 +1,19 @@
 # Preparing the demo
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Preparing the demo
+
+**Preparing a product demonstration**
+
+Start a freshly tested stack → **Add the demo groups and assistant** → Warm up and rehearse the demo
+
+A demonstration needs familiar examples and working assistants before the audience arrives.
+This guide helps the owner prepare two example companies and a shared supplier assistant,
+then rehearse the main steps. The rehearsal has passed on a separate stack, while the
+owner's stack and the real phone path have yet to be checked.
+
+The owner follows the steps to refresh the demo, and the preparation script uses the same
+server as the browser.
+
 ## What this is
 
 This is the owner's refresh and rehearsal guide. The current seed creates two groups

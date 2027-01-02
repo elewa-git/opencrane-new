@@ -2,6 +2,14 @@
 
 For people, read [README.md](README.md) first.
 
+## Budget writer isolation
+
+Installed services keep the existing command role. The [isolated configuration](../../libs/event-store/main/README.robot.md#isolated-budget-writer)
+gives the Budget writer and stream administrator separate keys on a disposable
+broker. The command user can take a snapshot but cannot restore one or save
+budget events. Each user receives its own private replies. Do not use these
+test keys or this fixture configuration in an installation.
+
 ## Cluster configuration
 
 `cluster.conf` includes `nats.conf` with the same client TLS and NKey account
@@ -45,7 +53,7 @@ values; there is no plaintext route fallback or public route default.
 
 ## Tests and qualification
 
-`libs/event-store/test/cluster-routes.test.ts` is discovered by root Vitest and CI.
+`tests/integration/event-store/cluster/test/cluster-routes.test.ts` is discovered by root Vitest and CI.
 It uses the pinned server from `scripts/fetch-nats.sh` and disposable credentials.
 The fixture uses distinct server names, storage folders and loopback ports. All
 route addresses use `localhost`, so it needs no DNS or host-network changes.
@@ -54,8 +62,8 @@ Monitoring is added only to the test copy and listens on loopback.
 With `PG_TEST_URL` pointing to a throwaway PostgreSQL database:
 
 ```sh
-nice -n 10 npx vitest run libs/event-store/test/cluster-routes.test.ts \
-  libs/event-store/test/security.test.ts --maxWorkers=2
+nice -n 10 npx vitest run tests/integration/event-store/cluster/test/cluster-routes.test.ts \
+  libs/event-store/nats/identity/test/security.test.ts --maxWorkers=2
 ```
 
 Each refused route handshake runs against an otherwise connected cluster. Foreign,

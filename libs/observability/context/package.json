@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/observability-context",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep request and trace details with the right work as a service handles concurrent requests.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/context.ts",
+    "./types": "./src/context.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability-redaction": "0.1.0",
+    "@opentelemetry/api": "1.9.1"
+  },
+  "devDependencies": {
+    "@opentelemetry/context-async-hooks": "2.11.0",
+    "@opentelemetry/sdk-trace-base": "2.11.0",
+    "@types/node": "22.20.4"
+  }
+}

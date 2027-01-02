@@ -1,5 +1,18 @@
 # Checked routine delivery
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Checked routine delivery
+
+**Running a scheduled routine**
+
+Confirm that a routine is due → **Hand it to checked delivery** → Return the scan's progress
+
+When a routine becomes due, the background scan needs a safe way to hand it over for
+delivery. This record covers that connection, including slow computer starts. Automatic
+execution remains disabled, and only the integration test turns delivery on.
+
+The background worker calls the delivery function supplied to it and waits for the result
+before reporting progress.
+
 ## What this is
 
 An internal routine scan can pass a checked saved occurrence to a delivery callback.

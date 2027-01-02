@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/event-store-integration-writes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check conditional writes, command retries and refusal outcomes against a real event log.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

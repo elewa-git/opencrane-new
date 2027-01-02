@@ -57,10 +57,14 @@ export async function checkAttachmentTargets(page, width) {
   }
 }
 
-export async function checkUploadStatusFlow(page, fixture) {
+/** Check refusals and retries before allowing a delivered attachment to be sent. */
+export async function checkUploadStatusFlow(page, fixture)
+{
   const filesPattern = '**/api/conversations/chat/files';
   const requestKeys = [];
-  async function uploadReply(route) {
+  /** Lose the first reply and confirm the retry with the original file id. */
+  async function uploadReply(route)
+  {
     const request = route.request();
     const headers = request.headers();
     if (request.method() !== 'POST') {
@@ -84,7 +88,7 @@ export async function checkUploadStatusFlow(page, fixture) {
       return;
     }
     const reply = { status: 201, contentType: 'application/json',
-      body: '{"fileId":"ready-file"}' };
+      body: '{"status":"appended","sequence":1,"fileId":"ready-file"}' };
     await route.fulfill(reply);
   }
   await page.route(filesPattern, uploadReply);

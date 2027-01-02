@@ -1,13 +1,22 @@
 # infra/vm
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Vm
+
+**Setting up a machine for OpenCrane**
+
+Check the fresh Ubuntu machine → **Install Kubernetes and isolation tools** → Hand over to the package installer
+
 ## What this is
 
-This folder prepares a fresh Ubuntu virtual machine to run the OpenCrane package.
-A virtual machine is a computer rented or created for this installation.
-The script installs single-node Kubernetes and the gVisor runtime that isolates
-assistant computers. Its first real run still waits for the pilot machine.
+OpenCrane needs a prepared computer before its package can be installed. A setup script
+takes a fresh Ubuntu virtual machine and adds Kubernetes, which runs the programs, and
+gVisor, which isolates assistant computers. The script's first real run still waits for the
+pilot machine.
 
 ## Where it fits
+
+An operator runs the script first, and the separate package installer then uses the prepared
+machine to install OpenCrane.
 
 This is part of the infrastructure tools. An operator runs it before the package
 installer. It shares checked software releases with the developer-box setup.
@@ -22,6 +31,23 @@ flowchart LR
   vm -.->|uses verified releases| tools["infra/devbox<br/>shares runtime tools"]
   package["infra/package<br/>installs the application"] -->|uses prepared host| host
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is Kubernetes already installed?"} -->|Yes| yesPath["Continue only if this script installed it"]
+  decision -->|No| noPath["Check for other container software"]
+```
+
+- A normal run only explains the planned work, and the machine changes only when the
+  operator explicitly asks for the changes to be applied.
+- A repeated run continues only when the ownership record and installed checksum show that
+  this script created the Kubernetes installation.
+- A repeated run restarts Kubernetes, so running workloads may pause.
+- Usage figures come from one recorded one-person journey, which did not sample
+  installation.
+- Those figures do not set a minimum machine size or recommend spare capacity.
 
 ## What it is responsible for
 

@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/events-budgets-records",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check reservations against the selected provider and register the budget events for replay.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./definitions": "./src/budget-events.ts",
+    "./reservations": "./src/budget-reservations.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

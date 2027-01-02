@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/conversations-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Select the tool offer for a message and keep that choice across retries.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-delivery.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-session": "0.1.0"
+  }
+}

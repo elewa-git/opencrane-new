@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/budgets-reservations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the saved call, payer and charge for a budget reservation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/reservation.ts",
+    "./dispatch": "./src/dispatch.ts",
+    "./dispatch-types": "./src/dispatch.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-budgets-records": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/events-models-usage": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

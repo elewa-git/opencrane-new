@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/files-scanning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check an upload against an approved virus list and verify that the reply matches the file.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/scanner.ts",
+    "./types": "./src/scan.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
+    "@opencrane/files": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

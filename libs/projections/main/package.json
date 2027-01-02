@@ -1,0 +1,32 @@
+{
+  "name": "@opencrane/projections",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build and read rebuildable PostgreSQL tables from events.",
+  "exports": {
+    "./db": "./src/db.ts",
+    "./runner": "./src/runner.ts",
+    "./event-range": "./src/event-range.infra.ts",
+    "./models/projection": "./src/models/projection.model.ts",
+    "./models/event-source": "./src/models/event-source.model.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/observability-handlers": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "pg": "8.16.3",
+    "@types/pg": "8.15.5"
+  }
+}

@@ -1,7 +1,15 @@
 # Installation and development services
 
-Choose the environment you need before starting OpenCrane. The developer setup provides spare
-stacks for tests. The package combines the services for an installation.
+[OpenCrane](../README.md) › Infrastructure
+
+**Preparing what OpenCrane needs to run**
+
+Prepare the host machine → **Configure the supporting services** → Check the applications work together
+
+OpenCrane needs a prepared machine and several supporting services, such as the event log
+and the virus scanner, before its programs can work together. This folder holds the setup
+for developer machines, spare test stacks and customer installations. It also holds the
+settings for individual services and the test data used in local checks.
 
 ## What it is responsible for
 
@@ -25,6 +33,11 @@ The [applications](../apps/README.md) own the behaviour of each running program.
 connections they need.
 
 See the [OpenCrane guide](../README.md) for the wider context.
+
+### Business logic
+
+- Changes specific to one service stay with that service.
+- The Odoo accounts and sales records are test data for local integration checks.
 
 ## How to run or test it
 

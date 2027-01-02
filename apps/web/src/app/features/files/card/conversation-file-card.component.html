@@ -1,0 +1,66 @@
+@if (screenshot(); as facts) {
+  <article class="file-card screenshot-card" [attr.aria-labelledby]="nameId()"
+    [ocDogEar]="true">
+    <figure>
+      @if (thumbnail.failed()) {
+        <span class="thumbnail-error">Preview couldn't load</span>
+      } @else {
+        <img class="screenshot-thumbnail" [src]="thumbnail.source()" alt=""
+          loading="lazy" (error)="thumbnail.markFailed()">
+      }
+      <figcaption>{{ caption() }}</figcaption>
+    </figure>
+    <div class="screenshot-file-row">
+      <span class="file-type" data-type="PNG">PNG</span>
+      <span class="file-name" [id]="nameId()">
+        <strong>{{ name() }}</strong>
+        <small>{{ capturedBy() }}</small>
+      </span>
+    </div>
+    <button type="button" [attr.aria-label]="previewButtonName()"
+      (click)="previewAction()">
+      {{ previewButtonLabel() }}
+    </button>
+    @if (downloadAllowed()) {
+      <a [href]="downloadUrl()" [download]="name()"
+        [attr.aria-label]="'Download ' + name()">Download</a>
+    }
+  </article>
+} @else {
+  <article class="file-card" [attr.aria-labelledby]="nameId()"
+    [class.created]="createdBy() === creators.Assistant" [ocDogEar]="createdBy() === creators.Assistant">
+    @if (thumbnailUrl()) {
+      <button type="button" class="file-thumbnail" [attr.aria-label]="previewButtonName()"
+        (click)="previewAction()">
+        @if (thumbnail.failed()) {
+          <span class="thumbnail-error">Preview couldn't load</span>
+        } @else {
+          <img class="screenshot-thumbnail" [src]="thumbnail.source()" alt=""
+            loading="lazy" (error)="thumbnail.markFailed()">
+        }
+      </button>
+    }
+    <span class="file-type" [attr.data-type]="type()">{{ type() }}</span>
+    <span class="file-name" [id]="nameId()">
+      <strong>{{ name() }}</strong>
+      <small>
+        @if (createdBy() === creators.Assistant) {
+          <span class="agent-badge" aria-hidden="true">Ag</span>
+          <span class="sr-only">Created by assistant </span>
+        }
+        {{ time() }}
+      </small>
+      @if (scanWarning()) {
+        <span class="scan-warning">{{ scanWarning() }}</span>
+      }
+    </span>
+    <button type="button" [attr.aria-label]="'Open ' + name()" (click)="open()">Open</button>
+    @if (createdBy() === creators.Assistant) {
+      <button type="button" aria-label="Open session files" (click)="showFiles()">Files</button>
+    }
+    @if (downloadAllowed()) {
+      <a [href]="downloadUrl()" [download]="name()"
+        [attr.aria-label]="'Download ' + name()">Download</a>
+    }
+  </article>
+}

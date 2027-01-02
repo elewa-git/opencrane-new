@@ -1,5 +1,9 @@
 chartVersion: "0.1.0"
 pilotUpdatePaused: false
+adminApi:
+  replicas: 1
+approver:
+  replicas: 1
 organisation:
   name: ""
 images:

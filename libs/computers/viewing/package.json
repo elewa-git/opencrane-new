@@ -1,0 +1,33 @@
+{
+  "name": "@opencrane/computers-viewing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can view an assistant’s desktop and for how long.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./access": "./src/view-access.ts",
+    "./computer": "./src/viewed-computer.infra.ts",
+    "./timing": "./src/view-timing.ts",
+    "./lease": "./src/view-lease.ts",
+    "./options": "./src/options.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-reads-summary": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-viewing": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/protocol-computers-viewing": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

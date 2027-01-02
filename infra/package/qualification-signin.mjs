@@ -6,7 +6,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { closeFixtureServers } from './tls-cleanup.mjs';
 import { qualifyJoinedWorkspace } from './join-handoff.mjs';
 import { assertMemberTokenRefusal, assertClaimRole } from './qualification-token.mjs';

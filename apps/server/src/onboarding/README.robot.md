@@ -8,7 +8,9 @@ session supplies a member candidate for the content reads. The assignment read
 follows the group and optional survey reads to get the current role and check
 any explicit saved sign-in binding. Before replying, the shared guard checks the
 same session and candidate's current membership once. Refusals return 401, 403
-or 425. A dependency failure returns 503.
+or 425. A dependency failure returns 503. Keep content errors until after
+the guard checks membership. [Member diagnostics](../members/directory/read-failure.ts)
+classify the failure for the log. Only the status goes to the browser.
 
 `name` and verified `email` come from the checked session. A missing value or an
 unverified email returns null. `provider` uses `OIDC_PROVIDER_LABEL` when set and
@@ -39,6 +41,17 @@ returns 204. An expired session returns 401. Membership refusal returns 403.
 The sign-in callback uses the same progress for `/workspace` and every path under it.
 It keeps the original workspace link after the member completes or skips welcome.
 It honours an invitation return path so the person can accept it first.
+
+Use `OnboardingState` from `@opencrane/protocol-agents-progress` for the
+`state` field in `GET /api/onboarding`. [The progress checks](../../../../libs/protocol/agents/progress/README.robot.md)
+keep the saved answers for the survey. Review and welcome use the summary,
+which retains only the number of each saved step.
+
+Check the member and origin before parsing a command. Use the Survey or Welcome
+schema from Protocol. Reject a valid command on the wrong form with 422.
+Fastify caps all four POST bodies at 16,384 bytes. For Survey, Persona and Welcome,
+also check the UTF-8 size of the original body when represented as JSON.
+The command handler receives the parsed fields and checks the member's saved progress.
 
 `POST /api/onboarding/survey` accepts `operation: skip` with the same command id,
 generation and expected position as other survey changes. It saves one
@@ -85,7 +98,8 @@ the offered start is ready. It
 checks the same `assistant.created` event as the start command, so a delayed
 computer projection cannot change the offered choice. Once started, it returns
 the saved variant, frozen references, next question, answer count and pending
-status. It checks membership after loading
+status. The routes use `welcomeScripts` from `@opencrane/agents-personal-onboarding-welcome/script` for that question
+and the expected answer step. The server checks membership after loading
 history and before opening an answer. `POST /api/onboarding/welcome` accepts
 `start` or `answer`. Start requires four survey steps. An assigned assistant
 also requires the exact approved persona revision. The server checks the

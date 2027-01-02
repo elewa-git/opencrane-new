@@ -1,0 +1,37 @@
+{
+  "name": "@opencrane/conversations-closure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can close a conversation and identify turns that still need to stop.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/close.ts",
+    "./group-access": "./src/group-close-access.ts",
+    "./history": "./src/closure-history.ts",
+    "./history/types": "./src/closure-history.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-bridge": "0.1.0",
+    "@opencrane/conversations-history-summary": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-sessions-access": "0.1.0",
+    "@opencrane/conversations-writes": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

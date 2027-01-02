@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/computers-website-permissions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Require the expected peer when checking an administrator’s website change.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./configuration": "./src/configuration.ts",
+    "./roles": "./src/roles.ts",
+    "./settings": "./src/settings.ts",
+    "./transport": "./src/transport.ts",
+    "./transport.types": "./src/transport.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/protocol-computers-destinations": "0.1.0",
+    "@opencrane/secrets-certificates": "0.1.0"
+  }
+}

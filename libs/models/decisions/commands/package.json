@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/models-decisions-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Describe signed decision commands and verify requests to start a child turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./types": "./src/decision-operations.types.ts",
+    "./child-start": "./src/decision-child-start.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-tokens": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "jose": "6.2.12",
+    "zod": "4.6.6"
+  }
+}

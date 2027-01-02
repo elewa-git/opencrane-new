@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/files-inspection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify uploaded file contents and report a safe reason when inspection fails.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./format": "./src/types-worker.ts",
+    "./refusal": "./src/inspection-refusal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-files": "0.1.0",
+    "cfb": "1.2.2",
+    "fast-xml-parser": "5.11.2",
+    "file-type": "21.3.4",
+    "yauzl": "3.4.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@types/yauzl": "2.10.3"
+  }
+}

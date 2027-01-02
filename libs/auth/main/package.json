@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Load organisation sign-in settings and seal or open a browser cookie.",
+  "exports": {
+    "./codec": "./src/codec.ts",
+    "./config": "./src/config.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/auth-fixture": "0.1.0",
+    "@types/node": "22.20.4"
+  }
+}

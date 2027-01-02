@@ -1,0 +1,20 @@
+<section aria-label="Your tool choices">
+  <h3>Your tool choices</h3>
+  <p>Block stops a tool in your chats. Ask requires your approval each time.
+    Allow saved in chat lets later actions run. You can switch it back to Ask or Block here.
+    Your organisation's restrictions still apply.</p>
+  <p role="status">{{ store.message() }}</p>
+  @for (row of store.rows(); track row.toolName) {
+    <div class="choice">
+      <div class="tool-name">{{ row.toolName }}
+        <span>Current choice: {{ row.mode ?? inheritedLabel }}</span>
+      </div>
+      <div class="buttons" role="group" [attr.aria-label]="row.toolName">
+        <button type="button" [attr.aria-pressed]="row.mode === ToolMode.ask" [disabled]="store.saving()"
+          (click)="store.save(row, ToolMode.ask)">Ask</button>
+        <button type="button" [attr.aria-pressed]="row.mode === ToolMode.block" [disabled]="store.saving()"
+          (click)="store.save(row, ToolMode.block)">Block</button>
+      </div>
+    </div>
+  }
+</section>

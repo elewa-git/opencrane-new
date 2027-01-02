@@ -1,0 +1,72 @@
+<section aria-label="Add-on requests">
+  <h2>{{ admin() ? 'Open add-on requests' : 'Your add-on requests' }}</h2>
+  <div class="actions">
+    @if (!admin()) {
+      <button type="button" (click)="store.toggleForm()" [disabled]="!store.canRequest()"
+        [attr.aria-expanded]="store.showForm()">
+        {{ store.showForm() ? 'Cancel request' : 'Request an add-on' }}
+      </button>
+    }
+    <button type="button" (click)="store.refresh()" [disabled]="store.accessLost()">Refresh requests</button>
+  </div>
+  <p role="status">
+    {{ store.message() }}
+    @if (!admin() && store.accessLost()) {
+      <a href="/">Sign in again</a> to see your requests.
+    }
+  </p>
+  @if (store.showForm()) {
+    <form (submit)="submit($event)" (input)="store.markEdited()">
+      <label for="addon-name">App or add-on name</label>
+      <input #appName id="addon-name" name="name" [value]="store.suggestion()"
+        [disabled]="store.busy()" required maxlength="200" />
+      <label for="addon-purpose">What would you like to do?</label>
+      <textarea #purpose id="addon-purpose" name="purpose"
+        [disabled]="store.busy()" required maxlength="2000"></textarea>
+      <label for="addon-link">Link (optional)</label>
+      <input id="addon-link" name="link" type="url" [disabled]="store.busy()" maxlength="2048" />
+      <button type="submit" [disabled]="store.busy()">Send request</button>
+    </form>
+  }
+  <ul>
+    @for (row of store.rows(); track row.requestId) {
+      <li>
+        <h3>{{ row.name }}</h3>
+        <p>{{ row.purpose }}</p>
+        @if (row.link) {
+          <a [href]="row.link" target="_blank" rel="noopener noreferrer">Suggested link</a>
+        }
+        <p>Requested @if (admin()) { by {{ row.requesterName }} }
+          <time [attr.datetime]="row.requestedAt">{{ requestedTime(row) }}</time></p>
+        @if (row.decision; as decision) {
+          @if (decision.outcome === AddonOutcome.Declined) {
+            <p><strong>Declined:</strong> {{ decision.reason }}</p>
+          } @else {
+            <p><strong>Added.</strong>
+              <a [href]="'/account/tools?serverId=' + decision.serverId">View added tool</a>
+            </p>
+          }
+        } @else if (admin()) {
+          <div class="decision">
+            <label [for]="'tool-' + row.requestId">Reviewed tool for {{ row.name }}</label>
+            <select #tool [id]="'tool-' + row.requestId">
+              <option value="">Choose a reviewed tool</option>
+              @for (tool of store.tools(); track tool.serverId) {
+                <option [value]="tool.serverId">{{ tool.name }}</option>
+              }
+            </select>
+            <button type="button" [disabled]="store.busy()" (click)="store.decide(row, AddonOutcome.Added, tool.value)">
+              Mark as added
+            </button>
+            <label [for]="'reason-' + row.requestId">Reason to decline {{ row.name }}</label>
+            <textarea #reason [id]="'reason-' + row.requestId" maxlength="500"></textarea>
+            <button type="button" [disabled]="store.busy()"
+              (click)="store.decide(row, AddonOutcome.Declined, reason.value)">Decline request</button>
+          </div>
+        } @else {
+          <p>Open — waiting for an owner or admin.</p>
+        }
+      </li>
+    }
+  </ul>
+</section>

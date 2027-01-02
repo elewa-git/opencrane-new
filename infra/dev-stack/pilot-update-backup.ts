@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { showBackup } from '../package/scheduled-backup.ts';
-import { installedValues, ownedKubectl, type PackageOwner } from './packaged.ts';
+import { installedValues, ownedKubectl } from './packaged.ts';
+import type { PackageOwner } from './packaged.types.ts';
 
 type BackupJob = {
   metadata: { ownerReferences?: Array<{ kind: string; name: string }> };

@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/event-store-nats-identity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare certificate identities and set separate broker permissions for budget changes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./certificates": "./src/certificates.ts",
+    "./budget-role": "./src/budget-role.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/secrets-certificates": "0.1.0"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/nats-network-fixture": "0.1.0"
+  }
+}

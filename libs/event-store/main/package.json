@@ -1,0 +1,34 @@
+{
+  "name": "@opencrane/event-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Store events in NATS JetStream and read them in order.",
+  "exports": {
+    "./jetstream": "./src/jetstream.ts",
+    "./model-event": "./src/model-event.ts",
+    "./contract": "./src/contract.ts",
+    "./event-history": "./src/event-history.ts",
+    "./models/append-command": "./src/models/append-command.model.ts",
+    "./models/append-result": "./src/models/append-result.model.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store-nats-connection": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@nats-io/jetstream": "3.4.0",
+    "@nats-io/transport-node": "3.4.0",
+    "@opencrane/events-tools-images": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/conversations-admission-authority",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the requester’s membership and thread ownership before an assistant starts a turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/turn-authority.ts",
+    "./threads": "./src/turn-threads.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth-computers": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/conversations-participation": "0.1.0",
+    "@opencrane/conversations-turns": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations-session": "0.1.0"
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that the event registry (libs/events/src/registry.ts) and the
+// Checks that the event registry (libs/events/main/src/registry.ts) and the
 // event catalogue (docs/architecture/events.md) name exactly the same
 // event types, in both directions. If they disagree, the catalogue is no
 // longer the contract it claims to be, so this fails the build.
@@ -8,8 +8,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handlerSubscriptions } from '../libs/events/src/handlers.ts';
-import { eventRegistry } from '../libs/events/src/registry.ts';
+import { handlerSubscriptions } from '../libs/events/main/src/handlers.ts';
+import { eventRegistry } from '../libs/events/main/src/registry.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -84,6 +84,7 @@ export function parseCatalogueEventTypes(markdown) {
   return eventTypes;
 }
 
+/** Catch mismatches between the published event catalogue and its executable registry. */
 async function main() {
   const markdown = await readFile(cataloguePath, 'utf8');
   const subscriptionSection = markdown.split('## Named handler subscriptions')[1]?.split('\n## ')[0] ?? '';
@@ -112,13 +113,13 @@ async function main() {
 
   console.error('check:events — FAILED: the registry and the catalogue disagree.');
   if (missingFromRegistry.length > 0) {
-    console.error('\nIn docs/architecture/events.md but missing from libs/events/src/registry.ts:');
+    console.error('\nIn docs/architecture/events.md but missing from libs/events/main/src/registry.ts:');
     for (const type of missingFromRegistry) {
       console.error(`  - ${type}`);
     }
   }
   if (missingFromCatalogue.length > 0) {
-    console.error('\nIn libs/events/src/registry.ts but missing from docs/architecture/events.md:');
+    console.error('\nIn libs/events/main/src/registry.ts but missing from docs/architecture/events.md:');
     for (const type of missingFromCatalogue) {
       console.error(`  - ${type}`);
     }

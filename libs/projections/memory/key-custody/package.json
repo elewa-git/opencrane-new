@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/projections-memory-key-custody",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Manage keys for saved facts and trace which facts must stay forgotten during replay.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-keys.ts",
+    "./erasure": "./src/memory-erasure.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-records": "0.1.0",
+    "@opencrane/events-memory-text": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0"
+  }
+}

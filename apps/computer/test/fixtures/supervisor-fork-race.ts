@@ -73,7 +73,7 @@ fs.readdirSync = new Proxy(originalReadDirectory, directoryObserver);
 const fileObserver = { apply: readFileThenFork };
 fs.readFileSync = new Proxy(originalReadFile, fileObserver);
 syncBuiltinESMExports();
-const supervisorModule = new URL('file:///app/src/supervisor-stop.ts');
+const supervisorModule = new URL('file:///app/src/supervisor/supervisor-stop.ts');
 const stopModule: unknown = await import(supervisorModule.href);
 if (!isSupervisorModule(stopModule)) throw new Error('Supervisor module unavailable');
 fs.rmSync('/run/executor/supervisor/control.sock');

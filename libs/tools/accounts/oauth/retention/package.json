@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-retention",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check when a retained access token expires and whether a worker may remove it.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./expiry": "./src/oauth-access-expiry.ts",
+    "./retained": "./src/oauth-retained-access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

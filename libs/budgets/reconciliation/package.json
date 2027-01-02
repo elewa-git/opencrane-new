@@ -1,0 +1,45 @@
+{
+  "name": "@opencrane/budgets-reconciliation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can review charges and resolve uncertain spending.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./access": "./src/effect-access.ts",
+    "./types": "./src/effect-access.types.ts",
+    ".": "./src/reconciliation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/budgets-accounting": "0.1.0",
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@nats-io/jetstream": "3.4.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-budgets": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

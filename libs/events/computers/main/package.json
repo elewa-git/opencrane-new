@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/events-computers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check recorded Computer lifecycle changes, profiles and earlier changes of control.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./delegation": "./src/delegation.ts",
+    "./lifecycle": "./src/lifecycle.ts",
+    "./takeover": "./src/takeover.ts",
+    "./toolset": "./src/toolset.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

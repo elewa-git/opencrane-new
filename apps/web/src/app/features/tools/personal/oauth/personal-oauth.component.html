@@ -1,0 +1,38 @@
+<section aria-label="Connect with sign-in">
+  <h2>{{ store.review() ? 'Review access' : 'Connect your account' }}</h2>
+  <p role="status">{{ store.message() }}</p>
+  @if (store.review(); as consent) {
+    @if (consent.permissions.length) {
+      <ul aria-label="Permissions requested by the app">
+        @for (permission of consent.permissions; track $index) {
+          <li [class.write]="permission.write">
+            <span>{{ permission.label }}</span>
+            <code dir="ltr">{{ permission.scope }}</code>
+          </li>
+        }
+      </ul>
+    }
+    <p>Your personal assistant can use permitted tools. You choose whether to include other assistants.</p>
+    <p class="destination">You’ll sign in at <strong dir="ltr">{{ consent.host }}</strong></p>
+  }
+  <div class="actions">
+    @if (store.review(); as consent) {
+      <a rel="noopener noreferrer" [href]="consent.href">Continue to sign-in</a>
+    }
+    @if (store.pending()) {
+      <button type="button" [class.secondary]="store.review()" (click)="store.check(true)" [disabled]="store.busy()">
+        Check connection
+      </button>
+    } @else if (store.connected()) {
+      <a [href]="store.returnTo()">Return to chat</a>
+    } @else {
+      <button type="button" (click)="store.prepare()" [disabled]="store.busy()">Review sign-in permissions</button>
+    }
+  </div>
+  @if (store.pending() && store.checked() && !store.review()) {
+    <p>Check your saved accounts first. Starting again clears this sign-in link only.</p>
+    <button class="secondary" type="button" data-action="restart" (click)="store.restart()" [disabled]="store.busy()">
+      Start again
+    </button>
+  }
+</section>

@@ -1,17 +1,22 @@
-import { recordIdSchema } from '@opencrane/events';
+/** @file Let owners and admins see who owns the organisation and request a change. */
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
-import { currentMembership, currentOwnershipMembership, history,
-  ownershipSubject } from '@opencrane/models';
-import type { GroupOptions } from './group-routes.ts';
-import { sessionFor } from './routes.ts';
-import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
-  OwnershipConflict, OwnershipRefused } from './ownership.ts';
+import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people-ownership/state';
+import { history } from '@opencrane/event-store/event-history';
+import type { GroupOptions } from '@opencrane/people-groups/options';
+import { sessionFor } from '@opencrane/auth-sessions/request';
+import { ownershipCommand, ownershipReceipt } from '@opencrane/people-ownership';
+import {
+  ownershipAccess, ownershipStatusAccess, OwnershipRefused,
+} from '@opencrane/people-ownership/access';
+import { OwnershipConflict } from '@opencrane/people-ownership/request';
 
+/** Check the session, organisation and request origin before showing or changing ownership. */
 export function registerOwnershipRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.route({ method: ['GET', 'POST'], url: '/api/ownership', bodyLimit: 4096, handler });

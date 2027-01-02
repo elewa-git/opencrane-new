@@ -1,0 +1,30 @@
+{
+  "name": "@opencrane/models-gateway-service-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Admit signed service requests at Gateway for budget changes, child starts and account checks.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/gateway-commands.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-actor": "0.1.0",
+    "@opencrane/budgets-choices": "0.1.0",
+    "@opencrane/budgets-limits": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/models-chatgpt-account-routes": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/models-decisions-commands": "0.1.0",
+    "@opencrane/models-decisions-contracts": "0.1.0",
+    "@opencrane/models-providers-verification": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
+    "@opencrane/protocol-models-verification": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

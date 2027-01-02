@@ -5,16 +5,16 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { tokenIssuer } from '@opencrane/auth';
-import { readHostedAdmission } from '@opencrane/models';
+import { tokenIssuer } from '@opencrane/auth-tokens';
+import { readHostedAdmission } from '@opencrane/tools-hosted-admission/reader';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sharedCertificates } from '../libs/event-store/test/certificates.ts';
+import { sharedCertificates } from '@opencrane/nats-network-fixture/certificates';
 import { createScannerService } from '../infra/clamav/service.mjs';
-import { scanImagePart } from '../infra/clamav/image-client.mjs';
+import { scanImagePart } from '@opencrane/tools-images-malware/client';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }
   from '../infra/clamav/image-worker.mjs';
-import { envelope } from '../libs/models/src/actor.ts';
-import { hostedImageCheckHandler } from '../apps/ops/src/hosted-image-check.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { hostedImageCheckHandler } from '@opencrane/tools-hosted-registration/image-check';
 
 async function filesystem(importOriginal) {
   const original = await importOriginal();

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { database } from '@opencrane/projections/testing';
-import { rebuildBudgetProjection } from '@opencrane/models';
-import { logger } from '../../libs/handlers/test/helpers.ts';
+import { natsFixture } from '@opencrane/nats-broker-fixture';
+import { database } from '@opencrane/projections-database/testing';
+import { rebuildBudgetProjection } from '@opencrane/budgets-accounting/rebuild';
+import { logger } from '@opencrane/handlers-fixture';
 import { seedRecoveryBudgets, expectRecoveryMoney } from './upgrade-recovery-budget-fixture.ts';
 import { collectBudgetRecovery, checkBudgetRecovery } from './upgrade-recovery-budget.ts';
 

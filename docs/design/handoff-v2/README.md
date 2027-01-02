@@ -1,5 +1,19 @@
 # docs/design/handoff-v2
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Design](../README.md) › Handoff v2
+
+**Designing OpenCrane screens**
+
+Choose an area people need → **Draw its screens and states** → Build and check the website version
+
+People use OpenCrane for many jobs, from connecting tools to checking spending, and each
+needs clear screens. This collection covers ten of those areas and says how much of each has
+been built. Several are still design ideas, including people, shared threads, memory and
+routines.
+
+The web team builds the screens in the website and uses these references to check the
+result.
+
 ## What this is
 
 This folder holds ten newer designs for parts of OpenCrane. Each design shows screens and

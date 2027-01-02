@@ -22,7 +22,7 @@ box only) record the
    application cookie. Each returned HTTP 403 with only `status: refused` and an
    `attemptId`. The [browser result](anonymous-browser.json) records both widths.
    The event-store global-head assertion for this refusal is covered by the
-   [source test](../../../apps/server/test/live-view-anonymous.test.ts).
+   [source test](../../../apps/server/test/computers/viewing/live-view-anonymous.test.ts).
 4. Copied all 37 journey screenshots and 16 filtered service logs before
    teardown. The [capture manifest](capture.json) lists each screenshot and its
    SHA-256 digest. Startup checks (raw log `startup.log` stays on the build box only), status result

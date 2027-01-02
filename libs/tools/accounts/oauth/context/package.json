@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-context",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate the sign-in details passed from a member’s callback to the account worker.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./types": "./src/personal-oauth-context.types.ts",
+    "./handoff": "./src/personal-oauth-handoff.validator.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/tools-accounts": "0.1.0",
+    "@opencrane/tools-accounts-oauth-start": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

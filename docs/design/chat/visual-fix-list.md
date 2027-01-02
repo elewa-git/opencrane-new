@@ -7,8 +7,8 @@ Build one shared SVG line-icon set first: 16px in the toolbar, about 10–11px i
 
 ## Resolution — 3 October 2026
 
-Item 0 is the shared SVG set in `apps/web/src/app/chat/icon.ts`; it was built
-first. Items **1–30 and 32–42 are fixed within issue #30's personal-session
+Item 0 is the shared SVG set in `apps/web/src/app/elements/chat/icons/chat-icon.component.ts`.
+It was built first. Items **1–30 and 32–42 are fixed within issue #30's personal-session
 scope**. Item 31 uses its explicitly allowed documented deferral. Item 33 follows the owner default recorded on #30. Evidence and limitations are recorded in
 [the fix-round receipt](fix-round-evidence.md), with all 40 built screenshots
 in [the comparison page](comparison/index.html).

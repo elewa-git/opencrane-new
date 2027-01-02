@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/projections-models-providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Track provider settings, checks and retirement choices as the event log is replayed.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/providers.ts",
+    "./rebuild": "./src/provider-rebuild.ts",
+    "./state": "./src/provider-state.logic.ts",
+    "./models/provider-state": "./src/models/provider-state.model.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

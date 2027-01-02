@@ -5,7 +5,7 @@ import { hashBackupBytes } from './backup-bytes.ts';
 import { captureScheduledBackup } from './scheduled-backup.ts';
 import { pilotProjectionNames } from './pilot-projections.ts';
 import { z } from 'zod';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { collectEventBackup } from './event-backup.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity,

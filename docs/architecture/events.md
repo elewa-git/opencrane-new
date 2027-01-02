@@ -352,7 +352,7 @@ The computer sets `agent.command_ran.activityLabel` from fixed program names and
 simple shapes: `ls`, `rg`/`grep`/`find`, `pdfinfo`/`pdftotext`, a
 `python`/`python3` script ending in `.py`, `dot`/`mmdc`, or
 `npm`/`pip`/`pip3 install`. These produce the fixed labels in
-`libs/events/src/command-activity-label.ts`. Other commands get `Ran a command`.
+`libs/events/conversations/reports/src/command-activity-label.ts`. Other commands get `Ran a command`.
 Arguments, environment, output, tokens and file names never enter this field.
 The computer may send a masked `preview` beside that label. The bridge keeps it
 in memory only; a restart before delivery leaves the label alone. The server
@@ -438,7 +438,7 @@ Readers replay these streams; replay never forwards or releases credentials.
 | `mcp.image_scan_claimed` | models system principal | exact silo, server, image, original attempt and random claimant id; catalogue sequence only | One conditional append claims the scan before any image bytes are prepared. Only its fresh appender may scan. A saved claim without a result prevents another scan after a restart. No discovery, start or dispatch. |
 | `mcp.image_checked` | models system principal | dated signature, licence, vulnerability and malware receipts; catalogue sequence only | Admission reads fold the first matching result for each requested attempt. No discovery, scan, start or dispatch. Replay preserves dates and policy revision. |
 | `mcp.server_discovered` | reaction | catalogue (exact tool snapshots, digests, check and expiry dates, server identity and rejection reasons; old undated records remain unavailable) | — |
-| `mcp.hosted_start_observed` | models after checking the admitted image and exact workload identity | catalogue (image digest, platform, Pod UID, workload specification digest, run generation and earliest admission expiry; immediately closes the old review and publication) | capture fresh definitions through the checked discovery transport; no call is admitted by this event |
+| `mcp.hosted_start_observed` | historical Models worker records only | Replay restores the image digest, platform, Pod UID, workload specification digest, run generation and earliest admission expiry. It clears the previous review, publication and catalogue expiry. | None. No service writes new starts or runs discovery in response. |
 | `mcp.server_reviewed` | Owner/Admin | exact catalogue, connection, account mode, optional read-only identity tool and tool review digests with chosen modes | restrictions apply immediately; widening disables publication |
 | `mcp.catalogue_checked` | models catalogue watch on startup, failure or a check before expiry; remote membership comes from bounded same-silo catalogue rows | catalogue (checked saved definitions for the exact server and silo; unchanged checks preserve policyRevision, failed checks advance it and clear expiry while retaining unchanged publication and its acknowledgement; actual drift remains held) | old approvals cancel on their next read after a failure, even if evidence was renewed meanwhile; personal OAuth consent becomes usable again after unchanged recovery of the same acknowledged publication |
 | `mcp.server_rejected` | reaction (validation failed) | catalogue (rejected, with reason) | notify the admin |
@@ -720,7 +720,7 @@ The final gateway check also refuses a paid call if another receipt reached
 the limit between the first decision and dispatch.
 
 `mcp.server_discovered.tools[].costCents` may be explicitly zero for a reviewed
-non-metered tool such as [the demo quote reader](../../apps/demo-mcp/src/tools.ts). An allowed
+non-metered tool such as [the demo quote reader](../../tests/fixtures/demo-mcp/src/tools.ts). An allowed
 tool with no declared cost is refused as `unknown_cost`. Discovery hints alone
 never establish price or access. Hosted provider tools with unknown prices
 remain disabled.

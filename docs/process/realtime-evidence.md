@@ -32,7 +32,7 @@ Process docs describe the new feature-branch and orchestrator-owned PR workflow.
 
 ## Evidence
 
-The [realtime process tests](../../apps/server/test/realtime.test.ts) use real
+The [realtime process tests](../../apps/server/test/conversations/realtime/realtime.test.ts) use real
 NATS, separate PostgreSQL databases, real OpenFGA and `main.ts` child processes:
 
 - Three upgrade cases refuse absent cookies and foreign/missing Origins.
@@ -71,7 +71,7 @@ proves `resync`/1013, while reconnect only replays the missing suffix. Three
 focused runs and ten consecutive full runs retained the exact no-gap,
 no-duplicate position assertion.
 
-The [shutdown process tests](../../apps/server/test/shutdown.test.ts) prove:
+The [shutdown process tests](../../apps/server/test/process/shutdown.test.ts) prove:
 
 - Idle SIGTERM and SIGINT exit 0, with one NATS and one telemetry close call.
 - An open WebSocket receives 1001 and the process exits within grace.

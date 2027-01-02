@@ -1,12 +1,22 @@
 # Developer machine setup
 
+[OpenCrane](../../README.md) › [Infrastructure](../README.md) › Developer machine setup
+
+**Setting up a developer machine**
+
+Start with an Ubuntu machine → **Install tools and local cluster** → Check the cluster is ready
+
 ## What this is
 
-This package prepares an Ubuntu machine for local OpenCrane development.
-It installs the tools and small Kubernetes system where each assistant's private
-computer runs, including computers for shared group assistants.
+Before a developer can run OpenCrane, their machine needs the right tools and somewhere to
+run assistants' private computers. This setup installs both on Ubuntu. It creates a small
+Kubernetes system, which starts and manages those computers with an added security layer
+around each one.
 
 ## Where it fits
+
+The development copy and the local package run on the prepared cluster, while the pilot
+machine setup reuses only the checked runtime downloads.
 
 This is infrastructure used before [infra/dev-stack](../dev-stack/README.md)
 starts the rest of OpenCrane. It uses k3d, a way to run a small
@@ -27,6 +37,11 @@ flowchart LR
   package -->|uses| cluster
   cluster -->|runs| computers["apps/computer<br/>assistant computers"]
 ```
+
+### Business logic
+
+- Removing the cluster takes separate commands and also deletes the files in its own store.
+  Current uploads use a different store in the development copy.
 
 ## What it is responsible for
 

@@ -3,7 +3,7 @@ import './journey-entry.ts';
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { authEnv } from './config.ts';
 import { localOrigin } from './identity.ts';
 import { verifyPackageOwner } from './packaged.ts';

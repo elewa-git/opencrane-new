@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/isolation-qualification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check whether a saved privacy result still applies to this installation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./checks": "./src/qualification-checks.ts",
+    "./deployment": "./src/deployment.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

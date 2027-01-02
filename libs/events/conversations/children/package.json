@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/events-conversations-children",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check requests to start a child conversation and publish a reviewed result to its parent.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./activation": "./src/child-activation.ts",
+    "./publication": "./src/child-publication.ts",
+    "./request": "./src/child-request.ts",
+    "./request.types": "./src/child-request.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

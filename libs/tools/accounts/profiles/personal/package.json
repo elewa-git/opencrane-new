@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/tools-accounts-profiles-personal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a member’s own tool account and check saved changes to it or its selection.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./change": "./src/connection-change-read.ts",
+    "./profile": "./src/connection-profile-read.ts",
+    "./selection": "./src/connection-selection-change-read.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/protocol-tools-personal": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-profiles": "0.1.0",
+    "@opencrane/tools-credentials-registration": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

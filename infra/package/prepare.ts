@@ -1,3 +1,4 @@
+/** @file Prepare private service settings and credentials for the verified installation slot. */
 import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -5,8 +6,9 @@ import { constants } from 'node:fs';
 import { chmod, copyFile, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { issueCertificate } from '../../libs/event-store/src/certificates.ts';
-import { tokenIssuer } from '@opencrane/auth';
+import { issueCertificate } from '@opencrane/secrets-certificates/issue';
+import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
+import { tokenIssuer } from '@opencrane/auth-tokens';
 import {
   authEnv, directory, generate, readEnv, readOwnerEmail, root, writeEnv,
 } from '../dev-stack/config.ts';
@@ -18,7 +20,8 @@ import { readPublicSettings, type PublicPackageValues } from './public-settings.
 import { readApprovedRelease } from '../clamav/release.mjs';
 import { readBackupKey } from './event-restore.ts';
 
-import { modelRuntimeSettings, type PackageModels } from './model-settings.ts';
+import { modelRuntimeSettings } from './model-settings.ts';
+import { PackageMode, type PackageModels } from './model-settings.types.ts';
 
 const execute = promisify(execFile);
 type PackageOwner = Awaited<ReturnType<typeof verifyPackageOwner>>;
@@ -102,6 +105,7 @@ function packageReplicas(values: { natsCluster?: unknown }): 1 | 3 {
   throw new Error(invalid);
 }
 
+/** Write public verification keys and only the model credentials selected for this install. */
 async function prepareModelFiles(models: PackageModels | undefined) {
   const issuer = await tokenIssuer({ privateKeyPath: `${directory}/token-signing-key.pem`,
     issuer: `${localOrigin}/` });
@@ -110,7 +114,7 @@ async function prepareModelFiles(models: PackageModels | undefined) {
     await writeFile(`${directory}/model-qualification-key`, randomBytes(32).toString('hex'),
       { mode: 0o600 });
   }
-  if (models?.mode !== 'provider') {
+  if (models?.mode !== PackageMode.Provider) {
     await writeFile(`${directory}/model-stub-key`, 'dev-stack-stub-only', { mode: 0o600 });
   }
 }
@@ -188,14 +192,18 @@ async function packageAuthSettings(values: PublicPackageValues) {
   return { runtime, publicCredential: clientCredential };
 }
 
+/** Prepare the authentication and service settings needed by this installation. */
 async function prepareSettings(values: PublicPackageValues & {
   natsCluster?: unknown; models?: PackageModels;
 }) {
   const replicas = packageReplicas(values);
   const auth = await packageAuthSettings(values);
   // Give the private Kubernetes service its own DNS name on the existing short-lived certificate.
-  await issueCertificate(directory, 'server', '/CN=nats',
-    'subjectAltName=DNS:nats,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n', 30);
+  const serverCertificate = {
+    extensions: 'subjectAltName=DNS:nats,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n',
+    days: 30,
+  };
+  await issueCertificate(runOpenSsl, directory, 'server', '/CN=nats', serverCertificate);
   const passwords = JSON.parse(await readFile(`${directory}/passwords.json`, 'utf8')) as
     Record<string, string>;
   await prepareModelFiles(values.models);
@@ -245,6 +253,7 @@ async function prepareSettings(values: PublicPackageValues & {
   return auth.publicCredential;
 }
 
+/** Store service credentials under the checked Secret names for the owned namespace. */
 async function provisionSecrets(names: Record<string, string>, owner: PackageOwner,
   publicCredential: string | undefined, models?: PackageModels) {
   await createSecret(owner, names['postgres']!, 'postgres');
@@ -281,7 +290,7 @@ async function provisionSecrets(names: Record<string, string>, owner: PackageOwn
   } else {
     runtimeFiles['zitadel-client-secret'] = `${directory}/zitadel-client-secret`;
   }
-  if (models?.mode !== 'provider') {
+  if (models?.mode !== PackageMode.Provider) {
     runtimeFiles['model-stub-key'] = `${directory}/model-stub-key`;
   }
   await createSecret(owner, names['runtimeFiles']!, undefined, runtimeFiles);

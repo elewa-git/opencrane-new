@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/models';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { createDemoServer } from '../../apps/demo-mcp/src/server.ts';
-import { catalogue } from '../../apps/demo-mcp/src/tools.ts';
+import { prepareRemote, exchangeRemote } from '@opencrane/isolation-network-https';
+import type { RemoteNetwork } from '@opencrane/isolation-network-https/types';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
+import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
+import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
+import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';
 import { stageBNetwork } from './test/stage-b-network.ts';
 import { demoLocator } from './test/demo-remote.ts';
 
@@ -48,9 +50,10 @@ async function call(network: RemoteNetwork, name: string) {
   const raw = JSON.stringify({ jsonrpc: '2.0', id: 'transport-check', method: 'tools/call', params });
   const headers = { 'content-type': 'application/json', 'mcp-protocol-version': '2026-07-28',
     'mcp-method': 'tools/call', 'mcp-name': name, 'x-opencrane-mcp-revision': revision };
-  const reply = await exchangeRemote(target, raw, headers, network, signal, 1048576);
-  const result = JSON.parse(reply.data.toString()) as {
-    result: { structuredContent: { effectCount: number; slot: string; amountCents: number } } };
+  const post = { raw, headers };
+  const checks = { maximumBytes: 1_048_576 };
+  const reply = await exchangeRemote(target, post, network, signal, checks);
+  const result = quoteReply.parse(JSON.parse(reply.data.toString()));
   return result.result.structuredContent;
 }
 

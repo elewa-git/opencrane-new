@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/events-tools-images",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check claims, retries and the four receipts for a hosted tool image.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/hosted-image.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

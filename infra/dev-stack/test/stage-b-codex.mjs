@@ -5,12 +5,12 @@ import { once } from 'node:events';
 import { chown, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createServer as socketServer } from 'node:net';
-import { memoryFreeConfig, memoryFreeEnvironments } from '../../../apps/computer/src/codex-config.ts';
-import { codexConnection } from '../../../apps/computer/src/codex-connection.ts';
-import { threadLoads } from '../../../apps/computer/src/thread-loads.ts';
-import { proxy } from '../../../apps/computer/src/proxy.ts';
-import { proxyControl } from '../../../apps/computer/src/proxy-control.ts';
-import { nativeRequests } from '../../../apps/computer/src/native-requests.ts';
+import { memoryFreeConfig, memoryFreeEnvironments } from '../../../apps/computer/src/codex/codex-config.ts';
+import { codexConnection } from '../../../apps/computer/src/codex/codex-connection.ts';
+import { threadLoads } from '../../../apps/computer/src/turns/threads/thread-loads.ts';
+import { proxy } from '../../../apps/computer/src/gateway/proxy.ts';
+import { proxyControl } from '../../../apps/computer/src/gateway/proxy-control.ts';
+import { nativeRequests } from '../../../apps/computer/src/turns/threads/native-requests.ts';
 
 const directory = await mkdtemp('/tmp/read-turn-');
 if (process.env.CAPTURE_MISSING_HOME === '1') {
@@ -101,8 +101,10 @@ try {
   await connection.rpc('initialize', { clientInfo: { name: 'opencrane-computer', version: '1' },
     capabilities: { experimentalApi: true } });
   connection.notify('initialized', {});
-  async function catalogue(loadKey, conversation, tools, thread, turnId) {
-    await proxyControl('/catalogue', { loadKey, conversation, tools, thread, turnId }, controlSocket);
+  /** Forward the catalogue for this thread load to the real Computer proxy. */
+  async function catalogue(input)
+  {
+    await proxyControl('/catalogue', input, controlSocket);
   }
   async function dropCatalogue(loadKey) {
     await proxyControl('/catalogue/drop', { loadKey }, controlSocket);

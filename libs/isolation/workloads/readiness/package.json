@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/isolation-workloads-readiness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the personal Memory key directory before a turn and refuse unsafe access.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/package-readiness.ts",
+    "./refusal": "./src/loaded-memory-refused.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/projections-conversations-key-custody": "0.1.0",
+    "@opencrane/projections-memory-key-custody": "0.1.0"
+  }
+}

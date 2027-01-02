@@ -1,6 +1,15 @@
 # Memory
 
-This folder lets people review, save, correct and forget information the assistant may remember. It also supplies approved memories during a chat, while keeping each person's information separate from group information and assistant notes.
+[OpenCrane](../../../../README.md) › [Applications](../../../README.md) › [Server](../../README.md) › [Server entry points and requests](../README.md) › Memory
+
+**Helping an assistant remember**
+
+Person saves a fact → **Check and recall it** → Correct or forget it
+
+A person may want an assistant to remember a preference, then correct it later or have it
+forgotten. People manage those facts here, and a configured personal assistant can use
+permitted ones in a chat with Memory enabled. Personal information stays separate from group
+facts and assistant notes.
 
 ## What it is responsible for
 
@@ -9,6 +18,10 @@ This folder lets people review, save, correct and forget information the assista
   available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
+- Matches each agent request to the [signed turn](../../../../libs/memory/tools/README.robot.md#signed-tool-requests)
+  before checking current permissions.
+- Uses [Memory operations](../../../../libs/memory/operations/src/operations.ts) to
+  report refusal reasons without logging private facts or tokens.
 - Checks the facts behind each Recall result, including links saved before a correction.
 - Records which facts an assistant loaded before returning their text.
 - Allows an assistant to save or correct a personal fact only when all loaded facts are recorded.
@@ -93,27 +106,58 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 
 | File | What it does |
 | --- | --- |
-| [routes.ts](routes.ts), [reads.ts](reads.ts), [detail-sources.ts](detail-sources.ts), [message-source.ts](message-source.ts) | Serve scopes, fact lists, details and separately checked sources. |
-| [access.ts](access.ts), [admission.ts](admission.ts), [sources.ts](sources.ts) | Check scope permissions, share write places and validate supporting facts. |
-| [commands-routes.ts](commands-routes.ts), [commands.ts](commands.ts), [correct.ts](correct.ts), [forget.ts](forget.ts) | Save facts, corrections and forget requests, and recover original results. |
-| [command-history.ts](command-history.ts), [journal.ts](journal.ts) | Track unfinished writes so recovery keeps the right keys. |
-| [mcp.ts](mcp.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
-| [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
-| [initial-delivery.ts](initial-delivery.ts), [initial-access.ts](initial-access.ts) | Check deployment results and saved membership before recording initial personal references. |
-| [turn-preview.ts](turn-preview.ts), [maintenance.ts](maintenance.ts), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
+| [http-failure.ts](http-failure.ts) | Return the same safe response when a read or write loses access. |
+| [routes.ts](routes.ts) | Check access and request [saved facts](../../../../libs/memory/history/README.md) or an [earlier nightly choice](../../../../libs/memory/maintenance-history/README.md). |
+| [Memory access](../../../../libs/memory/main/README.md), [Write admission](../../../../libs/memory/write-admission/README.md) | Check scope permissions and share capacity between writers. |
+| [Agent evidence](../../../../libs/memory/agent-evidence/README.md) | Match the assistant’s turn and the facts it saw. |
+| [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
+| [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
+| [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [Tool writes](../../../../libs/memory/tool-writes/README.md), [Recall](../../../../libs/memory/recall/README.md) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
+| [Revision checks](../../../../libs/memory/turn-privacy/src/watch-revisions.ts) | Watch changes to the facts a private turn received. |
+| [Withdrawal](../../../../libs/memory/turn-privacy/src/README.md), [Private turns](turns/README.md) | Ask Turn privacy to confirm the saved withdrawal. Send Stop to the matching computer. |
+| [Initial delivery](../../../../libs/memory/initial-delivery/src/README.md) | Check membership and private keys before releasing personal facts for a turn. |
+| [Turn preview](../../../../libs/memory/initial-delivery/src/preview.ts), [Nightly settings and allowance](../../../../libs/memory/maintenance/README.md) | Preview private-turn memories and check one nightly allowance. |
 
 ## How it connects
+
+People manage facts through the website, and assistants request them through signed calls
+that are checked each time.
 
 ```mermaid
 flowchart LR
   server["Server"] -->|handles checked memory and maintenance requests| memory["Memory"]
+  memory -->|reports timing and safe reasons| logs["Memory operations"]
+  memory -->|checks access to saved facts| rights["Memory access"]
   chat["Chat"] -->|supplies saved turn facts| memory
+  memory -.->|checks private keys| isolation["Isolation"]
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
-  memory -->|reads one permitted page of facts| database["PostgreSQL"]
+  memory -->|saves changes and checks revisions| changes["Memory changes"]
+  memory -->|prepares reads and records the returned revisions| recall["Memory Recall"]
+  memory -->|confirms a withdrawal before sending Stop| privacy["Memory turn privacy"]
+  memory -->|requests one authorised page| history["Memory history"]
+  history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]
 ```
+
+### Business logic
+
+```mermaid
+flowchart TD
+  decision{"Is access still current?"} -->|Yes| yesPath["Return the permitted fact"]
+  decision -->|No| noPath["Withhold its text"]
+```
+
+- Current access is checked before private text is shown or a change is saved.
+- Forgetting a fact hides it but does not erase the chat history, and clean-up status is
+  reported separately.
+- An assistant cannot save a personal fact after loading group facts or assistant notes.
+- Nightly choices can be recorded and reviewed, but they start no computer.
+- Private turns on shared computers keep memory off until disk isolation is proven live.
+
+<details>
+<summary>Technical details</summary>
 
 The [server](../../README.md) registers requests for the [website](../../../web/README.md) and the memory [tool server](../../../../GLOSSARY.md#mcp-server-tool-server). [Members](../members/README.md) and [chat](../chat/README.md) supply current access and turn facts. [Integrations](../integrations/README.md) and the [models library](../../../../libs/models/README.md) apply the same final tool-call checks as other tools. [Background workers](../../../ops/README.md) maintain the encrypted memory read tables and keys.
 
@@ -155,10 +199,12 @@ never decrypts the forgotten value.
 
 Browse [all server entry points and request handlers](../README.md).
 
+</details>
+
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/memory.test.ts
+nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```

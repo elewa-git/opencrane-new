@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { setImmediate } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
 import type { Page } from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { checkGroupRemoval } from './browser-group-removal.ts';
 
 type FixtureOptions = { clearAt: number; closeAt: number; replaceSocket?: boolean };

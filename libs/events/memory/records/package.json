@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-memory-records",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate memory revisions, removal requests and nightly maintenance records.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-memory-changes": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

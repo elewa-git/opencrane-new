@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/models-spending-cursors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keep the next spending page tied to the same report and silo.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./calls": "./src/spending-calls-cursor.ts",
+    "./effects": "./src/spending-effects-cursor.ts",
+    "./current": "./src/current-effects-cursor.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

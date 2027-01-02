@@ -1,41 +1,65 @@
-import type { OnboardingOptions } from './onboarding/options.ts';
-import { approvedPersonaReader } from './onboarding/approved-persona.ts';
-import { seedOwnership, providerSecrets, oauthConfigurationFromFile, connectionCustodyFromFile,
-  personalOAuthRefresh } from '@opencrane/models';
-import { tokenIssuer } from '@opencrane/auth';
-import { desktopConnection } from './computers/desktop.ts';
-import { storageClient } from './files/storage.ts';
-import { scanFile } from './files/scanner.ts';
-import type { FileOptions } from './files/routes.ts';
+/** @file Start the public server after setting up local protection for private delivery. */
+import type { OnboardingOptions } from './onboarding/options.types.ts';
+import {
+  approvedPersonaReader,
+} from '@opencrane/agents-personal-onboarding-persona/approved-persona';
+import { openAccountSetup } from '@opencrane/tools-account-setup/open';
+import type { RenewalSettings } from '@opencrane/tools-account-setup/open.types';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts-oauth-settings/file';
+import type { AccountRouteOptions } from '@opencrane/tools-accounts/options';
+import { renewalStore } from '@opencrane/tools-accounts-personal/setup';
+import type { PreparePersonalOAuth } from '@opencrane/tools-credentials-selection/types';
+import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
+import { serviceLogCause } from '@opencrane/observability-sanitisation';
+import { seedOwnership } from '@opencrane/people-ownership/state';
+import { providerSecrets } from '@opencrane/secrets-files/provider-secrets';
+import { tokenIssuer } from '@opencrane/auth-tokens';
+import { desktopConnection } from './computers/desktop/desktop.ts';
+import { storageClient } from '@opencrane/files-storage';
+import { scanFile } from '@opencrane/files-scanning';
+import type { FileOptions } from './files/routes.types.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:
 //   node --experimental-strip-types src/main.ts
-import { requireLegacyClosesProjected } from './chat/participation.ts';
-import { conversationKeys } from '@opencrane/projections';
-import { startChildRecovery } from './chat/child-recovery.ts';
-import { startBridges } from './chat/start.ts';
-import type { ChatOptions } from './chat/routes.ts';
-import { dispatcherReady } from './chat/dispatcher-status.ts';
-import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
-import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
-  memoryProjectionDatabaseUrl } from '@opencrane/projections';
-import { installShutdown } from './shutdown.ts';
-import type { RealtimeOptions } from './realtime.ts';
-import { createLogger, startTelemetry } from '@opencrane/observability';
+import { requireLegacyClosesProjected } from '@opencrane/conversations-participation';
+import { conversationKeys } from '@opencrane/projections-conversations-key-custody';
+import { startChildRecovery } from './chat/children/child-recovery.ts';
+import { startBridges } from './chat/bridge/start.ts';
+import type { ChatOptions } from './chat/options.ts';
+import { dispatcherReady } from './chat/live/dispatcher-status.ts';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import {
+  connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
+} from '@opencrane/projections-database/postgres';
+import { memoryProjectionDatabaseUrl } from '@opencrane/projections-memory-maintenance/database';
+import { accountRoutes } from './runtime/account-settings.ts';
+import { usesPackagedProvider } from './runtime/provider-mode.ts';
+import { closeFailed, installShutdown } from './runtime/shutdown.ts';
+import type { RealtimeOptions } from './realtime/realtime.types.ts';
+import { createLogger } from '@opencrane/observability';
+import { startTelemetry } from './telemetry/telemetry.ts';
 import { buildProductionServer } from './server.ts';
-import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
-import { startServiceProtection } from '../../../scripts/private-memory-qualification/service-protection.ts';
+import { defaultHeartbeatIntervalMs } from './realtime/socket-limits.ts';
+import { attachWebSocketServer, WEBSOCKET_PATH } from './realtime/websocket.ts';
+import { startServerProtection } from './service-protection.ts';
 
-await startServiceProtection('serverDelivery');
+/** Identify failures while creating the first owner list from existing memberships. */
+const ownershipSeedLogName = 'ownership.seed';
+
+await startServerProtection();
 
 // A no-op unless an exporter is configured. The process owns shutdown.
 startTelemetry({ serviceName: 'opencrane-server' });
 
-const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === 'true';
-const port = Number(process.env['PORT'] ?? 8080);
-const host = process.env['HOST'] ?? '0.0.0.0';
-const heartbeatIntervalMs = Number(process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? 15_000);
+const restoreReadOnly = 'true';
+const defaultHttpPort = 8080;
+const defaultHttpHost = '0.0.0.0';
+const readOnly = process.env['PILOT_RESTORE_READ_ONLY'] === restoreReadOnly;
+const port = Number(process.env['PORT'] ?? defaultHttpPort);
+const host = process.env['HOST'] ?? defaultHttpHost;
+const heartbeatSetting = process.env['WS_HEARTBEAT_INTERVAL_MS'] ?? defaultHeartbeatIntervalMs;
+const heartbeatIntervalMs = Number(heartbeatSetting);
 
 const graceMs = Number(process.env['SHUTDOWN_GRACE_MS'] ?? 10_000);
 if (!Number.isSafeInteger(graceMs) || graceMs < 1 || graceMs > 2_147_483_647) {
@@ -87,7 +111,7 @@ function readDispatcherReady() {
 const chat: ChatOptions | undefined = realtime && events && modelDb ? { silo: realtime.binding.silo, store: events.store,
   db: modelDb.db, feed: realtime.feed, binding: realtime.binding,
   dispatcherReady: readDispatcherReady, readOnly,
-  managedOnly: process.env['PACKAGE_PROVIDER_MODE'] === '1',
+  managedOnly: usesPackagedProvider(process.env),
   ...(memoryDb ? { memoryDb: memoryDb.db } : {}) } : undefined;
 if (chat) await requireLegacyClosesProjected(chat.store, chat.db);
 if (realtime && chat) realtime.chat = chat;
@@ -103,36 +127,70 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
   }
   files = { ...chat, objects, scan };
 }
-const budgetDecisionUrl = process.env['MODEL_DECISION_URL'] ?? (process.env['NODE_ENV'] === 'development' ? 'http://127.0.0.1:43001' : undefined);
+const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
-const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
-let preparePersonalOAuth: ReturnType<typeof personalOAuthRefresh> | undefined;
-if (chat && modelDb && connectionCustody && oauthFile) {
-  const refreshOptions = { store: chat.store, binding: chat.binding, db: modelDb.db,
-    custody: connectionCustody, loadConfiguration: oauthConfigurationFromFile(oauthFile) };
-  preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
+const accountSetup = custodyFile ? await openAccountSetup(custodyFile) : undefined;
+const verifyPersonalKey = accountSetup ? await installedKeyCheck(process.env) : undefined;
+
+/** Offer each configured form only the operations it needs to save an account. */
+function installedAccountRoutes()
+{
+  if (!realtime || !events || !modelDb)
+    return {};
+  const settings: AccountRouteOptions = {
+    silo: realtime.binding.silo, store: events.store, db: modelDb.db,
+    feed: realtime.feed, binding: realtime.binding,
+  };
+  if (oauthFile)
+    settings.loadOAuthConfiguration = oauthConfigurationFromFile(oauthFile);
+  if (accountSetup)
+    settings.personalOAuth = { custody: accountSetup.consent, db: modelDb.db };
+  if (accountSetup && verifyPersonalKey)
+  {
+    settings.personalKeys = {
+      custody: accountSetup.key, db: modelDb.db, verify: verifyPersonalKey,
+    };
+  }
+  return accountRoutes(settings);
 }
+
+let preparePersonalOAuth: PreparePersonalOAuth | undefined;
+if (chat && modelDb && accountSetup && oauthFile) {
+  const refreshOptions: RenewalSettings = {
+    store: renewalStore(chat.store), binding: chat.binding, db: modelDb.db,
+    loadConfiguration: oauthConfigurationFromFile(oauthFile),
+  };
+  preparePersonalOAuth = accountSetup.renewal(refreshOptions);
+}
+const childCommands = gatewayCommandUrl ? { gatewayCommandUrl } : {};
 const bridgeOptions = chat ? Object.assign(chat, {
   ...(preparePersonalOAuth ? { preparePersonalOAuth } : {}),
   ...(onboarding ? { readApprovedPersona: approvedPersonaReader(onboarding) } : {}),
   ...(files ? { objects: files.objects, files } : {}),
   ...(catalogue ? { catalogue } : {}),
   ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-  ...(budgetDecisionUrl ? { childStartUrl: budgetDecisionUrl } : {}) }) : undefined;
+  ...childCommands }) : undefined;
 const closeBridges = bridgeOptions && !readOnly ? await startBridges(bridgeOptions,
   process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!,
   process.env['TOKEN_SIGNING_KEY_FILE']!, process.env['TOKEN_ISSUER']!) : undefined;
-const budget = budgetDecisionUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
-  decisionUrl: budgetDecisionUrl,
+const commands = gatewayCommandUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
+  gatewayCommandUrl,
   tokens: await tokenIssuer({ privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'], issuer: process.env['TOKEN_ISSUER'] }),
 } : undefined;
-if (chat && budget) chat.planVerification = budget;
+if (chat && commands)
+  chat.planVerification = commands;
+const providerCommands = commands ? { verification: commands } : {};
+const budgetCommands = commands ? { budget: commands } : {};
+const memoryIdentity = commands ? {
+  identity: { jwks: commands.tokens.jwks, issuer: process.env['TOKEN_ISSUER']! },
+} : {};
 const membership = events && silo ? {
   silo,
   store: events.store,
   ...(modelDb ? { db: modelDb.db } : {}),
 } : undefined;
+const accounts = installedAccountRoutes();
 const app = buildProductionServer(authConfig, {
   processOwnsTelemetry: true,
   readOnly,
@@ -147,16 +205,10 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
     ...(process.env['PROVIDER_SECRETS_DIR'] ? {
       secrets: providerSecrets(process.env['PROVIDER_SECRETS_DIR']) } : {}),
-    ...(budget ? { verification: budget } : {}),
+    ...providerCommands,
   } } : {}),
   ...(realtime && events && modelDb ? { groups: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
-  ...(realtime && events && modelDb ? { memberReads: {
-    silo: realtime.binding.silo, store: events.store, db: modelDb.db,
-    feed: realtime.feed, binding: realtime.binding,
-    ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-    ...(connectionCustody ? { personalKeys: { custody: connectionCustody, db: modelDb.db },
-      personalOAuth: { custody: connectionCustody, db: modelDb.db } } : {}),
-  } } : {}),
+  ...accounts,
   ...(realtime && events && modelDb ? { invitationEmail: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
     feed: realtime.feed, binding: realtime.binding,
@@ -173,8 +225,7 @@ const app = buildProductionServer(authConfig, {
     ...(process.env['MEMORY_MCP_GENERATION'] ?
       { dispatchGeneration: process.env['MEMORY_MCP_GENERATION'] } : {}),
     ...(chat ? { chat } : {}),
-    ...(budget ? { identity: { jwks: budget.tokens.jwks,
-      issuer: process.env['TOKEN_ISSUER']! } } : {}),
+    ...memoryIdentity,
   } } : {}),
   ...(realtime && events && modelDb ? { ownership: {
     silo: realtime.binding.silo, store: events.store, db: modelDb.db,
@@ -186,7 +237,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, discovery: {}, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...budgetCommands, ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });
@@ -196,25 +247,39 @@ if (events && silo && !readOnly) {
     await seedOwnership(events.store, silo);
   } catch (error) {
     // Failed seeding leaves owner commands unavailable, while sign-in and health stay usable.
-    app.log.error({ err: error, operation: 'ownership.seed' }, 'Ownership seed unavailable');
+    const err = serviceLogCause.parse(error);
+    const details = { err, operation: ownershipSeedLogName };
+    app.log.error(details, 'Ownership seed unavailable');
   }
 }
 const closeChildRecovery = chat && !readOnly ? startChildRecovery(chat, createLogger('child-recovery')) : undefined;
 const address = await app.listen({ port, host });
-const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime,
-  undefined, heartbeatIntervalMs);
-installShutdown(app, sockets, graceMs, async () => {
+const socketTiming = { heartbeatIntervalMs };
+const sockets = attachWebSocketServer(app.server, app.log, authConfig, realtime, socketTiming);
+
+/** Report a clean event store close only after its connection has drained. */
+function reportEventStoreClosed()
+{
+  app.log.info('event store connection closed');
+}
+
+/** Stop workers before their stores, then report any failed close to the shutdown handler. */
+async function closeResources()
+{
   await closeChildRecovery?.();
   await closeBridges?.();
+  const eventClose = events?.close();
   const results = await Promise.allSettled([
-    events?.close().then(() => app.log.info('event store connection closed')),
+    eventClose?.then(reportEventStoreClosed),
     realtime?.feed.close(),
     catalogue?.close(),
     computers?.close(),
     modelDb?.close(),
     memoryDb?.close(),
   ]);
-  if (results.some((result) => result.status === 'rejected')) throw new Error('Resource cleanup failed');
-});
+  if (results.some(closeFailed))
+    throw new Error('Resource cleanup failed');
+}
+installShutdown(app, sockets, graceMs, closeResources);
 
 app.log.info(`opencrane-server listening on ${address} (ws at ${WEBSOCKET_PATH})`);

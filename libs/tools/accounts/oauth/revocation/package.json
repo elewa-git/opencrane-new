@@ -1,0 +1,41 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-revocation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Revoke an account locally and let the cleanup worker request provider revocation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/revoke-account.ts",
+    "./testing/worker": "./src/oauth-revoke-worker.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/authz-checks": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-commands": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/isolation-network-https": "0.1.0",
+    "@opencrane/people-access": "0.1.0",
+    "@opencrane/people-ownership": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-tools-personal": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
+    "@opencrane/secrets-connections-staging": "0.1.0",
+    "@opencrane/secrets-stages": "0.1.0",
+    "@opencrane/tools-accounts-oauth-provider": "0.1.0",
+    "@opencrane/tools-accounts-oauth-renewal": "0.1.0",
+    "@opencrane/tools-accounts-oauth-retention": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

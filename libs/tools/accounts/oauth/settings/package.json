@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/tools-accounts-oauth-settings",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read the approved sign-in configuration, callback address and saved configuration changes.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./callback": "./src/callback-path.ts",
+    "./file": "./src/oauth-configuration-file.ts",
+    "./change": "./src/oauth-configuration-change.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/tools-credentials-oauth": "0.1.0",
+    "@opencrane/tools-credentials-selection": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

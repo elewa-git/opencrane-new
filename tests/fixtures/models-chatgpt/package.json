@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/models-chatgpt-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Issue local ChatGPT grants and keep sign-in tests away from real accounts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./issuer": "./test/chatgpt-issuer.ts",
+    "./grant": "./test/chatgpt-grant.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/models-chatgpt-link": "0.1.0",
+    "jose": "6.2.12"
+  }
+}

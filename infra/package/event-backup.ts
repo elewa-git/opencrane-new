@@ -3,7 +3,7 @@ import { closeSync, fsyncSync, lstatSync, mkdirSync, openSync, realpathSync,
   renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInbox, type Msg, type NatsConnection, type QueuedIterator, type Status } from '@nats-io/transport-node';
-import { decodeEvent } from '@opencrane/event-store';
+import { decodeEvent } from '@opencrane/event-store/contract';
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 

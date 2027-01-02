@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/models-spending-pages",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read one page of model calls, recorded changes or current charges for a silo.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./calls": "./src/spending-calls-page.ts",
+    "./effects": "./src/spending-effects-page.ts",
+    "./current": "./src/current-effects-page.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-accounting": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/models-spending-cursors": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0"
+  }
+}

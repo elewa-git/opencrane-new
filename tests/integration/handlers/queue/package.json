@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/test-handlers-queue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Exercise queue startup, cancellation, scheduling and recovery against real services.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/authz-fixture": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-dispatcher": "0.1.0",
+    "@opencrane/handlers-fixture": "0.1.0",
+    "@opencrane/handlers-queue": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "@types/pg": "8.15.5",
+    "pg": "8.16.3",
+    "pg-boss": "12.35.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/projections-rebuild",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Replay and verify the member directory, tool register and Computer records before replacing live tables.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./members": "./src/member-rebuild.procedure.ts",
+    "./tool-register": "./src/tool-register-rebuild.procedure.ts",
+    "./computers": "./src/computer-rebuild.procedure.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-computers": "0.1.0",
+    "@opencrane/projections-people-members": "0.1.0",
+    "@opencrane/projections-tools-register": "0.1.0"
+  },
+  "devDependencies": {
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/projections-database": "0.1.0",
+    "pg": "8.16.3",
+    "@types/pg": "8.15.5"
+  }
+}

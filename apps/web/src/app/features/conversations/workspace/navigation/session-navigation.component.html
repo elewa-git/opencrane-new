@@ -1,0 +1,125 @@
+<!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
+@if (desktop()) {
+  <div class="brand">
+    <oc-brand-mark />
+    <strong>Open<span>Crane</span></strong>
+    <button type="button" aria-label="Find a session" (click)="findRequested.emit()">
+      <kbd>⌘K</kbd>
+    </button>
+  </div>
+  <span class="sr-only" role="status" aria-live="polite">
+    {{ railAnnouncement() }}
+  </span>
+}
+<div class="rail-content" [attr.aria-busy]="chat.railLoading()">
+  <button type="button" class="new-session"
+    [disabled]="!canOpenDraft()" (click)="draftRequested.emit()">
+    <oc-icon [name]="icons.Plus" /> New session <kbd>⌘N</kbd>
+  </button>
+  <a class="new-direct" href="/workspace/direct"><oc-icon [name]="icons.Reply" /> New direct chat</a>
+  <a class="new-direct" href="/workspace/conversations"><oc-icon [name]="icons.Clock" /> Recent conversations</a>
+  <a class="new-direct" href="/account/tools" target="_blank" rel="noopener">
+    <oc-icon [name]="icons.Apps" /> Browse apps <span class="sr-only">(opens in a new tab)</span>
+  </a>
+  @if (teamConversations().length) {
+    <h2>Shared</h2>
+    @for (conversation of teamConversations(); track conversation.conversationId;
+      let index = $index) {
+      @let status = rowStatus(conversation.conversationId, conversation.status);
+      <button type="button" class="session-row"
+        [class.active]="chat.selected() === conversation.conversationId"
+        [attr.aria-current]="chat.selected() === conversation.conversationId ? 'page' : null"
+        [style.--row]="index > lastAnimatedRow ? lastAnimatedRow : index"
+        (click)="sessionSelected.emit(conversation.conversationId)">
+        @if (status === turnState.Working) {
+          <oc-flutter-loader />
+        } @else {
+          <oc-icon class="state-mark"
+            [attr.data-state]="status"
+            [name]="status" />
+        }
+        <span class="slug">{{ conversation.title || sharedFallback }}</span>
+        <span class="row-status">
+          {{ words(status) }}
+        </span>
+      </button>
+    }
+  }
+  <h2>Personal</h2>
+  <ng-container [ngTemplateOutlet]="railStatus" />
+  @for (conversation of personalConversations(); track conversation.conversationId;
+    let index = $index) {
+    @let status = rowStatus(conversation.conversationId, conversation.status);
+    <button type="button" class="session-row"
+      [class.active]="chat.selected() === conversation.conversationId"
+      [attr.aria-current]="chat.selected() === conversation.conversationId ? 'page' : null"
+      [style.--row]="index > lastAnimatedRow ? lastAnimatedRow : index" (click)="sessionSelected.emit(conversation.conversationId)">
+      @if (status === turnState.Working) {
+        <oc-flutter-loader />
+      } @else {
+        <oc-icon class="state-mark"
+          [attr.data-state]="status"
+          [name]="status" />
+      }
+      <span class="slug">
+        @if (chat.selected() === conversation.conversationId) {
+          {{ title() }}
+        } @else {
+          {{ conversation.title || 'session-' + conversation.conversationId.slice(0, titleIdLength) }}
+        }
+      </span>
+      <span class="row-status">
+        {{ words(status) }}
+      </span>
+    </button>
+  }
+  <a class="archive" href="/workspace/conversations?section=archived">Archived</a>
+</div>
+<footer class="rail-footer">
+  @if (isOwnerOrAdmin(chat.role())) {
+    <a href="/org/integrations">@if (desktop()) { <oc-icon [name]="icons.Settings" /> } Settings</a>
+  }
+  @if (showAccount()) {
+    <div class="account-row">
+      <a class="current-user" href="/account" target="_blank" rel="noopener">
+        <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
+        <span>
+          <strong>{{ chat.displayName() }}</strong>
+          <small>{{ organisation }}</small>
+          <span class="account-link">Account &amp; budget</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </span>
+      </a>
+      @if (chat.memberId() && !chat.denied() && !teamSession() && !chat.loading()) {
+        <oc-usage-toggle [closed]="isClosedConversation()" />
+      }
+    </div>
+  }
+  <oc-sign-out />
+</footer>
+<ng-template #railStatus>
+  @if (chat.railLoading()) {
+    <div class="rail-card rail-loading" aria-hidden="true">
+      <h2>Loading</h2>
+      <oc-grain-loader /><oc-grain-loader /><oc-grain-loader />
+      <span class="sr-only">Loading sessions</span>
+    </div>
+  } @else if (chat.railUnavailable()) {
+    <div class="rail-card">
+      <strong><span class="offline-dot"></span> Can't reach your computer</strong>
+      <p>Your conversations are safe.</p>
+      <p class="retry-countdown">Retrying in {{ chat.retryIn() }}s</p>
+      <button type="button" (click)="chat.load()">Retry now</button>
+    </div>
+  } @else if (!chat.assistantId() && !chat.denied() && !chat.assignment.issue()) {
+    <div class="rail-card">
+      <strong>Setting up your assistant</strong>
+      <p>We’ll let you know here when you can start chatting.</p>
+    </div>
+  } @else if (!chat.conversations().length && !chat.listHasMore() && !chat.denied()) {
+    <div class="rail-card rail-empty">
+      <strong>No conversations yet</strong>
+      <p>Your chats will appear here after you send your first message.</p>
+    </div>
+  }
+</ng-template>

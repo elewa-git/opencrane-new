@@ -88,13 +88,13 @@ PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
 
 The tests are:
 
-- [Provider admission guards](../../libs/models/test/provider-turn-guards.test.ts).
-- [Provider reservation and gateway contracts](../../libs/models/test/provider-turn-contract.test.ts).
-- [Budget replay and non-zero duplicate settlement](../../libs/models/test/provider-turn-replay.test.ts).
-- [Signer validation](../../libs/auth/test/provider-turn-validation.test.ts) and [existing token tests](../../libs/auth/test/tokens.test.ts).
-- [Stored turn and reservation validation](../../libs/events/test/provider-turn-validation.test.ts).
-- [Computer turn repeat and closure](../../apps/server/test/computer-turns.test.ts).
-- [Bridge repeat and reconnect](../../apps/server/test/bridge-replay.test.ts).
+- [Provider admission guards](../../tests/integration/models/provider-turns/test/provider-turn-guards.test.ts).
+- [Provider reservation and gateway contracts](../../tests/integration/models/provider-turns/test/provider-turn-contract.test.ts).
+- [Budget replay and non-zero duplicate settlement](../../tests/integration/models/provider-turns/test/provider-turn-replay.test.ts).
+- [Signer validation](../../libs/auth/tokens/test/provider-turn-validation.test.ts) and [existing token tests](../../libs/auth/tokens/test/tokens.test.ts).
+- [Stored turn and reservation validation](../../tests/events/budgets/test/provider-turn-validation.test.ts).
+- [Computer turn repeat and closure](../../apps/server/test/computers/computer-turns.test.ts).
+- [Bridge repeat and reconnect](../../apps/server/test/conversations/bridge/replay/admission.test.ts).
 
 The non-zero settlement test records one usage event, delivers it twice, restarts
 the budget actor and delivers it again. It checks one saved charge and the original

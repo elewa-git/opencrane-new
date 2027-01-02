@@ -1,5 +1,19 @@
 # Expire one routine approval
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Expire one routine approval
+
+**Approving routine work**
+
+Save an approval request → **Expire the overdue approval** → Stop the routine work
+
+A routine can pause while its owner decides whether to approve a step. If the saved time
+runs out, the approval needs a clear end, even when the owner and the computer bridge are
+offline. This internal command records the expiry of one approval.
+
+The command takes one saved request reference and returns a saved event reference. A
+separate Stop command can then use that reference to end the routine work. The production
+connection is not built yet.
+
 ## What this is
 
 This internal server command ends one routine approval when its saved time runs out.

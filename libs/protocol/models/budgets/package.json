@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/protocol-models-budgets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check spending limits, payer choices and the explanation for a stopped turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/budgets.ts",
+    "./choices": "./src/choices.ts",
+    "./member": "./src/member-budget.ts",
+    "./types": "./src/budgets.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

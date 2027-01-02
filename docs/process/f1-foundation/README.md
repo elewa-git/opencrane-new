@@ -1,5 +1,20 @@
 # F1 foundation review-fix receipt
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › F1 foundation review-fix receipt
+
+**Checking shared website screens**
+
+Build the shared screen parts → **Compare desktop and phone pictures** → Finish the remaining screens
+
+Loading messages, status icons and paper-style cards appear across OpenCrane, so a mistake
+in one can affect many screens. This record shows how those shared parts were checked on
+desktop and phone, with normal and reduced motion. The pictures use simulated data, and
+several screens only partly match their designs.
+
+Reviewers use the results to see which shared parts passed and which screen work remains. A
+failed check could mean unreadable text, lost keyboard focus or a misleading status. Full
+design matching and fresh-installation journeys were not run.
+
 Checked on 4 October 2026 from `work/f1-foundation`, source commit
 `9688bb8d3bd99604934ba0baac7f31220d05f62d`, including the owner-approved
 extra fix round after focused verification at `6441b66`. The following evidence

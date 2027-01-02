@@ -373,14 +373,15 @@ def computer_source_hashes():
     """Compare the files copied into the runtime, including every installed prompt."""
     root = PACKAGE.parent.parent
     source = root / "apps/computer/src"
-    # The final Docker rule excludes only the new developer guide. Nested prompt guides ship.
+    # Keep the original prompt guide with the prompts. All developer guides stay outside.
     rules = (source.parent / ".dockerignore").read_text(encoding="utf-8").splitlines()
-    if not rules or rules[-1] != "src/README.md":
-        raise ValueError("Computer source guide must stay outside the image")
+    guide_rules = ["src/**/README.md", "!src/prompts/README.md"]
+    if rules[-len(guide_rules):] != guide_rules:
+        raise ValueError("Computer source guides must stay outside the image except for prompts")
     hashes = {}
     paths = source.rglob("*")
     for path in sorted(paths):
-        if path == source / "README.md":
+        if path.name == "README.md" and path.parent != source / "prompts":
             continue
         if path.is_file():
             relative = str(path.relative_to(root))

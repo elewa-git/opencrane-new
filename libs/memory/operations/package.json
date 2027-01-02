@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/memory-operations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Time Memory operations and report safe refusal reasons without private text.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./operations": "./src/operations.ts",
+    "./measurements.types": "./src/measurements.types.ts",
+    "./timing": "./src/memory-timing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/memory-tools": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

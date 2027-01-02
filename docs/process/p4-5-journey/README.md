@@ -1,5 +1,18 @@
 # Group chat journey
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Group chat journey
+
+**Chatting as a group**
+
+Choose two colleagues → **Check the group conversation** → Review the saved results
+
+People in a group chat expect the right colleagues to see each message, including after
+someone joins or leaves. This record covers two fresh runs of the group chat checks on one
+secondary development stack, using desktop and phone widths.
+
+Developers use the receipts and pictures to see what each run showed. A failed check stays
+in the receipt so the product fault can be fixed separately.
+
 ## What this is
 
 This page records two fresh runs of the group chat checks on one secondary

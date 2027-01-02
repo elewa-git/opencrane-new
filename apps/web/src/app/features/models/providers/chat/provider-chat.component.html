@@ -1,0 +1,42 @@
+
+    <section aria-label="Member chat setup">
+      <h3 [id]="'chat-setup-' + provider().providerId" tabindex="-1">
+        Use this provider for member chats
+      </h3>
+      @if (store.nextStep(); as step) {
+        <p>{{ step }}</p>
+      } @else if (!store.status()) {
+        <p>Select a chat default or select Check chat setup to see whether member chats are on.</p>
+      } @else if (store.status()?.draining && !store.status()?.enabled) {
+        <p>Switch on member chats after existing calls finish.</p>
+      } @else if (!store.status()?.enabled) {
+        <p>Select a default, pause new calls, then switch on after existing calls finish.</p>
+      }
+      @if (store.status()?.enabled) {
+        <p><strong>Member chats switched on</strong></p>
+        <p>This is an organisation-wide setting. Each chat still needs a model, permission
+          and a budget. <a href="/workspace">Try a chat</a></p>
+      }
+      @if (provider().enabledModels.length > 0) {
+        <label>Chat model
+          <select [value]="store.model()" (change)="chooseModel($event)" [disabled]="store.changeBlocked()">
+            @for (id of provider().enabledModels; track id) {
+              <option [value]="id">{{ id }}</option>
+            }
+          </select>
+        </label>
+        <button class="button secondary" type="button" [disabled]="store.changeBlocked()"
+          (click)="store.selectDefault()">Select chat default</button>
+        @if (!store.nextStep() && store.status() && !store.status()?.enabled) {
+          <button class="button secondary" type="button"
+            [disabled]="store.changeBlocked() || store.status()?.draining"
+            (click)="store.startDrain()">Pause new calls</button>
+          <button class="button primary" type="button"
+            [disabled]="store.changeBlocked() || !store.status()?.draining"
+            (click)="store.switchOn()">Switch on member chats</button>
+        }
+        <button class="button secondary" type="button" [disabled]="store.busy()"
+          (click)="store.checkStatus()">Check chat setup</button>
+        <p role="status">{{ store.message() }}</p>
+      }
+    </section>

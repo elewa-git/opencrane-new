@@ -1,45 +1,113 @@
-import { requireFleetStandInProvider } from './journey-guard.ts';
-import { requirePackageProviderDestination } from '../package/model-settings.ts';
-import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
-// The pinned gateway binds wildcard sockets. Keep them inside Compose; only
-// loopback Docker publications and the private k3d relay can reach this stack.
-import { networkInterfaces } from 'node:os';
-import { createConnection, createServer, type Socket, type Server } from 'node:net';
+/** @file Relay private service ports to the models process in Compose and the packaged Pod. */
 
+import { createConnection, createServer, type Server, type Socket } from 'node:net';
+import { networkInterfaces } from 'node:os';
+
+import { requirePackageProviderDestination } from '../package/model-settings.ts';
+import { recordGatewayExit } from '../package/pilot-writers.ts';
+import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
+import { requireFleetStandInProvider } from './journey-guard.ts';
+import { privateLaunch } from './private-approval.ts';
+
+const enabled = '1';
+const ipv4 = 'IPv4';
+const loopback = '127.0.0.1';
+const { packaged, forward } = privateLaunch(process.argv);
 const sockets = new Set<Socket>();
 const servers: Server[] = [];
-const realProvider = process.env['DEV_REAL_PROVIDER'] === '1';
-const packagedProvider = process.env['PACKAGE_PROVIDER_MODE'] === '1';
-const qualification = process.env['PACKAGE_PROVIDER_QUALIFICATION'] === '1';
+const realProvider = process.env['DEV_REAL_PROVIDER'] === enabled;
+const packagedProvider = process.env['PACKAGE_PROVIDER_MODE'] === enabled;
+const qualification = process.env['PACKAGE_PROVIDER_QUALIFICATION'] === enabled;
 requirePackageProviderDestination(process.env);
 requireFleetStandInProvider(realProvider || (packagedProvider && !qualification));
 const localStandIn = !realProvider && !packagedProvider;
-const forwardedPorts = ['MODEL_DECISION_PORT', 'MODEL_READINESS_PORT'];
+const forwardedPorts = [
+  'BUDGET_SETTLEMENT_PORT', 'MODEL_READINESS_PORT', 'GATEWAY_MAINTENANCE_PORT',
+];
+// Only Compose needs to reach Server across network namespaces. The packaged
+// containers already share loopback. Never relay the Approver listener.
+if (forward)
+  forwardedPorts.push('GATEWAY_COMMAND_PORT', 'GATEWAY_KEY_CHECK_PORT');
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
 }
-for (const name of forwardedPorts) {
-  const port = Number(process.env[name]);
-  // These existing listeners bind loopback. Forward the container interfaces
-  // without widening their production listeners or changing the owner stack.
-  for (const address of Object.values(networkInterfaces()).flat()) {
-    if (!address || address.internal || address.family !== 'IPv4') continue;
-    const server = createServer(incoming => {
-      const outgoing = createConnection({ host: '127.0.0.1', port });
-      for (const socket of [incoming, outgoing]) {
-        sockets.add(socket);
-        socket.on('error', () => { incoming.destroy(); outgoing.destroy(); });
-        socket.on('close', () => sockets.delete(socket));
-      }
-      incoming.pipe(outgoing).pipe(incoming);
-    }).listen(port, address.address);
+
+/** Connect both directions and close the pair when either socket fails. */
+function relay(incoming: Socket, port: number)
+{
+  const destination = { host: loopback, port };
+  const outgoing = createConnection(destination);
+
+  /** Never keep forwarding data after losing one side of the connection. */
+  function disconnect()
+  {
+    incoming.destroy();
+    outgoing.destroy();
+  }
+
+  for (const socket of [incoming, outgoing]) {
+    sockets.add(socket);
+    socket.on('error', disconnect);
+
+    /** Release each socket independently when its close event arrives. */
+    function forget()
+    {
+      sockets.delete(socket);
+    }
+
+    socket.on('close', forget);
+  }
+  incoming.pipe(outgoing);
+  outgoing.pipe(incoming);
+}
+
+/** Forward only the container's external IPv4 interfaces to the loopback listener. */
+function openRelays(port: number)
+{
+  const interfaces = Object.values(networkInterfaces());
+  const addresses = interfaces.flat();
+
+  /** Keep the destination port fixed for the lifetime of this relay. */
+  function connect(incoming: Socket)
+  {
+    relay(incoming, port);
+  }
+
+  for (const address of addresses) {
+    if (!address || address.internal || address.family !== ipv4)
+      continue;
+    const server = createServer(connect);
+    server.listen(port, address.address);
     servers.push(server);
   }
 }
-for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
-  for (const server of servers) server.close();
-  for (const socket of sockets) socket.destroy();
-});
+
+// Keep the pinned gateway inside Compose, reachable only through its
+// loopback Docker publications and the private k3d relay.
+for (const name of forwardedPorts)
+  openRelays(Number(process.env[name]));
+
+let terminating = false;
+
+/** Stop accepting private traffic before the writer releases its database session. */
+function closeRelays()
+{
+  for (const server of servers)
+    server.close();
+  for (const socket of sockets)
+    socket.destroy();
+}
+
+/** Only normal Pod termination can supply evidence for a scheduled backup. */
+function terminate()
+{
+  terminating = true;
+  closeRelays();
+}
+
+process.once('SIGTERM', terminate);
+process.once('SIGINT', closeRelays);
+
 const custodySocket = process.env['CONNECTION_CUSTODY_SOCKET'];
 if (custodySocket) {
   await startConnectionCustodyBridge(custodySocket, Number(process.env['CUSTODY_PROXY_PORT']));
@@ -52,4 +120,6 @@ if (localStandIn) {
   const { startModelStub } = await import('./model-stub.ts');
   startModelStub();
 }
-await import('../../apps/server/src/models-main.ts');
+await import('./private-services.ts');
+if (packaged)
+  await recordGatewayExit('/dev/termination-log', terminating, process.exitCode);

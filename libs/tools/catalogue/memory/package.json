@@ -1,0 +1,28 @@
+{
+  "name": "@opencrane/tools-catalogue-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Install built-in Memory tools without replacing an administrator’s saved decisions.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/memory-policy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/event-store-reads-positions": "0.1.0",
+    "@opencrane/event-store-receipts": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-memory-catalogue": "0.1.0",
+    "@opencrane/events-memory-recall": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
+    "@opencrane/tools-review": "0.1.0"
+  }
+}

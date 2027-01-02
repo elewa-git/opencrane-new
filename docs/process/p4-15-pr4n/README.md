@@ -1,5 +1,19 @@
 # Remember on a private thread
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Remember on a private thread
+
+**Saving a personal memory**
+
+Offer reviewed memory tools → **Save a fact with Remember** → Return the saved receipt
+
+A person may want their assistant to keep a useful fact about them for later. This record
+covers adding Remember beside Recall in an approved private thread, with a receipt for the
+fact actually saved. The feature stays switched off for deployments, and the complete live
+journey is still on hold.
+
+The private thread sends the call through the gateway to the memory backend, then uses the
+receipt to identify the saved revision.
+
 ## What this is
 
 An admitted personal thread can receive Recall and Remember from the saved, reviewed

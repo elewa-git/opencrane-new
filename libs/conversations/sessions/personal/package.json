@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/conversations-sessions-personal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which models and payment plans a member can use for a personal chat.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/personal-chat.ts",
+    "./types": "./src/personal-chat.types.ts",
+    "./access": "./src/plan-access.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/models-chatgpt-client": "0.1.0",
+    "@opencrane/models-providers-policy": "0.1.0",
+    "@opencrane/models-providers-turns": "0.1.0",
+    "@opencrane/models-routing": "0.1.0",
+    "@opencrane/people-groups": "0.1.0",
+    "@opencrane/protocol-chat-context": "0.1.0"
+  }
+}

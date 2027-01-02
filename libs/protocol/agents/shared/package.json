@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-agents-shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the assistants a member can choose and the changes an administrator can follow.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/shared-assistants.ts",
+    "./types": "./src/shared-assistants.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/protocol-computers-inventory": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

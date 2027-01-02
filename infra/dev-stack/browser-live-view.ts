@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Page, Response, WebSocket as BrowserWebSocket } from 'playwright';
-import { grantStream } from '@opencrane/authz';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { grantStream } from '@opencrane/authz/members';
 import { namespace, stackId } from './identity.ts';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/models';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import { directory } from './config.ts';
 import {
   desktopViewer, openMobileSessionPanel, showDesktopMarker, waitForDesktopPixels,
 } from './desktop-journey-ui.ts';
 
 type Desktop = { assistant_id: string; computer_id: string; generation: number };
-type Append = (type: string, subject: string, data: Record<string, unknown>) => Promise<void>;
+type Append = (type: string, subject: string, data: EventPayload) => Promise<void>;
 type StateChange = { state: string; at: number };
 
 export interface BrowserViewJourney {

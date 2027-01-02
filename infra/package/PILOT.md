@@ -64,6 +64,12 @@ flowchart LR
 
 ## Back up and restore
 
+Before taking a snapshot the Job checks that the original Gateway finished saving
+usage and stopped cleanly. A missing acknowledgement fails the backup. Check that
+services restarted and inspect the failed Job and any outstanding charges before
+another attempt. A forced Pod deletion can lose usage. A later backup cannot
+reconstruct it. See the [shutdown checks](README.robot.md#scheduled-pilot-backup).
+
 The operator checks the nightly backup in the catalogue and keeps a verified
 copy away from this box. The backup encryption key stays in the operator's
 secret store. A recovery drill uses an empty installation and checks that a
@@ -90,6 +96,80 @@ A later rollback uses the saved live slot, even after a recovery drill.
 After the update, check that a member
 can sign in and open a saved chat and upload. Check that the next scheduled
 backup uses the new image and can be restored into an empty installation.
+
+## Renew the private key check certificates
+
+Server and Agent Gateway authenticate each other before checking a personal tool key.
+The installer supplies a second pair so Gateway can submit the saved connection
+reference to Approver. Gateway receives the client role and Approver receives the
+listener role. Each certificate lasts a year. Plan
+an approved application upgrade in the last 30 days of either pair, with more than
+an hour left for rollback. A restart or scanner refresh keeps the same identities.
+
+Use the live installation's recorded connection file, context and slot.
+Check all four expiry dates before planning the update and again afterwards.
+Read the first two certificates from the running containers. Use an operator
+account authorised to read the approval Secrets pinned by the release. This also
+works on older releases that staged these roles. The commands print only the
+public certificate dates.
+
+```sh
+(
+  set -eu
+  export KUBECONFIG="${SOURCE_KUBECONFIG:?Set the live connection file}"
+  case "${DEV_STACK_ID:?Set the live slot}" in 1|2) ;; *) exit 2 ;; esac
+  for service in server models
+  do
+    kubectl --context "${SOURCE_CONTEXT:?Set the live context}" \
+      -n "opencrane-package-$DEV_STACK_ID" exec deployment/server -c "$service" -- \
+      openssl x509 -in /run/gateway-key-check/tls.crt -noout -enddate
+  done
+  namespace="opencrane-package-$DEV_STACK_ID"
+  suffix=$(helm get values "$namespace" --namespace "$namespace" \
+    --kube-context "$SOURCE_CONTEXT" -o json | python3 -c '
+import json, re, sys
+values = json.load(sys.stdin)
+revision = values.get("personalApprovalRevision", "")
+if "personalApprovalRevision" in values:
+    if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{24}", revision):
+        sys.exit("Invalid approval revision")
+if "personalApprovalFingerprint" not in values:
+    if revision:
+        sys.exit("Missing approval fingerprint")
+    print("legacy")
+elif revision:
+    print("-" + revision)
+')
+  if [ "$suffix" = legacy ]
+  then
+    echo "This release predates the separate approval pair."
+    exit 0
+  fi
+  for role in agent-gateway approver
+  do
+    kubectl --context "$SOURCE_CONTEXT" -n "$namespace" get secret \
+      "personal-key-approval-${role}${suffix}" -o 'jsonpath={.data.tls\.crt}' | \
+      openssl base64 -d -A | openssl x509 -noout -enddate
+  done
+)
+```
+
+Follow [the approved upgrade steps](README.robot.md#update-the-running-pilot)
+from the owning worktree. The command needs a new approved application image,
+a verified backup and a saved scanner approval valid for another hour. It checks
+the existing certificates and private keys before changing the release. During the
+renewal window it stages two new immutable Secrets for each pair due for renewal.
+Both Helm steps select the same versions. An earlier release without the approval
+pair gets its first pair on upgrade. Check personal tool setup with an authorised account after restart.
+
+If an upgrade stops during staging, repeat the approved upgrade from the same slot.
+Keep the slot's public fingerprint files so the installer can recognise each pending
+pair. Verify that the Gateway and Approver Pods use the same approval revision.
+The old Secrets stay available for rollback while the certificates are valid. Leave
+all versions intact. If a certificate has expired, a role is missing or the saved
+scanner approval cannot cover rollback, keep the live installation intact. Plan
+recovery from a verified backup with the operator. Read-only recovery has no
+personal key check listener.
 
 ## Refresh the upload scanner
 

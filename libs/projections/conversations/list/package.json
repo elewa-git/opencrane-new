@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/projections-conversations-list",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Find conversations a member has joined and check whether the visible list has changed.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/conversation-list.ts",
+    "./order": "./src/order.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-membership": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/projections-conversations-preferences": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/nats-broker-fixture": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections-computers": "0.1.0",
+    "@opencrane/projections-conversations-feed": "0.1.0",
+    "@opencrane/projections-database": "0.1.0"
+  }
+}

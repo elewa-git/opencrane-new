@@ -69,7 +69,7 @@ The six-file command was:
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres nice -n 10 npx vitest run \
   apps/computer/test/private-stop.test.ts apps/computer/test/turn-stop.test.ts \
   apps/computer/test/turn-model.test.ts apps/computer/test/report-pressure.test.ts \
-  apps/computer/test/bridge-gate.test.ts apps/server/test/recovery-stop.test.ts --maxWorkers=1
+  apps/computer/test/bridge-gate.test.ts apps/server/test/conversations/turns/recovery-stop.test.ts --maxWorkers=1
 ```
 
 Web checks used `nice -n 10 npm run test -w apps/web -- --watch=false

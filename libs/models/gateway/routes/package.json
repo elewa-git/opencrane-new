@@ -1,0 +1,15 @@
+{
+  "name": "@opencrane/models-gateway-routes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build the provider and web relay routes for Agent Gateway.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./egress": "./src/egress-gateway.ts",
+    "./providers": "./src/provider-gateway.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

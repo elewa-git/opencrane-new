@@ -1,0 +1,15 @@
+{
+  "name": "@opencrane/event-store-receipts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Name the results of a conditional write to the event log.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/append-receipt.ts",
+    "./types": "./src/append-receipt.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

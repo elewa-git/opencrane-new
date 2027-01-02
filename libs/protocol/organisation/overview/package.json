@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-organisation-overview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the tasks, source status and menu permissions in an organisation overview.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/overview.ts",
+    "./types": "./src/overview.types.ts",
+    "./values": "./src/overview-values.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-people-membership": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

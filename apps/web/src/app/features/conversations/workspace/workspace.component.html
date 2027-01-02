@@ -1,0 +1,530 @@
+<!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
+<div class="workspace" [class.panel-open]="view.expanded()" ocSessionShortcuts
+  (draftRequested)="newSession()" (findRequested)="searchDialog.showModal()">
+  <nav class="rail" aria-label="Sessions">
+    <oc-session-navigation [desktop]="true" [showAccount]="!view.navigation.open()"
+      [canOpenDraft]="canOpenDraft()" [isClosedConversation]="isClosedConversation()"
+      [title]="title()" (draftRequested)="newSession()" (sessionSelected)="select($event)"
+      (findRequested)="searchDialog.showModal()" />
+  </nav>
+  <main class="main" ocPaperSurface="main">
+    <header ocWorkspaceHeader #header class="workspace-header" [title]="title()"
+      [isClosedConversation]="isClosedConversation()" [closeReview]="closeReview"
+      [panel]="view"></header>
+    <span class="sr-only" role="status" aria-live="polite">
+      {{ conversationStatus() }}
+    </span>
+    <div class="chat-drop-area" #fileDrop="ocFileDrop"
+      [ocFileDrop]="!isClosedConversation() && !reason() && !teamSession() && !chat.busy() && !chat.queued()
+        && !chat.uploadBatch.batchRunning() && !chat.uploadBatch.uploading()
+        && !chat.uploadBatch.awaitingDelivery() && !chat.requestedUnavailable()
+        && !chat.requestedLookupFailed()" (filesDropped)="chat.uploadBatch.send($event)">
+    <section class="transcript" #transcript tabindex="0" aria-label="Conversation messages"
+      [attr.aria-busy]="chat.loading()" (scroll)="transcriptScrolled()">
+      <div class="transcript-inner">
+        @if (chat.olderLoading()) {
+          <p class="older-loading" role="status">Loading older messages…</p>
+        }
+        @if (chat.olderFailure()) {
+          <p class="older-loading" role="status">Older messages unavailable.
+            <button type="button" (click)="retryOlder()">Try again</button>
+          </p>
+        }
+        @if (isClosedConversation()) {
+          <p class="closed-session-notice" role="status">🔒 Closed · Read only.
+            @if (closeReview.firstClose(chat.rows()); as close) {
+              Closed by {{ close.data['closedBy'] === chat.memberId() ? 'you' : 'a participant' }}
+              on {{ closeReview.closedAt(close.time) }}.
+            }
+            Saved messages and files remain available to people with access.
+          </p>
+        }
+        @if (teamSession() && chat.executionMode() === executionModes.restricted
+          && !chat.progress.recovering() && !chat.recoveredLostTurn()) {
+          <oc-memory-free-notice
+            detail="A memory-free turn has no earlier context and writes to the shared disk."
+            (memoryFreeSelected)="selectMemoryFree()" />
+        }
+        @if (teamSession() && chat.selected() && !chat.loading() && !chat.denied()
+          && !isClosedConversation()) {
+          <p class="payer-id-note">Paying group: {{ payingGroup.name() || missingPayerName }}.</p>
+        }
+        @if (chat.loading()) { <div class="skeleton" aria-hidden="true">
+          <oc-shared-state [kind]="notice.Checking" message="Loading conversation…" />
+          <oc-grain-loader width="80%" />
+        </div> }
+        @if (chat.historyFailure() && !chat.denied()) {
+          <div class="history-warning" role="status" aria-live="polite">
+            <h2>Couldn't load newer messages</h2>
+            @if (chat.rows().at(-1); as lastRow) {
+              <p>Showing what we loaded at {{ time(lastRow.time) }}.</p>
+            } @else {
+              <p>No messages were loaded. Try again.</p>
+            }
+            <button type="button" (click)="chat.retryRead()">Try again</button>
+          </div>
+        }
+        @if (chat.error() === welcomeRequired) {
+          <p role="alert">
+            <a href="/welcome">Finish the welcome</a> before sending a personal message.
+          </p>
+        }
+        @if (chat.error() && chat.error() !== welcomeRequired
+          && !chat.queued() && !chat.historyFailure()) {
+          <div class="error" role="alert">{{ chat.error() }}
+            <button type="button" (click)="chat.retryRead()">Retry</button>
+          </div>
+        }
+        @if (chat.denied()) {
+          <div class="access-lock" #accessNotice tabindex="-1">
+          <oc-shared-state [kind]="notice.AccessChanged" message="You no longer have access"
+            detail="Transcript, drafts, names, files and counts were cleared. Late results won't appear."
+            [showAction]="false" />
+          <a href="/">Sign in</a>
+          </div>
+        }
+        @if (chat.requestedUnavailable()) {
+          <div class="unavailable-link" #unavailableLink tabindex="-1" role="status"
+            aria-live="polite">
+            <h2>This conversation isn't available</h2>
+            <p>It may not exist or you may not have access. No details are shown.</p>
+            <a href="/workspace/conversations">Back to conversations</a>
+          </div>
+        }
+        @if (!chat.selected() && !chat.loading() && !chat.railUnavailable()
+          && !chat.denied() && !chat.requestedUnavailable()
+          && !chat.requestedLookupFailed()) {
+          @if (chat.setupIssue(); as issue) {
+            <oc-chat-setup [issue]="issue" [role]="chat.role()" [checking]="chat.assignment.checking()"
+              (retry)="checkSetup()" />
+          } @else {
+            <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="view.recipient()"
+              [canSuggest]="!reason() && !draft() && !chat.queued() && !chat.busy()"
+              (recipientChange)="view.chooseRecipient($event)" (starter)="useStarter($event)" />
+          }
+        }
+        @if (chat.selected() && !chat.loading() && !chat.error() && !chat.denied()
+          && !chat.busy() && !chat.setupIssue() && !chat.turns().length) {
+          <section class="draft" aria-label="Empty conversation">
+            <oc-shared-state [kind]="notice.NotConfigured" message="No messages yet"
+              [detail]="isClosedConversation()
+                ? closedEmptyHint
+                : openEmptyHint" [showAction]="false" />
+          </section>
+        }
+        @for (turn of chat.turns(); track turn.author + turn.id) {
+          @let privateReply = turn.author === authors.Assistant && chat.privateReply()?.turnId === turn.id
+            ? chat.privateReply() : null;
+          @let unavailable = turn.author === authors.Assistant && !privateReply && !teamSession()
+            && (chat.unavailablePrivateTurnId() === turn.id || (turn.state === turnState.Lost && !turn.text));
+          <article class="message"
+            [class.closed-empty]="isClosedConversation() && turn.author === authors.Assistant
+              && turn.state === turnState.Working && !turn.text"
+            [class.own]="turn.author === authors.You"
+            [class.agent-turn]="turn.author === authors.Assistant"
+            [class.file-turn]="hasScreenshotFile(turn.files, fileView.screenshots()) || !!turn.screenshotRejected"
+            [class.unroll]="turn.author === authors.Assistant && !!turn.text"
+            [class.highlighted]="activityPanel.isHighlighted(turn.tools)"
+            [attr.aria-label]="turnLabel(turn.author)">
+            @if (turn.author !== authors.You) {
+              <span class="avatar" [class.agent]="turn.author === authors.Assistant" aria-hidden="true">
+                <oc-icon [name]="turn.author === authors.Assistant ? icons.Agent : icons.Open" />
+              </span>
+            }
+            <div class="message-content">
+              @if (turn.author !== authors.You) { <header><strong>{{ turn.author === authors.Assistant ? 'Agent' : 'Participant' }}</strong><time>{{ time(turn.time) }}@if (turn.endedAt) { · {{ duration(turn.time, turn.endedAt) }}s }</time></header> }
+              @for (tool of turn.tools; track tool.id) {
+                <oc-tool-activity-line [record]="tool"
+                  (detailsOpened)="openToolDetails(tool, $event)" />
+              }
+              @if (privateReply) {
+                <div class="prose ink">
+                  <oc-assistant-markdown [text]="privateReply.data.text" [volatile]="true" />
+                </div>
+                <p class="turn-status" role="status">Private reply · available only on this page.</p>
+              }
+              @if (unavailable) {
+                <oc-shared-state class="private-notice" [kind]="notice.NeedsInput" message="Reply unavailable"
+                  detail="Nothing was repeated. Ask again with what you need."
+                  [announce]="true" [showAction]="false" />
+              }
+              @if (turn.reason === turnReason.ToolRefused && !teamSession()) {
+                <oc-shared-state class="private-notice restriction" [kind]="notice.NeedsInput"
+                  message="Local file and browser writes are not available while private memory is loaded."
+                  detail="This request stopped. Nothing was repeated." [showAction]="false" />
+                @if (chat.memoryAdmission().state === memoryDisabled) {
+                  <oc-shared-state class="private-notice disabled" [kind]="notice.Disabled"
+                    message="Memory admission is disabled"
+                    [detail]="memoryAdmissionDetail()" [showAction]="false" />
+                }
+              }
+              @if (turn.text && turn.author === authors.Assistant) {
+                <div class="prose ink">
+                  <oc-assistant-markdown [text]="turn.text" [conversationId]="chat.selected()"
+                    [availableFiles]="fileView.readableFiles()" [sharingAllowed]="true"
+                    [sharingBlocked]="!!reason() || !canShareFile()"
+                    (fileShareRequested)="shareFile($event)"
+                    (citationOpened)="view.previewFile($event)" (fileOpened)="view.previewFile($event)" />
+                  @if (turn.state === turnState.Working && !isClosedConversation()) {
+                    <span class="caret" aria-hidden="true"></span>
+                  }
+                </div>
+              }
+              @if (turn.text && turn.author !== authors.Assistant) {
+                <div class="prose">
+                  <oc-assistant-markdown [text]="turn.text" [inlineOnly]="true"
+                    [conversationId]="chat.selected()" [availableFiles]="fileView.readableFiles()"
+                    (citationOpened)="view.previewFile($event)" (fileOpened)="view.previewFile($event)" />
+                </div>
+              }
+              @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
+              @if (turn.author === authors.Assistant && turn.state === turnState.Working && turn.text
+                && !chat.progress.recovering() && !isClosedConversation()) {
+                <div class="writing"><oc-fold-loader /><em>Writing…</em>
+                  <button type="button" [disabled]="chat.busy()" (click)="chat.stop()">Stop</button>
+                </div>
+              }
+              @if (turn.author === authors.Assistant && chat.stopNotConfirmedFor(turn.id)
+                && !isClosedConversation()) {
+                <p class="turn-status failed" role="status">Stop not confirmed. The agent may still be working.</p>
+              }
+              @if (turn.author === authors.Assistant && turn.state === turnState.Working && !turn.text
+                && !turn.budgetStop && !privateReply && !unavailable
+                && !isClosedConversation()) {
+                <div class="folding" role="status"><oc-fold-loader /> Folding…</div>
+              }
+              @for (file of turn.files; track file) {
+                @let saved = fileView.attachment(file);
+                <oc-conversation-file-card [conversationId]="chat.selected()" [path]="file"
+                  [createdAt]="turn.time" [createdBy]="fileCreator(turn.author)"
+                  [downloadAllowed]="fileView.canDownload(file)"
+                  [screenshot]="screenshotFacts(saved)" [scanWarning]="savedScanWarning(saved)"
+                  [thumbnailUrl]="imageThumbnailUrl(chat.selected(), file, fileView.canDownloadPreview(file))"
+                  (opened)="view.previewFile($event)" (filesOpened)="view.showFiles()" />
+              }
+              @if (turn.screenshotRejected) {
+                <oc-shared-state [kind]="notice.Refused" message="Screenshot rejected"
+                  detail="The security scan refused this image. Nothing was saved."
+                  [timestamp]="turn.time" [showAction]="false" />
+              }
+              @if (turn.budgetStop) {
+                <oc-budget-stop-notice [conversationId]="chat.selected()" [turnId]="turn.id"
+                  [reconnectedAt]="chat.reconnectedAt()" [endedAt]="turn.endReportedAt ?? pendingEndTime"
+                  [denied]="chat.denied()" />
+              }
+              @if (turn.author === authors.Assistant && turn.state !== turnState.Working && !privateReply && !unavailable) {
+                <p class="turn-status" [class.stopped]="turn.state === turnState.Stopped"
+                  [class.failed]="turn.state === turnState.Failed || turn.state === turnState.Lost"
+                  role="status">
+                  <oc-icon [name]="turnStatusIcon(turn)" /> {{ turnOutcome(turn) }}
+                </p>
+              }
+            </div>
+          </article>
+        }
+        @if (chat.progress.recovering()) {
+          <oc-recovery-notice [recovering]="true"
+            [lastConfirmedAt]="lastConfirmedTurnAt()"
+            [computerLostAt]="chat.computerLostAt()" />
+        }
+        @if (teamSession() && chat.recoveredLostTurn()) {
+          <oc-recovery-notice [resumed]="true"
+            [lastConfirmedAt]="lastConfirmedTurnAt()" />
+          <oc-shared-state [kind]="notice.NeedsInput" message="Earlier context unavailable"
+            detail="Ask again with what you need." [showAction]="false" />
+          <oc-shared-state [kind]="notice.Disabled" message="Memory admission is disabled"
+            [detail]="memoryAdmissionDetail()" [showAction]="false" />
+        }
+        @if (!chat.denied() && !isClosedConversation()
+          && (!teamSession() || chat.executionMode() === executionModes.memory_free)) {
+          <div class="capture-line" [class.sr-only]="fileView.captureLineVisuallyHidden()"
+            [attr.role]="view.expanded() || chat.loading() ? null : 'status'"
+            [attr.aria-live]="view.expanded() || chat.loading() ? null : 'polite'">
+            @if (fileView.showCaptureLine()) {
+              <oc-capture-status [capture]="fileView.captureViewModel()" [busy]="fileView.captureBusy()"
+                [checking]="fileView.statusChecking()" [announce]="!view.expanded() && !chat.loading()"
+                (action)="fileView.captureAction()" (repeated)="fileView.repeatCapture()" />
+            }
+          </div>
+        }
+        @if (chat.reconnectedAt()) {
+          <div class="reconnected-line"><oc-icon [name]="icons.Done" />
+            Reconnected at {{ time(chat.reconnectedAt()!) }}. You're caught up.
+          </div>
+        }
+        @if (chat.selected() && !chat.denied() && !chat.loading() && !isClosedConversation()) {
+          @if (chat.setupIssue(); as issue) {
+            <oc-chat-setup [issue]="issue" [role]="chat.role()" [checking]="chat.assignment.checking()"
+              (retry)="checkSetup()" />
+          }
+        }
+        @if (!chat.setupIssue() && chat.personalConnections() && !chat.denied() && chat.selectedAssistantId(); as assistantId) {
+          <oc-personal-connection-notice [assistantId]="assistantId"
+            [conversationId]="chat.selected()"
+            [hasDraft]="!!draft() || chat.uploadBatch.chips().length > 0 || chat.queued()" />
+        }
+        @if (chat.selected() && !chat.denied() && !isClosedConversation()) {
+          <oc-approval-cards [conversationId]="chat.selected()" [viewerId]="chat.memberId()"
+            [stoppedTurnIds]="stoppedTurnIds()"
+            (waitingOnViewer)="view.showApproval($event)" />
+        }
+      </div>
+    </section>
+    @if (isClosedConversation()) {
+      <div class="closed-session-composer" role="status">🔒 This session is closed.
+        You can read saved messages and files, but you cannot send or add files.</div>
+    } @else if (!chat.requestedUnavailable() && !chat.requestedLookupFailed()) {
+    <div class="composer-dock">
+      <div class="progress" role="status" aria-live="polite">
+        @if (chat.waiting(); as waiting) {
+          <div class="connection-strip" [class.waking]="waiting === waitReason.Starting">
+            <oc-icon [name]="waiting === waitReason.Starting ? icons.Agent : icons.Working" />
+            <span>
+              @if (waiting === waitReason.Queued) {
+                @if (chat.messageOutcomeUnknown()) {
+                  We couldn't tell whether your message was recorded. Retry checks its status before
+                  sending again. Reference: {{ chat.queuedReference() }}. Reload discards this draft.
+                } @else {
+                  Your draft is still on this page. Retry to send it.
+                }
+                @if (draft() && draft() !== chat.drafts.submitted()) {
+                  Your next draft is still here. It will reappear once this message is confirmed.
+                }
+              } @else if (chat.waitingForMaintenance()) {
+                The assistant service is waiting for maintenance. Your message is saved and will
+                run afterwards.
+              } @else if (waiting === waitReason.Starting) {
+                Starting your computer… Your message is saved and will run when it is ready.
+              } @else {
+                Reconnecting — your conversation is saved. Unsent text stays on this page.
+              }
+            </span>
+            @if (!chat.waitingForMaintenance()) { <small>{{ chat.waitSeconds() }}s</small> }
+            @if (waiting === waitReason.Queued) {
+              <button type="button" [disabled]="chat.busy() || chat.progress.recovering()"
+                [title]="chat.progress.recovering()
+                  ? 'Sending is paused until your computer is ready' : ''"
+                (click)="send(chat.drafts.submitted())">Retry</button>
+            } @else if (waiting === waitReason.Reconnecting) {
+              <button type="button" (click)="chat.reconnect()">Retry</button>
+            }
+          </div>
+        }
+      </div>
+        @if (teamSession() && chat.executionMode() === executionModes.memory_free) {
+          <oc-shared-state [kind]="notice.Unknown" message="This turn has no earlier context"
+            detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
+            [showAction]="false" />
+        }
+      @let payment = chat.assignment.payment();
+      @let refusedAtLimit = payment === paymentChoice.Refused && chat.setupIssue() === setupIssue.spending;
+      @if (!chat.denied() && !teamSession() && !chat.loading() && chat.assistantId()
+        && (!chat.setupIssue() || refusedAtLimit)) {
+        <div class="personal-payer">
+          @let locked = chat.busy() || chat.queued() || chat.assignment.checking();
+          @let trialResult = payment === paymentChoice.TrialSent
+            || (payment === paymentChoice.Refused && chat.drafts.planTurn()?.trial);
+          @let normal = payment === paymentChoice.Organisation || payment === paymentChoice.Plan;
+          <span role="status" [class.sr-only]="normal && !chat.assignment.paymentIssue()
+            && !chat.assignment.planRefusal() && !usage.exhausted()">
+            @if (usage.exhausted() && !chat.assignment.planRefusal()) {
+              You reached a ChatGPT plan limit.
+            }
+            @else if (payment === paymentChoice.Trial) { Your next message will test your ChatGPT plan. }
+            @else if (payment === paymentChoice.Plan || (trialResult && chat.assignment.plan()?.trial)) {
+              @if (trialResult) { Test sent. Plan access is unconfirmed. }
+              @switch (chat.assignment.planRefusal()) {
+                @case (planRefusal.usage_limit) { You reached a ChatGPT plan limit. }
+                @case (planRefusal.rate_limited) { ChatGPT is temporarily limiting requests. Try again later. }
+                @case (planRefusal.usage_unavailable) { ChatGPT could not check your plan usage. Try again later. }
+                @case (planRefusal.uncertain) {
+                  We couldn’t confirm a reply. ChatGPT may have processed your message.
+                }
+                @default { @if (payment === paymentChoice.Plan) { Using ChatGPT plan } }
+              }
+            }
+            @else if (payment === paymentChoice.Refused) { We couldn’t use your ChatGPT plan. Your draft is still here. }
+            @else if (chat.assignment.paymentIssue()) { Organisation limit reached }
+            @else { Your organisation pays }
+          </span>
+          @if (payment === paymentChoice.Refused && !chat.assignment.plan()) {
+            <a href="/account" target="_blank" rel="noopener">Reconnect ChatGPT in Account</a>
+            @if (!refusedAtLimit) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check again</button>
+            }
+          }
+          @if (payment === paymentChoice.Refused && !refusedAtLimit && !usage.exhausted()
+            && !chat.assignment.plan()?.organisationLimitReached) {
+            <button type="button" [disabled]="locked"
+              (click)="chat.drafts.chooseOrganisation()">Use organisation budget</button>
+          }
+          @if (chat.assignment.plan(); as plan) {
+            <select id="chat-model-choice" aria-label="Model and payment source"
+              [disabled]="usage.locked() || isClosedConversation()" #model
+              (change)="usage.choose(model.value)">
+              <option disabled hidden value=""
+                [selected]="payment === paymentChoice.Refused || (payment === paymentChoice.TrialSent && plan.trial)">
+                Choose a model
+              </option>
+              <option [value]="paymentChoice.Organisation" [selected]="usage.mode() === usageMode.Organisation"
+                [disabled]="plan.organisationLimitReached">
+                {{ plan.organisationModel || defaultModel }} · Organisation
+              </option>
+              @if (plan.trial) {
+                <option id="test-chatgpt-plan" [value]="paymentChoice.Trial" [selected]="payment === paymentChoice.Trial">
+                  @if (plan.personalModel) { {{ plan.personalModel }} · }
+                  {{ trialResult ? 'Test another message' : 'Test my ChatGPT plan' }}
+                </option>
+              } @else {
+                <option id="use-chatgpt-plan" [value]="paymentChoice.Plan" [selected]="payment === paymentChoice.Plan">
+                  {{ plan.personalModel || personalModel }} · ChatGPT
+                </option>
+              }
+            </select>
+            @if (plan.trial && trialResult) {
+              <button type="button" id="check-chatgpt-plan" [disabled]="locked"
+                (click)="checkSetup()">Check test result</button>
+            }
+            @if (payment === paymentChoice.Trial && plan.organisationLimitReached) {
+              <button type="button" [disabled]="locked"
+                (click)="chat.drafts.chooseOrganisation()">Cancel test</button>
+            }
+            @if (usage.exhausted() || chat.assignment.planRefusal()) {
+              <oc-usage-recovery [closed]="isClosedConversation()" />
+            }
+          }
+        </div>
+      }
+      @if (!chat.denied() && (!chat.setupIssue() || chat.active())) {
+      <oc-chat-composer [draft]="chat.queued() ? chat.drafts.submitted() : draft()"
+        [placeholder]="composerPlaceholder()"
+        [attachments]="chat.uploadBatch.chips()" [waitingForFiles]="chat.uploadWaitReason()"
+        [uploadsInProgress]="chat.uploadBatch.batchRunning() || chat.uploadBatch.uploading()"
+        [fileDrag]="fileDrop.active()"
+        [working]="!!chat.active()"
+        [stopping]="chat.active()?.state === turnState.Stopping"
+        [busy]="chat.busy() && !chat.stopNotConfirmedFor()"
+        (attached)="chat.uploadBatch.send($event)"
+        (attachmentRemoved)="chat.uploadBatch.remove($event)"
+        (attachmentRetried)="chat.retryUpload($event)"
+        [reason]="reason()" [queued]="chat.queued()"
+        [showLockedDraft]="payment === paymentChoice.Refused && !!chat.assignment.planRefusal()
+          && reason() === chat.assignment.paymentIssue()"
+        [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === executionModes.memory_free"
+        (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
+        (draftChange)="chat.drafts.edit($event)" (submitted)="send($event)"
+        (stopped)="chat.stop()" />
+      <p class="composer-footnote" [class.team-footnote]="teamSession()">
+        @if (teamSession()) {
+          @if (chat.executionMode() === executionModes.memory_free) {
+            This turn has no earlier context and writes to the shared computer's disk
+          } @else {
+            Private to you · this turn is not saved on the shared computer's disk
+          }
+        } @else {
+          Your personal assistant · private to you
+        }
+      </p>
+      }
+    </div>
+    }
+    </div>
+  </main>
+  @if (view.desktop() && view.expanded()) {
+    <aside class="session-panel desktop-panel" aria-label="Session panel">
+      <ng-container [ngTemplateOutlet]="panelContent" />
+    </aside>
+  }
+  <oc-navigation-menu id="workspace-navigation" [open]="view.navigation.open()" label="Sessions"
+    [returnFocusTo]="header.navigationOpener()?.nativeElement" (closed)="view.navigation.close()">
+    @if (view.navigation.open()) {
+      <oc-session-navigation [canOpenDraft]="canOpenDraft()"
+        [isClosedConversation]="isClosedConversation()" [title]="title()"
+        (draftRequested)="newSession()" (sessionSelected)="select($event)" />
+    }
+  </oc-navigation-menu>
+  @if (!view.desktop()) {
+    <oc-hinge-drawer [open]="view.expanded()" title="Session"
+      (closed)="sessionPanelClosed()">
+      <ng-container [ngTemplateOutlet]="panelContent" />
+    </oc-hinge-drawer>
+  }
+  @if (toolDetails(); as details) {
+    @if (!chat.denied()) {
+      <oc-hinge-drawer [open]="true" [title]="details.record.label"
+        [description]="toolKind(details.record)" backLabel="Back to conversation"
+        [returnFocusTo]="focus.toolOpener()" (closed)="closeToolDetails()">
+        @if (nativeDetailState() === readState.Loading) {
+          <p class="native-detail-status" role="status">Checking saved details…</p>
+        }
+        @if (nativeDetailState() === readState.Failed) {
+          <p class="native-detail-status" role="status">
+            Saved details could not be refreshed. The recorded summary is still shown.
+          </p>
+        }
+        <p class="native-consent-result" role="status">
+          Unsupported native consent. No gateway permission was granted.
+        </p>
+        <dl class="tool-detail-ledger">
+          <dt>Request kind</dt><dd>Native consent request</dd>
+          <dt>Request reference</dt>
+          <dd class="tool-reference">{{ details.record.nativeRequestId }}</dd>
+          <dt>Turn reference</dt><dd class="tool-reference">{{ details.record.turnId }}</dd>
+          @if (details.record.serverName) {
+            <dt>Server</dt><dd>{{ details.record.serverName }}</dd>
+          }
+          <dt>Recorded</dt><dd>{{ toolTime(details.record.time) }}</dd>
+        </dl>
+      </oc-hinge-drawer>
+    }
+  }
+  <ng-template #panelContent>
+    @if (view.desktop()) {
+      <header class="panel-header">
+        <strong>Session</strong>
+        <span class="panel-scope">
+          <span class="scope" aria-hidden="true">▱<br>▱<br>▱<br><b>▬</b></span>
+          {{ teamSession() ? 'Shared assistant' : 'Personal assistant' }}
+        </span>
+      </header>
+    }
+    <div class="panel-tabs" role="tablist" aria-label="Session views"
+      (keydown)="panelTabKeydown($event)">
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Files"
+        (click)="view.select(tabs.Files)">
+        Files<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ fileView.files().length + chat.attachments().length }} }</small>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Activity"
+        (click)="view.select(tabs.Activity)">
+        Activity<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ activity().length }} }</small>
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Memory"
+        (click)="view.select(tabs.Memory)">Memory</button>
+    </div>
+    <oc-session-panel [panel]="view" [files]="fileView" [actions]="activityPanel"
+      [isClosedConversation]="isClosedConversation()" (activitySelected)="showActivity($event)"
+      (transcriptRequested)="jumpToTool($event)" />
+  </ng-template>
+  <dialog class="search-dialog" #searchDialog aria-label="Find a session">
+    <form method="dialog">
+      <button type="submit" aria-label="Close session search">×</button>
+    </form>
+    <label for="session-search">Find a session</label>
+    <input #query id="session-search" type="search" placeholder="Title or session ID"
+      [value]="view.search()" (input)="view.searchFor(query.value)" />
+    @for (conversation of view.matches(); track conversation.conversationId) {
+      <button type="button" (click)="select(conversation.conversationId)">
+        {{ conversation.title || untitledSession }} ·
+        {{ isTeamConversation(conversation) ? 'Shared assistant' : 'Personal assistant' }}
+      </button>
+    } @empty {
+      <p role="status">No matching sessions here.</p>
+    }
+    <a href="/workspace/conversations" target="_blank" rel="noopener">Search all conversations in a new tab</a>
+  </dialog>
+  @if (view.preview()) { <oc-file-preview [path]="view.preview()" [conversationId]="chat.selected()"
+    [screenshot]="screenshotFacts(fileView.attachment(view.preview()))" [createdBy]="fileView.screenshotCreator(view.preview())"
+    [conversationTitle]="title()" [downloadAllowed]="fileView.canDownloadPreview(view.preview())"
+    (accessCheckRequested)="chat.refresh()" (closed)="view.closePreview()" /> }
+</div>

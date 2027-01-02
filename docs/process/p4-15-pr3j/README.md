@@ -1,5 +1,19 @@
 # Private completed replies
 
+[OpenCrane](../../../README.md) › [Docs](../../) › [Process](../) › Private completed replies
+
+**Receiving a private reply**
+
+Assistant computer completes a reply → **Server records that the words are unavailable** → Server checks the reader and tries delivery once
+
+Someone in a private chat may need an answer whose words should never be saved. This record
+covers the step that passes one completed reply to a reader who is already connected and
+authorised. Browser display and streamed replies were outside this work, and memory
+admission remains disabled.
+
+The chat bridge takes the finished reply from the assistant computer and attempts a single
+private delivery.
+
 ## What this is
 
 The server can deliver one completed private reply without saving its words. Only an already connected, authorised reader can receive it.

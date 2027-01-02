@@ -137,7 +137,7 @@ async function doesNotReuseAnEarlierTransfer() {
     yield { event: { silo: 'test', type: 'ownership.transferred', commandId: 'earlier-attempt',
       data: { memberId: 'zitadel-member', transferredBy: 'zitadel-owner' } } };
   }
-  const store = { readStream } as unknown as import('@opencrane/event-store').EventStore;
+  const store = { readStream } as unknown as import('@opencrane/event-store/jetstream').EventStore;
   async function readCurrentTransfer() {
     await ownershipTransferEvent(store, 'test', 'zitadel-member', 'zitadel-owner',
       'current-attempt');
