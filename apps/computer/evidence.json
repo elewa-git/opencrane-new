@@ -1,16 +1,16 @@
 {
   "date": "2027-01-02",
   "status": "The Computer image in the local registry passed the source and licence checks, fresh and resumed gVisor checks and all seven private turn journeys. The devbox allowances for host swap and crash dumps still apply.",
-  "sourceCommit": "6c533c21a5eddad16d1b39ea4c86c621049a5774",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:d6ee7b29092edd2d0a0d9e1cbaaa9d1fbf011616e047011364729e9d7de61f6a",
-  "releaseDigest": "sha256:d6ee7b29092edd2d0a0d9e1cbaaa9d1fbf011616e047011364729e9d7de61f6a",
-  "uncompressedBytes": 2943045064,
+  "sourceCommit": "5aaf6a0c1d20c1485ad4041a3d2860935ec0cb0c",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:5619d71a2b27c02f6e50334a917d014621aa3fa07daa347cf46f0a13a19a2f93",
+  "releaseDigest": "sha256:5619d71a2b27c02f6e50334a917d014621aa3fa07daa347cf46f0a13a19a2f93",
+  "uncompressedBytes": 2943049851,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:27e63c7faf6f820b682d4b7ad3c671bbecb25f3ee0d0b28bfb6e327677507555",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:d6ee7b29092edd2d0a0d9e1cbaaa9d1fbf011616e047011364729e9d7de61f6a",
   "checks": {
     "build": {
       "result": "PASS",
-      "manifestSha256": "d6ee7b29092edd2d0a0d9e1cbaaa9d1fbf011616e047011364729e9d7de61f6a"
+      "manifestSha256": "5619d71a2b27c02f6e50334a917d014621aa3fa07daa347cf46f0a13a19a2f93"
     },
     "contents": {
       "result": "PASS",
@@ -20,7 +20,7 @@
     "licences": {
       "result": "PASS",
       "acceptedComponents": 416,
-      "inventorySha256": "45185120aca5705ff628e299e5f988933f500f788dbe2f4bfab4a73904603788"
+      "inventorySha256": "633d6601471671461e22d4419663169b6514937365e2b4ab885c6067a95af446"
     },
     "codexMcpWire": {
       "result": "PASS",
@@ -63,11 +63,11 @@
         "R7": "Reload checks passed."
       }
     },
-    "testSourceCommit": "0ef79a6c85b1ed7e37f5c00b5f48f5679b8f245e",
+    "testSourceCommit": "5aaf6a0c1d20c1485ad4041a3d2860935ec0cb0c",
     "freshAndResumed": {
       "result": "PASS",
-      "date": "2027-01-02T11:12:50.216Z",
-      "sourceCommit": "1759700acd21a7b9b7b1a6b584ba0b9ae43a282d",
+      "date": "2027-01-02T11:47:14.747Z",
+      "sourceCommit": "5aaf6a0c1d20c1485ad4041a3d2860935ec0cb0c",
       "runner": "test/run.mjs",
       "receipts": [
         "Pod ready",
@@ -98,7 +98,7 @@
     },
     "privateTurns": {
       "result": "PASS",
-      "date": "2027-01-02T11:23:52.006Z",
+      "date": "2027-01-02T11:47:15.245Z",
       "runner": "test/qualification/private/private-turns.mjs",
       "passedChecks": 105,
       "journeys": {
@@ -257,8 +257,8 @@
     "apps/computer/apt.lock": "b22a2dcf251843132490706b8f0d4245930234154e2c4bd26e1ba10503b6f37b",
     "apps/computer/collect-licences.py": "788ce77423901726bc00e218bf0a0117100c1027e1466ab64592666ce808a87f",
     "apps/computer/requirements.lock": "6a48196879393de636457b757c8a6784f90c672d76e15acc78ab376ac1c8e019",
-    "apps/computer/runtime-package-lock.json": "c70c955d0342ff2f77995b12417de8184b673a1e873d45e83132c540ec028509",
-    "apps/computer/runtime-package.json": "978153cacfb4d7612a50c0e332767c99e41ff989f673c834b0b7c37d12556c05",
+    "apps/computer/runtime-package-lock.json": "ae2f46db8abb07c2897abc4ee411e3fc0fefb3c0cc2ca69c347698cba262f587",
+    "apps/computer/runtime-package.json": "fac9d4c400bf477e7d709ff7b06396b6840a27ea59cb96f0a7a17b0027af1c4c",
     "apps/computer/src/codex/private-codex.ts": "bf5a9b8fbfd27894457da271298319fff7ae052a78e70851dc9335f262a24d3e",
     "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
     "libs/computers/private-callers/package.json": "220dea0df76b520a3b951851c06bda3a8ed7094d20381f2716a9be4c46f48c30",
